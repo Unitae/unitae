@@ -24,7 +24,7 @@ Num computador ou tablet:
    ![O painel de uma congregação: contactos, data da lista mais recente e botão “Atualizar lista”](capture:external-speakers-update)
 
 3. Largue o PDF recebido ou clique em **Escolher ficheiro**. As linhas são lidas e comparadas com os oradores registados: cada um fica marcado como **Novo**, **Alterado** (com o valor anterior), **Voltou** ou **Ausente da lista**, se já não constar dela: escolha **Retirar da lista** ou **Mantê-lo**, ou retire-os todos de uma vez com **Retirar os … oradores ausentes**. Um orador sem telefone nem e-mail fica marcado como **Sem contacto**.
-4. Confira as linhas junto ao PDF e corrija-as, se necessário. Se já existir um orador com o mesmo nome noutra congregação, a aplicação pergunta se é o mesmo irmão: **Sim, muda de congregação** ou **Não, é outro irmão**.
+4. Confira as linhas junto ao PDF e corrija-as, se necessário. Se já existir um orador com o mesmo nome noutra congregação, a aplicação pergunta se é o mesmo irmão: **Sim, muda de congregação** ou **Não, é outro irmão**. Um nome novo com o mesmo telefone ou e-mail de um dos seus oradores ausentes da lista faz a mesma pergunta: **Sim, é o mesmo irmão** mantém o histórico. Um número de discurso acima de 200 é assinalado, para conferir no PDF.
 5. Clique em **Guardar a lista de …**. Nada é guardado antes: todas as alterações são aplicadas de uma só vez e o PDF fica no registo da congregação.
 
 Não é possível ler um PDF digitalizado (uma imagem). Nesse caso, introduza as linhas manualmente.

@@ -14,7 +14,7 @@ export interface ElsewhereSpeaker extends CurrentListSpeaker {
   congregationName: string
 }
 
-export type ListRowStatus = 'unchanged' | 'changed' | 'new' | 'returning' | 'retired' | 'elsewhere'
+export type ListRowStatus = 'unchanged' | 'changed' | 'new' | 'returning' | 'retired' | 'elsewhere' | 'similar'
 
 export interface ListRow {
   /** Stable across edits: the received name, or `retired-<id>`. */
@@ -30,6 +30,10 @@ export interface ListRow {
   elsewhere?: { speakerId: number; congregationName: string }
   /** For `retired`: unset until the person answers; true keeps the speaker on the list, false removes them. */
   keep?: boolean
+  /** For `similar`: our speaker absent from the list who shares a phone or an e-mail with this new name. */
+  similar?: { speakerId: number; name: string; listedAs: string }
+  /** For `retired`: the `similar` row asking whether this speaker is that new name; asked about only once it is not. */
+  pairedWith?: string
 }
 
 const NON_DIGITS = /\D/g
@@ -58,6 +62,50 @@ function stored(speaker: CurrentListSpeaker): ListSpeakerFields {
   return { name, phone, phone2, email, email2, talks }
 }
 
+/** A name's words in any order: « LEROY Paul » and « Paul LEROY » are one speaker. */
+function nameKey(name: string): string {
+  return normalizeSpeakerName(name).split(' ').filter(Boolean).sort().join(' ')
+}
+
+const MIN_PHONE_DIGITS = 9
+
+/** The phones and e-mails a speaker can be recognised by. */
+function contactKeys(fields: ListSpeakerFields): string[] {
+  const phones = [fields.phone, fields.phone2].map(phoneKey).filter(key => key.length >= MIN_PHONE_DIGITS)
+  const emails = [fields.email, fields.email2].map(emailKey).filter(key => key !== '')
+  return [...phones.map(key => `phone:${key}`), ...emails.map(key => `email:${key}`)]
+}
+
+/**
+ * Our only speaker absent from the list who shares a phone or an e-mail with a new name, when nobody else holds it on
+ * either side: a family's shared phone proves nothing.
+ */
+function similarSpeaker(
+  fields: ListSpeakerFields,
+  unmatched: CurrentListSpeaker[],
+  holders: { ours: Map<string, number>; received: Map<string, number> },
+): CurrentListSpeaker | null {
+  const keys = contactKeys(fields).filter(key => holders.ours.get(key) === 1 && holders.received.get(key) === 1)
+  const candidates = unmatched.filter(speaker => contactKeys(speaker).some(key => keys.includes(key)))
+  return candidates.length === 1 ? (candidates[0] ?? null) : null
+}
+
+function knownRow(key: string, fields: ListSpeakerFields, known: CurrentListSpeaker): ListRow {
+  // The list's spelling of the name is not a change: ours stays unless the person edits it.
+  const values = { ...fields, name: known.name }
+  const before = stored(known)
+  const changed = changedFields(values, before)
+  const status = known.retired ? 'returning' : changed.length > 0 ? 'changed' : 'unchanged'
+  return { key, status, speakerId: known.id, fields: values, before, changed }
+}
+
+function countHolders(speakers: ListSpeakerFields[]): Map<string, number> {
+  const holders = new Map<string, number>()
+  for (const speaker of speakers)
+    for (const key of new Set(contactKeys(speaker))) holders.set(key, (holders.get(key) ?? 0) + 1)
+  return holders
+}
+
 export function diffSpeakerList({
   current,
   elsewhere,
@@ -67,8 +115,8 @@ export function diffSpeakerList({
   elsewhere: ElsewhereSpeaker[]
   received: ListSpeakerFields[]
 }): ListRow[] {
-  const here = new Map(current.map(speaker => [normalizeSpeakerName(speaker.name), speaker]))
-  const away = new Map(elsewhere.map(speaker => [normalizeSpeakerName(speaker.name), speaker]))
+  const here = new Map(current.map(speaker => [nameKey(speaker.name), speaker]))
+  const away = new Map(elsewhere.map(speaker => [nameKey(speaker.name), speaker]))
   const matched = new Set<number>()
   const keys = new Set<string>()
   const rows: ListRow[] = []
@@ -77,19 +125,13 @@ export function diffSpeakerList({
     let key = fields.name
     while (keys.has(key)) key = `${key}′`
     keys.add(key)
-    const nameKey = normalizeSpeakerName(fields.name)
-    const known = here.get(nameKey)
+    const known = here.get(nameKey(fields.name))
     if (known && !matched.has(known.id)) {
       matched.add(known.id)
-      // The list's spelling of the name is not a change: ours stays unless the person edits it.
-      const values = { ...fields, name: known.name }
-      const before = stored(known)
-      const changed = changedFields(values, before)
-      const status = known.retired ? 'returning' : changed.length > 0 ? 'changed' : 'unchanged'
-      rows.push({ key, status, speakerId: known.id, fields: values, before, changed })
+      rows.push(knownRow(key, fields, known))
       continue
     }
-    const other = away.get(nameKey)
+    const other = away.get(nameKey(fields.name))
     rows.push({
       key,
       status: other ? 'elsewhere' : 'new',
@@ -100,8 +142,24 @@ export function diffSpeakerList({
       ...(other ? { elsewhere: { speakerId: other.id, congregationName: other.congregationName } } : {}),
     })
   }
+
+  // A new name that shares a contact with one of our speakers absent from the list asks whether it is him.
+  const holders = { ours: countHolders(current), received: countHolders(received) }
+  const paired = new Map<number, string>()
+  for (const row of rows) {
+    if (row.status !== 'new') continue
+    const unmatched = current.filter(speaker => !matched.has(speaker.id) && !paired.has(speaker.id))
+    const candidate = similarSpeaker(row.fields, unmatched, holders)
+    if (candidate == null) continue
+    paired.set(candidate.id, row.key)
+    row.status = 'similar'
+    row.similar = { speakerId: candidate.id, name: candidate.name, listedAs: row.fields.name }
+    row.before = stored(candidate)
+  }
+
   for (const speaker of current) {
     if (matched.has(speaker.id) || speaker.retired) continue
+    const pairedWith = paired.get(speaker.id)
     rows.push({
       key: `retired-${speaker.id}`,
       status: 'retired',
@@ -109,37 +167,80 @@ export function diffSpeakerList({
       fields: stored(speaker),
       before: stored(speaker),
       changed: [],
+      ...(pairedWith ? { pairedWith } : {}),
     })
   }
   return rows
 }
 
+export type ListAnswer = 'move' | 'new' | 'same'
+
 /**
- * What saving the rows does. `answers` says, per `elsewhere` row key, whether it is the same brother moving here
- * (`move`) or another one (`new`); a row not answered yet is left out. A speaker missing from the list is removed only
- * once the person says so (`keep: false`); kept, only their corrections save, if any.
+ * The rows once a question is answered: a new name answered the same brother as one of ours shows our spelling, as a
+ * matched name does; answered another brother, the list's.
  */
-export function listChanges(rows: ListRow[], answers: Record<string, 'move' | 'new'>): SpeakerListChange[] {
+export function applyAnswer(rows: ListRow[], key: string, answer: ListAnswer): ListRow[] {
+  return rows.map(row =>
+    row.key === key && row.status === 'similar' && row.similar
+      ? { ...row, fields: { ...row.fields, name: answer === 'same' ? row.similar.name : row.similar.listedAs } }
+      : row,
+  )
+}
+
+/** The rows once one is deleted by hand: a missing speaker it held back is asked about again. */
+export function withoutRow(rows: ListRow[], key: string): ListRow[] {
+  return rows.flatMap(row => {
+    if (row.key === key) return []
+    return row.pairedWith === key ? [{ ...row, pairedWith: undefined }] : [row]
+  })
+}
+
+/** A missing speaker to ask about: not while a new name may still turn out to be him. */
+export function isAskedMissing(row: ListRow, answers: Record<string, ListAnswer>): boolean {
+  return row.status === 'retired' && (row.pairedWith == null || answers[row.pairedWith] === 'new')
+}
+
+function questionChange(row: ListRow, answer: ListAnswer | undefined): SpeakerListChange | null {
+  if (answer === 'new') return { kind: 'create', fields: row.fields }
+  if (row.status === 'elsewhere' && row.elsewhere && answer === 'move')
+    return { kind: 'move', speakerId: row.elsewhere.speakerId, fields: row.fields }
+  if (row.status === 'similar' && row.similar && answer === 'same')
+    return { kind: 'update', speakerId: row.similar.speakerId, fields: row.fields }
+  return null
+}
+
+/**
+ * What saving the rows does. `answers` says, per question row key, whether a name known elsewhere is the same brother
+ * moving here (`move`), whether a new name sharing a contact is one of ours (`same`), or another brother (`new`); a row
+ * not answered yet is left out. A speaker missing from the list is removed only once the person says so
+ * (`keep: false`); kept, only their corrections save, if any.
+ */
+export function listChanges(rows: ListRow[], answers: Record<string, ListAnswer>): SpeakerListChange[] {
   const changes: SpeakerListChange[] = []
   for (const row of rows) {
     const corrected = row.before != null && changedFields(row.fields, row.before).length > 0
     if (row.status === 'new') changes.push({ kind: 'create', fields: row.fields })
-    else if (row.status === 'elsewhere' && row.elsewhere) {
-      const answer = answers[row.key]
-      if (answer === 'move') changes.push({ kind: 'move', speakerId: row.elsewhere.speakerId, fields: row.fields })
-      else if (answer === 'new') changes.push({ kind: 'create', fields: row.fields })
+    else if (row.status === 'elsewhere' || row.status === 'similar') {
+      const change = questionChange(row, answers[row.key])
+      if (change) changes.push(change)
     } else if (row.speakerId == null) continue
-    else if (row.status === 'retired' && row.keep === false) changes.push({ kind: 'retire', speakerId: row.speakerId })
-    else if (row.status === 'returning' || corrected)
+    else if (row.status === 'retired') {
+      if (!isAskedMissing(row, answers)) continue
+      if (row.keep === false) changes.push({ kind: 'retire', speakerId: row.speakerId })
+      else if (row.keep === true && corrected)
+        changes.push({ kind: 'update', speakerId: row.speakerId, fields: row.fields })
+    } else if (row.status === 'returning' || corrected)
       changes.push({ kind: 'update', speakerId: row.speakerId, fields: row.fields })
   }
   // Retirements last, as the screen lists them.
   return [...changes.filter(c => c.kind !== 'retire'), ...changes.filter(c => c.kind === 'retire')]
 }
 
-/** The rows saving waits for: a name known elsewhere not answered yet, a missing speaker neither removed nor kept. */
-export function unansweredRows(rows: ListRow[], answers: Record<string, 'move' | 'new'>): number {
+/** The rows saving waits for: a question not answered yet, a missing speaker asked about and neither removed nor kept. */
+export function unansweredRows(rows: ListRow[], answers: Record<string, ListAnswer>): number {
   return rows.filter(
-    row => (row.status === 'elsewhere' && answers[row.key] == null) || (row.status === 'retired' && row.keep == null),
+    row =>
+      ((row.status === 'elsewhere' || row.status === 'similar') && answers[row.key] == null) ||
+      (isAskedMissing(row, answers) && row.keep == null),
   ).length
 }

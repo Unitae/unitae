@@ -24,7 +24,7 @@ On a computer or a tablet:
    ![A congregation’s panel: its contacts, the date of its latest list and the “Update the list” button](capture:external-speakers-update)
 
 3. Drop the PDF you received, or click **Choose the file**. Its rows are read and compared with the speakers you have: each is marked **New**, **Changed** (with the value before), **Back**, or **Not on this list** when the speaker is no longer on it: choose **Remove from the list** or **Keep him**, or remove them all at once with **Remove the … missing speakers**. A speaker without a phone or an e-mail is marked **No contact**.
-4. Check the rows beside the PDF and correct them if needed. A name already known in another congregation asks whether it is the same brother: **Yes, he changes congregation** or **No, another brother**.
+4. Check the rows beside the PDF and correct them if needed. A name already known in another congregation asks whether it is the same brother: **Yes, he changes congregation** or **No, another brother**. A new name with the same phone or email as one of your speakers missing from the list asks the same: **Yes, the same brother** keeps his history. A talk number above 200 is flagged, to check against the PDF.
 5. Click **Save the list of …** Nothing is saved before: everything applies at once, and the PDF stays on the congregation’s record.
 
 A scanned PDF (an image) cannot be read: type the rows in by hand instead.

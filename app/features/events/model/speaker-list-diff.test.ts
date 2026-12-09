@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { type CurrentListSpeaker, diffSpeakerList, listChanges, unansweredRows } from './speaker-list-diff'
+import {
+  applyAnswer,
+  type CurrentListSpeaker,
+  diffSpeakerList,
+  listChanges,
+  unansweredRows,
+  withoutRow,
+} from './speaker-list-diff'
 
 function current(id: number, name: string, extra: Partial<CurrentListSpeaker> = {}): CurrentListSpeaker {
   return { id, name, phone: '', phone2: '', email: '', email2: '', talks: [], retired: false, ...extra }
@@ -108,5 +115,68 @@ describe('listChanges', () => {
     expect(unansweredRows(rows, { 'Olivier LAMBERT': 'new' })).toBe(1)
     const removed = rows.map(row => (row.status === 'retired' ? { ...row, keep: false } : row))
     expect(unansweredRows(removed, { 'Olivier LAMBERT': 'new' })).toBe(0)
+  })
+})
+
+describe('matching a speaker the list writes otherwise', () => {
+  const known = [
+    current(1, 'Paul LEROY', { phone: '06 11 22 33 01' }),
+    current(3, 'Jean-Marc FAURE', { email: 'jm.faure@exemple.fr' }),
+    current(5, 'Luc MOREL', { phone: '04 11 22 33 09' }),
+    current(6, 'Henri MOREL', { phone: '04 11 22 33 09' }),
+  ]
+  const received = [
+    fields('LEROY Paul', { phone: '06 11 22 33 01' }),
+    fields('J.-M. FAURE', { email: 'JM.Faure@exemple.fr', talks: [12] }),
+    fields('Marc MOREL', { phone: '04 11 22 33 09' }),
+  ]
+  const rows = diffSpeakerList({ current: known, elsewhere: [], received })
+  const row = (key: string) => rows.find(each => each.key === key)
+
+  it('matches a name written surname first, as the same speaker', () => {
+    expect(row('LEROY Paul')).toMatchObject({ status: 'unchanged', speakerId: 1, fields: { name: 'Paul LEROY' } })
+    expect(rows.some(each => each.status === 'retired' && each.speakerId === 1)).toBe(false)
+  })
+
+  it('asks whether a new name sharing a phone or an e-mail with a speaker absent from the list is the same brother', () => {
+    expect(row('J.-M. FAURE')).toMatchObject({
+      status: 'similar',
+      speakerId: null,
+      similar: { speakerId: 3, name: 'Jean-Marc FAURE' },
+    })
+    expect(row('retired-3')).toMatchObject({ status: 'retired', pairedWith: 'J.-M. FAURE' })
+  })
+
+  it('does not ask when the contact is shared by two speakers, a family phone', () => {
+    expect(row('Marc MOREL')).toMatchObject({ status: 'new' })
+  })
+
+  it('updates the speaker answered the same, under our name, and asks about him no more', () => {
+    const changes = listChanges(applyAnswer(rows, 'J.-M. FAURE', 'same'), { 'J.-M. FAURE': 'same' })
+    expect(changes.find(change => change.kind === 'update')).toEqual({
+      kind: 'update',
+      speakerId: 3,
+      fields: { name: 'Jean-Marc FAURE', phone: '', phone2: '', email: 'JM.Faure@exemple.fr', email2: '', talks: [12] },
+    })
+    expect(unansweredRows(rows, { 'J.-M. FAURE': 'same' })).toBe(2)
+  })
+
+  it('creates the speaker answered another brother, then asks about the one absent from the list', () => {
+    expect(unansweredRows(rows, {})).toBe(3)
+    const another = { 'J.-M. FAURE': 'new' } as const
+    expect(listChanges(rows, another).filter(change => change.kind === 'create')).toHaveLength(2)
+    expect(unansweredRows(rows, another)).toBe(3)
+    const removed = rows.map(each => (each.key === 'retired-3' ? { ...each, keep: false } : each))
+    expect(listChanges(removed, another)).toContainEqual({ kind: 'retire', speakerId: 3 })
+  })
+
+  it('shows the list’s spelling again when answered another brother', () => {
+    const answered = applyAnswer(applyAnswer(rows, 'J.-M. FAURE', 'same'), 'J.-M. FAURE', 'new')
+    expect(answered.find(each => each.key === 'J.-M. FAURE')?.fields.name).toBe('J.-M. FAURE')
+  })
+
+  it('asks about the missing speaker once the new name sharing his contact is deleted by hand', () => {
+    expect(unansweredRows(withoutRow(rows, 'J.-M. FAURE'), {})).toBe(3)
+    expect(withoutRow(rows, 'J.-M. FAURE').find(each => each.key === 'retired-3')?.pairedWith).toBeUndefined()
   })
 })

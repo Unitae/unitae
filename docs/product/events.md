@@ -365,8 +365,11 @@ speaker, so a letterhead, an address or the letter's date makes no row, and a da
 reference counts as no talk. The rows are compared with the speakers already known and tagged **New**, **Changed** (with
 the value before), **Back** (a speaker removed until now, who returns to the list), or **Not on this list** when absent
 from the new list: the person removes or keeps each of them (all at once if they like), and nothing is saved before
-every one is answered. A speaker the list gives no phone or e-mail for is taken as is, marked **No contact**. A name
-already known in another congregation asks whether it is the same brother. Nothing is saved before **Save**, which
+every one is answered. A speaker the list gives no phone or e-mail for is taken as is, marked **No contact**. Names
+match in any word order (“LEROY Paul” is “Paul LEROY”). A name already known in another congregation asks whether it is
+the same brother, and so does a new name sharing a phone or an e-mail with one of our speakers missing from the list,
+when no one else holds it on either side (a family's shared phone proves nothing); that speaker is asked about only once
+the answer is “another brother”. A talk number above 200 is flagged, to check. Nothing is saved before **Save**, which
 applies everything at once. A scanned PDF (an image) is filled in by hand.
 
 **Removing and deleting.** A speaker no longer on his congregation's list is **removed**: no longer offered when assigning a
