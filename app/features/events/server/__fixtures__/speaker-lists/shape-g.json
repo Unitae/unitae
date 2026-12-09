@@ -1,0 +1,296 @@
+{
+    "shape": "G",
+    "pages": [
+        {
+            "width": 842,
+            "height": 595,
+            "boxes": [
+                {
+                    "text": "Assemblée de Meron",
+                    "x": 42.6,
+                    "y": 504,
+                    "width": 269.58,
+                    "height": 20,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "35 Bd de Lerifok Sovadom",
+                    "x": 40.9,
+                    "y": 471.1,
+                    "width": 157.74,
+                    "height": 14,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "93505 Zalap-Saluf",
+                    "x": 40.9,
+                    "y": 454.1,
+                    "width": 161.78,
+                    "height": 14,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Coordinateur : Bugibam Viludit",
+                    "x": 40.9,
+                    "y": 437.1,
+                    "width": 198.23,
+                    "height": 14,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Responsable des discours publics : Vonutov Molovar",
+                    "x": 40.9,
+                    "y": 420.1,
+                    "width": 347.34,
+                    "height": 14,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Orateurs extérieurs",
+                    "x": 40.9,
+                    "y": 325.3,
+                    "width": 154.43,
+                    "height": 14,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Téléphone",
+                    "x": 262.11,
+                    "y": 325.3,
+                    "width": 81.52,
+                    "height": 14,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Messagerie",
+                    "x": 419.99,
+                    "y": 325.3,
+                    "width": 88.62,
+                    "height": 14,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours",
+                    "x": 647.04,
+                    "y": 325.3,
+                    "width": 67.76,
+                    "height": 14,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Viludit Bugibam",
+                    "x": 40.9,
+                    "y": 280,
+                    "width": 77.82,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "07-66-80-65-90",
+                    "x": 245.14,
+                    "y": 280,
+                    "width": 97.92,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "moruvuk43@jwpub.org",
+                    "x": 398.2,
+                    "y": 280,
+                    "width": 146.22,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "32/33/36/49/170",
+                    "x": 633.14,
+                    "y": 280,
+                    "width": 105.52,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Denes Gavozol",
+                    "x": 40.9,
+                    "y": 250.8,
+                    "width": 80.81,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "06-71-47-35-41",
+                    "x": 243.94,
+                    "y": 250.8,
+                    "width": 97.92,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "nopavut43@jwpub.org",
+                    "x": 396.9,
+                    "y": 250.8,
+                    "width": 133.55,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "16/18/116",
+                    "x": 631.74,
+                    "y": 250.8,
+                    "width": 64.16,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Kitog Safukob",
+                    "x": 40.9,
+                    "y": 221.6,
+                    "width": 102.19,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "06-32-70-69-96",
+                    "x": 244.23,
+                    "y": 221.6,
+                    "width": 97.92,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "zabon1@jwpub.org",
+                    "x": 397.3,
+                    "y": 221.6,
+                    "width": 170.6,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "16/43/51/143/169",
+                    "x": 631.27,
+                    "y": 221.6,
+                    "width": 113.11,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Molovar Vonutov",
+                    "x": 40.9,
+                    "y": 192.4,
+                    "width": 83.62,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "06-71-13-84-95",
+                    "x": 242.64,
+                    "y": 192.4,
+                    "width": 97.92,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "vokud14@jwpub.org",
+                    "x": 395.7,
+                    "y": 192.4,
+                    "width": 164.93,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "55/60/170",
+                    "x": 632.45,
+                    "y": 192.4,
+                    "width": 64.16,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Fofon Rinig",
+                    "x": 40.9,
+                    "y": 163.2,
+                    "width": 108.53,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "06-62-45-89-52",
+                    "x": 242.13,
+                    "y": 163.2,
+                    "width": 97.92,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "mibob34@jwpub.org",
+                    "x": 395.2,
+                    "y": 163.2,
+                    "width": 192.16,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "26/48/14/185",
+                    "x": 633.97,
+                    "y": 163.2,
+                    "width": 84.84,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                }
+            ],
+            "shapes": [
+                { "x": 398.2, "y": 279, "width": 146.4, "height": 0 },
+                { "x": 396.9, "y": 249.8, "width": 133.7, "height": 0 },
+                { "x": 397.3, "y": 220.6, "width": 170.8, "height": 0 },
+                { "x": 395.7, "y": 191.4, "width": 165.1, "height": 0 },
+                { "x": 395.2, "y": 162.2, "width": 192.4, "height": 0 }
+            ]
+        }
+    ],
+    "expected": {
+        "speakers": [
+            {
+                "name": "Viludit Bugibam",
+                "phones": ["07-66-80-65-90"],
+                "emails": ["moruvuk43@jwpub.org"],
+                "talks": [32, 33, 36, 49, 170]
+            },
+            {
+                "name": "Denes Gavozol",
+                "phones": ["06-71-47-35-41"],
+                "emails": ["nopavut43@jwpub.org"],
+                "talks": [16, 18, 116]
+            },
+            {
+                "name": "Kitog Safukob",
+                "phones": ["06-32-70-69-96"],
+                "emails": ["zabon1@jwpub.org"],
+                "talks": [16, 43, 51, 143, 169]
+            },
+            {
+                "name": "Molovar Vonutov",
+                "phones": ["06-71-13-84-95"],
+                "emails": ["vokud14@jwpub.org"],
+                "talks": [55, 60, 170]
+            },
+            {
+                "name": "Fofon Rinig",
+                "phones": ["06-62-45-89-52"],
+                "emails": ["mibob34@jwpub.org"],
+                "talks": [26, 48, 14, 185]
+            }
+        ],
+        "contacts": {
+            "responsible": {
+                "name": "Vonutov Molovar",
+                "phones": [],
+                "emails": []
+            },
+            "coordinator": {
+                "name": "Bugibam Viludit",
+                "phones": [],
+                "emails": []
+            }
+        }
+    }
+}

@@ -1,3 +1,4 @@
+import { layoutLines, type PdfPageLayout } from '~/shared/utils/pdf-layout'
 import type { ListSpeakerFields, SpeakerCongregationContacts } from './speaker-list.type'
 
 // Reads the text of a received list — the lines a PDF's text layer gives, a table or a plain list alike — into
@@ -120,4 +121,9 @@ export function parseSpeakerList(lines: string[]): ParsedSpeakerList {
     }
   }
   return { contacts, speakers }
+}
+
+/** A received list read from its pages, as laid out in the PDF. */
+export function readSpeakerList(pages: PdfPageLayout[]): ParsedSpeakerList {
+  return parseSpeakerList(layoutLines(pages))
 }

@@ -1,0 +1,332 @@
+{
+    "shape": "B",
+    "pages": [
+        {
+            "width": 595.32,
+            "height": 841.92,
+            "boxes": [
+                {
+                    "text": "LISTE DES ORATEURS EXTERIEURS",
+                    "x": 172.1,
+                    "y": 768.12,
+                    "width": 251.1,
+                    "height": 18,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "ASSEMBLEE DE RAVIK",
+                    "x": 199.37,
+                    "y": 732.82,
+                    "width": 196.49,
+                    "height": 18,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Coordinateur",
+                    "x": 70.94,
+                    "y": 668.02,
+                    "width": 66.24,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Coordinateur au programme des discours",
+                    "x": 297.77,
+                    "y": 668.02,
+                    "width": 206.4,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Bogos VUGAM",
+                    "x": 70.94,
+                    "y": 639.22,
+                    "width": 86.4,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Marapar DEMOF",
+                    "x": 297.77,
+                    "y": 639.22,
+                    "width": 103.8,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "06.27.50.30.03",
+                    "x": 70.94,
+                    "y": 609.58,
+                    "width": 85.22,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "06.84.35.03.97",
+                    "x": 297.77,
+                    "y": 609.58,
+                    "width": 85.22,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "/ 04.47.95.63.28",
+                    "x": 386.11,
+                    "y": 609.58,
+                    "width": 93.75,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "dotomil63@jwpub.org",
+                    "x": 70.94,
+                    "y": 579.91,
+                    "width": 141.97,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "lavakud95@jwpub.org",
+                    "x": 297.77,
+                    "y": 579.91,
+                    "width": 121.26,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Mise à jour le 12 octobre 2026",
+                    "x": 70.94,
+                    "y": 550.27,
+                    "width": 176.31,
+                    "height": 14.04,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Chers Frères,",
+                    "x": 70.94,
+                    "y": 520.63,
+                    "width": 74.52,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Ci-",
+                    "x": 70.94,
+                    "y": 490.87,
+                    "width": 14.98,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "après les orateurs désignés par l’assemblée pour donner des discours à",
+                    "x": 85.94,
+                    "y": 490.87,
+                    "width": 404.21,
+                    "height": 14.04,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "l’extérieur",
+                    "x": 70.94,
+                    "y": 471.31,
+                    "width": 58.76,
+                    "height": 14.04,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": ":",
+                    "x": 132.86,
+                    "y": 471.31,
+                    "width": 3.76,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Orateurs",
+                    "x": 70.94,
+                    "y": 441.65,
+                    "width": 50.33,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Numéros de discours",
+                    "x": 297.77,
+                    "y": 441.65,
+                    "width": 120.01,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Bogos VUGAM",
+                    "x": 70.94,
+                    "y": 412.01,
+                    "width": 88.99,
+                    "height": 14.04,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "5, 7, 8, 14, 16, 18, 22, 32, 42, 50, 51, 64,",
+                    "x": 297.77,
+                    "y": 412.01,
+                    "width": 225.69,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "06.27.50.30.03",
+                    "x": 70.94,
+                    "y": 382.25,
+                    "width": 85.22,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "65, 74, 88, 90, 96, 100, 107,",
+                    "x": 297.77,
+                    "y": 382.25,
+                    "width": 156.92,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "dotomil63@jwpub.org",
+                    "x": 70.94,
+                    "y": 352.61,
+                    "width": 141.97,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "115,, 169, 181, 194.",
+                    "x": 297.77,
+                    "y": 352.61,
+                    "width": 112.07,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Lidirav LIDEM",
+                    "x": 70.94,
+                    "y": 293.33,
+                    "width": 89.39,
+                    "height": 14.04,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "1, 3, 10, 15, 17, 22, 35, 42, 50, 51, 54,",
+                    "x": 297.77,
+                    "y": 293.33,
+                    "width": 211.88,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "06.04.66.04.03 / 09.68.10.94.59",
+                    "x": 70.94,
+                    "y": 263.66,
+                    "width": 182.06,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "57, 60, 67,71, 74, 76, 91,",
+                    "x": 297.77,
+                    "y": 263.66,
+                    "width": 139.61,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "pavab61@jwpub.org",
+                    "x": 70.94,
+                    "y": 234.02,
+                    "width": 107.31,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "101, 102, 116, 174",
+                    "x": 297.77,
+                    "y": 234.02,
+                    "width": 105.06,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "fogin19@hotmail.fr",
+                    "x": 70.94,
+                    "y": 204.38,
+                    "width": 146.63,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Heureux de travailler à vos côtés au service de Jéhovah.",
+                    "x": 70.94,
+                    "y": 145.1,
+                    "width": 316.5,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Bien fraternellement.",
+                    "x": 70.94,
+                    "y": 115.32,
+                    "width": 122.15,
+                    "height": 14.04,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Marapar DEMOF",
+                    "x": 70.94,
+                    "y": 85.68,
+                    "width": 107,
+                    "height": 14.04,
+                    "font": "g_d0_f1"
+                }
+            ],
+            "shapes": [
+                { "x": 70.94, "y": 577.39, "width": 141.98, "height": 0.96 },
+                { "x": 297.77, "y": 577.39, "width": 121.22, "height": 0.96 },
+                { "x": 70.94, "y": 350.09, "width": 141.98, "height": 0.96 },
+                { "x": 70.94, "y": 231.5, "width": 107.4, "height": 0.96 },
+                { "x": 70.94, "y": 201.86, "width": 146.78, "height": 0.96 }
+            ]
+        }
+    ],
+    "expected": {
+        "speakers": [
+            {
+                "name": "Bogos VUGAM",
+                "phones": ["06.27.50.30.03"],
+                "emails": ["dotomil63@jwpub.org"],
+                "talks": [
+                    5, 7, 8, 14, 16, 18, 22, 32, 42, 50, 51, 64, 65, 74, 88, 90,
+                    96, 100, 107, 115, 169, 181, 194
+                ]
+            },
+            {
+                "name": "Lidirav LIDEM",
+                "phones": ["06.04.66.04.03", "09.68.10.94.59"],
+                "emails": ["pavab61@jwpub.org", "fogin19@hotmail.fr"],
+                "talks": [
+                    1, 3, 10, 15, 17, 22, 35, 42, 50, 51, 54, 57, 60, 67, 71,
+                    74, 76, 91, 101, 102, 116, 174
+                ]
+            }
+        ],
+        "contacts": {
+            "responsible": {
+                "name": "Marapar DEMOF",
+                "phones": ["06.84.35.03.97", "04.47.95.63.28"],
+                "emails": ["lavakud95@jwpub.org"]
+            },
+            "coordinator": {
+                "name": "Bogos VUGAM",
+                "phones": ["06.27.50.30.03"],
+                "emails": ["dotomil63@jwpub.org"]
+            }
+        }
+    }
+}

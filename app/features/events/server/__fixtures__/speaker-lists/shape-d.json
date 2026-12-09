@@ -1,0 +1,511 @@
+{
+    "shape": "D",
+    "pages": [
+        {
+            "width": 595.3,
+            "height": 841.89,
+            "boxes": [
+                {
+                    "text": "ASSEMBLÉE DE ZIMAMOZ · GIGUL-03",
+                    "x": 241.05,
+                    "y": 13.99,
+                    "width": 113.34,
+                    "height": 7.5,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Chers frères,",
+                    "x": 44.75,
+                    "y": 639.54,
+                    "width": 54.41,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Nous vous transme",
+                    "x": 44.75,
+                    "y": 617.64,
+                    "width": 82.26,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "ttoo",
+                    "x": 127.15,
+                    "y": 617.64,
+                    "width": 11.72,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "ns la liste des orateurs visiteurs (sfg 4:10) de l’assemblée de Zimamoz recommandés pour",
+                    "x": 138.85,
+                    "y": 617.64,
+                    "width": 369.72,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "présenter des discours en dehors de l’assemblée locale.",
+                    "x": 44.75,
+                    "y": 604.29,
+                    "width": 233.44,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Fevuzok-Bugibam Mopezab",
+                    "x": 44.75,
+                    "y": 571.44,
+                    "width": 88.89,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours :",
+                    "x": 44.75,
+                    "y": 557.29,
+                    "width": 41.45,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "115",
+                    "x": 88.25,
+                    "y": 557.29,
+                    "width": 12.52,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Téléphone :",
+                    "x": 44.75,
+                    "y": 542.89,
+                    "width": 48.74,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "06 16 14 92 57",
+                    "x": 95.5,
+                    "y": 542.89,
+                    "width": 50.79,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "E-mail :",
+                    "x": 44.75,
+                    "y": 528.49,
+                    "width": 32.3,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "nufem6@jwpub.org",
+                    "x": 79.1,
+                    "y": 528.49,
+                    "width": 95.3,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Tovukug Bapan",
+                    "x": 44.75,
+                    "y": 504.49,
+                    "width": 72.31,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours :",
+                    "x": 44.75,
+                    "y": 490.34,
+                    "width": 41.45,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "Cliquez ici",
+                    "x": 88.25,
+                    "y": 490.34,
+                    "width": 38.68,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Téléphone :",
+                    "x": 44.75,
+                    "y": 475.94,
+                    "width": 48.74,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "06 65 80 31 49",
+                    "x": 95.5,
+                    "y": 475.94,
+                    "width": 50.79,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "E-mail :",
+                    "x": 44.75,
+                    "y": 461.54,
+                    "width": 32.3,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "fulek80@jwpub.org",
+                    "x": 79.1,
+                    "y": 461.54,
+                    "width": 105.03,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Zegoz Mubeg",
+                    "x": 44.75,
+                    "y": 437.54,
+                    "width": 59.87,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours :",
+                    "x": 44.75,
+                    "y": 423.39,
+                    "width": 41.45,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "17, 34, 38, 184",
+                    "x": 88.25,
+                    "y": 423.39,
+                    "width": 50.29,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Téléphone :",
+                    "x": 44.75,
+                    "y": 408.99,
+                    "width": 48.74,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "06 42 21 64 35",
+                    "x": 95.5,
+                    "y": 408.99,
+                    "width": 50.79,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "E-mail :",
+                    "x": 44.75,
+                    "y": 394.59,
+                    "width": 32.3,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "tafavul25@jwpub.org",
+                    "x": 79.1,
+                    "y": 394.59,
+                    "width": 78.43,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Dunos-Vukis Feruvup",
+                    "x": 302.2,
+                    "y": 571.44,
+                    "width": 70.75,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours :",
+                    "x": 302.2,
+                    "y": 557.29,
+                    "width": 41.45,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "3, 18, 38, 88, 99, 173",
+                    "x": 345.7,
+                    "y": 557.29,
+                    "width": 71.25,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Téléphone :",
+                    "x": 302.2,
+                    "y": 542.89,
+                    "width": 48.74,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "06 33 96 45 51",
+                    "x": 352.95,
+                    "y": 542.89,
+                    "width": 50.79,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "E-mail :",
+                    "x": 302.2,
+                    "y": 528.49,
+                    "width": 32.3,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "kanekol35@jwpub.org",
+                    "x": 336.55,
+                    "y": 528.49,
+                    "width": 91.95,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Nilogim Zovem",
+                    "x": 302.2,
+                    "y": 486.49,
+                    "width": 61.49,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Discours :",
+                    "x": 302.2,
+                    "y": 472.34,
+                    "width": 41.45,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "41, 57, 74, 103, 115, 160, 186, 190",
+                    "x": 345.7,
+                    "y": 472.34,
+                    "width": 117.32,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Téléphone :",
+                    "x": 302.2,
+                    "y": 457.94,
+                    "width": 48.74,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "06 43 80 13 08",
+                    "x": 352.95,
+                    "y": 457.94,
+                    "width": 50.79,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "E-mail :",
+                    "x": 302.2,
+                    "y": 443.54,
+                    "width": 32.3,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "lepab35@jwpub.org",
+                    "x": 336.55,
+                    "y": 443.54,
+                    "width": 104.16,
+                    "height": 9,
+                    "font": "g_d0_f4"
+                },
+                {
+                    "text": "Pour toute question concernant l’organisation ou la programmation des discours publics, vous pouvez prendre",
+                    "x": 44.75,
+                    "y": 355.04,
+                    "width": 472.01,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "contact avec :",
+                    "x": 44.75,
+                    "y": 341.69,
+                    "width": 58.18,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Mekolos Pikar",
+                    "x": 44.75,
+                    "y": 322.34,
+                    "width": 45.69,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Coordinateur du programme des discours publics — Assemblée de Zimamoz",
+                    "x": 44.75,
+                    "y": 308.19,
+                    "width": 323.36,
+                    "height": 9.5,
+                    "font": "g_d0_f5"
+                },
+                {
+                    "text": "Portable :",
+                    "x": 44.75,
+                    "y": 291.94,
+                    "width": 42.16,
+                    "height": 9.5,
+                    "font": "g_d0_f5"
+                },
+                {
+                    "text": "06 89 67 43 89",
+                    "x": 89.05,
+                    "y": 291.94,
+                    "width": 53.56,
+                    "height": 9.5,
+                    "font": "g_d0_f6"
+                },
+                {
+                    "text": "Téléphone :",
+                    "x": 44.75,
+                    "y": 276.59,
+                    "width": 51.42,
+                    "height": 9.5,
+                    "font": "g_d0_f5"
+                },
+                {
+                    "text": "04 06 85 58 38",
+                    "x": 98.35,
+                    "y": 276.59,
+                    "width": 53.56,
+                    "height": 9.5,
+                    "font": "g_d0_f6"
+                },
+                {
+                    "text": "E-mail :",
+                    "x": 44.75,
+                    "y": 261.24,
+                    "width": 34.11,
+                    "height": 9.5,
+                    "font": "g_d0_f5"
+                },
+                {
+                    "text": "gosovin91@jwpub.org",
+                    "x": 81,
+                    "y": 261.24,
+                    "width": 83.98,
+                    "height": 9.5,
+                    "font": "g_d0_f6"
+                },
+                {
+                    "text": "Merci beaucoup pour votre collaboration.",
+                    "x": 44.75,
+                    "y": 237.09,
+                    "width": 177.33,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Avec notre a",
+                    "x": 44.75,
+                    "y": 216.19,
+                    "width": 54.1,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "ffee",
+                    "x": 98.9,
+                    "y": 216.19,
+                    "width": 10.78,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "ction fraternelle,",
+                    "x": 109.75,
+                    "y": 216.19,
+                    "width": 70.84,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Vos frères de l’assemblée de Zimamoz",
+                    "x": 44.75,
+                    "y": 191.64,
+                    "width": 172.45,
+                    "height": 10.5,
+                    "font": "g_d0_f7"
+                }
+            ],
+            "shapes": [
+                { "x": 53.7, "y": 693.69, "width": 506.1, "height": 139.5 },
+                { "x": 53.7, "y": 22.19, "width": 506.1, "height": 35.7 },
+                { "x": 79.1, "y": 527.19, "width": 95.4, "height": 0 },
+                { "x": 88.25, "y": 489.04, "width": 38.7, "height": 0 },
+                { "x": 79.1, "y": 460.24, "width": 105.1, "height": 0 },
+                { "x": 79.1, "y": 393.29, "width": 78.5, "height": 0 },
+                { "x": 336.55, "y": 527.19, "width": 92, "height": 0 },
+                { "x": 336.55, "y": 442.24, "width": 104.2, "height": 0 },
+                { "x": 81, "y": 259.84, "width": 84, "height": 0 }
+            ]
+        }
+    ],
+    "expected": {
+        "speakers": [
+            {
+                "name": "Fevuzok-Bugibam Mopezab",
+                "phones": ["06 16 14 92 57"],
+                "emails": ["nufem6@jwpub.org"],
+                "talks": [115]
+            },
+            {
+                "name": "Dunos-Vukis Feruvup",
+                "phones": ["06 33 96 45 51"],
+                "emails": ["kanekol35@jwpub.org"],
+                "talks": [3, 18, 38, 88, 99, 173]
+            },
+            {
+                "name": "Tovukug Bapan",
+                "phones": ["06 65 80 31 49"],
+                "emails": ["fulek80@jwpub.org"],
+                "talks": []
+            },
+            {
+                "name": "Nilogim Zovem",
+                "phones": ["06 43 80 13 08"],
+                "emails": ["lepab35@jwpub.org"],
+                "talks": [41, 57, 74, 103, 115, 160, 186, 190]
+            },
+            {
+                "name": "Zegoz Mubeg",
+                "phones": ["06 42 21 64 35"],
+                "emails": ["tafavul25@jwpub.org"],
+                "talks": [17, 34, 38, 184]
+            }
+        ],
+        "contacts": {
+            "responsible": {
+                "name": "Mekolos Pikar",
+                "phones": ["06 89 67 43 89", "04 06 85 58 38"],
+                "emails": ["gosovin91@jwpub.org"]
+            }
+        }
+    }
+}

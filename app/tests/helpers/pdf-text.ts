@@ -2,6 +2,7 @@
 // printed: its pages, and each piece of text with where it sits on the page.
 import path from 'node:path'
 import '~/shared/ui/pdf/pdf-upsert-shim'
+import { type PdfPageLayout, readPdfLayout } from '~/shared/utils/pdf-layout'
 
 // The 14 standard PDF fonts pdfjs reads a sheet's fallback text with.
 const STANDARD_FONTS = `${path.join(process.cwd(), 'node_modules', 'pdfjs-dist', 'standard_fonts')}/`
@@ -67,4 +68,21 @@ export async function readPdf(data: ArrayBuffer | Uint8Array): Promise<PdfPage[]
   }
   await task.destroy()
   return pages
+}
+
+/** A rendered PDF read the way the external speakers list import reads it in the browser: boxes and shapes per page. */
+export async function readPdfLayoutOf(data: ArrayBuffer | Uint8Array): Promise<PdfPageLayout[]> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(data),
+    disableFontFace: true,
+    useSystemFonts: false,
+    standardFontDataUrl: STANDARD_FONTS,
+  })
+  const document = await task.promise
+  try {
+    return await readPdfLayout(document, pdfjs.OPS)
+  } finally {
+    await task.destroy()
+  }
 }

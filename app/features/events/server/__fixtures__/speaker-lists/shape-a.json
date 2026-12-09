@@ -1,0 +1,322 @@
+{
+    "shape": "A",
+    "pages": [
+        {
+            "width": 595.3,
+            "height": 841.89,
+            "boxes": [
+                {
+                    "text": "ASSEMBLÉE LOCALE DE FUREDAN",
+                    "x": 56.8,
+                    "y": 804.94,
+                    "width": 327.88,
+                    "height": 17,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Salle du Royaume des Témoins de Jéhovah · 205-207 Avenue Guteg Konub · 91960 Pivovil-Safizib · Mail : pumovar76@jwpub.org",
+                    "x": 56.8,
+                    "y": 793.24,
+                    "width": 451.08,
+                    "height": 7,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "À Pivovil, le 10 novembre 2026",
+                    "x": 385.4,
+                    "y": 744.54,
+                    "width": 152.25,
+                    "height": 10.5,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "O B J E T",
+                    "x": 69.3,
+                    "y": 713.49,
+                    "width": 28.97,
+                    "height": 7.5,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Échange d’orateurs extérieurs",
+                    "x": 107.65,
+                    "y": 713.49,
+                    "width": 158.2,
+                    "height": 11,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Chers frères,",
+                    "x": 56.8,
+                    "y": 685.79,
+                    "width": 60.65,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Veuillez trouver ci-après la liste mise à jour des orateurs recommandés par notre collège pour présenter",
+                    "x": 56.8,
+                    "y": 664.79,
+                    "width": 482.4,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "des discours en dehors de l’assemblée locale ainsi que la liste des discours qu’ils ont préparés :",
+                    "x": 56.8,
+                    "y": 650.29,
+                    "width": 445.65,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Senubiz",
+                    "x": 69.3,
+                    "y": 619.39,
+                    "width": 30,
+                    "height": 12,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "LINAT",
+                    "x": 102.65,
+                    "y": 619.39,
+                    "width": 51.95,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "06 29 66 75 91",
+                    "x": 69.3,
+                    "y": 605.49,
+                    "width": 70.01,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "fodokug95@jwpub.org",
+                    "x": 69.3,
+                    "y": 592.89,
+                    "width": 98.19,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "D I S C O U R S",
+                    "x": 323.25,
+                    "y": 616.19,
+                    "width": 46.54,
+                    "height": 7.5,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "32 - 50 - 67",
+                    "x": 323.25,
+                    "y": 600.89,
+                    "width": 66.43,
+                    "height": 13,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Virup",
+                    "x": 69.3,
+                    "y": 562.89,
+                    "width": 41.34,
+                    "height": 12,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "PABUV",
+                    "x": 114,
+                    "y": 562.89,
+                    "width": 55.96,
+                    "height": 12,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "06 28 45 47 15",
+                    "x": 69.3,
+                    "y": 548.99,
+                    "width": 70.01,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "liditun48@jwpub.org",
+                    "x": 69.3,
+                    "y": 536.39,
+                    "width": 111.6,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "D I S C O U R S",
+                    "x": 323.25,
+                    "y": 559.69,
+                    "width": 46.54,
+                    "height": 7.5,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "12 - 68 - 103 - 121",
+                    "x": 323.25,
+                    "y": 544.39,
+                    "width": 106.87,
+                    "height": 13,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Aussi, si ce n’est déjà fait, nous aimerions en retour, recevoir également la liste des orateurs extérieurs de",
+                    "x": 56.8,
+                    "y": 507.79,
+                    "width": 482.19,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "votre assemblée locale s’il vous plait.",
+                    "x": 56.8,
+                    "y": 493.29,
+                    "width": 172.64,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Dans cette attente, veuillez recevoir chers frères toute l’expression de notre amour chrétien.",
+                    "x": 56.8,
+                    "y": 472.29,
+                    "width": 426.35,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Amitiés fraternelles,",
+                    "x": 56.8,
+                    "y": 451.29,
+                    "width": 92.13,
+                    "height": 10.5,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Nilogim FITEMUB",
+                    "x": 56.8,
+                    "y": 370.99,
+                    "width": 58.84,
+                    "height": 10,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Coordinateur du programme des discours publics",
+                    "x": 56.8,
+                    "y": 359.94,
+                    "width": 196.48,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "06 72 93 26 78",
+                    "x": 56.8,
+                    "y": 348.59,
+                    "width": 60.01,
+                    "height": 9,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "negeg54@jwpub.org",
+                    "x": 56.8,
+                    "y": 338.24,
+                    "width": 68.15,
+                    "height": 9,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "Nilogim LAVIKEZ",
+                    "x": 305.25,
+                    "y": 370.99,
+                    "width": 76.61,
+                    "height": 10,
+                    "font": "g_d0_f1"
+                },
+                {
+                    "text": "Coordinateur du collège des anciens",
+                    "x": 305.25,
+                    "y": 359.94,
+                    "width": 146.02,
+                    "height": 9,
+                    "font": "g_d0_f3"
+                },
+                {
+                    "text": "06 02 62 67 02",
+                    "x": 305.25,
+                    "y": 348.59,
+                    "width": 60.01,
+                    "height": 9,
+                    "font": "g_d0_f2"
+                },
+                {
+                    "text": "letes47@jwpub.org",
+                    "x": 305.25,
+                    "y": 338.24,
+                    "width": 89.67,
+                    "height": 9,
+                    "font": "g_d0_f2"
+                }
+            ],
+            "shapes": [
+                { "x": 56.7, "y": 783.84, "width": 96.35, "height": 3.45 },
+                { "x": 153.1, "y": 783.84, "width": 96.35, "height": 3.45 },
+                { "x": 249.5, "y": 783.84, "width": 96.15, "height": 3.45 },
+                { "x": 345.7, "y": 783.84, "width": 96.35, "height": 3.45 },
+                { "x": 442.1, "y": 783.84, "width": 96.45, "height": 3.45 },
+                { "x": 58.2, "y": 705.64, "width": 481.85, "height": 23.65 },
+                { "x": 58.2, "y": 585.14, "width": 259.95, "height": 50.95 },
+                { "x": 318.2, "y": 585.14, "width": 221.85, "height": 50.95 },
+                { "x": 58.2, "y": 528.64, "width": 259.95, "height": 50.95 },
+                { "x": 318.2, "y": 528.64, "width": 221.85, "height": 50.95 },
+                { "x": 56.7, "y": 783.84, "width": 96.35, "height": 3.45 },
+                { "x": 153.1, "y": 783.84, "width": 96.35, "height": 3.45 },
+                { "x": 249.5, "y": 783.84, "width": 96.15, "height": 3.45 },
+                { "x": 345.7, "y": 783.84, "width": 96.35, "height": 3.45 },
+                { "x": 442.1, "y": 783.84, "width": 96.45, "height": 3.45 },
+                { "x": 58.2, "y": 705.64, "width": 481.85, "height": 23.65 },
+                { "x": 58.2, "y": 585.14, "width": 259.95, "height": 50.95 },
+                { "x": 318.2, "y": 585.14, "width": 221.85, "height": 50.95 },
+                { "x": 58.2, "y": 528.64, "width": 259.95, "height": 50.95 },
+                { "x": 318.2, "y": 528.64, "width": 221.85, "height": 50.95 },
+                { "x": 58.2, "y": 705.59, "width": 0, "height": 23.7 },
+                { "x": 58.2, "y": 585.09, "width": 0, "height": 51 },
+                { "x": 58.2, "y": 528.59, "width": 0, "height": 51 },
+                { "x": 56.7, "y": 384.69, "width": 233.4, "height": 0 },
+                { "x": 305.2, "y": 384.69, "width": 233.4, "height": 0 }
+            ]
+        }
+    ],
+    "expected": {
+        "speakers": [
+            {
+                "name": "Senubiz LINAT",
+                "phones": ["06 29 66 75 91"],
+                "emails": ["fodokug95@jwpub.org"],
+                "talks": [32, 50, 67]
+            },
+            {
+                "name": "Virup PABUV",
+                "phones": ["06 28 45 47 15"],
+                "emails": ["liditun48@jwpub.org"],
+                "talks": [12, 68, 103, 121]
+            }
+        ],
+        "contacts": {
+            "responsible": {
+                "name": "Nilogim FITEMUB",
+                "phones": ["06 72 93 26 78"],
+                "emails": ["negeg54@jwpub.org"]
+            },
+            "coordinator": {
+                "name": "Nilogim LAVIKEZ",
+                "phones": ["06 02 62 67 02"],
+                "emails": ["letes47@jwpub.org"]
+            }
+        }
+    }
+}
