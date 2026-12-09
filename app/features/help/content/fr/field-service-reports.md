@@ -41,6 +41,6 @@ Les chiffres au-dessus de la liste sont ceux du rapport à la filiale : le total
 
 Un rapport rendu se corrige à tout moment, quel que soit le mois : ouvrez-le, changez-le, puis enregistrez. Le responsable et l’adjoint corrigent ceux de leur groupe.
 
-Avec le droit de modifier l’activité enregistrée, le secrétaire accorde aussi un **Crédit d’heures** à un pionnier : il compte pour son objectif, jamais dans les exports. Lui seul peut **Supprimer** un rapport : le mois redevient « Sans rapport », et le rapport disparaît de la fiche S-21.
+Avec le droit de modifier l’activité enregistrée, le secrétaire accorde aussi un **Crédit d’heures** à un pionnier : il compte pour son objectif, jamais dans les exports. Ce même droit permet aussi de **Supprimer** un rapport : le mois redevient « Sans rapport », et le rapport disparaît de la fiche S-21.
 
 Après six rapports de suite où il n’a pas prêché, un proclamateur passe inactif. Le statut se lève au prochain rapport où il a prêché.

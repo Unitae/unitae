@@ -57,7 +57,7 @@ Um evento que se renomeia ou desloca na sua própria página passa a ser própri
 
 ## Vezes em rotação
 
-Uma tarefa (quem dirige, quem tem a sala, um ponto) ou uma resposta (o local, por exemplo) é **Sempre**, um único valor como antes, ou **À vez**, uma lista de valores que a recorrência faz rodar. Uma vez por semana civil, a partir de **Primeira vez em…** (por defeito, o primeiro dia da recorrência): a primeira semana toma a primeira vez, a seguinte a segunda, e assim por diante, voltando à primeira depois da última.
+Uma tarefa ou uma resposta (por exemplo, o local) é **Sempre**, um único valor como antes, ou **À vez**, uma lista de valores que a recorrência faz rodar. Uma vez por semana civil, a partir de **Primeira vez em…** (por defeito, o primeiro dia da recorrência): a primeira semana toma a primeira vez, a seguinte a segunda, e assim por diante, voltando à primeira depois da última.
 
 Na lista, **↑** e **↓** deslocam uma vez, e **+ Acrescentar uma vez** acrescenta uma. Uma vez pode ser um grupo, uma pessoa ou um texto, conforme a tarefa o permite. Uma lista com uma só vez nunca muda, e o formulário avisa. A pré-visualização mostra as seis semanas seguintes.
 

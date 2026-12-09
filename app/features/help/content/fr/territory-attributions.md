@@ -15,7 +15,7 @@ Une attribution confie un territoire à un proclamateur jusqu’à son échéanc
 ## Attribuer un territoire
 
 1. Dans la barre latérale, ouvrez **Attributions**, puis cliquez sur **Attribuer un territoire**.
-2. La liste montre les territoires **Disponibles**, les moins récemment attribués d’abord. **Tous** ajoute ceux au repos, qu’on peut attribuer aussi. Tapez `@` suivi d’une adresse pour les trier par proximité.
+2. La liste montre les territoires **Disponibles**, les moins récemment attribués d’abord. **Tous** ajoute ceux au repos, qu’on peut attribuer aussi. Tapez `@` suivi d’une adresse pour les trier par proximité : il faut pour cela la clé Google Maps de l’instance, sans laquelle la recherche reste textuelle.
 3. Sur la ligne du territoire, cliquez sur **Attribuer**.
 4. Choisissez le **Proclamateur** et le jour où le territoire est **Sorti le**. L’échéance suit le délai réglé pour l’assemblée.
 

@@ -4,7 +4,7 @@ slug: organigram
 title: How do I keep the congregation’s organization chart?
 summary: Create the roles, name people to them and form the teams.
 module: organigram
-permission: CanManageRoles
+permission: CanViewRoles, CanManageRoles
 keywords: organization chart, organigram, role, roles, team, teams, overseer, assistant, member, holder, committee, name, replace, board
 related: give-rights
 order: 1

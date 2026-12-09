@@ -47,7 +47,7 @@ Beside the form, **Coming events** says what each event will do:
 - an event changed for itself keeps its values, and an event whose attendance is entered never moves;
 - a deleted week does not come back.
 
-What an event holds of its own, such as an answer, the format or who holds a service, it keeps; the rest follows the recurring event. On the event, « Own to this event · back to … » shows what differs from its recurring event, and the button puts the recurring event’s value back.
+What an event holds of its own, such as an answer, the format or who holds a service, it keeps; the rest follows the recurring event. On the event, “Own to this event · back to …” shows what differs from its recurring event, and the button puts the recurring event’s value back.
 
 The format follows the same rule: an event still holding the recurring event’s old format takes the new one from the date chosen, and an event whose format you changed keeps its own.
 
@@ -57,7 +57,7 @@ An event renamed or moved on its own page becomes its own: the recurring event n
 
 ## Rotating turns
 
-A duty (who leads, who holds the room, a point) or an answer (the place, say) is either **Always**, one value as before, or **Rotating**, a list of values the repetition turns through. One turn per calendar week, starting from **First turn on…** (by default the repetition's first day): the first week takes the first turn, the next the second, and so on, back to the first after the last.
+A duty or an answer (for example the place) is either **Always**, one value as before, or **Rotating**, a list of values the repetition turns through. One turn per calendar week, starting from **First turn on…** (by default the repetition's first day): the first week takes the first turn, the next the second, and so on, back to the first after the last.
 
 In the list, **↑** and **↓** move a turn, and **+ Add a turn** adds one. A turn can be a group, a person or a free text, as the duty allows. A list with one turn never changes, and the form says so. The preview shows the next six weeks.
 
@@ -65,7 +65,7 @@ When several duties turn together, for example five points and five groups, each
 
 A person away on the day their event is created: the next person in the list holds that week, and the absent person takes that next person's turn the week after. Nobody else moves, and the swap is kept even if the event is deleted and made again. An absence declared after the event was created swaps nothing: it only shows a warning on the draft.
 
-**Change the list from…** applies a new list from a date, by default the next week. Events already created and not changed by hand take the new values; those you changed keep theirs. If a value of the list goes (a group removed, a person who left), its week stays empty with « Missing value » until you choose another; the other turns do not move.
+**Change the list from…** applies a new list from a date, by default the next week. Events already created and not changed by hand take the new values; those you changed keep theirs. If a value of the list goes (a group removed, a person who left), its week stays empty with “Missing value” until you choose another; the other turns do not move.
 
 ## Stopping a recurring event
 

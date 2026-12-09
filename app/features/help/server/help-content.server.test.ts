@@ -374,7 +374,7 @@ describe('loadHelpArticles: the articles as shipped', () => {
       'CanManagePublishers',
       'CanManagePublisherLifecycle',
     ])
-    expect(fr.get('groups')?.permission).toEqual(['CanManagePublisherGroups'])
+    expect(fr.get('groups')?.permission).toEqual(['CanViewPublishers', 'CanManagePublisherGroups'])
     expect(fr.get('territory-attributions')?.permission).toEqual(['CanManageTerritoryAttributions'])
     expect(fr.get('territory-card')?.permission).toEqual(['CanViewTerritories'])
     expect(fr.get('split-territory')?.permission).toEqual(['CanManageTerritories'])
@@ -386,7 +386,7 @@ describe('loadHelpArticles: the articles as shipped', () => {
     expect(fr.get('board-reads')?.permission).toEqual(['CanReviewBoardDocuments'])
     expect(fr.get('invite-user')?.permission).toEqual(['CanManageUsers', 'CanManagePublishers'])
     expect(fr.get('give-rights')?.permission).toEqual(['CanManageUsers', 'CanConfigurePermissions'])
-    expect(fr.get('organigram')?.permission).toEqual(['CanManageRoles'])
+    expect(fr.get('organigram')?.permission).toEqual(['CanViewRoles', 'CanManageRoles'])
     expect(fr.get('congregation-data')?.permission).toEqual(['CanExportCongregationData', 'CanImportCongregationData'])
     expect(fr.get('audit-log')?.permission).toEqual(['CanConfigureCongregation'])
     expect(fr.get('reset-two-step')?.permission).toEqual(['CanManageUsers'])

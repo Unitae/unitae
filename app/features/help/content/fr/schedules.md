@@ -10,7 +10,7 @@ related: my-parts, absences, external-speakers
 order: 2
 ---
 
-Une réunion a ses **plannings** : son planning **spirituel** (les parties, avec leur orateur et leur lecteur) et ses **services** (l’accueil, l’audio-vidéo, l’estrade…). Chacun a son bloc sur la page de la réunion, dans **Réunions › Évènements** : son nom, sa sorte, son responsable, son état et ses boutons.
+Une réunion a ses **plannings** : son planning **spirituel** (ses parties) et ses **services** (par exemple l’audio-vidéo). Chacun a son bloc sur la page de la réunion, dans **Réunions › Évènements** : son nom, sa sorte, son responsable, son état et ses boutons.
 
 Le responsable d’un planning est le rôle que son modèle nomme : son titulaire et ses adjoints. Ceux qui tiennent ce rôle remplissent et publient ce planning, et modifient ses parties ou ses services (**Modifier le planning**). Un planning sans responsable revient à ceux qui gèrent les programmes.
 
@@ -20,13 +20,13 @@ Un type d’évènement a aussi son responsable, choisi dans **Réglages › Typ
 
 Un type peut aussi poser des questions à chacun de ses évènements. Ceux qui gèrent les types d’évènement et le responsable du type les choisissent : dans **Réglages › Types d’évènement**, ouvrez le type et, sous **Informations**, choisissez **Ajouter une information**. Donnez-lui un nom, sa sorte (texte court, texte long, choix, lien, date ou personne) et dites si elle est affichée sur les documents du tableau. Les flèches changent leur ordre, le crayon change une information, la croix la retire avec les réponses déjà données. **Modifier la réunion** pose ensuite ces questions, comme **Créer un nouvel évènement**. Une **personne** désigne quelqu’un de l’assemblée sans lui confier de tâche : elle n’est pas prévenue. Les réponses paraissent sous le titre de l’évènement.
 
-Un planning de services peut aussi se remplir dans le formulaire de l’évènement, comme les conducteurs d’une réunion pour la prédication. Sous **Plannings utilisés**, activez **Dans le formulaire** sur ce modèle. **Modifier la réunion** montre alors ses services, chacun avec la personne qui le fait : cliquez sur un service pour la choisir, comme sur la page de l’évènement. Chaque attribution s’enregistre aussitôt, avec les mêmes avertissements et la même vérification des absences. Seul celui qui peut remplir ce planning le voit dans le formulaire. **Créer un nouvel évènement** ouvre ce formulaire juste après la création. Un programme se prépare toujours sur sa propre page.
+Un planning de services peut aussi se remplir dans le formulaire de l’évènement. Sous **Plannings utilisés**, activez **Dans le formulaire** sur ce modèle. **Modifier la réunion** montre alors ses services, chacun avec la personne qui le fait : cliquez sur un service pour la choisir, comme sur la page de l’évènement. Chaque attribution s’enregistre aussitôt, avec les mêmes avertissements et la même vérification des absences. Seul celui qui peut remplir ce planning le voit dans le formulaire. **Créer un nouvel évènement** ouvre ce formulaire juste après la création. Un programme se prépare toujours sur sa propre page.
 
 ## Créer un évènement
 
 Dans **Réunions › Évènements**, **Nouveau** ouvre **Créer un nouvel évènement** : choisissez un type et un jour. Les horaires de la dernière récurrence du type sont déjà remplis, ou son dernier jour s’il dure des jours entiers : changez-les si cet évènement en a d’autres. L’évènement arrive avec les plannings qu’utilise son type, que la page montre avant la création, et s’ouvre ensuite pour le compléter. Les réunions régulières, elles, se créent d’elles-mêmes, deux mois à l’avance. Si le type a déjà un évènement ce jour-là, la page propose **Voir cet évènement** au lieu d’en créer un second.
 
-Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services (une visioconférence, un nettoyage…) s’ajoute avec **Ajouter un planning**.
+Un planning qui ne sert pas pour une réunion se supprime ensuite depuis celle-ci. Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu : un autre modèle de services s’ajoute avec **Ajouter un planning**.
 
 ## La liste des évènements
 
@@ -40,7 +40,7 @@ Dans **Réunions › Évènements**, chaque évènement tient sur une ligne : so
 
 ## Les évènements de plusieurs jours
 
-Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires : une semaine de nettoyage, une assemblée de circonscription. Le **nombre de jours** est celui de chaque nouvel évènement ; **Créer un nouvel évènement** propose le dernier jour qui en découle, et on peut en choisir un autre. Un **Autre évènement** peut aussi durer des jours entiers : choisissez **Jours entiers**, puis son premier et son dernier jour, 31 jours au plus ; avec **Heures**, il garde un moment de la journée. Son dernier jour se change dans **Modifier la réunion**. Un type qui revient chaque semaine peut durer plus de 7 jours : ses évènements se chevauchent alors. Un type compté dans l’assistance ne dure qu’un jour, et ses évènements aussi : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à ceux qui gèrent les types d’évènement.
+Dans **Réglages › Types d’évènement**, la **Durée** d’un type dit si ses évènements occupent un moment de la journée, avec une heure de début et de fin, ou un ou plusieurs jours entiers, sans horaires. Le **nombre de jours** est celui de chaque nouvel évènement ; **Créer un nouvel évènement** propose le dernier jour qui en découle, et on peut en choisir un autre. Un **Autre évènement** peut aussi durer des jours entiers : choisissez **Jours entiers**, puis son premier et son dernier jour, 31 jours au plus ; avec **Heures**, il garde un moment de la journée. Son dernier jour se change dans **Modifier la réunion**. Un type qui revient chaque semaine peut durer plus de 7 jours : ses évènements se chevauchent alors. Un type compté dans l’assistance ne dure qu’un jour, et ses évènements aussi : choisissez d’abord **Non comptée** ; le responsable du type, qui ne voit pas ce réglage, le demande à ceux qui gèrent les types d’évènement.
 
 Dans la liste des évènements, un évènement de plusieurs jours se lit du premier au dernier jour, en tête de chaque semaine qu’il touche.
 
@@ -86,7 +86,7 @@ Pour reprendre un planning, cliquez sur **Repasser en brouillon** dans son bloc 
 
 Avec le droit de gérer les programmes, **Planning vide…** crée un planning qui n’existe que pour cette réunion : donnez-lui un nom et sa sorte, spirituel ou services. Pour le réutiliser, créez plutôt un modèle dans **Réglages**.
 
-Une réunion n’a qu’un planning de chaque sorte : un planning spirituel et un planning de services.
+Une réunion n’a qu’un planning spirituel, et autant de plannings de services que voulu.
 
 ## Renommer ou supprimer un planning
 

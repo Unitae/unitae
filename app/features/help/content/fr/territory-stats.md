@@ -32,10 +32,10 @@ Vous lisez alors :
 - **Couverture complète du territoire** : la part des territoires sortis au moins une fois dans la période.
 - **Attributions par territoire** : 1,5 veut dire qu’un territoire est sorti en moyenne une fois et demie.
 - La durée moyenne des attributions, le taux de retard, le délai moyen entre un retour et la sortie suivante, et les foyers atteints.
-- Les attributions par mois, l’évolution de la couverture, la couverture par type, les territoires les plus et les moins travaillés, et ceux jamais travaillés.
+- Les attributions par mois, l’évolution de la couverture, la couverture par type (tous les types, quel que soit le filtre), les territoires les plus et les moins travaillés, et ceux jamais travaillés.
 
 ## La comparaison des années
 
-Le dernier bloc compare l’année de service en cours à la précédente. Il garde les filtres de type et de groupe, mais pas les dates.
+Le dernier bloc compare l’année de service en cours à la précédente. Il garde les filtres de type, de sortie et de groupe, mais pas les dates.
 
 Si vous pouvez voir les attributions, le bouton d’export, en haut, télécharge la S-13 de l’année de service, en PDF ou en Excel.

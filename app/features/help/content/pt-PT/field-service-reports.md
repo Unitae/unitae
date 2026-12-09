@@ -41,6 +41,6 @@ Os números acima da lista são os que a filial pede: o total da congregação, 
 
 Um relatório entregue pode ser corrigido a qualquer momento, seja qual for o mês: abra-o, altere-o e guarde. O superintendente e o ajudante do grupo corrigem os do seu grupo.
 
-Com o direito de editar a atividade registada, o secretário também pode conceder a um pioneiro **Horas de crédito**: contam para o requisito do pioneiro, mas nunca nas exportações. Só o secretário pode **Eliminar** um relatório: o mês volta a “Sem relatório” e o relatório sai do registo S-21.
+Com o direito de editar a atividade registada, o secretário também pode conceder a um pioneiro **Horas de crédito**: contam para o requisito do pioneiro, mas nunca nas exportações. Com o mesmo direito, também pode **Eliminar** um relatório: o mês volta a “Sem relatório” e o relatório sai do registo S-21.
 
 Após seis relatórios seguidos em que não pregou, um publicador passa a inativo. Essa situação termina com o relatório seguinte em que tenha pregado.

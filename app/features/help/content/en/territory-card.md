@@ -25,7 +25,7 @@ The territory card is a PDF to print and give the publisher. It can be downloade
 
 - **The first page**: the number, the type, the number of homes or entrances, then the territory’s entrances.
 - **At the foot of that page**: the publisher’s name and the date the territory is due back, when it is out. Otherwise the lines are left to fill in by hand.
-- **The map**: a second page places the territory on a map, with the zones and the boundaries drawn in **Settings › Congregation map**. It appears only when the instance has a Google Maps key.
+- **The map**: a second page places the territory on a map, with the zones and the boundaries drawn in **Settings › Congregation map**. It appears only when the instance has a Google Maps key, and the territory has a marker, an overlay or a perimeter to draw.
 
 A card that went out for a campaign, or for phone work, carries the word as a watermark.
 

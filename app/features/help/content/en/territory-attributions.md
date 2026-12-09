@@ -15,7 +15,7 @@ A territory assignment hands a territory to a publisher until it is due back. Wh
 ## Assign a territory
 
 1. In the sidebar, open **Territory assignments**, then click **Assign a territory**.
-2. The list shows the **Available** territories, the least recently assigned first. **All** adds the resting ones, which can be assigned too. Type `@` followed by an address to sort them by distance.
+2. The list shows the **Available** territories, the least recently assigned first. **All** adds the resting ones, which can be assigned too. Type `@` followed by an address to sort them by distance; that needs the instance’s Google Maps key, without which the search stays text-only.
 3. On the territory’s row, click **Assign**.
 4. Choose the **Publisher** and the day the territory was **Assigned on**. The due date follows the period set for the congregation.
 

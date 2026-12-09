@@ -18,12 +18,15 @@ A live document is built from the congregation’s data: it changes by itself wh
 - **Field service groups**: each group with its overseer, its assistant and its publishers.
 - **Pioneers**: the current pioneers, by type.
 - **Organization chart**: the congregation’s responsibilities, post by post.
-- **Events list**: the events of chosen kinds, by kind and by date, with their answers. See the article « How do I add an events list to the board? ».
-- **Rotation schedule**: who holds each task of a schedule, week after week, one column per group or per task. See the article « How do I add a rotation schedule to the notice board? ».
+- **Events list**: the events of chosen kinds, by kind and by date, with their answers. See the article “How do I add an events list to the board?”.
+- **Rotation schedule**: who holds each task of a schedule, week after week, one column per group or per task. See the article “How do I add a rotation schedule to the information board?”.
+- **Weekly agenda**: the meetings of an ordinary week, day by day and part of the day. See the article “How do I add a weekly agenda to the board?”.
 
-A kind is offered only when the congregation has that data: groups, pioneers, an organization chart. The groups, the pioneers and the organization chart can be added only once; when one is already on the board, its row says **Already added · Open**.
+A kind is offered only when the congregation has that data: groups, pioneers, an organization chart. The program, the events list, the rotation schedule and the weekly agenda also need at least one schedule template, in **Settings › Schedule templates**. The groups, the pioneers and the organization chart can be added only once; when one is already on the board, its row says **Already added · Open**.
 
 ## Add the document
+
+Adding a document needs a board section first: without one, the page offers to create one.
 
 1. In **Manage the board**, click **Live document**.
 2. Click the kind of document.

@@ -10,7 +10,7 @@ related: my-parts, absences, external-speakers
 order: 2
 ---
 
-A meeting has its **schedules**: its **spiritual** schedule (the parts, with their speaker and reader) and its **services** (attendants, audio and video, stage…). Each has its own block on the meeting’s page, in **Meetings › Events**: its name, its kind, its person in charge, its status and its buttons.
+A meeting has its **schedules**: its **spiritual** schedule (its parts) and its **services** (for example audio and video). Each has its own block on the meeting’s page, in **Meetings › Events**: its name, its kind, its person in charge, its status and its buttons.
 
 A schedule’s person in charge is the role its template names: its holder and its assistants. Whoever holds that role fills and publishes the schedule, and changes its parts or services (**Edit the schedule**). A schedule with no one in charge is left to those who manage the programs.
 
@@ -20,13 +20,13 @@ An event kind also has its person in charge, chosen in **Settings › Event type
 
 A type can also ask questions of each of its events. Those who manage event types and the type’s person in charge choose them: in **Settings › Event types**, open the type and, under **Information**, choose **Add a question**. Give it a name, its answer type (short text, long text, choice, link, date or person) and say whether it is shown on board documents. The arrows change their order, the pencil changes a question, the cross removes it with the answers already given. **Edit the meeting** then asks these questions, as does **Create a new event**. A **person** names someone of the congregation without giving them a task: they are not told. The answers show under the event’s title.
 
-A services schedule can also be filled in the event form, like the conductors of a meeting for field service. Under **Schedules used**, turn on **In the form** for that template. **Edit the meeting** then shows its services, each with the person who does it: click a service to choose them, as on the event’s page. Each assignment is saved at once, with the same notices and the same check for absences. Only someone who may fill that schedule sees it in the form. **Create a new event** opens that form right after creating the event. A program is still prepared on its own page.
+A services schedule can also be filled in the event form. Under **Schedules used**, turn on **In the form** for that template. **Edit the meeting** then shows its services, each with the person who does it: click a service to choose them, as on the event’s page. Each assignment is saved at once, with the same notices and the same check for absences. Only someone who may fill that schedule sees it in the form. **Create a new event** opens that form right after creating the event. A program is still prepared on its own page.
 
 ## Create an event
 
 In **Meetings › Events**, **New** opens **Create a new event**: pick a type and a day. The times of the type’s latest recurring event are filled in already, or its last day when it lasts whole days: change them if this event has others. The event comes with the schedules its type uses, shown on the page before you create it, and then opens so you can complete it. Regular meetings create themselves, two months ahead. If the type already has an event that day, the page offers **See this event** instead of creating a second one.
 
-A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template (a videoconference, a cleaning…) is added with **Add a schedule**.
+A schedule a meeting does not need can be deleted afterwards from that meeting. A meeting has one spiritual schedule, and as many services schedules as needed: another services template is added with **Add a schedule**.
 
 ## The events list
 
@@ -40,7 +40,7 @@ In **Meetings › Events**, each event fits on one line: its day, its time, its 
 
 ## Events lasting several days
 
-In **Settings › Event types**, a type’s **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times: a cleaning week, a circuit assembly. The **number of days** is each new event’s; **Create a new event** offers the last day it makes, and you can pick another. **Other event** may instead last whole days: choose **Whole days**, then its first and last day, 31 days at most; with **Hours** it keeps a time of day. Its last day can be changed in **Edit the meeting**. A type that comes back every week may last more than 7 days: its events then overlap. A type counted in attendance lasts one day, and so do its events: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks those who manage event types.
+In **Settings › Event types**, a type’s **Length** says whether its events take a time of day, with a start and an end time, or one or more whole days, with no times. The **number of days** is each new event’s; **Create a new event** offers the last day it makes, and you can pick another. **Other event** may instead last whole days: choose **Whole days**, then its first and last day, 31 days at most; with **Hours** it keeps a time of day. Its last day can be changed in **Edit the meeting**. A type that comes back every week may last more than 7 days: its events then overlap. A type counted in attendance lasts one day, and so do its events: choose **Not counted** first; the type’s person in charge, who doesn’t see that setting, asks those who manage event types.
 
 In the events list, an event lasting several days reads from its first to its last day, at the top of each week it touches.
 
@@ -86,7 +86,7 @@ To take a schedule back, click **Move back to draft** in its block: it leaves th
 
 With the right to manage the programs, **Empty schedule…** makes a schedule for this meeting only: give it a name and its kind, spiritual or services. To use it again, create a template in **Settings** instead.
 
-A meeting has one schedule of each kind: a spiritual schedule and a services schedule.
+A meeting has one spiritual schedule, and as many services schedules as needed.
 
 ## Rename or delete a schedule
 
