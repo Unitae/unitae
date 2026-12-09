@@ -12,6 +12,7 @@ vi.mock('~/shared/infra/logger.server', () => ({
 
 const { audit, AuditAction, flushPendingAuditWrites } = await import('./audit.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
+const { default: logger } = await import('~/shared/infra/logger.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -54,14 +55,16 @@ describe('audit', () => {
     expect(call.data.metadata).toBe('{"roles":["admin","board-uploader"]}')
   })
 
-  it('ne lance pas d exception si l ecriture echoue', () => {
+  it('does not throw when the write fails, and logs the failure', async () => {
     vi.mocked(db.auditLog.create).mockRejectedValue(new Error('DB error') as never)
 
-    // Should not throw
-    audit({
-      action: AuditAction.UserLogin,
-      congregationId: 10,
-    })
+    expect(() => audit({ action: AuditAction.UserLogin, congregationId: 10 })).not.toThrow()
+    // The write settles in the background: once it has, the rejection was caught and logged, not left unhandled.
+    await expect(flushPendingAuditWrites()).resolves.toBeUndefined()
+    expect(logger.error).toHaveBeenCalledWith(
+      'Failed to write audit log',
+      expect.objectContaining({ auditAction: AuditAction.UserLogin }),
+    )
   })
 })
 
