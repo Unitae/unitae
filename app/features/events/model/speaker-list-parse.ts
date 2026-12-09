@@ -1,6 +1,7 @@
-import { layoutLines, type PdfPageLayout } from '~/shared/utils/pdf-layout'
+import type { PdfPageLayout } from '~/shared/utils/pdf-layout'
 import type { ListSpeakerFields, SpeakerCongregationContacts } from './speaker-list.type'
 import { readContactBlock } from './speaker-list-contacts'
+import { arrangeSpeakerListLines } from './speaker-list-layout'
 import {
   hasDetails,
   isHeader,
@@ -88,7 +89,7 @@ export function parseSpeakerList(input: string[]): ParsedSpeakerList {
   return { contacts, speakers: state.speakers }
 }
 
-/** A received list read from its pages, as laid out in the PDF. */
+/** A received list read from its pages, its text put in reading order from the layout first. */
 export function readSpeakerList(pages: PdfPageLayout[]): ParsedSpeakerList {
-  return parseSpeakerList(layoutLines(pages))
+  return parseSpeakerList(arrangeSpeakerListLines(pages))
 }

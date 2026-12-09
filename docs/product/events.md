@@ -359,11 +359,13 @@ their talks, their last visit here and their next planned one.
 
 **Updating a list.** “Update the list” (computer or tablet) takes the PDF a congregation sent, a table or a plain list,
 and reads its text in the browser: names, phones, e-mails, talk numbers, and the two contacts, at its head or signed at
-its foot. Only a person's name starts a speaker, so a letterhead, an address or the letter's date makes no row, and a
-date, a street number or a scripture reference counts as no talk. The rows are compared with the speakers already known and tagged **New**, **Changed** (with the value before), **Back** (a speaker
-removed until now, who returns to the list), or **Removed** when absent from the new list. A name already known in another
-congregation asks whether it is the same brother. Nothing is saved before **Save**, which applies everything at once. A
-scanned PDF (an image) is filled in by hand.
+its foot. The page's layout sets the reading order first: a bordered table's row is read as one speaker though its cells
+are centred in height, and cards set in two columns are read one column after the other. Only a person's name starts a
+speaker, so a letterhead, an address or the letter's date makes no row, and a date, a street number or a scripture
+reference counts as no talk. The rows are compared with the speakers already known and tagged **New**, **Changed** (with
+the value before), **Back** (a speaker removed until now, who returns to the list), or **Removed** when absent from the
+new list. A name already known in another congregation asks whether it is the same brother. Nothing is saved before
+**Save**, which applies everything at once. A scanned PDF (an image) is filled in by hand.
 
 **Removing and deleting.** A speaker no longer on his congregation's list is **removed**: no longer offered when assigning a
 part, but his history stays, and a talk already planned stays on its programme, flagged as no longer on the list. A

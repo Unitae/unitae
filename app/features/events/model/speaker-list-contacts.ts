@@ -29,7 +29,7 @@ function roleOf(cell: string): Role | null {
   return null
 }
 
-const isRoleLine = (line: string) => cellsOf(line).some(cell => roleOf(cell) != null)
+export const isRoleLine = (line: string) => cellsOf(line).some(cell => roleOf(cell) != null)
 
 /** What a cell gives a contact: its name when it is one, its first phone and e-mail. Whether it gave anything. */
 function fill(draft: Draft, cell: string): boolean {

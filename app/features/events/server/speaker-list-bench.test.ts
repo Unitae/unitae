@@ -29,9 +29,9 @@ const BASELINE: Record<string, ReadScore> = {
   A: { speakers: 2, right: 2, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
   B: { speakers: 2, right: 2, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
   C: { speakers: 4, right: 4, partial: 0, missed: 0, fake: 0, contacts: 0, contactsRight: 0, contactsFake: 0 },
-  D: { speakers: 5, right: 1, partial: 1, missed: 3, fake: 1, contacts: 1, contactsRight: 1, contactsFake: 0 },
+  D: { speakers: 5, right: 5, partial: 0, missed: 0, fake: 0, contacts: 1, contactsRight: 1, contactsFake: 0 },
   E: { speakers: 9, right: 9, partial: 0, missed: 0, fake: 0, contacts: 1, contactsRight: 1, contactsFake: 0 },
-  F: { speakers: 8, right: 0, partial: 8, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
+  F: { speakers: 8, right: 8, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
   G: { speakers: 5, right: 5, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
   ours: { speakers: 3, right: 3, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
 }

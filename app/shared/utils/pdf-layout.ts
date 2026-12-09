@@ -162,8 +162,8 @@ export async function readPdfLayout(document: PdfDocumentLike, ops: PdfOps): Pro
 const LINE_TOLERANCE = 3
 const CELL_GAP = 12
 
-/** The boxes grouped by baseline, top to bottom. */
-function baselines(boxes: PdfTextBox[]): PdfTextBox[][] {
+/** The boxes grouped by baseline, top to bottom, each row left to right. */
+export function layoutRows(boxes: PdfTextBox[]): PdfTextBox[][] {
   const rows: { y: number; boxes: PdfTextBox[] }[] = []
   for (const box of boxes) {
     const row = rows.find(each => Math.abs(each.y - box.y) <= LINE_TOLERANCE)
@@ -174,7 +174,7 @@ function baselines(boxes: PdfTextBox[]): PdfTextBox[][] {
 }
 
 /** One baseline's boxes joined left to right, a wide gap kept as a wider space. */
-function lineOf(boxes: PdfTextBox[]): string {
+export function lineOf(boxes: PdfTextBox[]): string {
   let text = ''
   let end: number | null = null
   for (const box of boxes) {
@@ -190,5 +190,5 @@ function lineOf(boxes: PdfTextBox[]): string {
  * wide gap between two of them kept as a wider space (a table's columns).
  */
 export function layoutLines(pages: PdfPageLayout[]): string[] {
-  return pages.flatMap(page => baselines(page.boxes).map(lineOf))
+  return pages.flatMap(page => layoutRows(page.boxes).map(lineOf))
 }
