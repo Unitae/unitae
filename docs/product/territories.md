@@ -1,6 +1,6 @@
 # Territories
 
-The territory module manages the congregation's geographic areas, assigns them to publishers, tracks building prospection data, and provides statistics on territory coverage.
+The territory module manages the congregation's geographic areas, assigns them to publishers, tracks building survey data, and provides statistics on territory coverage.
 
 ## Territory Types
 
@@ -46,7 +46,7 @@ Members only ever see territories they currently have an active assignment for.
 
 ## Search and Filtering
 
-Every territory list page — the main territory list, the attribution list, the _Available territories_ picker shown when assigning a new territory, the prospection list, and the split-tool — shares the same search and filter row.
+Every territory list page — the main territory list, the attribution list, the _Available_ picker shown when assigning a new territory, the building survey list, and the split tool — shares the same search and filter row.
 
 ### One search box, several intents
 
@@ -59,28 +59,27 @@ A single search input recognises what you type:
 
 You can also force the _place_ interpretation explicitly by prefixing your query with `@`, for example `@Bastille`. Useful for very short place names that would otherwise be read as a publisher name.
 
-The little ⓘ button next to the search input opens a quick-reference popover with these examples.
+The little ⓘ button next to the search input opens a quick-reference popover with these examples (_How to search_).
 
 ### Proximity ranking (requires Google Maps)
 
-When you type an address or a place name and a Google Maps API key is configured, Unitae resolves the location and **ranks the matching territories by distance** from that point:
+When you type an address or a place name and a Google Maps API key is configured, Unitae resolves the location and sorts the territories by **Distance** from that point. The _Distance_ sort is selected as soon as the place resolves; the sort menu keeps the other orders available.
 
-- A confirmation banner shows the resolved address ("Résultats à proximité de 12 Rue de la Paix, 75002 Paris"). If Google returns several possibilities, up to two _Did you mean?_ chips appear so you can pick another match in one click. The same banner has an _Effacer la proximité_ link to drop the geographic ranking and return to the default sort.
-- A **Distance** column appears with the distance to each territory, right-aligned and formatted in metres or kilometres depending on locale.
-- Territories whose addresses haven't been geo-coded yet are pushed below the ranked rows behind a _Sans coordonnées_ divider, so you can still see them but won't mistake them for "the closest". On pages past the boundary, a banner at the top of the table reminds you that you're browsing the un-coord tail.
-- A **sort selector** lets you switch to _Proximité_ from the page's usual orders. Proximity is preselected the moment Google returns a result.
+- Each territory's distance is measured to its nearest entrance or building with coordinates.
+- If the place cannot be found, a notice says _Proximity search unavailable_ and the list falls back to the text search. Typing `@` without a place asks for one in the same way.
+- Without a Google Maps API key, proximity is disabled and the popover says so; everything else keeps working.
 
-Geocoded addresses are cached for 90 days — repeating the same search doesn't re-query the API. When no API key is configured, proximity ranking is silently disabled, and a small warning banner explains the fallback (text-only search still works).
+Geocoded addresses are cached for 90 days — repeating the same search doesn't re-query the API.
 
 ### Active filter chips
 
 Whenever you apply a filter (type, postal code, access type, group, status, search, etc.), the current value appears as a chip above the filter row. Each chip shows `Label : value` and a ✕ to drop _just_ that filter. The chip body is not clickable — only the ✕ is — so accidentally scanning the row doesn't wipe a filter.
 
-A trailing _Tout effacer_ chip clears every filter (including the current page) and returns the list to its default view.
+A trailing _Clear all_ chip clears every filter (including the current page) and returns the list to its default view.
 
 ### Mobile
 
-On phones, the _Filtres avancés_ button collapses the secondary Selects (postal code, type, access, etc.) so the search input and Submit button stay prominent. A chevron rotates when the panel opens to make the state obvious.
+On phones, the _Filters_ button opens the secondary selects (postal code, type, access, etc.) in a panel, so the search input and the submit button stay prominent. The button shows how many filters are active.
 
 ## Admin Territory View
 
@@ -91,14 +90,14 @@ Cards, top to bottom:
 - **Information** — Territory number, type, and the right kind of quantity for that type (households / phones / businesses / hotels / campuses).
 - **Notes** — Only shown when the territory has notes; gets its own card so longer notes stay readable.
 - **Entrances** — One row per address. Each row shows the address and a kind-appropriate label (shop type for _Businesses_ territories, household count elsewhere) and links to the building detail in a new tab.
-- **Current assignment** — Either an empty state with an _Assign this territory_ button, or the current assignment shown with the publisher's initials, name and dates, and a progress bar tracking how much of the loan period has elapsed (the bar turns red when overdue). Edit and cancel buttons appear for managers.
+- **Current assignment** — Either an empty state with an _Assign a territory_ button, or the current assignment shown with the publisher's initials, name and dates, and a progress bar tracking how much of the loan period has elapsed (the bar turns red when overdue). Edit and cancel buttons appear for managers.
 - **History** — Table of past assignments with publisher name, start/end dates, duration, and type — or a friendly empty state when there is no history yet.
 
 The page header carries previous/next arrows to step through territories of the same type ordered by number, a _Download PDF_ button, and (for managers) an _Edit_ button. The current filters from the list page are preserved as you navigate: list → view → edit → view → list keeps your selected type, postal code, and search visible.
 
 ## Territory Editor
 
-When the instance serves a base map (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), the territory edit page opens with a map beside the territory's column: its entrances, the free ones and those of the other territories of the same type, loaded as you move the map. On a phone, _Carte_ and _Entrées_ take the screen in turn. Without a base map, the column offers an address search instead (number, street or postcode), so the editor stays fully usable.
+When the instance serves a base map (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), the territory edit page opens with a map beside the territory's column: its entrances, the free ones and those of the other territories of the same type, loaded as you move the map. On a phone, the map and the entrance column take the screen in turn. Without a base map, the column offers an address search instead (number, street or postcode), so the editor stays fully usable.
 
 ### Map markers
 
@@ -117,8 +116,8 @@ Red is reserved for "this will be removed", so you always know what is destructi
 ### Tools around the map
 
 - **Address search** (top-left) — Type a number, street, or postal code to find an entrance on the map. Use ↑/↓ to highlight a suggestion and Enter to jump to it.
-- **Status** (under the search) — A spinner while entrances load, a hint when there are too many to show at once, and a _Retry_ button if a load fails. Creating a territory, a line says to click a free entrance.
-- **Zoom and _Recentrer_** (top-right) — _Recentrer_ brings the territory back into view.
+- **Status** (under the search) — A spinner while entrances load, a hint when there are too many to show at once, and a _Retry_ button if a load fails. When creating a territory, a line says to click a free entrance.
+- **Zoom and _Recenter_** (top-right) — _Recenter_ brings the territory back into view.
 - **Legend** (bottom-left, on a wide screen) — What each dot means.
 - **Grouping** — Zoomed out, nearby entrances become a disc with their count; click it to zoom in. From the street level on, each entrance shows alone.
 - **Outline** — The territory's shape, drawn around its entrances as you add and remove them.
@@ -126,15 +125,15 @@ Red is reserved for "this will be removed", so you always know what is destructi
 
 ### Pending changes
 
-Map clicks build up in the right-side panel (additions, removals, reassignments) until you click _Save_. Saving applies everything in one shot — partial saves are not possible. The address list on the right also shows the same pending state inline (a _Pending addition_ / _Pending removal_ / _From territory #N_ badge), so the saved list and the pending panel always agree.
+Map clicks build up in the right-side panel (additions, removals, reassignments) until you click _Save_. Saving applies everything in one shot — partial saves are not possible. The address list on the right also shows the same pending state inline (_Will be added to the territory_, _Will be removed from the territory_, _Will be taken from …_), so the saved list and the pending panel always agree.
 
-If you change your mind, each row has its own undo. You can also revert a whole section, or all pending changes at once with the _Revert all_ link at the top of the panel.
+If you change your mind, each row has its own undo.
 
 Every cross-territory reassignment is recorded in the audit log so you can later trace who moved which address and when.
 
 ### Addresses without coordinates
 
-Some addresses may not have geographic coordinates yet (for example if the address sync from open data has not run). They cannot appear on the map, so the editor lists them in a collapsible _Addresses without coordinates_ section in the right panel. You can still remove them from the territory from there.
+Some addresses may not have geographic coordinates yet (for example if the address sync from open data has not run). They cannot appear on the map, so the editor lists them in the right panel, marked _No position_. You can still remove them from the territory from there.
 
 ## Assignments
 
@@ -163,106 +162,51 @@ The assignment type is surfaced in three places so the publisher always knows ho
 
 ## Publishing campaigns
 
-A **campaign** is a special preaching drive run over a defined period — a memorial invitation
-campaign, a convention invitation, a special-edition tract. Campaigns are managed by territory
-managers (_TerritoriesManager_) from the attributions page: the **Campagnes** button next to
-_Attribuer un territoire_ opens the campaign list (a table of name, dates, scope, and status —
-_à venir_, _en cours_, or _terminée_). Publishers never configure campaigns; they see the banner
-and work their campaign assignments like any other.
+A **campaign** is a special preaching drive run over a defined period — a memorial invitation campaign, a convention invitation, a special-edition tract. Campaigns are run by the people who hold the _Can run territory campaigns_ permission (`CanManageTerritoryCampaigns`). They open the campaign list from the attributions page, through the **Campaigns** entry next to _Assign a territory_; the list shows each campaign's name, dates, scope, and state — _Planned_, _Running_, or _Ended_. Publishers never configure campaigns; they see the banner and work their campaign assignments like any other.
 
 ### Planning a campaign
 
-A campaign has a name, optional notes, a **start and end date** (both inclusive — the end date is
-the campaign's last day; the form shows the resulting length), an optional **post-campaign rest
-period**, and an optional **scope**.
+A campaign has a name, optional notes, a **first and last day** (both inclusive — the last day is the campaign's last day; the form shows the resulting length), an optional **post-campaign rest period**, and an optional **scope**.
 
-The scope is picked in a two-panel transfer list (_Disponibles | Sélectionnés_) with search and
-bulk add/remove — click a territory to move it across. **No territory selected means the whole
-territory of the local congregation.** The scope can be edited while the campaign runs: territories
-added to an active campaign's scope go through the start behavior at that moment, removed ones go
-through the end behavior.
+The scope is picked in a two-panel transfer list with search and bulk add/remove — click a territory to move it across. **No territory selected means the whole territory of the local congregation.** The scope can be edited while the campaign runs: territories added to an active campaign's scope go through the start behavior at that moment, removed ones go through the end behavior.
 
-Two option groups, presented as choice cards with their consequences spelled out, define how the
-campaign interacts with ongoing regular assignments. A live summary (_Aperçu du déroulement_)
-restates the chosen behavior before saving.
+Two option groups, presented as choice cards with their consequences spelled out, define how the campaign interacts with ongoing regular assignments. A live summary (_What will happen_) restates the chosen behavior before saving.
 
-**At start** (« Attributions régulières en cours ») — applies to open regular assignments in scope:
+**At the start** — applies to open regular assignments in scope, under the label _Ongoing regular territory assignments_:
 
-- **Suspendre** (default) — they are paused: the publisher keeps the territory, its due date is
-  frozen, and the territory becomes assignable within the campaign. An optional toggle
-  (_Réattribuer automatiquement_) immediately re-assigns each paused publisher's territory to the
-  same publisher as a campaign assignment.
-- **Clôturer** — they are returned immediately; the territories become assignable within the
-  campaign, and after the campaign the rotation starts from scratch.
-- **Laisser hors campagne** — publishers keep working them, and those territories are **not**
-  re-assignable during the campaign.
+- **Pause them** (default) — they are paused: the publisher keeps the territory, its due date is frozen, and the territory becomes assignable within the campaign. An optional toggle (_Assign them for the campaign to the same publishers_) immediately re-assigns each paused publisher's territory to the same publisher as a campaign assignment.
+- **Return them** — they are returned immediately; the territories become assignable within the campaign, and after the campaign the rotation starts from scratch.
+- **Change nothing** — publishers keep working them, and those territories are **not** re-assignable during the campaign.
 
-**At end** (« À la fin ») —
+**At end** —
 
-- **Clôturer automatiquement les attributions de campagne** (default on) — still-open campaign
-  assignments are returned when the campaign ends.
-- For the assignments the campaign paused (shown only with _Suspendre_): **Reprendre** (default —
-  each publisher gets their territory back, with the due date pushed back by the time spent
-  paused), **Laisser suspendues** (to be released manually), or **Clôturer**.
+- **Return the territories still out for the campaign** (default on) — still-open campaign assignments are returned when the campaign ends.
+- For the assignments the campaign paused (under _Paused assignments_, shown only with _Pause them_): **Resume them** (default — each publisher gets their territory back, with the due date pushed back by the time spent paused), **Keep them paused** (to be released manually), or **Return them**.
 
-Once a campaign has started, its start date and start options are frozen (the transition already
-ran); the end date, end options, rest period, name, notes, and scope remain editable.
+Once a campaign has started, its first day and its start options are frozen (the transition already ran); the last day, end options, rest period, name, notes, and scope remain editable.
 
 ### Campaign mode
 
 While a campaign is active, **campaign mode** is on for the whole territories module:
 
-- **No regular assignment can be created anywhere**, even outside the scope (the scope only limits
-  the automatic start/end transitions). The assignment flow steers into the campaign instead: the
-  availability picker and the new-assignment form show a campaign notice, the method choice is
-  replaced by the campaign badge, and new assignments belong to the campaign.
-- **A territory being actively worked stays out of the campaign**: any open, unpaused assignment
-  blocks campaign assignment. Paused and returned assignments free the territory — so _Suspendre_
-  and _Clôturer_ free their territories, while _Laisser hors campagne_ keeps them occupied.
-- **Regular rest windows don't gate campaign work**: a territory resting from door-to-door or phone
-  work is assignable in the campaign. Only territories recently worked _in a campaign_ keep resting
-  (see below). Paused territories show an _En pause_ badge in the picker so the manager sees why the
-  ground is available.
-- A **banner** on the territories pages and on _Mes territoires_ announces the campaign — amber
-  with the date range (and a management link) for managers, a shorter encouraging version for
-  publishers, and a blue _à venir_ variant for a scheduled campaign (or _démarre aujourd'hui_ when
-  its start day has arrived). The banner is dismissible per campaign for the current session and
-  never shows on the campaign-management pages themselves.
+- **No regular assignment can be created anywhere**, even outside the scope (the scope only limits the automatic start/end transitions). The assignment flow steers into the campaign instead: the availability picker and the new-assignment form show a campaign notice, the method choice is replaced by the campaign badge, and new assignments belong to the campaign.
+- **A territory being actively worked stays out of the campaign**: any open, unpaused assignment blocks campaign assignment. Paused and returned assignments free the territory — so _Pause them_ and _Return them_ free their territories, while _Change nothing_ keeps them occupied.
+- **Regular rest windows don't gate campaign work**: a territory resting from door-to-door or phone work is assignable in the campaign. Only territories recently worked _in a campaign_ keep resting (see below). Paused territories show a _Paused_ badge in the picker so the manager sees why the ground is available.
+- A **banner** on the territories pages and on _My territories_ announces the campaign — amber with the date range (and a _Manage the campaign_ link) for managers, a shorter encouraging version for publishers, and a blue _Upcoming campaign_ variant for a scheduled campaign (or _starts today_ on its first day). The banner is dismissible per campaign for the current session and never shows on the campaign-management pages themselves.
 
-Campaign assignments are **due when the campaign closes** (with auto-close on) or follow the
-regular method duration (with it off) — there is no separate campaign duration to configure. A
-campaign assignment shows the **campaign's name** with a megaphone icon; method and campaign are
-independent, so a phone assignment inside a campaign shows both indicators.
+Campaign assignments are **due when the campaign closes** (with auto-close on) or follow the regular method duration (with it off) — there is no separate campaign duration to configure. A campaign assignment shows the **campaign's name** with a megaphone icon; method and campaign are independent, so a phone assignment inside a campaign shows both indicators.
 
 ### Lifecycle
 
-Campaigns are date-driven: a daily job activates campaigns whose start day has arrived and ends
-campaigns whose last day has passed, applying the configured behaviors. Saving a campaign whose
-start date has already arrived activates it immediately, and the campaign page offers a manual
-**Terminer la campagne** action that runs the same end behavior on the spot. At most **one campaign
-is active at a time** — campaigns with overlapping date windows are rejected — while non-overlapping
-future campaigns can be scheduled freely.
+Campaigns are date-driven: a daily job activates campaigns whose first day has arrived and ends campaigns whose last day has passed, applying the configured behaviors. Saving a campaign whose first day has already arrived activates it immediately, and the campaign page offers a manual **End campaign** action that runs the same end behavior on the spot. At most **one campaign is active at a time** — campaigns with overlapping date windows are rejected — while non-overlapping future campaigns can be scheduled freely.
 
-**Paused assignments** are still held by their publisher but leave the working lists (with an
-opt-in _Afficher les territoires suspendus_ toggle on _Mes territoires_), stop accruing lateness,
-and show a grey _En pause_ badge in the attribution list. A manager can release one early with the
-row's **Reprendre** action — the due date is pushed back by the time spent paused. Each campaign
-only ever resumes the assignments _it_ paused: leftovers kept paused by an earlier campaign are
-never touched by a later one.
+**Paused assignments** are still held by their publisher. On _My territories_ they appear in their own section, _Paused during the campaign_; they stop accruing lateness, and the attribution list shows them with a _Paused_ badge. A manager can release one early with the row's **Resume** action — the due date is pushed back by the time spent paused. Each campaign only ever resumes the assignments _it_ paused: leftovers kept paused by an earlier campaign are never touched by a later one.
 
-The attribution list opens sorted by **Retard**: territories whose holder has left come first, since nobody will bring
-them back, then the others by due date, most overdue first, and the paused ones last, since their clock is frozen.
-_Sortie_, _Numéro_ and, after an address search, _Proximité_ remain available.
+The attribution list opens sorted by **Overdue**: territories whose holder has left come first, since nobody will bring them back, then the others by due date, most overdue first, and the paused ones last, since their clock is frozen. _Assigned_, _Number_ and, after an address search, _Distance_ remain available.
 
-The campaign page shows the campaign's status, its configured behavior in prose, its scope, and the
-**territories worked** during the campaign — who holds each one, checkout and return dates, and the
-**percentage of the scope covered** — with an _Attribuer un territoire_ shortcut while the campaign
-is active. Rows link to the assignment; territory numbers link to the territory.
+The campaign page shows the campaign's status, its configured behavior in prose, its scope, and the **territories worked** during the campaign — who holds each one, checkout and return dates, and the **percentage of the scope covered** — with an _Assign a territory_ shortcut while the campaign is active. Rows link to the assignment; territory numbers link to the territory.
 
-After the campaign, its territories rest for the campaign's **rest period** (15 days when unset)
-from their return date before appearing as available again. The attribution list can filter by
-campaign (any, or a specific one) and by paused state. A campaign can be deleted only once it is no
-longer active and no assignment history references it; an active campaign must be ended first.
+After the campaign, its territories rest for the campaign's **rest period** (15 days when unset) from their return date before appearing as available again. The attribution list can filter by campaign (any, or a specific one) and by paused state. A campaign can be deleted only once it is no longer active and no assignment history references it; an active campaign must be ended first.
 
 ### Overdue tracking
 
@@ -270,11 +214,11 @@ When an assignment passes its due date without being returned, it is marked over
 
 ### S-13 export
 
-Assignments can be exported in the **S-13 format**, the standard territory record used by congregations. The export is available as PDF.
+Assignments can be exported in the **S-13 format**, the standard territory record used by congregations. The export is available as PDF and as Excel.
 
-## Building Prospection
+## Building Survey
 
-Each territory contains **buildings** — individual addresses that publishers visit during field ministry. New addresses (manually created, edited, or bulk-imported from open data) are automatically classified as **inside or outside the assembly's territory** based on the perimeter polygon configured on the [Carte de l'assemblée](#carte-de-lassemblée) page. Without a perimeter, every address with coordinates is considered in-territory by default.
+Each territory contains **buildings** — individual addresses that publishers visit during field ministry. New addresses (manually created, edited, or bulk-imported from open data) are automatically classified as **inside or outside the congregation's territory** based on the boundary configured on the [Congregation map](#congregation-map) page. Without a boundary, every address with coordinates is considered in-territory by default.
 
 ### Building data
 
@@ -288,19 +232,19 @@ Each building record includes:
 - **Prospecting date** — When the building was last surveyed
 - **Notes** — Additional information about the building
 
-### The prospection page
+### The building survey page
 
-_Territoires › Prospection_ lists the buildings, 50 per page, on the same search and filter row as the other territory lists (postcode, contents, access, position). Five views sit next to the search, each with its count:
+_Territories › Building survey_ lists the buildings, 50 per page, on the same search and filter row as the other territory lists (postcode, contains, access, position). Five views sit next to the search, each with its count:
 
 | View                 | Holds                                                                                                                                                                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Actifs** (default) | Every active building                                                                                                                                                                                                                                                                                 |
-| **À vérifier**       | Buildings to look at again, with every reason: never surveyed (created by hand), surveyed longer ago than the validity set in _Réglages › Territoires_, homes or phones to count, a way in to specify, active outside the territory for over 3 months, inactive inside it for over twice the validity |
-| **Nouveaux**         | Listed by the last BANO sync and never surveyed                                                                                                                                                                                                                                                       |
-| **Manquants**        | Active buildings the BANO listed before and its last sync did not: check on site, deactivate the ones that no longer exist. Buildings created by hand never show here                                                                                                                                 |
-| **Tous**             | Every building                                                                                                                                                                                                                                                                                        |
+| **Active** (default) | Every active building                                                                                                                                                                                                                                                                                 |
+| **To check**         | Buildings to look at again, with every reason: never surveyed (created by hand), surveyed longer ago than the validity set in _Settings › Territories_ (_Building survey validity_), homes or phones to count, a way in to specify, active outside the territory for over 3 months, inactive inside it for over twice the validity |
+| **New**              | Listed by the last BANO sync and never surveyed                                                                                                                                                                                                                                                       |
+| **Missing**          | Active buildings the BANO listed before and its last sync did not: check on site, deactivate the ones that no longer exist. Buildings created by hand never show here                                                                                                                                 |
+| **All**              | Every building                                                                                                                                                                                                                                                                                        |
 
-A building sits in at most one of the three work lists (_Manquants_, then _Nouveaux_, then _À vérifier_). The order is by address — numbers as they are read, 2 before 10 — by oldest survey, or by most recently added.
+A building sits in at most one of the three work lists (_Missing_, then _New_, then _To check_). The order is by address — numbers as they are read, 2 before 10 — by oldest survey, or by most recently added.
 
 ### Open Data Sync
 
@@ -308,7 +252,7 @@ For congregations in France, building addresses can be automatically imported fr
 
 ## Split Tool
 
-The split tool helps administrators create new territories from prospected building data. It groups building entrances by type and lets you select which ones to include in a new territory. It opens from **Créer en lot** in the top bar of _Territoires_, for whoever may plan territory splits.
+The split tool helps administrators create new territories from surveyed building data. It groups building entrances by type and lets you select which ones to include in a new territory. It opens from **Create in bulk** in the top bar of _Territories_, for whoever may plan territory splits (_Can use the territory split tool_).
 
 ### Available categories
 
@@ -324,24 +268,24 @@ The _Phones_ category is only visible if phone territories are enabled in settin
 
 ### Workflow
 
-_Créer en lot_ is the bulk counterpart of _Nouveau territoire_: the same screen, built from the territory editor's pieces, that chains territories.
+_Create in bulk_ is the bulk counterpart of _New territory_: the same screen, built from the territory editor's pieces, that chains territories.
 
-1. Open **Créer en lot** from the top bar of _Territoires_.
+1. Open **Create in bulk** from the top bar of _Territories_.
 2. Choose the type in the column; each shows how many free entrances it has. The map shows those free entrances.
 3. Narrow the work with the filters (postcode, way in, street): they decide both the map's entrances and the counts, so several people can split at the same time, each a part.
 4. Click the free entrances of the next territory (or add, from the column, the free entrances no map can show). The column lists them by street with the territory's content.
-5. **Créer T16** creates the territory with the suggested number (it can be changed) and checks the plan's territory limit. The page stays: the selection starts again, the next number is suggested, and _Créés ici_ lists the territories made during the visit.
+5. **Create T16** (the button shows the suggested number, which can be changed) creates the territory and checks the plan's territory limit. The page stays: the selection starts again, the next number is suggested, and _Created here_ lists the territories made during the visit.
 
 If someone else took one of the chosen entrances, or the number, in the meantime, the creation is refused and says so; the selection stays. Without a base map, the entrances are found by number, street or postcode.
 
-Only building entrances that are active, prospected, fit for the type and not already in a territory of that type are offered.
+Only building entrances that are active, surveyed, fit for the type and not already in a territory of that type are offered.
 
 ## Maps
 
 Unitae displays:
 
 - **Interactive maps** on the personal territory view, a territory's page, the territory editor and the bulk creation tool — on a base map the instance serves itself (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), with no third-party service
-- **Map images** in PDF territory card exports, when a Google Maps API key is configured — overlaid with the assembly's perimeter and zones (see [Carte de l'assemblée](#carte-de-lassemblée))
+- **Map images** in PDF territory card exports, when a Google Maps API key is configured — overlaid with the congregation's boundary and zones (see [Congregation map](#congregation-map))
 
 Maps are optional — all territory features work without them. See [Environment Variables](../self-hosting/environment-variables.md) for configuration.
 
@@ -353,34 +297,34 @@ A single visual language is shared across every on-screen map:
 - **The map editor** adds the full state palette (blue / green / grey / red) — see [Territory Editor](#territory-editor) above.
 - **PDF territory cards** keep their **yellow** marker. The on-screen blue identity does not apply to print: yellow is more readable on photocopies and stays distinct from the colored zones drawn on the same page.
 
-## Carte de l'assemblée
+## Congregation map
 
-Open _Settings → Carte de l'assemblée_ to define how your assembly's preaching territory is drawn on every printed territory card. The page hosts two related things:
+Open **Settings › Congregation map** to define how your congregation's preaching territory is drawn on every printed territory card. The page hosts two related things:
 
-### Perimeter
+### Boundary
 
-A single shape that traces the **complete preaching territory of the assembly**. Whenever an address is added or imported into Unitae, Unitae checks whether it falls inside this perimeter and tags the building as _inside_ or _outside_ the assembly's territory. That flag is what the prospection module uses to decide which addresses to send publishers to.
+A single shape that traces the **complete preaching territory of the congregation**. Whenever an address is added or imported into Unitae, Unitae checks whether it falls inside this boundary and tags the building as _inside_ or _outside_ the congregation's territory. That flag is what the building survey uses to decide which addresses to send publishers to.
 
-If you don't draw any zones (see below), the perimeter itself is shown as a light gray outline on every printed territory card, so a publisher can still see where their territory sits inside the assembly.
+If you don't draw any zones (see below), the boundary itself is shown as a light gray outline on every printed territory card, so a publisher can still see where their territory sits inside the congregation.
 
 ### Zones
 
-Named, colored shapes that **subdivide your assembly's territory** — for example one zone per neighborhood, district, or however your assembly is organized. Each zone has a name and a color. Zones are printed on every territory card so that, at a glance, a publisher can spot their assigned territory inside the assembly. When at least one zone is configured, the perimeter is no longer drawn separately on the printed card (the zones already cover the same area).
+Named, colored shapes that **subdivide your congregation's territory** — for example one zone per neighborhood, district, or however your congregation is organized. Each zone has a name and a color. Zones are printed on every territory card so that, at a glance, a publisher can spot their assigned territory inside the congregation. When at least one zone is configured, the boundary is no longer drawn separately on the printed card (the zones already cover the same area).
 
 ### Editing the map
 
-The page shows the instance's base map, reaching about ten kilometres beyond the congregation's area so the perimeter can be drawn wider than the placed buildings. To create a zone or the perimeter, click _Draw_, then click on the map to place each corner; click the first corner (or press Enter) to close the shape, _Annuler le dernier point_ takes the last corner back, and Escape starts over. A line in the map recalls this while you draw. To change an existing shape, click _Modifier la forme_ on its row: drag a corner to move it, click a middle point to add one, right-click a corner to remove it. The other shapes fade while one is drawn or reshaped. To rename a zone or change its color, click _Renommer / changer la couleur_ and pick from the palette (or use the custom color picker).
+The page shows the instance's base map, reaching about ten kilometres beyond the congregation's area so the boundary can be drawn wider than the placed buildings. To create a zone or the boundary, click _Draw_, then click on the map to place each corner; click the first corner (or press Enter) to close the shape, _Undo the last point_ takes the last corner back, and Escape starts over. A line in the map recalls this while you draw. To change an existing shape, click _Edit shape_ on its row: drag a corner to move it, click a middle point to add one, right-click a corner to remove it. The other shapes fade while one is drawn or reshaped. To rename a zone or change its color, open its actions and choose _Name and colour_, then pick from the palette (or use the custom color picker).
 
-Every delete action (a zone, or the perimeter) asks for confirmation first. If you're in the middle of drawing or editing and click somewhere that would lose your work, Unitae warns you before throwing it away.
+Every delete action (a zone, or the boundary) asks for confirmation first. If you're in the middle of drawing or editing and click somewhere that would lose your work, Unitae warns you before throwing it away.
 
 ### Backup and restore (GeoJSON)
 
 Two buttons in the page header let you export and re-import everything:
 
-- **Télécharger une sauvegarde** — downloads a single `.geojson` file containing all your zones and your perimeter. Keep it as a backup, or use it to copy your assembly map to another congregation.
-- **Importer un fichier** — opens the file you exported earlier (or any GeoJSON file you've drawn in another tool like geojson.io, Google My Maps, or QGIS). Imported zones are added to your existing list; if the file includes a perimeter, it replaces the current one.
+- **Export as GeoJSON** — downloads a single `.geojson` file containing all your zones and your boundary. Keep it as a backup, or use it to copy your congregation map to another congregation.
+- **Import a GeoJSON file** — opens the file you exported earlier (or any GeoJSON file you've drawn in another tool like geojson.io, Google My Maps, or QGIS). Imported zones are added to your existing list; if the file includes a boundary, it replaces the current one.
 
-Without a base map on the instance — or before the congregation has placed a building or imported a perimeter, since the map opens around them — the map is hidden, but you can still use the import/export buttons to manage your assembly map by editing the `.geojson` file in another tool.
+Without a base map on the instance — or before the congregation has placed a building or imported a boundary, since the map opens around them — the map is hidden, but you can still use the import/export buttons to manage your congregation map by editing the `.geojson` file in another tool.
 
 ## Statistics
 
@@ -393,23 +337,31 @@ The territories module provides analytics on territory coverage:
 - **Rest period utilization** — Time between assignments for each territory
 - **Ranked territories** — Territories ordered by activity level
 
-Statistics follow the **theocratic year** (September to August).
+Statistics follow the **service year** (September to August).
 
 ## Exports
 
-- **S-13 report** — Standard territory record in PDF format
+- **S-13 report** — Standard territory record, as PDF or Excel
 - **Territory cards** — Individual PDF cards per territory (with optional map page)
-- **CSV** — Territory data export
 
 ## Permissions
 
-| Permission          | Can do                                                                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Territories Viewer  | View territory list, assignments, and statistics                                                                                                                          |
-| Territories Manager | Create, edit, and delete territories. Manage assignments. Trigger open-data sync. Cross-territory reassignments performed in the map editor are recorded in the audit log |
-| Prospection Viewer  | View building prospection data                                                                                                                                            |
-| Prospection Manager | Edit buildings, update prospection data, manage building status                                                                                                           |
-| Admin               | Everything                                                                                                                                                                |
+Territories are governed by these permissions (the labels are the ones the app shows for each one):
+
+| Permission                                 | Label in the app                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| `CanViewTerritories`                       | Can view territories and their details                            |
+| `CanManageTerritories`                     | Can create, edit and delete territories                           |
+| `CanViewTerritoryAttributions`             | Can view and export territory assignments                         |
+| `CanManageTerritoryAttributions`           | Can assign, return and edit territory assignments                 |
+| `CanManageTerritoryCampaigns`              | Can run territory campaigns                                       |
+| `CanPlanTerritorySplits`                   | Can use the territory split tool                                  |
+| `CanConfigureTerritorySettings`            | Can configure territory kinds and card overlays                   |
+| `CanViewProspection`                       | Can view buildings and building survey lists                      |
+| `CanRecordProspection`                     | Can record visits and edit building details                       |
+| `CanManageBuildings`                       | Can add, archive, delete and sync buildings                       |
+
+Viewing your own territories at `/me/territories` needs no permission. Cross-territory reassignments performed in the map editor are recorded in the audit log.
 
 See [Roles and Permissions](roles-and-permissions.md) for the full list of permissions across all features.
 
