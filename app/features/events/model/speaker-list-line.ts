@@ -16,12 +16,10 @@ const PAGE_NUMBER = /^\d{1,3}\s*\/\s*\d{1,3}$/
 /** « sfg 4:10 », a scripture reference; « AB-07 », a code: no talk in them. */
 const REFERENCE = /\d+\s*:\s*\d+/g
 const CODE = /\p{L}[\p{L}\d]*-\d+|\d+\p{L}+/gu
-const LABEL_WORDS = 'discours|t[ée]l[ée]phone|t[ée]l|tel|portable|mobile|e-?mail|mail|courriel|messagerie|talks?'
-/** A number followed by a word (« 10 novembre », « 3 frères », « 14, rue », « 12-14 Avenue ») counts nothing. */
-const NUMBER_BEFORE_WORD = new RegExp(
-  `\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})*(?=,?\\s+(?!(?:${LABEL_WORDS})\\b)\\p{L})`,
-  'giu',
-)
+/** A number followed by a word (« 10 novembre », « 3 frères », « 14, rue », « 12-14 Avenue ») counts nothing, unless
+ * the word is a label (« Discours : 115   Discours : 3, 18 »). */
+const NUMBER_BEFORE_WORD =
+  /\d{1,3}(?:\s*[-–]\s*\d{1,3})*(?=,?\s+(?!(?:discours|t[ée]l[ée]phone|t[ée]l|tel|portable|mobile|e-?mail|mail|courriel|messagerie|talks?)\b)\p{L})/giu
 const DIGIT_OR_MARK = /[\d|]/
 const LETTER = /\p{L}/u
 const LABEL =
