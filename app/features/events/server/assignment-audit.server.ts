@@ -45,28 +45,20 @@ function sameHolder(a: Holder | null, b: Holder | null): boolean {
   return false
 }
 
-/** The readable name of a holder, as the audit log shows it. */
-async function nameOf(db: TransactionClient, congregationId: number, holder: Holder): Promise<string> {
+/**
+ * The name an entry keeps beside a holder: only a group's or a text's. A member or a visiting speaker is a person
+ * whose name changes or is anonymised, so the entry keeps their id alone and the page names them as they are.
+ */
+async function storedNameOf(db: TransactionClient, congregationId: number, holder: Holder): Promise<string | null> {
   if ('text' in holder) return holder.text
-  if ('memberId' in holder) {
-    const member = await db.member.findFirst({
-      where: { id: holder.memberId, congregationId },
-      select: { firstname: true, lastname: true },
-    })
-    return member == null ? '' : `${member.firstname} ${member.lastname}`.trim()
-  }
-  if ('externalSpeakerId' in holder) {
-    const speaker = await db.externalSpeaker.findFirst({
-      where: { id: holder.externalSpeakerId, congregationId },
+  if ('groupId' in holder) {
+    const group = await db.publisherGroup.findFirst({
+      where: { id: holder.groupId, congregationId },
       select: { name: true },
     })
-    return speaker?.name ?? ''
+    return group?.name ?? null
   }
-  const group = await db.publisherGroup.findFirst({
-    where: { id: holder.groupId, congregationId },
-    select: { name: true },
-  })
-  return group?.name ?? ''
+  return null
 }
 
 /** The holder's id, as the entry keeps it beside its name. */
@@ -84,6 +76,7 @@ async function record(
   role: HolderChange['role'],
   holder: Holder,
 ): Promise<void> {
+  const who = await storedNameOf(db, item.congregationId, holder)
   await auditInTransaction(db, {
     action: change === 'assigned' ? AuditAction.EventAssignmentAssigned : AuditAction.EventAssignmentUnassigned,
     congregationId: item.congregationId,
@@ -97,7 +90,7 @@ async function record(
       item: item.item,
       ...(role != null && { role }),
       ...idsOf(holder),
-      who: await nameOf(db, item.congregationId, holder),
+      ...(who != null && { who }),
     },
   })
 }

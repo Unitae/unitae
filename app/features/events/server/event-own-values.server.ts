@@ -1,9 +1,11 @@
 import { type AudienceRefusal, FOR_EVERYONE, sameAudience } from '~/features/events/model/audience'
 import { holderColumns } from '~/features/events/model/duty-holder'
 import { holderOfColumns, type RuleHolder, sameHolder } from '~/features/events/model/rule-values'
+import { auditHolderChanges, dutyHolderOf, type Holder } from '~/features/events/server/assignment-audit.server'
 import { NO_HOLDER_KINDS } from '~/features/events/server/duty-holder-kinds.server'
 import { audienceOf, setEventAudience } from '~/features/events/server/event-audience.server'
 import { repetitionOriginOf } from '~/features/events/server/event-own-values.queries'
+import { dutySubject } from '~/features/events/server/event-service-assignments.server'
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import { refreshConflictFlags } from '~/features/events/server/refresh-conflict-flags.server'
 import { isGiveable, knownHolders } from '~/features/events/server/rule-values.server'
@@ -38,7 +40,14 @@ export async function revertToRepetition(
   else if (target === 'when') {
     await db.event.update({ where, data: { startDate: origin.startDate, endDate: origin.endDate } })
   } else if (typeof target === 'object' && 'dutyId' in target) {
-    await giveRepetitionHolder(db, eventId, origin.assignees[target.dutyId] ?? null, target.dutyId, congregationId)
+    await giveRepetitionHolder(
+      db,
+      eventId,
+      origin.assignees[target.dutyId] ?? null,
+      target.dutyId,
+      congregationId,
+      ctx.actorId,
+    )
   } else if (target === 'audience') {
     const set = await setEventAudience(db, eventId, origin.audience, { ...ctx, held: origin.audience })
     if (set == null) return false
@@ -117,10 +126,20 @@ async function giveRepetitionHolder(
   holder: RuleHolder | null,
   dutyId: number,
   congregationId: number,
+  actorId: number,
 ): Promise<void> {
   const item = await db.item.findFirst({
     where: { eventId, congregationId, templateItemId: dutyId, ...SERVICE_ITEMS },
-    select: { id: true, templateItem: { select: { allowsGroup: true, allowsText: true } } },
+    select: {
+      id: true,
+      name: true,
+      eventId: true,
+      event: { select: { name: true } },
+      assigneeId: true,
+      assigneeGroupId: true,
+      assigneeText: true,
+      templateItem: { select: { allowsGroup: true, allowsText: true } },
+    },
   })
   if (item == null) return
   const known = await knownHolders(db, holder == null ? [] : [holder], congregationId)
@@ -129,6 +148,10 @@ async function giveRepetitionHolder(
     where: { id_congregationId: { id: item.id, congregationId } },
     data: holderColumns(given ?? { kind: 'none' }),
   })
+  // Audited as a holder a person gives or takes off by hand: the same entries, by the person who reverted it.
+  await auditHolderChanges(db, dutySubject(item, congregationId, actorId), [
+    { before: dutyHolderOf(item), after: holderOf(given) },
+  ])
   if (given?.kind === 'person') {
     const event = await db.event.findFirstOrThrow({
       where: { id: eventId, congregationId },
@@ -136,4 +159,12 @@ async function giveRepetitionHolder(
     })
     await refreshConflictFlags(db, given.id, event.startDate, event.endDate, congregationId)
   }
+}
+
+/** The holder a repetition's value names, as an audit entry names it. */
+function holderOf(holder: RuleHolder | null): Holder | null {
+  if (holder == null) return null
+  if (holder.kind === 'person') return { memberId: holder.id }
+  if (holder.kind === 'group') return { groupId: holder.id }
+  return { text: holder.text }
 }
