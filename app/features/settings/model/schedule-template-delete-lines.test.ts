@@ -11,7 +11,7 @@ describe('scheduleTemplateDeleteLines', () => {
         responsible: 'Sono',
       }),
     ).toEqual([
-      'Réunion de semaine et Réunion du week-end ne l’utilisent plus : leurs nouvelles réunions arrivent sans ce planning.',
+      'Réunion de semaine et Réunion du week-end ne l’utilisent plus : leurs nouveaux évènements arrivent sans ce planning.',
       'Les 312 plannings déjà créés à partir de ce modèle gardent leur nom, leurs services et leurs attributions.',
       'Ils n’ont plus de responsable : ceux qui gèrent les programmes s’en occupent.',
     ])
@@ -21,7 +21,7 @@ describe('scheduleTemplateDeleteLines', () => {
     expect(
       scheduleTemplateDeleteLines({ kind: 'programme', kinds: ['Mémorial'], schedules: 1, responsible: null }),
     ).toEqual([
-      'Mémorial ne l’utilise plus : ses nouvelles réunions arrivent sans ce planning.',
+      'Mémorial ne l’utilise plus : ses nouveaux évènements arrivent sans ce planning.',
       'Le planning déjà créé à partir de ce modèle garde son nom, ses parties et ses attributions.',
     ])
   })

@@ -71,7 +71,7 @@
     "audit_log_action_congregation_settings_updated": "Congregation settings changed",
     "audit_log_action_event_created": "Event created",
     "audit_log_action_event_released": "Event published",
-    "audit_log_action_event_kind_changed": "Meeting’s event type changed",
+    "audit_log_action_event_kind_changed": "Event kind changed",
     "audit_log_action_event_unreleased": "Event unpublished",
     "audit_log_action_schedule_published": "Schedule published",
     "audit_log_action_schedule_unpublished": "Schedule unpublished",
@@ -390,7 +390,7 @@
     "board_documents_move_down_success": "Document “{name}” has been successfully moved down.",
     "board_read_status_anonymized_user": "Anonymized user",
     "board_viewer_meta_title": "Viewing - Unitae",
-    "board_viewer_event_not_here": "This meeting is no longer shown here. The full program is below.",
+    "board_viewer_event_not_here": "This event is no longer shown here. The full program is below.",
     "board_viewer_download": "Download",
     "board_viewer_loading": "Loading document…",
     "board_viewer_error_title": "Failed to load document",
@@ -420,8 +420,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "without a template, on {count} meeting",
-                "countPlural=*": "without a template, on {count} meetings"
+                "countPlural=one": "without a template, on {count} event",
+                "countPlural=*": "without a template, on {count} events"
             }
         }
     ],
@@ -433,8 +433,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "in draft on {count} meeting",
-                "countPlural=*": "in draft on {count} meetings"
+                "countPlural=one": "in draft on {count} event",
+                "countPlural=*": "in draft on {count} events"
             }
         }
     ],
@@ -447,8 +447,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "added by hand to {count} meeting",
-                "countPlural=*": "added by hand to {count} meetings"
+                "countPlural=one": "added by hand to {count} event",
+                "countPlural=*": "added by hand to {count} events"
             }
         }
     ],
@@ -460,12 +460,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "used by {count} meeting",
-                "countPlural=*": "used by {count} meetings"
+                "countPlural=one": "used by {count} event",
+                "countPlural=*": "used by {count} events"
             }
         }
     ],
-    "board_programme_no_coming": "no upcoming meeting",
+    "board_programme_no_coming": "no upcoming event",
     "board_programme_kind_off": "Unticked: these events don’t appear on this document.",
     "board_programme_layout": "Layout: one event after another, by date, each with the ticked schedules it has published.",
     "board_viewer_download_pdf": "Download as PDF",
@@ -481,8 +481,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} past meeting",
-                "countPlural=*": "{count} past meetings"
+                "countPlural=one": "{count} past event",
+                "countPlural=*": "{count} past events"
             }
         }
     ],
@@ -563,9 +563,9 @@
     "board_appearance_layout_label": "Layout",
     "board_layout_empty_cells_label": "Empty cells",
     "board_layout_empty_cells_white": "White",
-    "board_layout_empty_cells_white_hint": "An empty cell stays white, like a cell with a meeting.",
+    "board_layout_empty_cells_white_hint": "An empty cell stays white, like a cell with an event.",
     "board_layout_empty_cells_grey": "Light grey",
-    "board_layout_empty_cells_grey_hint": "Cells without a meeting take a very light grey, so busy days stand out at a glance.",
+    "board_layout_empty_cells_grey_hint": "Cells without an event take a very light grey, so busy days stand out at a glance.",
     "board_layout_day_column_label": "Day column",
     "board_layout_day_column_plain": "Plain",
     "board_layout_day_column_plain_hint": "The day as text, on a white background.",
@@ -693,10 +693,10 @@
         }
     ],
     "board_dynamic_type_programme": "Program",
-    "board_dynamic_type_programme_description": "The coming meetings, with their parts and services.",
+    "board_dynamic_type_programme_description": "The coming events, with their parts and services.",
     "board_new_dynamic_already_open": "Already added · Open",
     "board_form_content_title": "Content",
-    "board_form_content_description": "For each event type, the schedules to show: those of its templates, and those added by hand to some meetings, by their name. Those the type suggests are ticked in advance; a draft schedule never appears on the board.",
+    "board_form_content_description": "For each event type, the schedules to show: those of its templates, and those added by hand to some events, by their name. Those the type suggests are ticked in advance; a draft schedule never appears on the board.",
     "board_form_appearance_description": "On the board and in the PDF. Every choice stays readable in print, in colour as in black and white.",
     "board_form_add_submit": "Add to the board",
     "board_preview_title": "Preview · current data",
@@ -1981,8 +1981,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Publish {count} schedule from the {total} selected meetings?",
-                "countPlural=*": "Publish {count} schedules from the {total} selected meetings?"
+                "countPlural=one": "Publish {count} schedule from the {total} selected events?",
+                "countPlural=*": "Publish {count} schedules from the {total} selected events?"
             }
         }
     ],
@@ -2151,9 +2151,9 @@
     "programs_awaiting_badge": "No program yet",
     "programs_create_programme_button": "Create the program",
     "programs_create_programme_success": "Program created.",
-    "programs_create_programme_exists": "This meeting already has a program.",
-    "programs_create_programme_nothing": "The schedule templates this meeting’s type uses have no part or service to give it.",
-    "programs_awaiting_hint": "This meeting has no program yet. “Create the program” gives it the parts and services of the schedules its type uses.",
+    "programs_create_programme_exists": "This event already has a program.",
+    "programs_create_programme_nothing": "The schedule templates this event’s type uses have no part or service to give it.",
+    "programs_awaiting_hint": "This event has no program yet. “Create the program” gives it the parts and services of the schedules its type uses.",
     "programs_event_draft_badge": "Draft",
     "programs_event_release_button": "Publish",
     "programs_event_unrelease_button": "Move back to draft",
@@ -2179,8 +2179,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} meeting without a program was not published.",
-                "countPlural=*": "{count} meetings without a program were not published."
+                "countPlural=one": "{count} event without a program was not published.",
+                "countPlural=*": "{count} events without a program were not published."
             }
         }
     ],
@@ -2252,22 +2252,22 @@
         }
     ],
     "programs_kind_change": "Change the kind",
-    "programs_kind_change_stale": "This meeting changed since the dialog was opened: open it again.",
-    "programs_kind_change_refused": "You cannot change this meeting’s kind this way.",
+    "programs_kind_change_stale": "This event changed since the dialog was opened: open it again.",
+    "programs_kind_change_refused": "You cannot change this event’s kind this way.",
     "programs_kind_change_not_yours": "Not yours to remove",
     "programs_kind_change_attendance": "This meeting has attendance counts: they follow the new kind on the S-88 card, or no longer count if it has none.",
-    "programs_kind_change_title": "Change this meeting’s kind?",
-    "programs_kind_change_body": "The meeting takes the new kind’s name. The schedules kept stay with their person in charge.",
+    "programs_kind_change_title": "Change this event’s kind?",
+    "programs_kind_change_body": "The event takes the new kind’s name. The schedules kept stay with their person in charge.",
     "programs_kind_change_new": "New kind",
     "programs_kind_change_choose": "Choose a kind",
-    "programs_kind_change_keep": "Keep on the meeting",
+    "programs_kind_change_keep": "Keep on the event",
     "programs_kind_change_warning": "These schedules come from the old kind. A schedule removed takes its assignments with it, and the people on a published one are told “Assignment cancelled”.",
     "programs_kind_change_add": "Add the schedules the new kind uses",
-    "programs_kind_change_unavailable_programme": "Unavailable while the meeting keeps its spiritual schedule",
-    "programs_kind_change_unavailable_duty": "Unavailable while the meeting keeps its services",
+    "programs_kind_change_unavailable_programme": "Unavailable while the event keeps its spiritual schedule",
+    "programs_kind_change_unavailable_duty": "Unavailable while the event keeps its services",
     "programs_kind_change_none": "This kind uses no schedule.",
-    "programs_kind_change_done": "Meeting kind changed.",
-    "programs_kind_change_counted": "A meeting lasting several days doesn’t move to a type counted in attendance: bring it back to one day in “Edit the meeting” first.",
+    "programs_kind_change_done": "Event kind changed.",
+    "programs_kind_change_counted": "An event lasting several days doesn’t move to a type counted in attendance: bring it back to one day in “Edit the event” first.",
     "settings_template_counted_private": "Some events of this type are not for the whole congregation: change “Who it is for” first.",
     "programs_kind_change_restricted": "This event is not for the whole congregation, and this type’s attendance counts in the averages: change “Who it is for” first.",
     "audience_refused_unknown": "A group, a role or a person you chose no longer exists: check the list.",
@@ -2294,7 +2294,7 @@
     "audience_kind_hint": "By default, for its new events, recurring or not; each may then have its own.",
     "audience_repetition_hint": "Those who see its events, on the board, in the programs and in their calendar; an event may have its own.",
     "audience_event_hint": "Those who see the event, on the board, in the programs and in their calendar.",
-    "programs_kind_change_kind_held": "A meeting has only one spiritual schedule, and each template once: untick the old one before adding the new one.",
+    "programs_kind_change_kind_held": "An event has only one spiritual schedule, and each template once: untick the old one before adding the new one.",
     "programs_kind_change_not_suggested": "This kind no longer uses one of these schedules: open the dialog again.",
     "programs_kind_change_assignments": [
         {
@@ -2311,7 +2311,7 @@
     ],
     "programs_schedule_edit_meta_title": "Edit the schedule - Unitae",
     "programs_schedule_edit": "Edit the schedule",
-    "programs_edit_event": "Edit the meeting",
+    "programs_edit_event": "Edit the event",
     "programs_schedule_count": [
         {
             "declarations": [
@@ -2341,34 +2341,34 @@
         }
     ],
     "programs_schedule_add_present": "Already there",
-    "programs_schedule_add_kind_taken_programme": "A spiritual schedule is already there: a meeting has one",
+    "programs_schedule_add_kind_taken_programme": "A spiritual schedule is already there: an event has one",
     "programs_schedule_add_yours": "Your template",
     "programs_schedule_add_yours_note": "You add the schedules of the templates you are in charge of.",
     "programs_schedule_add_kind_programme_hint": "Parts, with their speaker and reader",
     "programs_schedule_add_kind_duty_hint": "Tasks given to people",
-    "programs_schedule_add_kind_unavailable": "Unavailable: this meeting has one",
+    "programs_schedule_add_kind_unavailable": "Unavailable: this event has one",
     "programs_schedule_add": "Add a schedule",
     "programs_schedule_add_suggested": "Used by “{kind}”",
     "programs_schedule_add_others": "Other templates",
     "programs_schedule_add_empty": "Empty schedule…",
     "programs_schedule_add_empty_hint": "A name and its kind: spiritual or services",
-    "programs_schedule_add_empty_title": "New schedule for this meeting",
-    "programs_schedule_add_empty_body": "It exists for this meeting only. To use it again, create a template in Settings instead.",
+    "programs_schedule_add_empty_title": "New schedule for this event",
+    "programs_schedule_add_empty_body": "It exists for this event only. To use it again, create a template in Settings instead.",
     "programs_schedule_add_kind": "Kind",
     "programs_schedule_add_no_one": "Without a template it has no one in charge: those who manage the programs fill it, and those who publish them publish it.",
     "programs_schedule_add_submit": "Add",
     "programs_schedule_added": "Schedule added.",
-    "programs_schedule_add_awaiting": "Create this meeting’s program first.",
-    "programs_schedule_add_kind_held": "This meeting already has a spiritual schedule: a meeting has only one.",
-    "programs_schedule_add_template_held": "This meeting already has a schedule from this template.",
+    "programs_schedule_add_awaiting": "Create this event’s program first.",
+    "programs_schedule_add_kind_held": "This event already has a spiritual schedule: an event has only one.",
+    "programs_schedule_add_template_held": "This event already has a schedule from this template.",
     "programs_schedule_name_invalid": "Give it a name.",
-    "programs_schedule_rename": "Rename for this meeting",
+    "programs_schedule_rename": "Rename for this event",
     "programs_schedule_delete": "Delete the schedule",
     "programs_schedule_rename_title": "Rename the schedule",
-    "programs_schedule_rename_body": "The new name holds for this meeting only: the template keeps its own.",
+    "programs_schedule_rename_body": "The new name holds for this event only: the template keeps its own.",
     "programs_schedule_name": "Name",
     "programs_schedule_delete_title": "Delete the “{name}” schedule?",
-    "programs_schedule_delete_body": "The meeting stays, with its other schedules and its attendance. Only this schedule and its assignments go.",
+    "programs_schedule_delete_body": "The event stays, with its other schedules and its attendance. Only this schedule and its assignments go.",
     "programs_schedule_renamed": "Schedule renamed.",
     "programs_schedule_deleted": "Schedule deleted.",
     "programs_schedule_actions": "More actions on {name}",
@@ -2488,7 +2488,7 @@
     ],
     "programs_bulk_invalid_payload": "The selection is invalid. Refresh the page and try again.",
     "programs_empty_title": "No events yet",
-    "programs_empty_description": "Meetings are created from the congregation’s event types.",
+    "programs_empty_description": "Events are created from the congregation’s event types.",
     "programs_new_meta_title": "Create a new event - Unitae",
     "programs_new_page_title": "Create a new event",
     "programs_new_span_hours": "Hours",
@@ -2641,10 +2641,10 @@
     "programs_delete_programme_title": "Delete this program?",
     "programs_delete_dialog_description": "“{name}” on {date} will be deleted, with its parts, its services and their assignments. This cannot be undone.",
     "programs_delete_submit": "Delete event",
-    "programs_delete_meeting_title": "Delete this meeting?",
-    "programs_delete_meeting_description": "“{name}” on {date} will be deleted and not created again: this is how a week without a meeting is shown.",
-    "programs_delete_meeting_submit": "Delete meeting",
-    "programs_delete_programme_only_description": "The parts and services of “{name}” on {date} will be deleted, with their assignments. The meeting stays, with its attendance.",
+    "programs_delete_meeting_title": "Delete this event?",
+    "programs_delete_meeting_description": "“{name}” on {date} will be deleted and not created again: this is how a week without an event is shown.",
+    "programs_delete_meeting_submit": "Delete event",
+    "programs_delete_programme_only_description": "The parts and services of “{name}” on {date} will be deleted, with their assignments. The event stays, with its attendance.",
     "programs_delete_programme_submit": "Delete program",
     "programs_delete_success": "The event “{name}” has been deleted.",
     "programs_delete_kept_attendance": "The program was removed; “{name}” stays, with its attendance.",
@@ -2698,11 +2698,11 @@
     "programs_view_unassign_confirm_description": "Remove {name} from {part}?",
     "programs_edit_in_form_body": "Its type has it filled in this form. Each assignment is saved at once, as on the event’s page.",
     "programs_edit_in_form_empty": "This schedule has no service yet.",
-    "programs_edit_meta_title": "Edit the meeting - Unitae",
-    "programs_edit_section_name_title": "The meeting",
+    "programs_edit_meta_title": "Edit the event - Unitae",
+    "programs_edit_section_name_title": "The event",
     "programs_edit_section_name_body": "Its name, as it shows on the board and in e-mails.",
     "programs_edit_section_when_title": "Date and times",
-    "programs_edit_section_when_body": "They hold for this meeting only.",
+    "programs_edit_section_when_body": "They hold for this event only.",
     "programs_edit_first_day_label": "First day",
     "programs_edit_last_day_label": "Last day",
     "programs_edit_section_days_title": "Dates",
@@ -2735,13 +2735,13 @@
     "event_fields_section_title": "Information",
     "event_fields_section_body": "Its type’s questions. Those shown on documents also appear on the board.",
     "event_fields_no_choice": "None",
-    "programs_edit_event_updated": "Meeting updated.",
+    "programs_edit_event_updated": "Event updated.",
     "programs_edit_part_added": "Part added.",
     "programs_edit_part_deleted": "Part deleted.",
     "programs_edit_service_added": "Service added.",
     "programs_edit_service_deleted": "Service deleted.",
     "programs_edit_not_in_event": "This item does not belong to this event.",
-    "programs_edit_view_event": "View the meeting",
+    "programs_edit_view_event": "View the event",
     "programs_edit_crumb": "Edit",
     "programs_edit_parts": [
         {
@@ -4222,7 +4222,7 @@
     "permission_desc_can_view_emergency_info": "Can view emergency information",
     "permission_desc_can_manage_emergency_info": "Can edit emergency information",
     "permission_desc_can_view_programs": "Can view programs and assignments",
-    "permission_desc_can_manage_programs": "Can create, edit and delete meetings",
+    "permission_desc_can_manage_programs": "Can create, edit and delete events",
     "permission_desc_can_assign_program_parts": "Can assign and remove people on parts",
     "permission_desc_can_publish_programs": "Can publish and unpublish programs",
     "permission_desc_can_manage_program_templates": "Can create and configure event types and schedule templates",
@@ -4473,12 +4473,12 @@
     "settings_schedule_templates_responsible": "Person in charge",
     "settings_schedule_templates_responsible_none": "No person in charge assigned",
     "settings_schedule_templates_responsible_none_short": "None",
-    "settings_schedule_templates_responsible_hint": "The holder and the assistants of this role can fill in, publish and change the schedules created from this template, on every meeting.",
+    "settings_schedule_templates_responsible_hint": "The holder and the assistants of this role can fill in, publish and change the schedules created from this template, on every event.",
     "settings_schedule_templates_edit_fields": "Edit the name and the person in charge",
     "settings_schedule_templates_holders": "Today: {names}.",
     "settings_schedule_templates_holders_none": "Nobody holds this role today.",
     "settings_schedule_templates_suggested_by": "Used in",
-    "settings_schedule_templates_suggested_none": "No event type and no published meeting",
+    "settings_schedule_templates_suggested_none": "No event type and no published event",
     "settings_schedule_templates_parts_label": "Parts",
     "settings_schedule_templates_services_label": "Services",
     "settings_schedule_templates_add_service": "Add a service",
@@ -4511,7 +4511,7 @@
             }
         }
     ],
-    "settings_schedule_templates_list_note": "Schedules already created will not be changed; only new meetings take in the changes made here.",
+    "settings_schedule_templates_list_note": "Schedules already created will not be changed; only new events take in the changes made here.",
     "settings_schedule_templates_save_part": "Save the part",
     "settings_schedule_templates_save_service": "Save the service",
     "settings_schedule_templates_section_renamed": "Section renamed.",
@@ -4577,8 +4577,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{kinds} no longer uses it: its new meetings come without this schedule.",
-                "countPlural=*": "{kinds} no longer use it: their new meetings come without this schedule."
+                "countPlural=one": "{kinds} no longer uses it: its new events come without this schedule.",
+                "countPlural=*": "{kinds} no longer use it: their new events come without this schedule."
             }
         }
     ],
@@ -6034,7 +6034,7 @@
     "settings_general_section_congregation": "The congregation",
     "settings_general_section_congregation_hint": "As the app, the emails and the information board name it.",
     "settings_general_section_language": "Language and time zone",
-    "settings_general_section_language_hint": "Everyone’s default language; the time zone of meetings, absences and dates.",
+    "settings_general_section_language_hint": "Everyone’s default language; the time zone of events, absences and dates.",
     "settings_general_section_passwords": "Passwords",
     "settings_saved": "Settings saved.",
     "settings_publishers_meta_title": "Publishers - Settings - Unitae",
@@ -7409,9 +7409,9 @@
     "audit_log_action_our_speaker_list_sent": "Our list of speakers sent",
     "audit_log_action_attendance_recorded": "Attendance entered",
     "audit_log_action_attendance_corrected": "Attendance corrected",
-    "audit_log_action_event_recurring_created": "Meetings created automatically",
-    "audit_log_action_event_recurring_moved": "Upcoming meetings moved",
-    "audit_log_action_event_programme_removed": "Program removed, meeting kept",
+    "audit_log_action_event_recurring_created": "Events created automatically",
+    "audit_log_action_event_recurring_moved": "Upcoming events moved",
+    "audit_log_action_event_programme_removed": "Program removed, event kept",
     "settings_external_speakers_role_gone": "This role no longer exists: choose another one.",
     "settings_external_speakers_open_organigram": "Open the organigram",
     "external_speakers_ours_error_phone": "Enter the number to share, or choose « From his record ».",
@@ -7620,7 +7620,7 @@
     "event_part_error_day_off_reader": "The second speaker has an absence on this date.",
     "event_status_error_release_blocked": "Cannot publish: this event has absence conflicts to resolve.",
     "event_status_error_publish_empty": "Cannot publish: this schedule is empty.",
-    "event_status_error_release_awaiting": "Cannot publish: this meeting has no program yet.",
+    "event_status_error_release_awaiting": "Cannot publish: this event has no program yet.",
     "role_tree_error_cycle": "A service cannot sit under itself or under one of the services that depend on it.",
     "role_tree_error_too_deep": "The organization chart cannot go deeper than {max} levels.",
     "role_tree_error_roster_is_root": "Elders and ministerial servants are always at the top of the organization chart.",
@@ -7951,7 +7951,7 @@
     "settings_schedule_templates_drag_dropped": "« {name} » dropped.",
     "settings_schedule_templates_drag_cancelled": "Moving « {name} » cancelled.",
     "settings_schedule_templates_reorder_services": "Reorder the services",
-    "settings_schedule_templates_reorder_services_hint": "A service moves up or down the list: the next meetings show them in this order.",
+    "settings_schedule_templates_reorder_services_hint": "A service moves up or down the list: the next events show them in this order.",
     "settings_schedule_templates_service_moved_up": "« {name} » moved up one place.",
     "settings_schedule_templates_service_moved_down": "« {name} » moved down one place.",
     "settings_schedule_templates_service_drag_picked": "« {name} » picked up.",
@@ -7983,7 +7983,7 @@
     "settings_schedule_templates_room_actions": "Actions for room {name}",
     "settings_schedule_templates_room_delete": "Delete",
     "settings_schedule_templates_room_delete_title": "Delete the room “{name}”?",
-    "settings_schedule_templates_room_delete_body": "The next meetings created from this template will have no part in this room; its parts stay in the others. Meetings already prepared keep it, with whoever is assigned there.",
+    "settings_schedule_templates_room_delete_body": "The next events created from this template will have no part in this room; its parts stay in the others. Events already prepared keep it, with whoever is assigned there.",
     "settings_schedule_templates_room_delete_confirm": "Delete the room",
     "settings_schedule_templates_part_rooms": [
         {
@@ -8004,11 +8004,11 @@
     "programs_edit_part_where_parallel": "At the same time in several rooms",
     "programs_edit_part_where_parallel_hint": "The same part, with its own speakers in each room.",
     "programs_edit_part_where_always": "always",
-    "programs_edit_part_where_count": "Rooms are declared in the template. At each meeting, this part will have {count} speakers, one per room.",
+    "programs_edit_part_where_count": "Rooms are declared in the template. At each event, this part will have {count} speakers, one per room.",
     "programs_edit_part_where_single": "The whole congregation, in the main room.",
     "programs_edit_part_where_single_hint": "For a part at the same time in several rooms, first add a room to the template.",
     "programs_edit_part_where_remove_title": "Remove “{part}” from {rooms}?",
-    "programs_edit_part_where_remove_body": "The next meetings created from this template will no longer have this part in these rooms. Meetings already prepared keep it, with whoever is assigned there.",
+    "programs_edit_part_where_remove_body": "The next events created from this template will no longer have this part in these rooms. Events already prepared keep it, with whoever is assigned there.",
     "programs_edit_part_where_remove_confirm": "Remove",
     "programs_edit_part_where_remove_from": "Remove from {room}",
     "programs_edit_part_where_room_quoted": "“{name}”",
@@ -8021,7 +8021,7 @@
     "programs_edit_part_where_notified_many": "They will be told that their assignments are cancelled.",
     "programs_edit_part_where_new_room": "New room",
     "programs_edit_part_where_new_room_label": "Name of the new room",
-    "programs_rooms_title": "Rooms of this meeting",
+    "programs_rooms_title": "Rooms of this event",
     "programs_rooms_main_hint": "whole congregation",
     "programs_rooms_parts": [
         {
@@ -8050,12 +8050,12 @@
         }
     ],
     "programs_rooms_actions": "Actions for room {room}",
-    "programs_rooms_rename": "Rename for this meeting",
-    "programs_rooms_remove": "Remove from this meeting…",
-    "programs_rooms_rename_title": "Rename “{room}” for this meeting",
+    "programs_rooms_rename": "Rename for this event",
+    "programs_rooms_remove": "Remove from this event…",
+    "programs_rooms_rename_title": "Rename “{room}” for this event",
     "programs_rooms_renamed": "Room renamed.",
-    "programs_rooms_name_taken": "Another room of this meeting already has this name.",
-    "programs_rooms_remove_title": "Remove “{room}” from this meeting?",
+    "programs_rooms_name_taken": "Another room of this event already has this name.",
+    "programs_rooms_remove_title": "Remove “{room}” from this event?",
     "programs_rooms_remove_body": [
         {
             "declarations": [
@@ -8072,7 +8072,7 @@
     "programs_rooms_remove_notified": "The people assigned will be told that their assignments are cancelled.",
     "programs_rooms_nobody": "Nobody",
     "programs_rooms_remove_confirm": "Remove “{room}”",
-    "programs_rooms_removed": "Room removed from this meeting.",
+    "programs_rooms_removed": "Room removed from this event.",
     "settings_schedule_templates_room_moved": "Room moved.",
     "settings_schedule_templates_room_up": "Move up",
     "settings_schedule_templates_room_down": "Move down",
@@ -8115,7 +8115,7 @@
         }
     ],
     "repetitions_empty_title": "No recurring events",
-    "repetitions_empty_description": "A meeting that comes back every week is created with “New recurrence rule”.",
+    "repetitions_empty_description": "An event that comes back every week is created with “New recurrence rule”.",
     "repetitions_no_match": "No recurring event matches.",
     "repetitions_none_current": "No recurring event in force. “Show ended recurring events” lists the others.",
     "repetitions_panel_title": "Every {day}, {start} – {end}",
@@ -8691,7 +8691,7 @@
     "programs_calendar_empty": "No events this week",
     "programs_calendar_groups": "{count} groups: {names}",
     "board_dynamic_type_week": "Weekly agenda",
-    "board_dynamic_type_week_description": "The meetings of an ordinary week: a grid of days and parts of the day, with the changes to come.",
+    "board_dynamic_type_week_description": "The events of an ordinary week: a grid of days and parts of the day, with the changes to come.",
     "board_week_part_morning": "Morning",
     "board_week_part_noon": "Midday",
     "board_week_part_afternoon": "Afternoon",
@@ -8704,8 +8704,8 @@
     "board_week_more_one": "+ 1 other",
     "board_week_more_many": "+ {count} others",
     "board_week_changes_title": "One-time changes, until {date}",
-    "board_week_change_none": "{day}: meeting cancelled",
-    "board_week_change_none_group": "{day}: meeting cancelled for group {group}",
+    "board_week_change_none": "{day}: event cancelled",
+    "board_week_change_none_group": "{day}: event cancelled for group {group}",
     "board_week_change_moved": "{day}: moved to {toDay}, {detail}",
     "board_week_change_changed": "{day}: {detail}, instead of {before}",
     "board_week_change_for_group": "{text}, group {group}",
@@ -8716,7 +8716,7 @@
     "board_week_legend_on_site": "{label}: only in the room.",
     "board_week_legend_hybrid": "{label}: in the room and by videoconference.",
     "board_week_legend_remote": "{label}: only by videoconference.",
-    "board_week_empty_title": "No meeting to show",
+    "board_week_empty_title": "No event to show",
     "board_week_empty_description": "The repetitions of the chosen event type appear here.",
     "board_week_preview": "{count} repetitions",
     "board_week_unreadable": "This document could not be saved. Choose an event type, then try again.",
@@ -8726,7 +8726,7 @@
     "board_week_content_title": "Agenda content",
     "board_week_content_description": "The event type whose repetitions make up the grid, the tasks that fill each cell, and the text printed under the grid.",
     "board_week_parts_label": "Parts of the day",
-    "board_week_parts_hint": "Fixed for every congregation. A part with no meeting in the week does not appear.",
+    "board_week_parts_hint": "Fixed for every congregation. A part with no event in the week does not appear.",
     "board_week_horizon_label": "Changes to come",
     "board_week_horizon_4": "4 weeks",
     "board_week_horizon_8": "8 weeks",
