@@ -113,7 +113,18 @@ describe('assigning a part held in two rooms', () => {
     const read = await inFixture(async ({ tx, congregationId, people, part }) => {
       const stale = new Date('2000-01-01T00:00:00Z')
       await tx.$executeRawUnsafe('UPDATE "Item" SET "updatedAt" = $1 WHERE "id" = $2', stale, part.id)
-      const result = await assignPart(tx, part.id, people.jean, null, null, '', congregationId, null, part.secondRoom)
+      const result = await assignPart(
+        tx,
+        part.id,
+        people.jean,
+        null,
+        null,
+        '',
+        congregationId,
+        1,
+        null,
+        part.secondRoom,
+      )
       const item = await tx.item.findUniqueOrThrow({ where: { id: part.id }, select: { updatedAt: true } })
       return { result, rows: await rowsOf(tx, part), touched: item.updatedAt > stale, people }
     })
@@ -125,7 +136,7 @@ describe('assigning a part held in two rooms', () => {
 
   it('writes its main room when no room is named', async () => {
     const read = await inFixture(async ({ tx, congregationId, people, part }) => {
-      await assignPart(tx, part.id, people.jean, null, null, '', congregationId)
+      await assignPart(tx, part.id, people.jean, null, null, '', congregationId, 1)
       return { rows: await rowsOf(tx, part), people }
     })
     expect(read.rows.main.assigneeId).toBe(read.people.jean)
@@ -134,7 +145,18 @@ describe('assigning a part held in two rooms', () => {
 
   it('refuses someone who holds another of its rooms, writing nothing', async () => {
     const read = await inFixture(async ({ tx, congregationId, people, part }) => {
-      const result = await assignPart(tx, part.id, people.paul, null, null, '', congregationId, null, part.secondRoom)
+      const result = await assignPart(
+        tx,
+        part.id,
+        people.paul,
+        null,
+        null,
+        '',
+        congregationId,
+        1,
+        null,
+        part.secondRoom,
+      )
       return { result, rows: await rowsOf(tx, part), people }
     })
     expect(read.result).toHaveProperty('error')
@@ -144,7 +166,7 @@ describe('assigning a part held in two rooms', () => {
   it('puts an outside speaker on the room being assigned', async () => {
     const read = await inFixture(async ({ tx, congregationId, part }) => {
       const speaker = (await tx.externalSpeaker.create({ data: { name: 'Orateur', congregationId } })).id
-      await assignPart(tx, part.id, null, null, speaker, '', congregationId, null, part.secondRoom)
+      await assignPart(tx, part.id, null, null, speaker, '', congregationId, 1, null, part.secondRoom)
       return { rows: await rowsOf(tx, part), speaker }
     })
     expect(read.rows.second).toMatchObject({ assigneeId: null, externalSpeakerId: read.speaker })
@@ -153,14 +175,14 @@ describe('assigning a part held in two rooms', () => {
 
   it('refuses a room that is not the part’s', async () => {
     const read = await inFixture(async ({ tx, congregationId, people, part }) =>
-      assignPart(tx, part.id, people.jean, null, null, '', congregationId, null, -1),
+      assignPart(tx, part.id, people.jean, null, null, '', congregationId, 1, null, -1),
     )
     expect(read).toHaveProperty('error')
   })
 
   it('frees one room on unassigning it, the other kept', async () => {
     const read = await inFixture(async ({ tx, congregationId, people, part }) => {
-      const result = await unassignPart(tx, part.id, congregationId, part.secondRoom)
+      const result = await unassignPart(tx, part.id, congregationId, 1, part.secondRoom)
       return { result, rows: await rowsOf(tx, part), people }
     })
     expect(read.result).toMatchObject({ previousAssigneeId: read.people.marc })

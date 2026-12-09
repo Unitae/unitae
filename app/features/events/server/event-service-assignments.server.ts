@@ -3,6 +3,7 @@ import {
   getServicePartAssignmentAllowedRoleIds,
   resolveEligibleUserIds,
 } from '~/features/events/server/allowed-roles.server'
+import { type AssignedItem, auditHolderChanges, dutyHolderOf } from '~/features/events/server/assignment-audit.server'
 import {
   checkEligibleForRole,
   DAY_OFF_MESSAGE,
@@ -12,11 +13,29 @@ import { checkDayOffConflict, itemIsPublished, lockItemRow } from '~/features/ev
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
+/** The duty as the audit names it: its id, its event and its name. */
+export function dutySubject(
+  duty: { id: number; name: string; eventId: number; event: { name: string } },
+  congregationId: number,
+  actorId: number,
+): AssignedItem {
+  return {
+    itemId: duty.id,
+    kind: 'duty',
+    eventId: duty.eventId,
+    event: duty.event.name,
+    item: duty.name,
+    congregationId,
+    actorId,
+  }
+}
+
 export async function assignServicePart(
   db: TransactionClient,
   assignmentId: number,
   assigneeId: number | null,
   congregationId: number,
+  actorId: number,
 ) {
   await lockItemRow(db, assignmentId, congregationId)
   const existing = await db.item.findFirst({
@@ -46,15 +65,31 @@ export async function assignServicePart(
     where: { id_congregationId: { id: assignmentId, congregationId } },
     data: { assigneeId, assigneeGroupId: null, assigneeText: null, hasConflict },
   })
+  await auditHolderChanges(db, dutySubject(existing, congregationId, actorId), [
+    { before: dutyHolderOf(existing), after: assigneeId == null ? null : { memberId: assigneeId } },
+  ])
 
   return { assignment, previousAssigneeId, previous: previousHolder(existing) }
 }
 
-export async function unassignServicePart(db: TransactionClient, assignmentId: number, congregationId: number) {
+export async function unassignServicePart(
+  db: TransactionClient,
+  assignmentId: number,
+  congregationId: number,
+  actorId: number,
+) {
   await lockItemRow(db, assignmentId, congregationId)
   const existing = await db.item.findFirst({
     where: { id: assignmentId, congregationId, ...SERVICE_ITEMS },
-    select: { assigneeId: true, assigneeGroupId: true, assigneeText: true },
+    select: {
+      id: true,
+      name: true,
+      eventId: true,
+      event: { select: { name: true } },
+      assigneeId: true,
+      assigneeGroupId: true,
+      assigneeText: true,
+    },
   })
   if (!existing) return null
 
@@ -62,6 +97,9 @@ export async function unassignServicePart(db: TransactionClient, assignmentId: n
     where: { id_congregationId: { id: assignmentId, congregationId } },
     data: { assigneeId: null, assigneeGroupId: null, assigneeText: null, hasConflict: false },
   })
+  await auditHolderChanges(db, dutySubject(existing, congregationId, actorId), [
+    { before: dutyHolderOf(existing), after: null },
+  ])
 
   return { assignment, previousAssigneeId: existing.assigneeId, previous: existing }
 }

@@ -1,6 +1,11 @@
 import { roomBeingAssigned } from '~/features/events/model/part-rooms'
 import { getPartAssignmentAllowedRoleIds, resolveEligibleUserIds } from '~/features/events/server/allowed-roles.server'
 import {
+  type AssignedItem,
+  auditHolderChanges,
+  type HolderChange,
+} from '~/features/events/server/assignment-audit.server'
+import {
   checkEligibleForRole,
   checkExternalSpeakerValid,
   checkParticipantsDistinct,
@@ -12,6 +17,43 @@ import { PART_ITEMS } from '~/features/events/server/item-projection.server'
 import { inAnotherRoom, PART_ROOMS, writeRoom } from '~/features/events/server/part-room-writes.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
+
+interface PartHolders {
+  assigneeId: number | null
+  assistantId: number | null
+  externalSpeakerId: number | null
+}
+
+/** The speaker's and the reader's slot, as they were and as they are now, for the audit of who was given or taken off. */
+function partChanges(before: PartHolders, after: PartHolders): HolderChange[] {
+  const speakerOf = (held: PartHolders) =>
+    held.externalSpeakerId != null
+      ? { externalSpeakerId: held.externalSpeakerId }
+      : held.assigneeId != null
+        ? { memberId: held.assigneeId }
+        : null
+  const readerOf = (held: PartHolders) => (held.assistantId != null ? { memberId: held.assistantId } : null)
+  return [
+    { role: 'speaker', before: speakerOf(before), after: speakerOf(after) },
+    { role: 'reader', before: readerOf(before), after: readerOf(after) },
+  ]
+}
+
+function partSubject(
+  part: { id: number; name: string; eventId: number; event: { name: string } },
+  congregationId: number,
+  actorId: number,
+): AssignedItem {
+  return {
+    itemId: part.id,
+    kind: 'part',
+    eventId: part.eventId,
+    event: part.event.name,
+    item: part.name,
+    congregationId,
+    actorId,
+  }
+}
 
 // Runs the per-participant checks used by assignPart for both speaker and
 // reader. Returns a Rejection on hard failure (ineligible role, or day-off
@@ -51,6 +93,7 @@ export async function assignPart(
   externalSpeakerId: number | null,
   topic: string,
   congregationId: number,
+  actorId: number,
   durationMin: number | null = null,
   /** The room being assigned (parallel rooms); none, the part's only or main room. */
   roomId: number | null = null,
@@ -93,6 +136,11 @@ export async function assignPart(
       topic: cleanTopic,
       durationMin,
     })
+    await auditHolderChanges(
+      db,
+      partSubject(existing, congregationId, actorId),
+      partChanges(held, { assigneeId: null, assistantId: null, externalSpeakerId }),
+    )
     return { assignment, previousAssigneeId, previousAssistantId }
   }
 
@@ -133,6 +181,11 @@ export async function assignPart(
 
   const people = { assigneeId, assistantId, externalSpeakerId: null, hasConflict }
   const assignment = await writeRoom(db, assignmentId, congregationId, row, people, { topic: cleanTopic, durationMin })
+  await auditHolderChanges(
+    db,
+    partSubject(existing, congregationId, actorId),
+    partChanges(held, { assigneeId, assistantId, externalSpeakerId: null }),
+  )
 
   return { assignment, previousAssigneeId, previousAssistantId }
 }
@@ -141,13 +194,23 @@ export async function unassignPart(
   db: TransactionClient,
   assignmentId: number,
   congregationId: number,
+  actorId: number,
   /** The room being freed (parallel rooms); none, the part's only or main room. */
   roomId: number | null = null,
 ) {
   await lockItemRow(db, assignmentId, congregationId)
   const existing = await db.item.findFirst({
     where: { id: assignmentId, congregationId, ...PART_ITEMS },
-    select: { assigneeId: true, assistantId: true, externalSpeakerId: true, ...PART_ROOMS },
+    select: {
+      id: true,
+      name: true,
+      eventId: true,
+      event: { select: { name: true } },
+      assigneeId: true,
+      assistantId: true,
+      externalSpeakerId: true,
+      ...PART_ROOMS,
+    },
   })
   if (!existing) return null
   const row = roomBeingAssigned(existing.rooms ?? [], roomId)
@@ -156,6 +219,11 @@ export async function unassignPart(
 
   const none = { assigneeId: null, assistantId: null, externalSpeakerId: null, hasConflict: false }
   const assignment = await writeRoom(db, assignmentId, congregationId, row, none)
+  await auditHolderChanges(
+    db,
+    partSubject(existing, congregationId, actorId),
+    partChanges(held, { assigneeId: null, assistantId: null, externalSpeakerId: null }),
+  )
 
   return { assignment, previousAssigneeId: held.assigneeId, previousAssistantId: held.assistantId }
 }

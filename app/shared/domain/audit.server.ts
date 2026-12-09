@@ -212,6 +212,9 @@ export const AuditAction = {
   EventDeleted: 'event.deleted',
   EventUpdated: 'event.updated',
   EventFieldValuesChanged: 'event.field_values.changed',
+  // A person given a part or a duty, or taken off one, by hand. Never the job's giving of a repetition's values.
+  EventAssignmentAssigned: 'event.assignment.assigned',
+  EventAssignmentUnassigned: 'event.assignment.unassigned',
 
   // Absences
   DayOffCreated: 'day_off.created',

@@ -251,7 +251,7 @@ describe('the person writers and a group or text holder', () => {
   it('frees a duty a group holds, reporting the group', async () => {
     await inCongregation(async ({ db, congregationId, groupOnly, groupId, actorId }) => {
       await assignServiceGroup(db, groupOnly, groupId, congregationId, actorId)
-      expect(await unassignServicePart(db, groupOnly, congregationId)).toMatchObject({
+      expect(await unassignServicePart(db, groupOnly, congregationId, 1)).toMatchObject({
         previous: { ...NOBODY, assigneeGroupId: groupId },
       })
       expect(await holderOf(db, groupOnly)).toEqual({ ...NOBODY, hasConflict: false })
@@ -262,7 +262,7 @@ describe('the person writers and a group or text holder', () => {
     await inCongregation(async ({ db, congregationId, textOnly, memberId, actorId }) => {
       await assignServiceText(db, textOnly, 'Vénissieux', congregationId, actorId)
       await allowPerson(db, textOnly, memberId, congregationId)
-      expect(await assignServicePart(db, textOnly, memberId, congregationId)).toMatchObject({
+      expect(await assignServicePart(db, textOnly, memberId, congregationId, 1)).toMatchObject({
         previous: { ...NOBODY, assigneeText: 'Vénissieux' },
       })
       expect(await holderOf(db, textOnly)).toMatchObject({ ...NOBODY, assigneeId: memberId })
@@ -273,7 +273,7 @@ describe('the person writers and a group or text holder', () => {
     await inCongregation(async ({ db, congregationId, groupOnly, groupId, memberId, actorId }) => {
       await assignServiceGroup(db, groupOnly, groupId, congregationId, actorId)
       await allowPerson(db, groupOnly, memberId, congregationId)
-      expect(await assignServicePart(db, groupOnly, memberId, congregationId)).not.toHaveProperty('error')
+      expect(await assignServicePart(db, groupOnly, memberId, congregationId, 1)).not.toHaveProperty('error')
       expect(await holderOf(db, groupOnly)).toMatchObject({ ...NOBODY, assigneeId: memberId })
     })
   })

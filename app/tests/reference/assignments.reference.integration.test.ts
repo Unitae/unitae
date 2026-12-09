@@ -182,7 +182,16 @@ async function dispatch(name: string, item: { entityType: 'Item'; id: number; na
 async function assignPartLikeTheRoute(name: string, order: number, assigneeId: number | null) {
   const part = await partOf(name, order)
   const result = await scoped(db =>
-    assignPart(db, part.id, assigneeId, part.assistantId, part.externalSpeakerId, part.topic, fixture.congregationId),
+    assignPart(
+      db,
+      part.id,
+      assigneeId,
+      part.assistantId,
+      part.externalSpeakerId,
+      part.topic,
+      fixture.congregationId,
+      1,
+    ),
   )
   if ('error' in result) return result
   await dispatch(
@@ -198,7 +207,7 @@ async function assignPartLikeTheRoute(name: string, order: number, assigneeId: n
 
 async function assignServiceLikeTheRoute(name: string, serviceName: string, assigneeId: number | null) {
   const service = await serviceOf(name, serviceName)
-  const result = await scoped(db => assignServicePart(db, service.id, assigneeId, fixture.congregationId))
+  const result = await scoped(db => assignServicePart(db, service.id, assigneeId, fixture.congregationId, 1))
   if ('error' in result) return result
   await dispatch(
     name,
@@ -211,7 +220,7 @@ async function assignServiceLikeTheRoute(name: string, serviceName: string, assi
 /** Removes a part's people as the remove route does, then notifies. */
 async function unassignPartLikeTheRoute(name: string, order: number) {
   const part = await partOf(name, order)
-  const result = await scoped(db => unassignPart(db, part.id, fixture.congregationId))
+  const result = await scoped(db => unassignPart(db, part.id, fixture.congregationId, 1))
   if (!result) throw new Error(`could not unassign part ${order} of ${name}`)
   await dispatch(
     name,
@@ -226,7 +235,7 @@ async function unassignPartLikeTheRoute(name: string, order: number) {
 
 async function unassignServiceLikeTheRoute(name: string, serviceName: string) {
   const service = await serviceOf(name, serviceName)
-  const result = await scoped(db => unassignServicePart(db, service.id, fixture.congregationId))
+  const result = await scoped(db => unassignServicePart(db, service.id, fixture.congregationId, 1))
   if (!result) throw new Error(`could not unassign ${serviceName} on ${name}`)
   await dispatch(
     name,

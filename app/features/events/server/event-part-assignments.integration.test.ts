@@ -67,10 +67,10 @@ describe('the assignment writers and the kind of an item', () => {
     await withMeeting(async ({ db, congregationId, memberId, partItemId, dutyItemId }) => {
       const before = await db.item.findMany({ where: { congregationId }, orderBy: { id: 'asc' } })
 
-      expect(await assignPart(db, dutyItemId, null, null, null, 'Sujet', congregationId)).toHaveProperty('error')
-      expect(await assignServicePart(db, partItemId, memberId, congregationId)).toHaveProperty('error')
-      expect(await unassignPart(db, dutyItemId, congregationId)).toBeNull()
-      expect(await unassignServicePart(db, partItemId, congregationId)).toBeNull()
+      expect(await assignPart(db, dutyItemId, null, null, null, 'Sujet', congregationId, 1)).toHaveProperty('error')
+      expect(await assignServicePart(db, partItemId, memberId, congregationId, 1)).toHaveProperty('error')
+      expect(await unassignPart(db, dutyItemId, congregationId, 1)).toBeNull()
+      expect(await unassignServicePart(db, partItemId, congregationId, 1)).toBeNull()
 
       expect(await db.item.findMany({ where: { congregationId }, orderBy: { id: 'asc' } })).toEqual(before)
     })
@@ -78,7 +78,7 @@ describe('the assignment writers and the kind of an item', () => {
 
   it('write the item of their own kind', async () => {
     await withMeeting(async ({ db, congregationId, dutyItemId }) => {
-      const result = await unassignServicePart(db, dutyItemId, congregationId)
+      const result = await unassignServicePart(db, dutyItemId, congregationId, 1)
 
       expect(result).not.toBeNull()
       expect((await db.item.findUniqueOrThrow({ where: { id: dutyItemId } })).assigneeId).toBeNull()
