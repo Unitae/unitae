@@ -43,6 +43,12 @@ const BUDGETS: Budget[] = [
     hard: 400,
     label: 'ui component',
   },
+  {
+    pattern: /\/model\/[^/]+\.ts$/,
+    soft: 200,
+    hard: 400,
+    label: 'model file',
+  },
 ]
 
 const EXEMPT_PATTERNS: RegExp[] = [
