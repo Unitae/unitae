@@ -34,6 +34,7 @@ Unit tests are co-located next to their source files (e.g., `find-help-article.s
 - Environment: `node` (no DOM)
 - Path alias: `~` → `./app`
 - Excludes `*.integration.test.ts` files
+- `~/i18n/paraglide/*` resolves to a test-only compile of the catalogue (one module per language, in `.cache/paraglide-test`). `app/tests/i18n-test-catalogue.ts` regenerates it before every run, so it cannot go stale; production, dev and build keep the per-message layout
 - Coverage targets the `*.server.ts`, `*.aggregate.ts`, `*.workflow.ts`, `*.queries.ts` and `*.policy.ts` files, excluding `app/database/**`, routes, barrels (`index.server.ts`), `app/features/**/jobs/**` and `app/workers/**`
 
 ### Patterns
@@ -98,6 +99,7 @@ PostgreSQL must be running (start with `docker compose -f docker/docker-compose.
 ### Configuration
 
 - Config: `app/tests/vitest.config.integration.ts`
+- Same Paraglide test catalogue alias and regeneration as the unit config
 - File pattern: `*.integration.test.ts`
 - Path alias: `~` → `./app`
 - Extended timeout: 30s
