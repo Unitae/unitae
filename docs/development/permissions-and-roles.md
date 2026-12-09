@@ -92,7 +92,7 @@ The corresponding routes live in `app/features/congregation/routes/roles/`.
 Who may act on an event follows its type and its schedules. The rules live in
 `app/features/events/server/schedule-rights.server.ts`; the whole picture is in [Events › Who may do what](./events.md#who-may-do-what).
 
-The rights are named by key below. Their descriptions, as the app shows them: `CanManagePrograms` is “Can create, edit and delete meetings”, `CanAssignProgramParts` is “Can assign and remove people on parts”, `CanPublishPrograms` is “Can publish and unpublish programs”, and `CanManageProgramTemplates` is “Can create and configure event types and schedule templates”.
+The rights are named by key below. Their descriptions, as the app shows them: `CanManagePrograms` is “Can create, edit and delete events”, `CanAssignProgramParts` is “Can assign and remove people on parts”, `CanPublishPrograms` is “Can publish and unpublish programs”, and `CanManageProgramTemplates` is “Can create and configure event types and schedule templates”.
 
 - **Filling a schedule** (its items and their holders): `CanAssignProgramParts` or `CanManagePrograms`, or the responsible of the schedule's
   template (`canFillSchedule`). A schedule's responsible is the role its template names, set in Settings › Schedule

@@ -108,7 +108,7 @@ Permissions are grouped by area of the app. Each one is independent: a permissio
 ### Meetings
 
 - Can view programs and assignments
-- Can create, edit and delete meetings
+- Can create, edit and delete events
 - Can assign and remove people on parts
 - Can publish and unpublish programs
 - Can create and configure event types and schedule templates
