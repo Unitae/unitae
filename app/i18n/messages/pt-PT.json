@@ -162,6 +162,7 @@
     "date_field_open_calendar": "Escolher uma data",
     "date_field_previous_month": "Mês anterior",
     "date_field_next_month": "Mês seguinte",
+    "time_field_open_list": "Escolher uma hora",
     "common_walk_position": "{position} de {total}",
     "common_offline_message": "Está offline. Algumas funcionalidades poderão não estar disponíveis.",
     "command_palette_placeholder": "Pesquisar uma página…",

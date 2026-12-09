@@ -163,6 +163,7 @@
     "date_field_open_calendar": "Choisir une date",
     "date_field_previous_month": "Mois précédent",
     "date_field_next_month": "Mois suivant",
+    "time_field_open_list": "Choisir une heure",
     "common_walk_position": "{position} sur {total}",
     "common_offline_message": "Vous êtes hors ligne. Certaines fonctionnalités peuvent être indisponibles.",
     "command_palette_placeholder": "Rechercher une page…",
