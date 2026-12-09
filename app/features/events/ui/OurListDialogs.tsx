@@ -1,3 +1,4 @@
+import { Callout } from '@unitae/ui'
 import { Download, FileText } from 'lucide-react'
 import { useState } from 'react'
 import { useFetcher } from 'react-router'
@@ -139,14 +140,8 @@ export function SendOurListDialog({
         </DialogHeader>
         <fetcher.Form method="post" id="send-our-list" className="flex flex-col gap-4">
           <input type="hidden" name="intent" value="send" />
-          {!emailEnabled && (
-            <p className="bg-warning-soft rounded-md px-3 py-2.5 text-sm">{m.external_speakers_send_unavailable()}</p>
-          )}
-          {refusal && (
-            <p role="alert" className="bg-danger-soft text-danger-text rounded-md px-3 py-2.5 text-sm">
-              {refusal.error}
-            </p>
-          )}
+          {!emailEnabled && <Callout tone="warning" title={m.external_speakers_send_unavailable()} />}
+          {refusal && <Callout tone="danger" role="alert" title={refusal.error} />}
           {emailEnabled && (
             <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-sm">
               <dt className="text-muted-foreground">{m.external_speakers_send_from()}</dt>
@@ -272,11 +267,7 @@ export function MarkOurListSentDialog({
         </DialogHeader>
         <fetcher.Form method="post" id="mark-our-list" className="flex flex-col gap-4">
           <input type="hidden" name="intent" value="mark-sent" />
-          {refusal && (
-            <p role="alert" className="bg-danger-soft text-danger-text rounded-md px-3 py-2.5 text-sm">
-              {refusal.error}
-            </p>
-          )}
+          {refusal && <Callout tone="danger" role="alert" title={refusal.error} />}
           <div className="flex w-60 flex-col gap-1.5">
             <Label htmlFor="mark-date">{m.external_speakers_mark_date()}</Label>
             <DateInput id="mark-date" name="sentOn" defaultValue={today} max={today} required />

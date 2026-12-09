@@ -1,4 +1,4 @@
-import { DateChip, FactList, Status } from '@unitae/ui'
+import { Callout, DateChip, FactList, Status } from '@unitae/ui'
 import { Mail, MessageSquare, Phone, Trash2, Undo2 } from 'lucide-react'
 import { Link } from 'react-router'
 import type {
@@ -108,14 +108,13 @@ export function SpeakerView({
         )}
         {isIncomplete(speaker) && speaker.retiredAt == null && (
           <PanelSection>
-            <p className="bg-warning-soft rounded-md px-3 py-2.5 text-sm">
-              {m.external_speakers_incomplete_warning()}
+            <Callout tone="warning" title={m.external_speakers_incomplete_warning()}>
               {speaker.legacyCongregationName && (
-                <span className="text-muted-foreground mt-1 block text-xs">
+                <span className="mt-1 block text-xs">
                   {m.external_speakers_legacy_congregation({ name: speaker.legacyCongregationName })}
                 </span>
               )}
-            </p>
+            </Callout>
           </PanelSection>
         )}
         <PanelSection>

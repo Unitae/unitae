@@ -1,3 +1,4 @@
+import { Callout } from '@unitae/ui'
 import { Link, useFetcher } from 'react-router'
 import type { DirectorySpeaker, SpeakerVisits } from '~/features/events/model/external-speaker.type'
 import { formatSpeakerDate } from '~/features/events/model/speaker-dates'
@@ -43,12 +44,12 @@ export function RetireSpeakerDialog({ speaker, visits, timezone, onOpenChange }:
           <AlertDialogDescription>{m.external_speakers_retire_body()}</AlertDialogDescription>
         </AlertDialogHeader>
         {next && (
-          <p className="bg-warning-soft rounded-md px-3 py-2.5 text-sm">
+          <Callout tone="warning">
             {m.external_speakers_retire_planned({ date: formatSpeakerDate(next.date, timezone) })}{' '}
             <Link to={`/programs/events/${next.eventId}`} className="text-primary font-medium hover:underline">
               {m.external_speakers_open_programme()}
             </Link>
-          </p>
+          </Callout>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>

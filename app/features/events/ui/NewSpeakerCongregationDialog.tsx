@@ -1,3 +1,4 @@
+import { Callout } from '@unitae/ui'
 import { useEffect, useRef } from 'react'
 import { useFetcher } from 'react-router'
 import * as m from '~/i18n/paraglide/messages'
@@ -41,11 +42,7 @@ export function NewSpeakerCongregationDialog({
             <DialogTitle>{m.external_speakers_new_congregation()}</DialogTitle>
             <DialogDescription>{m.external_speakers_congregation_new_description()}</DialogDescription>
           </DialogHeader>
-          {error && (
-            <p role="alert" className="bg-danger-soft text-danger-text rounded-md px-3 py-2.5 text-sm">
-              {error}
-            </p>
-          )}
+          {error && <Callout tone="danger" role="alert" title={error} />}
           <SpeakerCongregationFields congregation={null} withNotes={false} />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

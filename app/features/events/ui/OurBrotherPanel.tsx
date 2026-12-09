@@ -1,3 +1,4 @@
+import { Callout } from '@unitae/ui'
 import { Plus } from 'lucide-react'
 import { type Ref, useEffect, useState } from 'react'
 import { type FetcherWithComponents, Link, useFetcher } from 'react-router'
@@ -131,11 +132,7 @@ function BrotherForm({
       <input type="hidden" name="memberId" value={brother.memberId} />
       {/* A reader sees the same fields, none of them editable. */}
       <fieldset disabled={!canManage} className="flex flex-col gap-5">
-        {refusal && refusal.field == null && (
-          <p role="alert" className="bg-danger-soft text-danger-text rounded-md px-3 py-2.5 text-sm">
-            {refusal.error}
-          </p>
-        )}
+        {refusal && refusal.field == null && <Callout tone="danger" role="alert" title={refusal.error} />}
         <div className="flex items-center gap-3">
           <span className="flex flex-1 flex-col gap-0.5">
             <Label htmlFor="our-brother-on-list">{m.external_speakers_ours_on_list()}</Label>
