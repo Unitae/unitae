@@ -1,6 +1,6 @@
 # Unitae
 
-Open-source web application for managing Jehovah's Witnesses congregations: territories, publisher activity, the information board, the meeting programme and attendance. The interface is available in French, English and European Portuguese.
+Open-source web application for managing Jehovah's Witnesses congregations: territories, publisher activity, the information board, the meeting program and attendance. The interface is available in French, English and European Portuguese.
 
 Built by [MindsersIT](https://mindsers.it/) and available as a managed service at [unitae.app](https://www.unitae.app).
 
@@ -8,16 +8,16 @@ Built by [MindsersIT](https://mindsers.it/) and available as a managed service a
 
 ## Features
 
-- **Tableau d'affichage (information board)**: share PDF documents with the congregation, with visibility dates, highlighting, read tracking and version history. Live documents are built by the app from the programme, the publisher groups, the pioneers, the organigram, event lists, rotation tables and weekly agendas, on screen and as A4 PDFs.
-- **Territoires (territories)**: territories and their entrances, attributions with dates, publishing campaigns, statistics, and PDF territory cards with optional maps. The maps use a base map the instance serves itself.
-- **Prospection (building prospection)**: a database of buildings with addresses, which can be synchronised from the French national open address data (BANO).
-- **Proclamateurs (publishers)**: profiles, publisher groups with a responsible and a deputy, monthly field service reports, pioneer enrolment and service-year hours, and Excel and PDF exports.
-- **Programme et évènements (programme and events)**: event types, weekly repetitions (« Évènements récurrents »), the format of a meeting (on site, hybrid or video), schedules for the programme and for duties, parts held in several rooms, rotations « À tour de rôle », audiences, and absences that flag conflicting assignments.
-- **Assistance (attendance)**: two counts per meeting, entered during it and corrected afterwards, with the S-88 card and spreadsheet for the service year.
-- **Rights and roles**: fine-grained permissions bundled into built-in and custom roles, an organigram of the congregation's roles and teams, and optional two-factor sign-in with an authenticator app.
+- **Information board**: share PDF documents with the congregation, with visibility dates, highlighting, read tracking and version history. Live documents are built by the app from the program, the publisher groups, the pioneers, the organization chart, event lists, rotation tables and weekly agendas, on screen and as A4 PDFs.
+- **Territories**: territories and their entrances, territory assignments with dates, publishing campaigns, statistics, and PDF territory cards with optional maps. The maps use a base map the instance serves itself.
+- **Building survey**: a database of buildings with addresses, which can be synchronised from the French national open address data (BANO).
+- **Publishers**: profiles, publisher groups with an overseer and an assistant, monthly field service reports, pioneer enrolment and service-year hours, and Excel and PDF exports.
+- **Events and programs**: event types, recurring events, the format of a meeting (on site, hybrid or video), schedules for the program and for duties, parts held in several rooms, duties that rotate week by week, audiences, and absences that flag conflicting assignments.
+- **Attendance**: two counts per meeting, entered during it and corrected afterwards, with the S-88 card and spreadsheet for the service year.
+- **Rights and roles**: fine-grained permissions bundled into built-in and custom roles, an organization chart of the congregation's roles and teams, and optional two-factor sign-in with an authenticator app.
 - **Notifications and calendar**: debounced e-mail notifications with preferences, and a private calendar feed for each member's assignments and absences.
 - **Data transfer**: export and import of a congregation as a `.unitae` archive, run in the background.
-- **In-app help**: an « Aide » section with step-by-step articles in French, English and European Portuguese.
+- **In-app help**: a Help section with step-by-step articles in French, English and European Portuguese.
 
 ## Getting Started
 
