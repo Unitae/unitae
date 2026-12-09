@@ -154,6 +154,8 @@ export const AUDIT_ACTIONS: readonly { action: string; group: AuditGroup; label:
     label: m.audit_log_action_event_programme_removed,
   },
   { action: 'event.updated', group: 'programmes', label: m.audit_log_action_event_updated },
+  { action: 'event.assignment.assigned', group: 'programmes', label: m.audit_log_action_event_assignment_assigned },
+  { action: 'event.assignment.unassigned', group: 'programmes', label: m.audit_log_action_event_assignment_unassigned },
   {
     action: 'event.field_values.changed',
     group: 'programmes',

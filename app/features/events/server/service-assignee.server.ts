@@ -5,8 +5,10 @@ import {
   previousHolder,
 } from '~/features/events/model/assignee-text'
 import type { GivenHolder } from '~/features/events/model/duty-holder'
+import { auditHolderChanges, dutyHolderOf } from '~/features/events/server/assignment-audit.server'
 import { PROGRAMME_ASSIGNMENT_ERRORS } from '~/features/events/server/event-part.policy'
 import { assignServicePart, lockItemRow } from '~/features/events/server/event-part-assignments.server'
+import { dutySubject } from '~/features/events/server/event-service-assignments.server'
 import { SERVICE_ITEMS } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -31,9 +33,9 @@ export function giveDuty(
     case 'text':
       return assignServiceText(db, itemId, holder.text, congregationId, actorId)
     case 'person':
-      return assignServicePart(db, itemId, holder.id, congregationId)
+      return assignServicePart(db, itemId, holder.id, congregationId, actorId)
     case 'none':
-      return assignServicePart(db, itemId, null, congregationId)
+      return assignServicePart(db, itemId, null, congregationId, actorId)
   }
 }
 
@@ -41,20 +43,30 @@ async function dutyOf(db: TransactionClient, itemId: number, congregationId: num
   await lockItemRow(db, itemId, congregationId)
   return db.item.findFirst({
     where: { id: itemId, congregationId, ...SERVICE_ITEMS },
-    select: { assigneeId: true, assigneeGroupId: true, assigneeText: true, allowsGroup: true, allowsText: true },
+    select: {
+      id: true,
+      name: true,
+      eventId: true,
+      event: { select: { name: true } },
+      assigneeId: true,
+      assigneeGroupId: true,
+      assigneeText: true,
+      allowsGroup: true,
+      allowsText: true,
+    },
   })
 }
 
 /**
- * Gives a duty to a publisher group of the congregation, where the duty allows a group. `actorId` (who asks) and the
- * previous holder it returns are not used yet: whether and how to audit holder changes is still to be decided.
+ * Gives a duty to a publisher group of the congregation, where the duty allows a group. Audited as the person who asks
+ * (`actorId`) gives it.
  */
 export async function assignServiceGroup(
   db: TransactionClient,
   itemId: number,
   groupId: number,
   congregationId: number,
-  _actorId: number,
+  actorId: number,
 ): Promise<Outcome> {
   const duty = await dutyOf(db, itemId, congregationId)
   if (duty == null) return { error: PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound }
@@ -68,19 +80,22 @@ export async function assignServiceGroup(
     data: { assigneeId: null, assigneeGroupId: groupId, assigneeText: null, hasConflict: false },
     select: { id: true },
   })
+  await auditHolderChanges(db, dutySubject(duty, congregationId, actorId), [
+    { before: dutyHolderOf(duty), after: { groupId } },
+  ])
   return { assignment, previousAssigneeId: duty.assigneeId, previous: previousHolder(duty) }
 }
 
 /**
  * Gives a duty to free text, cleaned as cleanAssigneeText cleans it, where the duty allows it. A text past
- * ASSIGNEE_TEXT_MAX is refused, never cut. `actorId`: see assignServiceGroup.
+ * ASSIGNEE_TEXT_MAX is refused, never cut. Audited as the person who asks (`actorId`) gives it.
  */
 export async function assignServiceText(
   db: TransactionClient,
   itemId: number,
   text: string,
   congregationId: number,
-  _actorId: number,
+  actorId: number,
 ): Promise<Outcome> {
   const duty = await dutyOf(db, itemId, congregationId)
   if (duty == null) return { error: PROGRAMME_ASSIGNMENT_ERRORS.assignmentNotFound }
@@ -94,5 +109,8 @@ export async function assignServiceText(
     data: { assigneeId: null, assigneeGroupId: null, assigneeText: written, hasConflict: false },
     select: { id: true },
   })
+  await auditHolderChanges(db, dutySubject(duty, congregationId, actorId), [
+    { before: dutyHolderOf(duty), after: { text: written } },
+  ])
   return { assignment, previousAssigneeId: duty.assigneeId, previous: previousHolder(duty) }
 }

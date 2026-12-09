@@ -28,8 +28,18 @@ function parsed(text: string): unknown {
  * « before → after », a list joined, a flag as yes or no. The keys are the ones the code stored; any other shape is
  * written as stored, and text that is not an object of values says nothing.
  */
-export function auditDetails(metadata: string | null): { key: string; value: string }[] {
+export function auditDetails(
+  metadata: string | null,
+  /** The current names of the people a row names by id (`member:<id>`, `externalSpeaker:<id>`), when the page read them. */
+  holders: ReadonlyMap<string, string> = new Map(),
+): { key: string; value: string }[] {
   const values = metadata ? parsed(metadata) : null
   if (!isRecord(values)) return []
-  return Object.entries(values).map(([key, value]) => ({ key, value: written(value) }))
+  return Object.entries(values).flatMap(([key, value]) => {
+    const named = HOLDER_KEYS[key] != null ? holders.get(`${HOLDER_KEYS[key]}:${String(value)}`) : undefined
+    return named != null ? [{ key: 'who', value: written(named) }] : [{ key, value: written(value) }]
+  })
 }
+
+/** The id keys whose person the page names by their current name, with the holder kind each one is. */
+const HOLDER_KEYS: Record<string, string> = { memberId: 'member', externalSpeakerId: 'externalSpeaker' }

@@ -6584,6 +6584,8 @@
     "audit_log_action_external_speaker_unarchived": "Orador visitante reintegrado na lista",
     "audit_log_action_event_field_values_changed": "Informações de um evento alteradas",
     "audit_log_action_event_updated": "Evento alterado",
+    "audit_log_action_event_assignment_assigned": "Designação feita",
+    "audit_log_action_event_assignment_unassigned": "Designação retirada",
     "audit_log_action_day_off_created": "Ausência adicionada",
     "audit_log_action_day_off_deleted": "Ausência eliminada",
     "audit_log_group_access": "Início de sessão e segurança",

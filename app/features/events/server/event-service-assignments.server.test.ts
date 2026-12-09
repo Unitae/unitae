@@ -7,6 +7,10 @@ vi.mock('~/shared/infra/db.server', () => ({
     // Parts and duties are both items; the writers tell them apart by their schedule's kind.
     item: { findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     externalSpeaker: { findFirst: vi.fn() },
+    member: { findFirst: vi.fn() },
+    publisherGroup: { findFirst: vi.fn() },
+    // The audit of who is given or taken off a part or a duty: written in the same transaction.
+    auditLog: { create: vi.fn() },
     // Row-lock helper stub — real SQL under integration tests, no-op in unit tests.
     $executeRaw: vi.fn().mockResolvedValue(0),
   },
@@ -39,7 +43,7 @@ beforeEach(() => {
 describe('assignServicePart', () => {
   it('returns error when assignment not found', async () => {
     vi.mocked(db.item.findFirst).mockResolvedValue(null as never)
-    const result = await assignServicePart(db, 999, 5, 1)
+    const result = await assignServicePart(db, 999, 5, 1, 1)
     expect(result).toHaveProperty('error')
   })
 
@@ -51,7 +55,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.absence.findFirst).mockResolvedValue(null as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1 } as never)
 
-    await assignServicePart(db, 1, 5, 1)
+    await assignServicePart(db, 1, 5, 1, 1)
 
     const lockOrder = vi.mocked(db.$executeRaw).mock.invocationCallOrder[0]
     const findOrder = vi.mocked(db.item.findFirst).mock.invocationCallOrder[0]
@@ -69,7 +73,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1, assigneeId: 5 } as never)
 
-    const result = await assignServicePart(db, 1, 5, 1)
+    const result = await assignServicePart(db, 1, 5, 1, 1)
 
     expect(result).toHaveProperty('assignment')
     const updateCall = vi.mocked(db.item.update).mock.calls[0][0]
@@ -84,7 +88,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.absence.findFirst).mockResolvedValue(null as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1, assigneeId: 5 } as never)
 
-    const result = await assignServicePart(db, 1, 5, 1)
+    const result = await assignServicePart(db, 1, 5, 1, 1)
     expect(result).toHaveProperty('assignment')
     const updateCall = vi.mocked(db.item.update).mock.calls[0][0]
     expect(updateCall?.data).toMatchObject({ hasConflict: false })
@@ -101,8 +105,8 @@ describe('assignServicePart', () => {
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1, assigneeId: 5 } as never)
 
-    expect(await assignServicePart(db, 1, 5, 1)).toHaveProperty('assignment')
-    expect(await assignPart(db, 1, 5, null, null, 'Topic', 1)).toHaveProperty('assignment')
+    expect(await assignServicePart(db, 1, 5, 1, 1)).toHaveProperty('assignment')
+    expect(await assignPart(db, 1, 5, null, null, 'Topic', 1, 1)).toHaveProperty('assignment')
     for (const [call] of vi.mocked(db.item.update).mock.calls) expect(call?.data).toMatchObject({ hasConflict: true })
   })
 
@@ -115,7 +119,7 @@ describe('assignServicePart', () => {
     } as never)
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never)
 
-    const result = await assignServicePart(db, 1, 5, 1)
+    const result = await assignServicePart(db, 1, 5, 1, 1)
 
     expect(result).toEqual({ error: expect.stringMatching(DAY_OFF_MESSAGE_PATTERN) })
     expect(db.item.update).not.toHaveBeenCalled()
@@ -130,7 +134,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.absence.findFirst).mockResolvedValue({ id: 99 } as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1, assigneeId: 5 } as never)
 
-    const result = await assignServicePart(db, 1, 5, 1)
+    const result = await assignServicePart(db, 1, 5, 1, 1)
 
     expect(result).toHaveProperty('assignment')
     const updateCall = vi.mocked(db.item.update).mock.calls[0][0]
@@ -146,7 +150,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.absence.findFirst).mockResolvedValue(null as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1, assigneeId: 5 } as never)
 
-    const result = await assignServicePart(db, 1, 5, 1)
+    const result = await assignServicePart(db, 1, 5, 1, 1)
     expect(result).toMatchObject({ previousAssigneeId: 8 })
   })
 
@@ -159,7 +163,7 @@ describe('assignServicePart', () => {
     vi.mocked(db.absence.findFirst).mockResolvedValue(null as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1, assigneeId: 5 } as never)
 
-    const result = await assignServicePart(db, 1, 5, 1)
+    const result = await assignServicePart(db, 1, 5, 1, 1)
     expect(result).toMatchObject({ previousAssigneeId: null })
   })
 
@@ -171,7 +175,7 @@ describe('assignServicePart', () => {
     vi.mocked(allowedRoles.getServicePartAssignmentAllowedRoleIds).mockResolvedValueOnce([99])
     vi.mocked(allowedRoles.resolveEligibleUserIds).mockResolvedValueOnce([42])
 
-    const result = await assignServicePart(db, 1, 5, 1)
+    const result = await assignServicePart(db, 1, 5, 1, 1)
     expect(result).toHaveProperty('error')
     expect(db.item.update).not.toHaveBeenCalled()
   })
@@ -181,41 +185,50 @@ describe('unassignServicePart', () => {
   it('resets assignee to null and returns the updated assignment', async () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
+      name: 'Talk',
+      eventId: 1,
+      event: { name: 'Meeting' },
       assigneeId: 8,
     } as never)
     const updated = { id: 1, assigneeId: null, hasConflict: false }
     vi.mocked(db.item.update).mockResolvedValue(updated as never)
 
-    const result = await unassignServicePart(db, 1, 1)
+    const result = await unassignServicePart(db, 1, 1, 1)
     expect(result).toMatchObject({ assignment: updated })
   })
 
   it('returns the previous assigneeId so the route can notify them', async () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
+      name: 'Talk',
+      eventId: 1,
+      event: { name: 'Meeting' },
       assigneeId: 8,
     } as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1 } as never)
 
-    const result = await unassignServicePart(db, 1, 1)
+    const result = await unassignServicePart(db, 1, 1, 1)
     expect(result).toMatchObject({ previousAssigneeId: 8 })
   })
 
   it('returns null previous ID when the service role was already empty', async () => {
     vi.mocked(db.item.findFirst).mockResolvedValue({
       id: 1,
+      name: 'Talk',
+      eventId: 1,
+      event: { name: 'Meeting' },
       assigneeId: null,
     } as never)
     vi.mocked(db.item.update).mockResolvedValue({ id: 1 } as never)
 
-    const result = await unassignServicePart(db, 1, 1)
+    const result = await unassignServicePart(db, 1, 1, 1)
     expect(result).toMatchObject({ previousAssigneeId: null })
   })
 
   it('returns null when the assignment does not exist', async () => {
     vi.mocked(db.item.findFirst).mockResolvedValue(null as never)
 
-    const result = await unassignServicePart(db, 999, 1)
+    const result = await unassignServicePart(db, 999, 1, 1)
     expect(result).toBeNull()
     expect(db.item.update).not.toHaveBeenCalled()
   })

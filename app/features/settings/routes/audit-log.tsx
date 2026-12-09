@@ -5,6 +5,7 @@ import { auditDetails } from '~/features/settings/model/audit-details'
 import { auditEntityLabel } from '~/features/settings/model/audit-entities'
 import { auditPeriod } from '~/features/settings/model/audit-period'
 import { findAuditEntityNames } from '~/features/settings/server/audit-entity-names.server'
+import { findAuditHolderNames } from '~/features/settings/server/audit-holder-names.server'
 import { findAuditLogsPaginated } from '~/features/settings/server/audit-log.server'
 import { AuditEntryDetail, type AuditLogRow, AuditLogTable } from '~/features/settings/ui/AuditLogTable'
 import { AuditLogToolbar } from '~/features/settings/ui/AuditLogToolbar'
@@ -54,6 +55,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   })
 
   const names = await findAuditEntityNames(congregationId, result.logs)
+  // A person an entry is about is named as they are now, not as the entry was written.
+  const holders = await findAuditHolderNames(congregationId, result.logs)
   const locale = getLocale()
   const time = { timeZone: timezone, hour: '2-digit', minute: '2-digit' } as const
   const thisYear = new Intl.DateTimeFormat(locale, { ...time, day: 'numeric', month: 'short' })
@@ -70,7 +73,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     email: log.actorEmail,
     action: auditActionLabel(log.action),
     object: auditEntityLabel(log.entityType, log.entityId, names.get(`${log.entityType}:${log.entityId}`)),
-    details: auditDetails(log.metadata),
+    details: auditDetails(log.metadata, holders),
   }))
 
   return {

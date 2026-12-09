@@ -15,8 +15,7 @@ export function cleanAssigneeText(value: unknown): string | null {
 
 /**
  * Who held a duty before a write: a person, a group, a text, or no one. Every writer of a duty's holder returns
- * it (assignServicePart, unassignServicePart, assignServiceGroup, assignServiceText), for the audit of holder changes;
- * nothing reads it yet, as whether and how to audit them is still to be decided.
+ * it (assignServicePart, unassignServicePart, assignServiceGroup, assignServiceText).
  */
 export interface PreviousHolder {
   assigneeId: number | null

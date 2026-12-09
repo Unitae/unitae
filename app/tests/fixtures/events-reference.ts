@@ -494,6 +494,7 @@ async function fillParts(
       slot.externalSpeakerId,
       slot.topic,
       congregationId,
+      1,
     )
     if ('error' in result) throw new Error(`the fixture could not assign part ${part.id}: ${result.error}`)
   }
@@ -534,7 +535,7 @@ async function fillServices(
   for (const service of services) {
     const servant = SERVANTS[service.name]
     if (!servant) throw new Error(`the fixture has no servant for « ${service.name} »`)
-    const result = await assignServicePart(db, service.id, person(servant), congregationId)
+    const result = await assignServicePart(db, service.id, person(servant), congregationId, 1)
     if ('error' in result) throw new Error(`the fixture could not assign service ${service.id}: ${result.error}`)
   }
 }

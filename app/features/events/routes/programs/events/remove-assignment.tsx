@@ -76,7 +76,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         where: { id: assignmentId, congregationId },
         select: { name: true },
       })
-      const result = await unassignServicePart(db, assignmentId, congregationId)
+      const result = await unassignServicePart(db, assignmentId, congregationId, currentUser.id)
       logger.info(`Unassigned service role. User ID: ${currentUser.id}. Assignment: ${assignmentId}.`)
 
       if (result) {
@@ -133,7 +133,7 @@ async function unassignPartAndTell(
   const roomId = roomFreed(url)
   // In that room when the part is held in several (« Lecture — Salle B »).
   const { name: assignmentName, room } = (await noticeOf(db, assignmentId, roomId, congregationId)) ?? {}
-  const result = await unassignPart(db, assignmentId, congregationId, roomId)
+  const result = await unassignPart(db, assignmentId, congregationId, actorId, roomId)
   logger.info(`Unassigned part. User ID: ${actorId}. Assignment: ${assignmentId}.`)
   if (!result) return false
   const context = buildAssignmentContext({

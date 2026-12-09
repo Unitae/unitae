@@ -6584,6 +6584,8 @@
     "audit_log_action_external_speaker_unarchived": "Orateur extérieur remis sur la liste",
     "audit_log_action_event_field_values_changed": "Informations d’un évènement modifiées",
     "audit_log_action_event_updated": "Évènement modifié",
+    "audit_log_action_event_assignment_assigned": "Attribution faite",
+    "audit_log_action_event_assignment_unassigned": "Attribution retirée",
     "audit_log_action_day_off_created": "Absence ajoutée",
     "audit_log_action_day_off_deleted": "Absence supprimée",
     "audit_log_group_access": "Connexion et sécurité",

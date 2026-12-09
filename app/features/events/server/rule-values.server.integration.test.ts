@@ -176,6 +176,19 @@ describe('giveRuleAssignees', () => {
     })
   })
 
+  it('writes no assignment entry: the job giving a repetition’s people is not a person’s hand', async () => {
+    const entries = await inCongregation(async (tx, congregationId) => {
+      const f = await fixture(tx, congregationId, {})
+      await tx.recurrenceRule.update({
+        where: { id: f.repetition },
+        data: { assignees: { [f.slots.first]: f.alain, [f.slots.second]: f.eric } },
+      })
+      await giveRuleAssignees(tx, f.event, congregationId)
+      return tx.auditLog.count({ where: { congregationId, action: { startsWith: 'event.assignment.' } } })
+    })
+    expect(entries).toBe(0)
+  })
+
   it('leaves the schedule a draft when the repetition leaves a slot open', async () => {
     const outcome = await inCongregation(async (tx, congregationId) => {
       const f = await fixture(tx, congregationId, {})

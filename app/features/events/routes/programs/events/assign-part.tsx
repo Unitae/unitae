@@ -84,6 +84,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       resolvedExternalSpeakerId,
       topic,
       congregationId,
+      currentUser.id,
       durationMin,
       roomId,
     )

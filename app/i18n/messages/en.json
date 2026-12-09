@@ -6584,6 +6584,8 @@
     "audit_log_action_external_speaker_unarchived": "Visiting speaker put back on the list",
     "audit_log_action_event_field_values_changed": "Event information changed",
     "audit_log_action_event_updated": "Event changed",
+    "audit_log_action_event_assignment_assigned": "Assignment made",
+    "audit_log_action_event_assignment_unassigned": "Assignment removed",
     "audit_log_action_day_off_created": "Absence added",
     "audit_log_action_day_off_deleted": "Absence deleted",
     "audit_log_group_access": "Sign-in and security",

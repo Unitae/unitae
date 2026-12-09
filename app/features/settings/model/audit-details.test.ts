@@ -40,4 +40,21 @@ describe('auditDetails', () => {
       { key: 'changes', value: '{"name":"A"}' },
     ])
   })
+
+  it('names the member or visiting speaker of a row by the name the page resolved, in place of their id', () => {
+    const holders = new Map([
+      ['member:12', 'Lucien ROUX'],
+      ['externalSpeaker:3', ''],
+    ])
+    expect(auditDetails(JSON.stringify({ kind: 'part', role: 'speaker', memberId: 12 }), holders)).toEqual([
+      { key: 'kind', value: 'part' },
+      { key: 'role', value: 'speaker' },
+      { key: 'who', value: 'Lucien ROUX' },
+    ])
+    expect(auditDetails(JSON.stringify({ externalSpeakerId: 3 }), holders)).toEqual([{ key: 'who', value: '—' }])
+  })
+
+  it('keeps the id of a member the page could not resolve', () => {
+    expect(auditDetails(JSON.stringify({ memberId: 99 }), new Map())).toEqual([{ key: 'memberId', value: '99' }])
+  })
 })

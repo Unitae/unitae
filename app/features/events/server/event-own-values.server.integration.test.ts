@@ -45,6 +45,7 @@ async function revertAll(targets: Step[]) {
         place: string | null
         format: string | null
         conductor: number | null
+        assignments: { action: string; actorId: number | null; metadata: string | null }[]
       }
     | undefined
   try {
@@ -127,7 +128,12 @@ async function revertAll(targets: Step[]) {
       const after = await tx.event.findFirstOrThrow({ where: { id: event.id } })
       const answer = await tx.eventFieldValue.findFirst({ where: { eventId: event.id, fieldId: place.id } })
       const held = await tx.item.findFirstOrThrow({ where: { id: item.id } })
-      read = { ...after, place: answer?.value ?? null, conductor: held.assigneeId }
+      const assignments = await tx.auditLog.findMany({
+        where: { congregationId, action: { startsWith: 'event.assignment.' } },
+        orderBy: { id: 'asc' },
+        select: { action: true, actorId: true, metadata: true },
+      })
+      read = { ...after, place: answer?.value ?? null, conductor: held.assigneeId, assignments }
       throw new Rollback()
     })
   } catch (caught) {
@@ -162,5 +168,22 @@ describe('revertToRepetition', () => {
 
   it('puts its duty’s holder back as the repetition holds it, a holder the event lacks included', async () => {
     expect(await revertAll(['duty'])).toMatchObject({ conductor: expect.any(Number), changedOnce: true })
+  })
+
+  it('writes who was given the duty back, by the person who reverted it', async () => {
+    const read = await revertAll(['duty'])
+    expect(read?.assignments).toHaveLength(1)
+    expect(read?.assignments[0]).toMatchObject({ action: 'event.assignment.assigned', actorId: expect.any(Number) })
+    expect(JSON.parse(String(read?.assignments[0].metadata))).toEqual({
+      kind: 'duty',
+      eventId: expect.any(Number),
+      event: 'À l’Annexe',
+      item: 'Conducteur',
+      memberId: expect.any(Number),
+    })
+  })
+
+  it('writes no assignment entry when the revert changes no holder', async () => {
+    expect((await revertAll(['name']))?.assignments).toEqual([])
   })
 })
