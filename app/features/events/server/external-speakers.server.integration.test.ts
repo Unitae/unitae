@@ -28,8 +28,12 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
   })
 }
 
-const { deleteExternalSpeaker, retireExternalSpeaker } = await import('./external-speakers.server')
+const { createExternalSpeaker, deleteExternalSpeaker, retireExternalSpeaker, updateExternalSpeaker } = await import(
+  './external-speakers.server'
+)
 const { applySpeakerListUpdate } = await import('./apply-speaker-list-update.server')
+const { listSpeakerDirectory } = await import('./external-speakers.queries')
+const { updateSpeakerCongregation } = await import('./speaker-congregations.server')
 
 const ts = Date.now()
 let congregationId: number
@@ -115,14 +119,13 @@ describe('applySpeakerListUpdate', () => {
     const after = await withScope(congregationId, async tx => ({
       speakers: await tx.externalSpeaker.findMany({
         where: { speakerCongregationId: bagnolet },
-        select: { name: true, congregationName: true, talks: true },
+        select: { name: true, talks: true },
         orderBy: { name: 'asc' },
       }),
       congregation: await tx.speakerCongregation.findFirst({ where: { id: bagnolet } }),
     }))
     expect(after.speakers.map(s => s.name)).toEqual(['Arnaud PICARD', 'Olivier LAMBERT', 'Paul LEROY'])
     expect(after.speakers.find(s => s.name === 'Olivier LAMBERT')).toMatchObject({
-      congregationName: 'Bagnolet',
       talks: [12],
     })
     expect(after.congregation).toMatchObject({
@@ -151,5 +154,117 @@ describe('deleteExternalSpeaker', () => {
     expect(after.future?.externalSpeakerId).toBeNull()
     expect(after.speaker).toMatchObject({ name: '', phone: null, speakerCongregationId: bagnolet })
     expect(after.speaker?.anonymizedAt).toBeInstanceOf(Date)
+  })
+})
+
+describe('the speakers’ congregation text column', () => {
+  // The text is what an older server left behind. Each row is seeded with a sentinel, so a write that overwrites it shows.
+  const LEGACY = 'Texte d’origine'
+  const noContacts = {
+    responsibleName: '',
+    responsiblePhone: '',
+    responsibleEmail: '',
+    coordinatorName: '',
+    coordinatorPhone: '',
+    coordinatorEmail: '',
+  }
+  const input = (name: string, speakerCongregationId: number | null) => ({
+    name,
+    speakerCongregationId,
+    phone: '',
+    phone2: '',
+    email: '',
+    email2: '',
+    talks: [],
+    notes: '',
+  })
+  const fields = (name: string) => ({ name, phone: '', phone2: '', email: '', email2: '', talks: [] })
+  let lyon: number
+  let marc: number
+  let jean: number
+  let helene: number
+
+  beforeAll(async () => {
+    await withScope(congregationId, async tx => {
+      lyon = (await tx.speakerCongregation.create({ data: { name: 'Lyon', nameNormalized: 'lyon', congregationId } }))
+        .id
+      const seed = (name: string, speakerCongregationId: number | null, congregationName: string) =>
+        tx.externalSpeaker.create({ data: { name, speakerCongregationId, congregationName, congregationId } })
+      marc = (await seed('Marc ROUX', lyon, LEGACY)).id
+      jean = (await seed('Jean MARTIN', lyon, LEGACY)).id
+      helene = (await seed('Hélène NOEL', null, 'Noisy')).id
+    })
+  })
+
+  const textOf = (id: number) =>
+    withScope(congregationId, tx =>
+      tx.externalSpeaker.findFirst({ where: { id }, select: { congregationName: true } }),
+    ).then(row => row?.congregationName)
+
+  it('is not written when a speaker joins a congregation', async () => {
+    const created = await withScope(congregationId, tx =>
+      createExternalSpeaker(tx, congregationId, 1, input('Sophie ARNAUD', lyon)),
+    )
+    expect(created).toMatchObject({ speakerCongregationId: lyon, congregationName: '' })
+  })
+
+  it('is left as it was when a linked speaker is updated', async () => {
+    await withScope(congregationId, tx => updateExternalSpeaker(tx, marc, congregationId, 1, input('Marc ROUX', lyon)))
+    expect(await textOf(marc)).toBe(LEGACY)
+  })
+
+  it('is left as it was when a received list is applied', async () => {
+    await withScope(congregationId, tx =>
+      applySpeakerListUpdate(tx, congregationId, 1, {
+        speakerCongregationId: lyon,
+        listDate: null,
+        contacts: noContacts,
+        rows: [
+          { kind: 'update', speakerId: marc, fields: fields('Marc ROUX') },
+          { kind: 'create', fields: fields('Léa FABRE') },
+        ],
+        file: null,
+      }),
+    )
+    expect(await textOf(marc)).toBe(LEGACY)
+    const lea = await withScope(congregationId, tx =>
+      tx.externalSpeaker.findFirst({ where: { name: 'Léa FABRE' }, select: { congregationName: true } }),
+    )
+    expect(lea?.congregationName).toBe('')
+  })
+
+  it('is left as it was when the congregation is renamed', async () => {
+    await withScope(congregationId, tx =>
+      updateSpeakerCongregation(tx, lyon, congregationId, 1, { ...noContacts, name: 'Lyon Centre', notes: '' }),
+    )
+    expect(await textOf(marc)).toBe(LEGACY)
+  })
+
+  it('is kept for a legacy speaker who has no congregation when he is edited', async () => {
+    await withScope(congregationId, tx =>
+      updateExternalSpeaker(tx, helene, congregationId, 1, input('Hélène NOEL', null)),
+    )
+    expect(await textOf(helene)).toBe('Noisy')
+  })
+
+  it('is cleared when a speaker is taken out of its congregation', async () => {
+    await withScope(congregationId, tx =>
+      updateExternalSpeaker(tx, jean, congregationId, 1, input('Jean MARTIN', null)),
+    )
+    expect(await textOf(jean)).toBe('')
+  })
+
+  it('is shown for a legacy speaker, while a linked speaker shows its congregation, not the text', async () => {
+    const legacy = await withScope(congregationId, tx =>
+      tx.externalSpeaker.create({ data: { name: 'Yann LE GALL', congregationName: 'Pantin', congregationId } }),
+    )
+    const directory = await withScope(congregationId, tx =>
+      listSpeakerDirectory(tx, congregationId, { prepares: true }),
+    )
+    expect(directory.speakers.find(s => s.id === legacy.id)).toMatchObject({ legacyCongregationName: 'Pantin' })
+    expect(directory.speakers.find(s => s.id === marc)).toMatchObject({
+      speakerCongregationId: lyon,
+      legacyCongregationName: null,
+    })
   })
 })

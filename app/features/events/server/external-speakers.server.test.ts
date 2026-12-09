@@ -71,7 +71,6 @@ describe('createExternalSpeaker', () => {
     expect(created).toMatchObject({
       name: 'Paul LEROY',
       speakerCongregationId: 8,
-      congregationName: 'Bagnolet',
       phone: '06 12 34 56 78',
       phone2: null,
       email2: 'discours.bagnolet@exemple.fr',
@@ -98,7 +97,7 @@ describe('createExternalSpeaker', () => {
 
     const created = await createExternalSpeaker(mockDb as never, 1, 99, { ...input, speakerCongregationId: null })
 
-    expect(created).toMatchObject({ speakerCongregationId: null, congregationName: '' })
+    expect(created).toMatchObject({ speakerCongregationId: null })
     expect(mockDb.speakerCongregation.findFirst).not.toHaveBeenCalled()
   })
 
