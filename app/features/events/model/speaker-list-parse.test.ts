@@ -89,3 +89,198 @@ describe('parseSpeakerList', () => {
     expect(parseSpeakerList([])).toEqual({ contacts: {}, speakers: [] })
   })
 })
+
+describe('parseSpeakerList, what is not a speaker', () => {
+  const names = (lines: string[]) => parseSpeakerList(lines).speakers.map(speaker => speaker.name)
+
+  it('gives the talks after « Discours n° » to the speaker above, not to a row of their own', () => {
+    const parsed = parseSpeakerList([
+      'BERTIN Frédéric',
+      ' : 09 11 22 33 09    : 06 11 22 33 10',
+      ' : f.bertin@exemple.fr',
+      'Discours n° 7 - 8 - 18 - 45 – 46',
+    ])
+    expect(parsed.speakers).toEqual([
+      {
+        name: 'BERTIN Frédéric',
+        phone: '09 11 22 33 09',
+        phone2: '06 11 22 33 10',
+        email: 'f.bertin@exemple.fr',
+        email2: '',
+        talks: [7, 8, 18, 45, 46],
+      },
+    ])
+  })
+
+  it('takes no talk from a date, a street number, a scripture reference or a reference code', () => {
+    const parsed = parseSpeakerList([
+      'Liste du 11 novembre 2026 · 3 frères',
+      'Nous vous transmettons la liste des orateurs (sfg 4:10).',
+      'Paul LEROY 06 12 34 56 78 12, 54',
+      '14, rue des Lilas',
+      'ASSEMBLÉE DE VERNAY · AB-07',
+    ])
+    expect(parsed.speakers.map(({ name, talks }) => ({ name, talks }))).toEqual([
+      { name: 'Paul LEROY', talks: [12, 54] },
+    ])
+  })
+
+  it('reads no speaker from a letterhead, a hall address or the place and date of the letter', () => {
+    expect(
+      names([
+        'ASSEMBLÉE LOCALE DE VERNAY',
+        'Salle du Royaume : 21 Av. des Pins 69000',
+        'Salle du Royaume des Témoins de Jéhovah · 12-14 Avenue des Pins · Mail : congregation@exemple.fr',
+        'À Vernay, le 10 novembre 2026',
+        'Hugo BLANC',
+        '06 98 11 23 40',
+        'h.blanc@exemple.fr',
+        '3 - 45',
+      ]),
+    ).toEqual(['Hugo BLANC'])
+  })
+
+  it('keeps the name when a label spelled letter by letter stands beside it', () => {
+    const parsed = parseSpeakerList([
+      'Kevin MARTIN',
+      'D I S C O U R S',
+      '06 11 22 33 01',
+      '32 - 50 - 67',
+      'k.martin@exemple.fr',
+    ])
+    expect(parsed.speakers).toEqual([
+      {
+        name: 'Kevin MARTIN',
+        phone: '06 11 22 33 01',
+        phone2: '',
+        email: 'k.martin@exemple.fr',
+        email2: '',
+        talks: [32, 50, 67],
+      },
+    ])
+  })
+
+  it('gives the details on a note line to the speaker it is written under', () => {
+    const parsed = parseSpeakerList([
+      'Élie MARTIN   06 12 34 56 78   elie.martin@exemple.fr   4, 26, 141',
+      'Pas disponible en décembre   01 43 62 18 40',
+    ])
+    expect(names(['Élie MARTIN   06 12 34 56 78   4', 'Pas disponible en décembre   01 43 62 18 40'])).toEqual([
+      'Élie MARTIN',
+    ])
+    expect(parsed.speakers[0]).toMatchObject({ phone: '06 12 34 56 78', phone2: '01 43 62 18 40' })
+  })
+
+  it('joins an e-mail address cut after its « @ » with the domain on the next line', () => {
+    const parsed = parseSpeakerList(['Grégoire FONTAINE   —   gregoire.fontaine@   —', 'exemple-long.fr'])
+    expect(parsed.speakers).toEqual([
+      {
+        name: 'Grégoire FONTAINE',
+        phone: '',
+        phone2: '',
+        email: 'gregoire.fontaine@exemple-long.fr',
+        email2: '',
+        talks: [],
+      },
+    ])
+  })
+
+  it('takes no talk from a page number', () => {
+    expect(parseSpeakerList(['Paul LEROY 06 12 34 56 78 12', '1 / 2']).speakers[0]?.talks).toEqual([12])
+  })
+})
+
+describe('parseSpeakerList, the contacts at the head or the foot of a list', () => {
+  it('reads two contacts side by side under their roles, without colons, and no speaker from them', () => {
+    const parsed = parseSpeakerList([
+      'Coordinateur   Coordinateur au programme des discours',
+      'Alain BRUNET   Paul LEROY',
+      '06 75 20 48 13   06 12 34 56 78 / 04 74 00 00 00',
+      'alain.brunet@exemple.fr   discours@exemple.fr',
+      'Mise à jour le 12 octobre 2026',
+      'Orateurs   Numéros de discours',
+      'Paul LEROY   12, 54',
+      '06 12 34 56 78',
+    ])
+    expect(parsed.contacts).toEqual({
+      coordinatorName: 'Alain BRUNET',
+      coordinatorPhone: '06 75 20 48 13',
+      coordinatorEmail: 'alain.brunet@exemple.fr',
+      responsibleName: 'Paul LEROY',
+      responsiblePhone: '06 12 34 56 78',
+      responsibleEmail: 'discours@exemple.fr',
+    })
+    expect(parsed.speakers.map(speaker => speaker.name)).toEqual(['Paul LEROY'])
+  })
+
+  it('reads the contacts signed at the foot, their names above their roles', () => {
+    const parsed = parseSpeakerList([
+      'Amitiés fraternelles,',
+      'Olivier MARTIN   Hugo BLANC',
+      'Coordinateur du programme des discours publics   Coordinateur du collège des anciens',
+      '06 11 22 33 02   06 11 22 33 03',
+      'o.martin@exemple.fr   h.blanc@exemple.fr',
+    ])
+    expect(parsed.contacts).toEqual({
+      responsibleName: 'Olivier MARTIN',
+      responsiblePhone: '06 11 22 33 02',
+      responsibleEmail: 'o.martin@exemple.fr',
+      coordinatorName: 'Hugo BLANC',
+      coordinatorPhone: '06 11 22 33 03',
+      coordinatorEmail: 'h.blanc@exemple.fr',
+    })
+    expect(parsed.speakers).toEqual([])
+  })
+
+  it('reads a contact whose labelled details follow the role, the name written above it', () => {
+    const parsed = parseSpeakerList([
+      'René DURAND',
+      'Coordinateur du programme des discours publics — Assemblée de Vernay',
+      'Portable : 06 11 22 33 04',
+      'Téléphone : 04 11 22 33 05',
+      'E-mail : r.durand@exemple.fr',
+      'Merci beaucoup pour votre collaboration.',
+    ])
+    expect(parsed.contacts).toEqual({
+      responsibleName: 'René DURAND',
+      responsiblePhone: '06 11 22 33 04',
+      responsibleEmail: 'r.durand@exemple.fr',
+    })
+    expect(parsed.speakers).toEqual([])
+  })
+
+  it('reads the contact in the letterhead’s second column, and not the congregation’s own phone', () => {
+    const parsed = parseSpeakerList([
+      'ASSEMBLÉE DE VERNAY   Coordinateur du programme des discours publics',
+      '14, rue des Lilas   Christophe LAMBERT',
+      'Lieu dit « Les Pins »    : 04 11 22 33 06  : 06 11 22 33 07',
+      '69000 VERNAY    : c.lambert@exemple.fr',
+      ' : 04 11 22 33 08',
+      ' : congregation@exemple.fr',
+      'Vernay, le 28 septembre 2026',
+      'Chers Frères,',
+      'BERTIN Frédéric',
+      ' : 09 11 22 33 09',
+      ' : f.bertin@exemple.fr',
+      'Discours n° 7 - 8',
+    ])
+    expect(parsed.contacts).toEqual({
+      responsibleName: 'Christophe LAMBERT',
+      responsiblePhone: '04 11 22 33 06',
+      responsibleEmail: 'c.lambert@exemple.fr',
+    })
+    expect(parsed.speakers.map(({ name, phone, talks }) => ({ name, phone, talks }))).toEqual([
+      { name: 'BERTIN Frédéric', phone: '09 11 22 33 09', talks: [7, 8] },
+    ])
+  })
+
+  it('reads « Coordinateur des discours publics » as the public talk coordinator, in French or English', () => {
+    expect(parseSpeakerList(['Coordinateur des discours publics : Marc DUPONT · 06 55 66 77 88']).contacts).toEqual({
+      responsibleName: 'Marc DUPONT',
+      responsiblePhone: '06 55 66 77 88',
+      responsibleEmail: '',
+    })
+    const english = parseSpeakerList(['COORDINATOR   PUBLIC TALK COORDINATOR', 'Pascal DURAND   Marc DUPONT'])
+    expect(english.contacts).toMatchObject({ coordinatorName: 'Pascal DURAND', responsibleName: 'Marc DUPONT' })
+  })
+})

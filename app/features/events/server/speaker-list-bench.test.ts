@@ -26,14 +26,14 @@ const SHAPES: Record<string, string> = {
 
 /** What each shape reads as today. Update with the reader, in the same change. */
 const BASELINE: Record<string, ReadScore> = {
-  A: { speakers: 2, right: 0, partial: 0, missed: 2, fake: 5, contacts: 2, contactsRight: 0, contactsFake: 0 },
-  B: { speakers: 2, right: 2, partial: 0, missed: 0, fake: 2, contacts: 2, contactsRight: 0, contactsFake: 0 },
-  C: { speakers: 4, right: 4, partial: 0, missed: 0, fake: 1, contacts: 0, contactsRight: 0, contactsFake: 0 },
-  D: { speakers: 5, right: 1, partial: 1, missed: 3, fake: 3, contacts: 1, contactsRight: 0, contactsFake: 0 },
-  E: { speakers: 9, right: 0, partial: 9, missed: 0, fake: 12, contacts: 1, contactsRight: 0, contactsFake: 0 },
-  F: { speakers: 8, right: 0, partial: 8, missed: 0, fake: 2, contacts: 2, contactsRight: 0, contactsFake: 0 },
-  G: { speakers: 5, right: 5, partial: 0, missed: 0, fake: 1, contacts: 2, contactsRight: 2, contactsFake: 0 },
-  ours: { speakers: 3, right: 1, partial: 1, missed: 1, fake: 4, contacts: 2, contactsRight: 0, contactsFake: 0 },
+  A: { speakers: 2, right: 2, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
+  B: { speakers: 2, right: 2, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
+  C: { speakers: 4, right: 4, partial: 0, missed: 0, fake: 0, contacts: 0, contactsRight: 0, contactsFake: 0 },
+  D: { speakers: 5, right: 1, partial: 1, missed: 3, fake: 1, contacts: 1, contactsRight: 1, contactsFake: 0 },
+  E: { speakers: 9, right: 9, partial: 0, missed: 0, fake: 0, contacts: 1, contactsRight: 1, contactsFake: 0 },
+  F: { speakers: 8, right: 0, partial: 8, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
+  G: { speakers: 5, right: 5, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
+  ours: { speakers: 3, right: 3, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
 }
 
 interface Fixture {
