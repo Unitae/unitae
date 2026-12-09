@@ -67,7 +67,7 @@ Do not introduce aggregates speculatively. Most CRUD entities (Board documents, 
 When the rules are duplicated across multiple writers but extracting an aggregate would prematurely lock the design, extract a **policy** instead.
 
 - An **aggregate** owns the mutation: callers invoke `member.aggregate.updateFlags(...)`; the aggregate writes, asserts, audits.
-- A **policy** owns the rule: callers still write directly (or via existing service functions) but call `eventPartPolicy.assertAssignable(...)` before the write.
+- A **policy** owns the rule: callers still write directly (or via existing service functions) but call the `check*` functions of `event-part.policy.ts` (for example `checkParticipantsDistinct`) before the write.
 
 > **Naming note — Programme vs Event:** the Prisma models were renamed from `ProgrammeXxx` to `EventXxx` / `TemplateXxx` (see migration `20260720350000_rename_programme_to_event`) and the code files were renamed to match (`event-parts.server.ts`, `event-templates.server.ts`, `event-part.policy.ts`, etc.). A follow-up migration `20260720500000_rename_service_role_to_service_part` then renamed `EventServiceRole` → `EventServicePart` and `TemplateServiceRole` → `TemplateServicePart` so `Role` unambiguously refers to a permission role. Callouts:
 > - URL paths under `/programs/*` are preserved intentionally to keep bookmarks and calendar-feed URLs valid.
@@ -85,7 +85,7 @@ Promote a policy to an aggregate when a third writer appears or when the rule se
 | `Attribution`      | aggregate | `app/features/territories/server/attribution.aggregate.ts`      | State machine (assigned → returned → archived) + layer-aware overlap invariant (one active per publisher × territory time-window, scoped regular vs campaign) + campaign-mode and occupied-territory guards; pause/resume and the bulk campaign transitions live in `attribution-pause.aggregate.ts` |
 | `Campaign`         | aggregate | `app/features/territories/server/campaign.aggregate.ts`         | CRUD + one-active window-overlap invariant + lifecycle stamps (`activatedAt`/`endedAt`) + delete guards (active, referenced by history); cross-aggregate start/end/scope transitions orchestrated by `campaign-lifecycle.workflow.ts`                                                                |
 | `PioneerEnrolment` | aggregate | `app/features/publishers/server/pioneer-enrolment.aggregate.ts` | Open → close lifecycle + non-overlap invariant (no two of a member's stints share a month) + end-bounds-paired invariant                                                                                                                                                                             |
-| `EventPart`        | policy    | `app/features/events/server/event-part.policy.ts`               | Eligibility + distinctness + day-off + external-speaker rules shared by `assignPart` and `assignServicePart`                                                                                                                                                                                         |
+| `EventPart` | policy | `app/features/events/server/event-part.policy.ts` | Assignment rules for items (meeting parts and duties): distinct assignee and assistant, external speaker not archived, eligibility for the speaker, reader and servant roles, and the day-off messages; shared by `assignPart` and `assignServicePart` |
 
 **`PioneerEnrolment` ↔ `Member.type` sync.** `Member.type` stays the synced cache that drives `syncBuiltInRoleAssignments`; the enrolment **workflow** (`pioneer-enrolment.workflow.ts`), not the aggregate, keeps it in step — keyed on the stint's _shape_, not its type. Opening an **ongoing** stint (permanent / special / missionary / permanent auxiliary) sets `Member.type`; closing or removing the last ongoing stint reverts it to `Normal`. A **single-month** (monthly) auxiliary enrolment deliberately leaves `Member.type = Normal` — a one-month sign-up must not flip the standing type, and its status is read from the enrolment record, never from `Member.type`.
 
@@ -224,13 +224,13 @@ Why a custom script and not a Biome rule: Biome doesn't support user-defined cus
 
 ## Canonical Feature Shape
 
-Each feature under `app/features/{name}/` has the following layout. **Required** subfolders exist in every feature; **optional** subfolders exist only when the feature needs them.
+Each feature under `app/features/{name}/` has the following layout. `routes/` exists in every feature; `index.ts` and `schemas/` exist only where present (`congregation`, `dashboard` and `display-board` have no `index.ts`; `dashboard`, `demo` and `help` have no `schemas/`); the other subfolders are optional and exist only when the feature needs them.
 
 ```
 app/features/{name}/
-├── index.ts                         # Required (target). Public boundary — re-exports.
+├── index.ts                         # Where present (target). Public boundary — re-exports.
 ├── routes/                          # Required. Route loaders, actions, components.
-├── schemas/                         # Required. Conform + Zod form validation.
+├── schemas/                         # Where present. Conform + Zod form validation.
 ├── server/                          # Optional. Service functions, aggregates, queries, workflows.
 ├── ui/                              # Optional. Feature-specific React components.
 ├── model/                           # Optional. TypeScript type definitions shared with client.
@@ -377,29 +377,12 @@ The rules above are unchanged from the human contract. They are written down her
 
 ## Pre-commit Contract
 
-Two hooks shipped via lefthook (Wave 2):
+The git hooks are defined in [`lefthook.yml`](../../lefthook.yml) at the app root; that file is the source of truth, so read it rather than a copy here. Both stages run their commands in parallel:
 
-```yaml
-# lefthook.yml (Wave 2)
-pre-commit:
-  parallel: true
-  commands:
-    lint:
-      glob: "*.{ts,tsx,js,jsx,json}"
-      run: pnpm biome check --staged {staged_files}
-    unit-tests:
-      run: pnpm test:unit --changed
+- **pre-commit** — `lint` runs `biome check` on the staged `*.{ts,tsx,js,jsx,json}` files; `unit-tests` runs `pnpm test:unit --changed` when `*.{ts,tsx}` files are staged.
+- **pre-push** — `typecheck`, `file-sizes`, `boundaries`, `aggregate-boundaries`, `tenant-scoping`, `permission-coverage`, `action-permissions`, `server-barrel-exports` and `service-test-coverage`.
 
-pre-push:
-  parallel: true
-  commands:
-    typecheck:
-      run: pnpm test:typecheck
-    file-sizes:
-      run: pnpm test:file-sizes
-```
-
-The split is deliberate: **pre-commit must be fast** so developers don't reach for `--no-verify` reflexively. Linting staged files and running tests for changed modules typically completes in seconds. **Pre-push catches the slower checks** (full typecheck, file-size budget) before they hit CI but doesn't gate every save-and-commit cycle.
+The split is deliberate: **pre-commit must be fast** so developers don't reach for `--no-verify` reflexively. Linting staged files and running tests for changed modules typically completes in seconds. **Pre-push runs the repository-wide checks** (full typecheck and the guards listed above) before they hit CI, without gating every save-and-commit cycle.
 
 Bypassing with `--no-verify` is allowed only when the hook itself is broken; CI gates the merge regardless of bypass.
 
@@ -425,7 +408,7 @@ Variant strings constrained by TypeScript literal types (`'asc' | 'desc'`, `'gho
 
 ### Generated / external constants
 
-Stripe prices, AWS bucket names, env var keys — these belong with the code that uses them, not in `shared/constants/`. The folder is for domain constants only.
+Payment-provider price IDs, storage bucket names, env var keys — these belong with the code that uses them, not in `shared/constants/`. The folder is for domain constants only.
 
 ## Delivery Metrics
 

@@ -35,7 +35,7 @@ Database schema is in `app/database/schema.prisma`. The relevant tables are `Per
 When a request hits an authenticated layout:
 
 1. `requireAuth()` middleware runs (`app/shared/auth/middleware.server.ts`). It calls `verifySession`, then `resolveEffectivePermissions(userId, congregationId)`, then enforces GDPR consent.
-2. `resolveEffectivePermissions` (`app/shared/auth/permissions.server.ts`) reads `RolePermission` joined to every role the account reaches — via `UserRoleAssignment` (custom/management roles on the `UserAccount`) or `MemberRoleAssignment` (identity roles on the linked `Member`). If the result contains `Permission.Admin`, it expands to every value of the enum.
+2. `resolveEffectivePermissions` (`app/shared/auth/permissions.server.ts`) reads `RolePermission` joined to every role the account reaches — via `UserRoleAssignment` (custom/management roles on the `UserAccount`) or `MemberRoleAssignment` (identity roles on the linked `Member`). If the result contains `Permission.CanDoAnything`, it expands to every value of the enum.
 3. The middleware sets `permissionsContext` to the resulting `Set<Permission>`.
 4. Loaders/actions read `context.get(permissionsContext)` and call `requirePermission(permissions, Permission.X)` (which redirects on failure) or `permissions.has(...)` for conditional UI.
 
@@ -45,7 +45,7 @@ The `_required` parameter on `requireAuth(_required: Permission[] = [])` is **re
 
 Defined by `BUILT_IN_ROLE_KEYS` in `app/shared/domain/built-in-roles.server.ts`:
 
-- `member` — every current Member of the congregation (the broad fallback for programme eligibility)
+- `member` — every current Member of the congregation (the broad fallback for program eligibility)
 - `ministry-school-student` — a Member who attends but isn't yet a publisher
 - `publisher` — declared field-service publisher
 - `baptized` — publisher with a `baptismDate`
@@ -56,7 +56,7 @@ Defined by `BUILT_IN_ROLE_KEYS` in `app/shared/domain/built-in-roles.server.ts`:
 - `assistant-servant` — baptized male + `isServant`
 - `pioneer` — publisher + baptized + `type` is any pioneer type (i.e. not `normal` — permanent, auxiliary, special, or missionary). Compared against the `PublisherType` enum _names_ the Prisma client returns, not the `@map`-ed DB strings
 
-Membership is computed from `Member` flags (`isPublisher`, `type`, `isMale`, `baptismDate`, `isAnointed`, `isHelder`, `isServant`, `leftAt`) by `BUILT_IN_ROLE_PREDICATES`. After any change to those fields, call `syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)` — it diffs the desired vs current `MemberRoleAssignment` rows and audits the change. When `Member.leftAt` is set, every predicate evaluates to `false`, so soft-leaving a member drops every identity role automatically.
+Membership is computed from `Member` flags (`isPublisher`, `type`, `isMale`, `baptismDate`, `isAnointed`, `isHelder`, `isServant`, `leftAt`) by `BUILT_IN_ROLE_PREDICATES`. `memberAggregate` (`app/features/publishers/server/member.aggregate.ts`) calls `syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)` itself after each of its mutations of those fields (creating, editing, toggling publisher, lifecycle changes, anonymising). Code that writes those fields outside the aggregate must call it too: the pioneer enrolment workflow (`pioneer-enrolment.workflow.ts`), the user-account import (`import-user-accounts.server.ts`), and the first-account and congregation registration flows. It diffs the desired vs current `MemberRoleAssignment` rows and audits the change. When `Member.leftAt` is set, every predicate evaluates to `false`, so soft-leaving a member drops every identity role automatically.
 
 ### Member lifecycle audit actions
 
@@ -64,8 +64,8 @@ Lifecycle transitions on `Member` and the optional 1:1 `UserAccount` link emit d
 
 | Action key                                                   | Service                   | When                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MemberLeft` (`member.left`)                                 | `setMemberLeft`           | A Member is marked as having left. Identity-role assignments are dropped via the role-sync diff; if the Member has a linked `UserAccount`, every `UserRoleAssignment` (custom/management roles) on that account is dropped too — leaving means losing access. |
-| `MemberReturned` (`member.returned`)                         | `setMemberReturned`       | `leftAt` is cleared. Identity roles are re-attached from the still-intact flags; management roles on the linked account are NOT restored — they must be re-granted explicitly.                                                                                |
+| `MemberLeft` (`member.left`)                                 | `memberAggregate.setLifecycle('left')`           | A Member is marked as having left. Identity-role assignments are dropped via the role-sync diff, with the roles given by hand on the record; if the Member has a linked `UserAccount`, every `UserRoleAssignment` (custom/management roles) on that account is dropped too — leaving means losing access. |
+| `MemberReturned` (`member.returned`)                         | `memberAggregate.setLifecycle('returned')`       | `leftAt` is cleared. Identity roles are re-attached from the still-intact flags; management roles on the linked account are NOT restored — they must be re-granted explicitly.                                                                                |
 | `AccountLinkedToMember` (`account.linked_to_member`)         | `linkAccountToMember`     | A login is added to an existing Member. A `UserAccount` row is created with an empty password, a fresh `PasswordResetToken` is generated, and the caller is expected to send the reset email. Throws `ConflictError` on duplicate email or pre-existing link. |
 | `AccountUnlinkedFromMember` (`account.unlinked_from_member`) | `unlinkAccountFromMember` | The linked `UserAccount` is deleted. Tokens, permissions, and management role assignments cascade via FK `onDelete`. The Member row stays in place.                                                                                                           |
 
@@ -92,20 +92,22 @@ The corresponding routes live in `app/features/congregation/routes/roles/`.
 Who may act on an event follows its type and its schedules. The rules live in
 `app/features/events/server/schedule-rights.server.ts`; the whole picture is in [Events › Who may do what](./events.md#who-may-do-what).
 
-- **Filling a schedule** (its items and their holders): « Attribuer » or « Gérer », or the responsible of the schedule's
-  template (`canFillSchedule`). A schedule's responsible is the role its template names, set in Réglages › Modèles de
-  planning. A schedule without a template has none.
-- **Publishing and withdrawing a schedule**: « Publier les programmes », or the responsible of its template
+The rights are named by key below. Their descriptions, as the app shows them: `CanManagePrograms` is “Can create, edit and delete meetings”, `CanAssignProgramParts` is “Can assign and remove people on parts”, `CanPublishPrograms` is “Can publish and unpublish programs”, and `CanManageProgramTemplates` is “Can create and configure event types and schedule templates”.
+
+- **Filling a schedule** (its items and their holders): `CanAssignProgramParts` or `CanManagePrograms`, or the responsible of the schedule's
+  template (`canFillSchedule`). A schedule's responsible is the role its template names, set in Settings › Schedule
+  templates. A schedule without a template has none.
+- **Publishing and withdrawing a schedule**: `CanPublishPrograms`, or the responsible of its template
   (`canPublishSchedule`), each schedule on its own. Bulk publishing (`mayPublishInBulk`) acts on each selected event's
   schedules the reader may publish, and says how many it left to others.
-- **Changing a schedule's structure** (« Modifier le planning »: its parts or duties, its rooms): « Gérer », or the
+- **Changing a schedule's structure** (“Edit the schedule”: its parts or duties, its rooms): `CanManagePrograms`, or the
   responsible of its template (`canChangeSchedule`). Assigning people alone never changes it.
-- **Creating, changing, moving to another type, deleting an event**: « Gérer », or the responsible of its type
-  (`EventTemplate.responsibleRoleId`, set in Réglages › Types d'évènement: `canChangeEventsOfKind`, `canChangeEvent`,
+- **Creating, changing, moving to another type, deleting an event**: `CanManagePrograms`, or the responsible of its type
+  (`EventTemplate.responsibleRoleId`, set in Settings › Event types: `canChangeEventsOfKind`, `canChangeEvent`,
   `canDeleteEvent`). Moving to another type asks for both types. A schedule template's responsible gets no event right
   from it, and a type's responsible no right over its schedules.
-- **Managing a type's repetitions** (Meetings › Recurring events): « Gérer », or the responsible of the type.
-- **Editing a type in Réglages**: « Gérer les modèles », or the type's responsible (`canEditKindSettings`).
+- **Managing a type's repetitions** (Meetings › Recurring events): `CanManagePrograms`, or the responsible of the type.
+- **Editing a type in Settings**: `CanManageProgramTemplates`, or the type's responsible (`canEditKindSettings`).
 
 Help articles name the two responsibilities beside the permissions, as `ScheduleResponsible` (a schedule template's
 responsible) and `KindResponsible` (a type's responsible), in `app/features/help/model/help.type.ts`. They grant no
@@ -144,7 +146,7 @@ Two consequences are easy to get wrong:
   `isBuiltIn: false OR key IN SYSTEM_ROLE_KEYS`; filtering on the flag alone makes `admin`
   impossible to grant through the UI.
 
-`admin` carries `Permission.Admin`, which `resolveEffectivePermissions` expands to every
+`admin` carries `Permission.CanDoAnything`, which `resolveEffectivePermissions` expands to every
 permission. It is seeded into every congregation by `seedBuiltInRoles`, which is also why an
 admin can never create a custom role that collides with the key — `createRole` rejects a
 duplicate key.

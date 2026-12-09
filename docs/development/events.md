@@ -11,13 +11,13 @@ Vocabulary, as the UI names it (in French, English and Portuguese; the code's na
 | **Event** | Anything on the calendar: a meeting, the Memorial, a cleaning week, a field service meeting. One day or several. | `Event` |
 | **Event type** | What an event is: its name, colour, length, default times, custom fields, attendance kind, audience default, the schedule templates its events start with, and the role responsible for it. Settings › Event types. | `EventTemplate` |
 | **Repetition** | A weekly rule that creates the events of a type, one per week, two months ahead. Meetings › Recurring events. | `RecurrenceRule` |
-| **Schedule** | One block of an event's content: its spiritual programme (parts) or a duty schedule (services, conductors, cleaning…). Each has its own draft or published status. | `Schedule` |
+| **Schedule** | One block of an event's content: its spiritual program (parts) or a duty schedule (services, conductors, cleaning…). Each has its own draft or published status. | `Schedule` |
 | **Schedule template** | The model of a schedule: its name, kind, responsible role and the parts or duties it starts with. Settings › Schedule templates. | `ScheduleTemplate` |
 | **Item** | A part, or a duty, of a schedule. | `Item` |
 | **Template item** | A part or duty of a schedule template. | `TemplateItem` |
 
-The UI says « Évènement » / « Event » and « Planning » / « Schedule » (« Programme » for the spiritual schedule).
-Use « event » in generic code and copy: some events are not meetings.
+The UI says “Event” and “Schedule”, and labels the spiritual schedule’s kind “Spiritual” (the `programme` kind in code, “program” in prose).
+Use “event” in generic code and copy: some events are not meetings.
 
 ## Event types
 
@@ -41,7 +41,7 @@ An event type holds what its events have in common:
 - **Default audience**, copied onto new repetitions and events (see [Audience](#audience)).
 - **Responsible role** (`responsibleRoleId`, nullable). Its holders decide the type: they create its events, change
   them and delete them, and manage its repetitions (see [Who may do what](#who-may-do-what)). A type with no responsible
-  is left to those who manage programmes.
+  is left to holders of `CanManagePrograms`.
 
 A type is a **live identity** for its events, and a **template** for what they start with: changing the type's name,
 colour or responsible changes every event; changing its suggested schedule templates or its fields affects only new
@@ -66,11 +66,11 @@ A repetition (`RecurrenceRule`) belongs to one type and holds the values of the 
 - `validFrom` and `validUntil` (local days `YYYY-MM-DD`, inclusive; no `validUntil` means open-ended);
 - `generatedUntil`, the high-water mark: the day up to which its events exist, or were left out on purpose.
 
-**Rotating values** (« À tour de rôle », `model/rule-rotation.ts`). An entry of `assignees` or `fieldValues` is a value or a
+**Rotating values** (“Taking turns”, `model/rule-rotation.ts`). An entry of `assignees` or `fieldValues` is a value or a
 rotation `{ turns, from, swaps }`: `turns` the list (an empty turn is `null`, never compacted), `from` the first turn's
 day, and `swaps` the weeks changed by an absence (Monday → turn index). `valueOn(entry, day)` resolves a day's value;
 `assigneesOn` and `answersOn` resolve a whole map for a day. The job resolves each event on its own `occurrenceDay`
-(`giveRuleAnswers`, `giveRuleAssignees`); a change from a date resolves « before » at the event's old day and « after »
+(`giveRuleAnswers`, `giveRuleAssignees`); a change from a date resolves “before” at the event's old day and “after”
 at its new one (`giveChangedValues`). `decideRotationSwaps` (`rule-swaps.server.ts`) decides the absence swaps before
 the job makes the events and stores them on the rule: a week carrying a record is never decided again, and a list or
 first day changed starts without them (`keptValues`). A stored rotation is read by `readRotation`: an unreadable turn
@@ -85,7 +85,7 @@ come back. It creates each event with `origin = 'job'`, the repetition's values,
 at the repetition's exact hours is that day's occurrence, and the job makes no second one; at other hours it is an
 event of its own.
 
-**Changing a repetition from a date** (`changeRepetition`). The form saves « from » a date: the current rule's
+**Changing a repetition from a date** (`changeRepetition`). The form saves a “from” date: the current rule's
 `validUntil` becomes the day before, and a new rule starts on that day with the new values. Then:
 
 - untouched events of the old rule from that day move to the new weekday within their own week, with their schedules;
@@ -96,7 +96,7 @@ event of its own.
 
 **Stopping a repetition** (`endRepetition`) sets `validUntil` to its last day. Events after it are deleted with their
 schedules after a dialog that says what goes and who is told; events changed on their own, with counts, or already
-begun stay. Each person losing a published assignment is told once, in one « Attributions annulées » e-mail.
+begun stay. Each person losing a published assignment is told once, in one “Assignments cancelled” e-mail.
 
 **An event on its own.** Changing one event of a repetition marks it `changedOnce`. Later changes to the repetition
 leave it alone. Deleting one occurrence is final: the high-water mark stops the job from recreating it.
@@ -120,36 +120,35 @@ An event is the calendar entry:
 - `attendance` (one row at most, see [Meeting Attendance](./meeting-attendance.md)) and `fieldValues`.
 
 **An event has no status.** Only its schedules have one. An event shows on every surface that shows events, whatever
-its schedules' state, to the people it is for. A surface that shows schedules (the programme and duty documents, a
+its schedules' state, to the people it is for. A surface that shows schedules (the program and duty documents, a
 person's assignments, the calendar's draft marks) shows an event only through its published schedules.
 
-**Creating.** By hand, « Créer un nouvel évènement » creates one event of any type, at its own hours. A day on which
+**Creating.** By hand, “Create a new event” creates one event of any type, at its own hours. A day on which
 the type already has an event is refused, pointing to that event. An event created by hand is never tied to a
 repetition, unless its hours are the repetition's exact hours on that day. Every event created gets the type's
-schedules, the job's included, so « empty » does not mean « no schedule ». An event without schedules exists only when
+schedules, the job's included, so “empty” does not mean “no schedule”. An event without schedules exists only when
 they were removed on purpose, or when its type starts with none; then the list offers **Add a schedule**.
 
 **Changing its type** (`changeEventKind`) keeps the schedules chosen, removes the ones unticked with their assignments
-(their assignees are told), and adds the new type's suggested schedules that are ticked. A second programme is offered
-only once the old one is unticked. The person changing it needs the responsible of the new type, or « Gérer les
-programmes ».
+(their assignees are told), and adds the new type's suggested schedules that are ticked. A second program is offered
+only once the old one is unticked. The person changing it needs the right to change the event and to change events of the new type (see [Who may do what](#who-may-do-what)).
 
 **Deleting** an event deletes its schedules and its attendance counts. Deleting a **schedule** never deletes the event.
-A programme removed from an event with counts takes its schedule only.
+A program removed from an event with counts takes its schedule only.
 
 ## Schedules
 
 A schedule (`Schedule`) belongs to one event (`eventId`, cascade) and may come from a schedule template
 (`scheduleTemplateId`, set null when the template is deleted). Its fields:
 
-- `kind`: `programme` or `duty`. The kind decides the shape of its items: a programme's items are parts (section,
+- `kind`: `programme` or `duty`. The kind decides the shape of its items: a program's items are parts (section,
   track, duration, speaker and reader slots, external speaker); a duty schedule's are duties (name, preset, person,
   group or text, a second slot). Duty schedules are unlimited, named freely, and numbered in order.
 - `status`: `draft` or `published`. Each schedule is published on its own (`publishEventSchedule`,
   `unpublishEventSchedule`), and notifies only its own assignees.
 - `name`: copied from the template at creation; renamed on one event only, the template keeps its name.
 
-**At most one programme schedule per event**, enforced by a partial unique index on `(eventId)` where
+**At most one program schedule per event**, enforced by a partial unique index on `(eventId)` where
 `kind = 'programme'`.
 
 **Status at creation.** A schedule starts as a **draft**, whatever its origin, except one the system fills entirely:
@@ -157,8 +156,8 @@ a schedule the repetition job creates whose every slot holds the repetition's ow
 **published**, so the event shows to its members at once. A schedule with a slot the repetition leaves open stays a
 draft.
 
-**Publishing.** The « Publier » button of a schedule asks first when some slots have no one yet (« Publish anyway » goes
-ahead), then publishes it and tells its assignees: those of a person, of a group's overseer and assistant, and nobody else. « Tout publier » on an
+**Publishing.** The Publish button of a schedule asks first when some slots have no one yet (“Publish anyway” goes
+ahead), then publishes it and tells its assignees: those of a person, of a group's overseer and assistant, and nobody else. “Publish all” on an
 event publishes every draft schedule the reader may publish, and reports how many it left to others. In the events
 list, bulk publishing acts on schedules only: it reports the drafts seen and the ones the reader may publish.
 
@@ -185,7 +184,7 @@ rooms. When an event is given a schedule, its items are copied from the template
 item's id, and the event's own changes stay on the item.
 
 Reads of a type's or a schedule template's items go through `template-item-reads.server.ts`; reads of an event's items
-through the events' own queries. A schedule template's items are its parts (programme) or its duties (duty), and
+through the events' own queries. A schedule template's items are its parts (spiritual) or its duties (duty), and
 `TemplateItem.scheduleTemplateId` decides which.
 
 ## Schedule templates
@@ -193,7 +192,7 @@ through the events' own queries. A schedule template's items are its parts (prog
 A schedule template (`ScheduleTemplate`) is a shared model of one schedule:
 
 - `kind`: `programme` or `duty`;
-- `name`, or a catalogue `key` (`programme`, `services`) when the congregation has not named it; the « Services »
+- `name`, or a catalogue `key` (`programme`, `services`) when the congregation has not named it; the “Services”
   label comes from the catalogue, not from a stored language. Never both;
 - `responsibleRoleId`, nullable: the role whose holders fill and publish the schedules made from it, on every event
   (see [Who may do what](#who-may-do-what));
@@ -210,15 +209,15 @@ The rules are in `features/events/server/schedule-rights.server.ts`. Permission 
 
 | Action | Who |
 |---|---|
-| See every event, drafts included, and prepare any schedule | « Gérer les programmes » (`CanManagePrograms`), « Attribuer » (`CanAssignProgramParts`), « Publier les programmes » (`CanPublishPrograms`) |
+| See every event, drafts included, and prepare any schedule | `CanManagePrograms`, `CanAssignProgramParts`, `CanPublishPrograms` |
 | Fill a schedule (its items and their holders) | The above, or the responsible of the schedule's template, for its schedules only |
-| Publish or withdraw a schedule | « Publier les programmes », or the responsible of its template, for its schedules only |
-| Change a schedule's structure (« Modifier le planning »: parts or duties, rooms) | « Gérer », or the responsible of its template |
+| Publish or withdraw a schedule | `CanPublishPrograms`, or the responsible of its template, for its schedules only |
+| Change a schedule's structure (“Edit the schedule”: parts or duties, rooms) | `CanManagePrograms`, or the responsible of its template |
 | Add a schedule of a template to an event | The above, or the template's responsible, who may add one to an event as well as fill and publish it |
-| Create, change (date, hours, fields, audience, type) or delete an event | « Gérer », or the responsible of its type. Moving to another type needs both types |
-| Manage a type's repetitions (Meetings › Recurring events) | « Gérer », or the responsible of its type. A schedule's responsible has no access |
-| Edit a type in Réglages | « Gérer les modèles », or the type's responsible |
-| Edit a schedule template in Réglages | « Gérer les modèles » |
+| Create, change (date, hours, fields, audience, type) or delete an event | `CanManagePrograms`, or the responsible of its type. Moving to another type needs both types |
+| Manage a type's repetitions (Meetings › Recurring events) | `CanManagePrograms`, or the responsible of its type. A schedule's responsible has no access |
+| Edit a type in Settings | `CanManageProgramTemplates`, or the type's responsible |
+| Edit a schedule template in Settings | `CanManageProgramTemplates` |
 
 A type's responsible has **no right over its schedules**, and a schedule template's responsible has **no event-level
 right**: a duty holder who is not responsible for the template cannot change an event's date.
@@ -240,7 +239,7 @@ event may change it for itself.
 
 `seenBy(viewer)` (`event-visibility.server.ts`) is the one rule every reader takes. A reader sees an event when:
 
-- the reader prepares programmes (« Gérer », « Attribuer » or « Publier les programmes »): every event;
+- the reader prepares programs (`CanManagePrograms`, `CanAssignProgramParts` or `CanPublishPrograms`): every event;
 - the event is for everyone (`restricted = false` with no audience rows);
 - the reader is a member of one of its groups (including a group they lead or deputise for), or holds one of its roles
   (read at the time of reading), or is one of its people;
@@ -256,12 +255,12 @@ The rule has two halves, and every surface takes the one its content needs.
 
 | Surface | Shows |
 |---|---|
-| Event surfaces: the events list and calendar, the « Liste d’évènements » document, the calendar feed, an event's page, the dashboard's « Prochaine réunion », the attendance pages | Every event the reader may see (`seenBy`), whatever its schedules' state |
-| Schedule surfaces: the programme and duty documents, a person's assignments, the « À traiter » reminders | Only events with a published schedule (`shownOnSchedules`: `SHOWN_ON_SCHEDULES` and `seenBy`), and of those only the published schedules |
+| Event surfaces: the events list and calendar, the “Events list” document, the calendar feed, an event's page, the dashboard's next-meeting card, the attendance pages | Every event the reader may see (`seenBy`), whatever its schedules' state |
+| Schedule surfaces: the program and duty documents, a person's assignments, the “Needs attention” reminders | Only events with a published schedule (`shownOnSchedules`: `SHOWN_ON_SCHEDULES` and `seenBy`), and of those only the published schedules |
 | Items and parts (`VISIBLE_ITEM`) | Only items of a published schedule |
 
 Attendance is the exception: the attendance page, its side panel, its exports, the dashboard's attendance card and the
-programme's « Assistance la semaine passée » line read every event of a counted type, published or not, that the
+program's “Attendance last week” line read every event of a counted type, published or not, that the
 reader may see. See [Meeting Attendance](./meeting-attendance.md).
 
 A draft schedule is invisible to members on schedule surfaces. The prepared-and-unpublished state is only shown to
@@ -271,7 +270,7 @@ preparers.
 
 The list (Meetings › Events) is where schedules are prepared and published: one line per event, one tag per schedule
 the reader may see (empty, unfilled, filled, to publish, published, or who holds its only slot). The calendar shows one
-week, with events of several days as a band across the top. Both show every type by default; the reader's « Types »
+week, with events of several days as a band across the top. Both show every type by default; the reader's “Types”
 filter is remembered on the device.
 
 ## Code map

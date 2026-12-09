@@ -18,8 +18,9 @@ Unitae uses **Paraglide JS** (from the Inlang ecosystem) for internationalizatio
 app/
 └── i18n/
     ├── messages/
-    │   ├── en.json          # English translations
-    │   └── fr.json          # French translations (base locale)
+    │   ├── en.json          # English translations (base locale)
+    │   ├── fr.json          # French translations
+    │   └── pt-PT.json       # Portuguese (Portugal) translations
     ├── paraglide/           # Auto-generated (gitignored)
     │   ├── messages.js      # Main export — import * as m from '~/i18n/paraglide/messages'
     │   ├── messages/        # Individual message modules (tree-shakeable)
@@ -54,9 +55,9 @@ Messages use the Inlang message format in JSON:
 
 ```json
 {
-    "greeting": "Bonjour {name}",
-    "error_limit_reached": "Limite atteinte pour {resource}.",
-    "doc_link": "{#link to=|/docs|}Lire la documentation{/link}"
+    "greeting": "Hello {name}",
+    "error_limit_reached": "Limit reached for {resource}.",
+    "doc_link": "{#link to=|/docs|}Read the documentation{/link}"
 }
 ```
 
@@ -88,17 +89,16 @@ m.groups_list_publishers({ count: publishers.length })
 ```
 
 - Always end with the catch-all `=*` branch: a form a language does not define falls back to it.
-- Each language writes the forms it needs: `one` and `*` in English and French; `one`, `few`, `many`
-  and `*` in Ukrainian and Russian.
-- A different sentence for exactly one item (« Un document y est déjà ») is an exact `countExact=1`
+- Each language writes the forms it needs: English and French write `one` and `*`; a language that splits
+  numbers further, such as Russian, writes `one`, `few`, `many` and `*`.
+- A different sentence for exactly one item ("One document is already there.") is an exact `countExact=1`
   branch before the plural ones: see `board_form_highlight_others`.
-- The count that picks the form can differ by language. English agrees with the total in « {filed} of
-  {due} reports », French with the first number in « {filed} rapports sur {due} »: each language
-  declares its own selector.
-- Two counts that each drive their own words (« 3 documents · 2 sections ») are two plural messages,
+- The count that picks the form can differ by language. English agrees the noun with the total (the second
+  number of "{filed} of {due} reports"), French with the first number: each language declares its own selector.
+- Two counts that each drive their own words ("3 documents · 2 sections") are two plural messages,
   composed in code or passed into a frame message: see `campaigns_scope_change_flash`. One message
   cannot carry two plural choices without multiplying its forms in every language.
-- Zero keeps its own message when the text is entirely different (« No one will see it »): branch on
+- Zero keeps its own message when the text is entirely different ("No one will see it"): branch on
   `count === 0` in code, and call the plural message otherwise.
 
 `app/i18n/plural-messages.test.ts` renders every plural message for 0, 1, 2, 5 and 21 in every
@@ -107,7 +107,7 @@ language and fails on anything left unfilled.
 ## Adding or Modifying Translations
 
 1. Add or edit the key in `app/i18n/messages/fr.json`
-2. Add the corresponding translation in `app/i18n/messages/en.json`
+2. Add the corresponding translation in `app/i18n/messages/en.json` and in `app/i18n/messages/pt-PT.json`
 3. The Paraglide Vite plugin recompiles automatically during `pnpm start:dev`
 4. Import and use: `m.your_new_key()`
 
@@ -130,14 +130,14 @@ walks through it. Nothing else changes: language pickers, validation and formatt
 `locales`.
 
 For the help articles, create `app/features/help/content/<code>/` with every article translated from
-`content/en/`, keeping its frontmatter values, and add the code to `HELP_LOCALES` in
+`app/features/help/content/en/`, keeping its frontmatter values, and add the code to `HELP_LOCALES` in
 `app/features/help/model/help.type.ts`. Until then, readers of that language get the English articles. The language
-also needs its own captures: a translated copy of the demo data, an app on it, and a run of the capture script for
+also needs its own captures: a translated copy of the sample help data, an app on it, and a run of the capture script for
 that language (`scripts/help-captures/README.md`); the loader refuses an article whose captures the language lacks.
 
 ## Help Articles
 
-The « Aide » pages are not Paraglide messages. Their article bodies are Markdown files in
+The help pages are not Paraglide messages. Their article bodies are Markdown files in
 `app/features/help/content/<locale>/<slug>.md`, one folder per language. Only the help's interface text (titles,
 buttons, the fallback line) is in the messages.
 
@@ -149,7 +149,7 @@ buttons, the fallback line) is in the messages.
   frontmatter, its captures, a capture it has no image for yet), is read in English, article by article
   (`helpArticlesIn` in `app/features/help/model/help-links.ts`), and the server logs a warning for each one left out.
   The shipped-set test still fails the build until the translation is brought up to date.
-- Word the articles with the [translation glossary](translation-glossary.md). French says « assemblée ».
+- Word the articles with the [translation glossary](translation-glossary.md): for example "congregation", never "assembly".
 - Write Markdown only: raw HTML is escaped, not rendered.
 - A reader whose language has no folder gets the English articles, the same fallback as the messages
   (`HELP_FALLBACK_LOCALE` in `app/features/help/model/help.type.ts`).
@@ -161,13 +161,13 @@ These run with the unit tests, so CI enforces them:
 - `app/features/help/server/help-content.server.test.ts`: every help article has its counterpart in
   every language, with the same permission, module, order and related set; every related slug exists;
   a file is named after its slug; the shipped series is pinned in every language.
-- `app/features/help/entry-points.test.ts`: every « ? » in the app opens an article that ships in both
+- `app/features/help/entry-points.test.ts`: every "?" help button in the app opens an article that ships in both
   languages, and the pages that show one are pinned.
 - `app/features/help/model/help-links.test.ts`: a language without articles reads the English ones, and
   a language lacking one article reads that article in English.
 - `app/i18n/catalogue.test.ts`: every language holds exactly the keys English has, with the same
   placeholders; every plural ends with its `=*` form; no message is
-  empty, none writes an optional plural such as « (s) », and every key is used by some code.
+  empty, none writes an optional plural such as "(s)", and every key is used by some code.
 - `app/i18n/plural-messages.test.ts`: every plural message renders for 0, 1, 2, 5 and 21 in every
   language.
 - `app/i18n/messages.test.ts`: typographic apostrophe and ellipsis.
@@ -188,7 +188,7 @@ The root middleware `requestLocale()` (`app/shared/middleware/locale.server.ts`)
 locale before any loader, action or resource route runs, and runs the rest of the request inside
 `runWithLocale`. The order (`resolveLocaleFromRequest` in `app/shared/utils/locale.server.ts`):
 
-1. The signed-in account's own language, `UserAccount.locale`, chosen in **My profile**
+1. The signed-in account's own language, `UserAccount.locale`, chosen in **My account**
 2. That account's congregation's language, `Congregation.locale`, set in **Settings › General**
 3. The congregation the request's subdomain or custom domain belongs to
 4. Single-tenant: the first congregation
@@ -225,7 +225,7 @@ import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
 // In an email handler:
 await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
   // All m.*() calls resolve to the congregation's locale
-  await mailer.emails.send({ subject: m.email_subject(), ... })
+  await sendEmail({ subject: m.email_subject(), ... })
 })
 ```
 
@@ -255,9 +255,9 @@ language. `en` formats the US way (November 9, 2026), as Intl does by default.
 The only exceptions are formatters that read numbers back for a calculation (`formatToParts` for
 time zones in `event-time.ts`, `zoned-now.ts`): they keep a fixed `'en-US'` on purpose.
 
-Name a language with `languageLabel(locale)` from `~/shared/utils/language`: « Українська
-(Ukrainien) », the language in itself and then in the viewer's. Where each person picks their own
-language (Mon compte), `languageName(locale)` gives the language in itself alone: « Українська ».
+Name a language with `languageLabel(locale)` from `~/shared/utils/language`: the language in itself and then
+in the viewer's, for example `languageLabel('fr', 'en')` gives "Français (French)". Where each person picks their
+own language (My account), `languageName(locale)` gives the language in itself alone: "Français".
 
 ## Testing with Translations
 
@@ -277,7 +277,7 @@ This keeps tests independent of translation file changes and avoids Paraglide co
 
 ## Related
 
-- [Help Articles](#help-articles) — Markdown articles for the « Aide » pages
+- [Help Articles](#help-articles) — Markdown articles for the help pages
 - [Email Templates](email-templates.md) — All email content uses Paraglide messages
 - [Background Processing](background-processing.md) — Worker locale setup
 - [Testing](testing.md) — How to mock translations in tests

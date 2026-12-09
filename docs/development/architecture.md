@@ -19,7 +19,7 @@ Four valid combinations, all real personas:
 FK target rule of thumb:
 
 - **Action requires a login** → FK targets `UserAccount`. Examples: audit `actorId`, `Event.createdBy`, `BoardDocument.viewedBy`, `BoardDocumentVersion.uploadedBy`, all token tables, `UserRoleAssignment.user`.
-- **Subject is a person in the congregation** → FK targets `Member`. Examples: `Attribution.publisherId`, `PublisherActivity.publisherId`, `EventPart.{assigneeId,assistantId}`, `EventServicePart.assigneeId`, `PublisherGroup.{members,responsible,deputy}`, `MemberRoleAssignment.member`.
+- **Subject is a person in the congregation** → FK targets `Member`. Examples: `Attribution.publisherId`, `PublisherActivity.publisherId`, `Item.{assigneeId,assistantId}`, `ItemRoom.{assigneeId,assistantId}`, `PublisherGroup.{members,responsible,deputy}`, `MemberRoleAssignment.member`.
 
 Helpers: `account.member?.firstname ?? account.firstname` for display (use the `accountDisplayName` helper in `app/shared/utils/display-name.ts`); `currentUser.member?.id` to get the linked member id from the session-loaded account.
 
@@ -67,7 +67,7 @@ Helpers: `account.member?.firstname ?? account.firstname` for display (use the `
 │  │  Board Docs     │  │  Board Docs      │              │
 │  └─────────────────┘  └──────────────────┘              │
 │                                                         │
-│  Global: Permission (24 permission definitions)         │
+│  Global: Permission (48 permission definitions)         │
 │  Global: PasswordResetToken, EmailVerificationToken,    │
 │          CalendarFeedToken                              │
 └─────────────────────────────────────────────────────────┘
@@ -129,12 +129,12 @@ When to use each:
 **Scoped models** (all carry `congregationId` and are isolated by RLS):
 - **Identity**: Member (person currently in the congregation), UserAccount (login), MemberRoleAssignment (identity-role memberships)
 - **Auth**: Role, RolePermission, UserRoleAssignment (management-role memberships)
-- **Board**: BoardSection, BoardSectionVisibilityRole, BoardDocument, BoardDocumentVersion, BoardDynamicDocumentSettings
-- **Territories**: Territory, Attribution, Building, BuildingEntrance, BuildingAccess, BuildingResidentialData, TerritoryCardOverlay, TerritoryPerimeter
-- **Publishers**: PublisherGroup, PublisherActivity
-- **Events**: Event, EventTemplate, TemplatePart, TemplateServicePart, EventPart, EventServicePart, TemplateResponsible, ExternalSpeaker
-- **Rooms** (parallel parts, [Rooms](../product/events.md#rooms)): ScheduleTemplateRoom and ScheduleRoom (a programme's rooms, the main room first, `key: 'main'`), TemplatePartRoom (the rooms a template part is held in, always including the main room), ItemRoom (a meeting part's people in each room). Readers and writers: `events/server/template-rooms.server.ts`, `meeting-rooms.server.ts`, `meeting-part-rooms.server.ts`, `part-room-writes.server.ts`; the shared reading is `events/model/part-rooms.ts`.
-- **Settings**: Setting
+- **Board**: BoardSection, BoardSectionVisibilityRole, BoardDocument, BoardDocumentVersion, BoardDocumentView, BoardDynamicDocumentSettings
+- **Territories**: Territory, TerritoryKind, TerritoryKindAllowedRole, Attribution, Building, BuildingEntrance, BuildingAccess, BuildingResidentialData, BuildingSync, TerritoryCardOverlay, TerritoryPerimeter, Campaign, CampaignTerritory
+- **Publishers**: PublisherGroup, PublisherActivity, PioneerEnrolment, EmergencyContact, Absence
+- **Events**: Event, EventTemplate, Attendance, EventAudience, EventFieldValue, EventKindField, EventKindScheduleTemplate, Schedule, ScheduleTemplate, RecurrenceRule, Item, ItemAllowedRole, TemplateItem, TemplateItemAllowedRole, PartPreset, ExternalSpeaker, OurSpeaker, SpeakerCongregation
+- **Rooms** (parallel parts, [Rooms](../product/events.md#rooms)): ScheduleTemplateRoom and ScheduleRoom (a programme's rooms, the main room first, `key: 'main'`), TemplateItemRoom (the rooms a template item is held in: the main room alone, or the main room among several), ItemRoom (a meeting item's people in each room). Readers and writers: `events/server/template-rooms.server.ts`, `meeting-rooms.server.ts`, `meeting-part-rooms.server.ts`, `part-room-writes.server.ts`; the shared reading is `events/model/part-rooms.ts`.
+- **Settings**: Setting, PioneerGoal
 - **Notifications**: NotificationEvent, NotificationPreference
 - **GDPR / Audit**: AuditLog, DataDeletionRecord, ConsentRecord
 
@@ -160,13 +160,13 @@ Protected Route → requireAuth() middleware on layout route
                 → verifySession: fetch user (unscopedDb), check suspension/trial/email
                 → resolveEffectivePermissions: union role-mediated grants
                   (account roles + linked-member identity roles)
-                  (RolePermission joined to UserRoleAssignment); expands Admin
+                  (RolePermission joined to UserRoleAssignment); expands `CanDoAnything`
                   to every Permission value
                 → context.set(currentAccountContext, currentUser)
                 → context.set(congregationContext, congregation)
                 → context.set(permissionsContext, Set<Permission>)
 
-Permission Check → context.get(permissionsContext).has(Permission.TerritoriesViewer) → boolean
+Permission Check → context.get(permissionsContext).has(Permission.CanViewTerritories) → boolean
                 (resolved during requireAuth middleware, no extra DB query)
 ```
 
@@ -198,8 +198,8 @@ Key structure: `{congregationId}/{feature}/{uuid}.pdf`
 
 Every map on screen is MapLibre on the instance's base map; Google Maps is left to the server:
 
-- **The base map (MapLibre)** — *Mes territoires*, a territory's page, the territory editor, *Créer en lot* and the
-  *Carte de l'assemblée* drawing. Protomaps vector tiles from one PMTiles
+- **The base map (MapLibre)** — *My territories*, a territory's page, the territory editor, *Create in bulk* and the
+  *Congregation map* drawing. Protomaps vector tiles from one PMTiles
   archive named by `UNITAE_MAP_TILES` (a path or an `https://` URL), painted with `mapStyle()` from
   `@unitae/tokens/map-style`. The browser never reaches the archive: see [The base map](#the-base-map).
 - **Google Maps, server side** — the PDF map page (Static Maps) and the proximity search (Geocoding), behind
@@ -208,7 +208,7 @@ Every map on screen is MapLibre on the instance's base map; Google Maps is left 
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `UNITAE_MAP_TILES` | No | The base map's PMTiles archive. Without it the maps are hidden: the editor finds entrances by address, *Carte de l'assemblée* goes through GeoJSON |
+| `UNITAE_MAP_TILES` | No | The base map's PMTiles archive. Without it the maps are hidden: the editor finds entrances by address, *Congregation map* goes through GeoJSON |
 | `GOOGLE_MAPS_API_KEY` | No | Enables static maps in PDF exports and proximity search |
 | `GOOGLE_MAPS_MAP_ID` | No | Styles the PDF map page (requires API key) |
 
@@ -229,17 +229,17 @@ When the Google key is not set, the PDF map page is skipped and proximity search
   (`model/map-area.ts`). `map-tiles-area.server.ts` caches
   it per congregation and warms its tiles; `base-map.server.ts` (`getBaseMap`) gives a page its tile address and area
   (`BaseMap`, `model/base-map.type.ts`).
-- **Glyphs** — `public/map-fonts/` ships the label glyphs (« Unitae Map », IBM Plex renamed under its licence; see
+- **Glyphs** — `public/map-fonts/` ships the label glyphs ("Unitae Map", IBM Plex renamed under its licence; see
   `scripts/map-fonts/README.md`); `app/shell/map-fonts.tsx` answers the other ranges with Noto Sans.
 - **`app/features/territories/ui/HolderTerritoryMap.tsx`** — the frame (caption, loading and failure, the entrance
   card), server-rendered; **`HolderMapCanvas.tsx`** — the map itself on `@vis.gl/react-maplibre`, loaded in the
-  browser only, as its own chunk (`holder-map-chunk.ts`; the *Mes territoires* list prefetches it while idle).
+  browser only, as its own chunk (`holder-map-chunk.ts`; the *My territories* list prefetches it while idle).
 - **`app/features/territories/ui/editor/EditorMap.tsx`** — the editor's frame (status, the picked entrance's card);
   **`EditorMapCanvas.tsx`** — its map, as its own chunk: the zone's entrances (`map/use-bbox-entrances.ts`, fetched on
   `moveend`, cached by a 0.01° grid), each a button around `MapDot` (`editor-map-layers.tsx`), grouped up to zoom 14
   with `supercluster` (`editor-clusters.ts`; the former Google clusterer's values, one zoom level lower since MapLibre's
   tiles are 512 px), the outline as a GeoJSON layer, the address search and status chips. Used by the territory editor
-  and *Créer en lot*.
+  and *Create in bulk*.
 - **`app/features/territories/ui/map/maplibre-base.ts`** — what both canvases share: MapLibre is told its worker's
   address (`setWorkerUrl`, since bundling moves it away from its module), the base style (`useBaseStyle`, light or dark
   with the page) and what counts as the base map failing (`tileFailed`).
@@ -248,7 +248,7 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 ### Google Maps (server) and the zones map
 
 - **`app/features/territories/ui/TerritoryDocument.tsx`** — uses Google's Static Maps API for the printable territory card. Marker stays yellow on print intentionally. The map page renders the congregation's `TerritoryCardOverlay` zones (each a colored Polygon path) and falls back to the `TerritoryPerimeter` (drawn as a thin gray outline) when no zone is configured. The Static Maps URL is built by the pure `app/features/territories/model/static-map-url.ts` helper — there are zero hardcoded coordinates anywhere in the file (a snapshot test enforces this).
-- **`app/features/territories/ui/CardOverlayMap.tsx`** — no longer Google: the *Carte de l'assemblée* map (`/settings/map`) is the frame, **`CardOverlayMapCanvas.tsx`** the MapLibre map (zones and perimeter as GeoJSON layers, the others faded while one shape is worked on), and **`card-overlay-draw.ts`** starts [Terra Draw](https://terradraw.io/) on it through `terra-draw-maplibre-gl-adapter`. One `TerraDraw` instance drives both "draw new" (`TerraDrawPolygonMode`, whose `undo()` backs *Annuler le dernier point*) and "edit existing" (`TerraDrawSelectMode`); GeoJSON↔`CardOverlayPath` conversion stays in `card-overlay-map-bridge.ts`. The map turns style diffing off so a theme switch fires `style.load`, on which terra-draw is started again (its layers are not in our style). Its bounds are `reachAround(area)` (about 10 km beyond the area), and the tile route serves that reach to `CanConfigureTerritorySettings` holders.
+- **`app/features/territories/ui/CardOverlayMap.tsx`** — no longer Google: the *Congregation map* (`/settings/map`) is the frame, **`CardOverlayMapCanvas.tsx`** the MapLibre map (zones and perimeter as GeoJSON layers, the others faded while one shape is worked on), and **`card-overlay-draw.ts`** starts [Terra Draw](https://terradraw.io/) on it through `terra-draw-maplibre-gl-adapter`. One `TerraDraw` instance drives both "draw new" (`TerraDrawPolygonMode`, whose `undo()` backs *Annuler le dernier point*) and "edit existing" (`TerraDrawSelectMode`); GeoJSON↔`CardOverlayPath` conversion stays in `card-overlay-map-bridge.ts`. The map turns style diffing off so a theme switch fires `style.load`, on which terra-draw is started again (its layers are not in our style). Its bounds are `reachAround(area)` (about 10 km beyond the area), and the tile route serves that reach to `CanConfigureTerritorySettings` holders.
 - **`app/features/territories/ui/ColorPicker.tsx`** — small Popover with a curated 8-swatch palette + a custom-color tile. Used in the new-zone draft form and the per-zone metadata edit dialog.
 
 ### Bbox endpoint
@@ -269,7 +269,7 @@ The shared filter row on `/territories`, `/territories/attributions`, `/territor
 Names and street names are matched against **pre-normalized** lowercase + diacritic-stripped copies of the original columns, so runtime queries stay in pure Prisma `contains` (no `unaccent` extension, no raw SQL):
 
 - `Member.firstnameNormalized`, `Member.lastnameNormalized`, `Building.streetNormalized` are NOT NULL with `''` default.
-- Maintained at write-time by `app/shared/utils/strip-diacritics.ts` (`stripDiacritics(s)` = `s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()`) — called from every write path that touches the source columns: `createMember`, `updateMember`, `anonymizeMember`, `linkMemberToAccount`, `updateAccount`, `createBuilding`, `editBuilding`, `import-congregation`, the address sync (`saveSyncedAddresses`), and the marketing seed.
+- Maintained at write-time by `app/shared/utils/strip-diacritics.ts` (`stripDiacritics(s)` = `s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()`) — called from every write path that touches the source columns: `createMember`, `updateMember`, `anonymizeMember`, `linkMemberToAccount`, `updateAccount`, `createBuilding`, `editBuilding`, `import-congregation`, and the address sync (`saveSyncedAddresses`).
 - The migration `20260606000000_add_normalized_search_columns` backfills pre-existing rows in pure SQL via Postgres `translate(lower(...), 'àáâã…', 'aaaa…')` — no `unaccent` extension required, runs cleanly on managed Postgres without superuser. The SQL/JS parity of the translate map is locked by `backfill-parity.integration.test.ts`.
 - Composite B-tree indexes `(congregationId, *Normalized)` match the RLS-scoped `where` shape so filter queries stay on the index.
 
@@ -298,42 +298,35 @@ classifySearch(raw): { freeText: string; geoQuery: string | null; forced: boolea
 - A leading `@` forces proximity (`forced: true`, `geoQuery = trimmed-after-@`); `@` alone returns `geoQuery: null, forced: true` so the UI can prompt for a place.
 - Otherwise the geocoder is only called when the query has ≥3 tokens, contains a French street word (`rue|avenue|boulevard|place|chemin|impasse|allee|cours|quai|route|square|voie|pont`), or matches the address regex. Short ambiguous strings (`12`, `D012`, single-token surnames) stay text-only.
 
-### Distance ranking and partitioning
+### Distance ranking
 
 `app/features/territories/server/proximity-sort.server.ts`:
 
 - `closestTerritoryPoint(origin, entrances)` returns the closest `BuildingEntrance.{latitude,longitude}` falling back to the parent `Building.{latitude,longitude}`. `Number.isFinite` guards reject NaN coords from open-data CSV imports.
-- `paginateByProximity(items, origin, getCoords, url)` Haversine-sorts items with coords ascending, appends items without coords in their original order, and paginates the combined list using `paginationFromUrl`.
 - `app/shared/utils/distance.ts` exposes `haversineMeters(a, b)` and `formatDistance(meters, locale)` — the formatter cache is keyed per locale so the loader can pass `getLocale()` from Paraglide.
 
-The two pagination service functions accept an optional `proximity: { origin: LatLng }`:
-
-- `findTerritoriesWithDetailsPaginated(db, selectors, url, congregationId, proximity?)` and `findAvailableTerritoriesPaginated(...)` fetch every matching row with the full `entrances → buildings` include shape, then partition; without `proximity` they fall back to standard `skip`/`take` Prisma pagination.
-- `findActiveAttributionsPaginated(db, selectors, url, congregationId, proximity?)` does the same for attributions, joining through `Attribution.territory.entrances.buildings` to derive coords.
+The list queries take an optional `origin` and give each row its distance to it (null when none of its entrances or buildings has coordinates): `listTerritoryRows` for the territories, `listOpenAttributions` (`attribution-list.queries.ts`) for the territory assignments, `listAssignableTerritories` (`assignable-territories.queries.ts`) for the territories to assign. Ordering happens in the model (`sortTerritories`, `sortAttributions`, `sortAssignable`), on the whole list.
 
 ### Loader wiring
 
 The three list routes (`territory/list.tsx`, `attributions/list.tsx`, `attributions/territories.tsx`) follow the same shape:
 
-1. `classifySearch(?search)` → `intent`
-2. If `intent.geoQuery != null`, call `geocode(intent.geoQuery)` → `geocodeResult`
-3. Default sort = `'proximity'` when `geocodeResult != null`, else the route's own default (`'late'` on the attribution list); each route clamps `?sort=` to the modes it offers — `sortFromUrl` on the attribution list, `parseTerritorySort` / `parseAssignableSort` on the others
-4. `proximityActive = geocodeResult != null && sort === 'proximity'`
-5. `geocodeNotice` is the discriminated union `{ kind: 'failed', query } | { kind: 'missing-query' }` rendered by the `GeocodeNotice` component above the filters
-6. The `ProximityBanner` renders whenever `geocodeResult != null` — even when the user reverted to the default sort — so the resolved address stays visible
-7. The Distance column and the `Sans coordonnées` divider/banner are gated on `proximityActive`
+1. `resolveSearchPlace(?search)` (`search-place.server.ts`) runs `classifySearch` and, when there is a place to look up, `geocode`. It returns `{ origin, notice }`: `origin` is the place found, or null.
+2. The sort is clamped to the orders the route offers, `'proximity'` among them only when `origin` is set, and then the default (`sortFromUrl` on the assignment list, `parseAssignableSort`, `parseTerritorySort`).
+3. The query receives `origin`, so each row carries its distance.
+4. The loader returns `proximity: origin != null`, which offers the Distance order in the toolbar, and `geocodeNotice`, the discriminated union `{ kind: 'failed', query } | { kind: 'missing-query' }` that the `GeocodeNotice` component renders above the filters.
 
 `paginationFromUrl` clamps the page to `[1, max(1, pages)]` so an out-of-range `?page=99` lands on the last page instead of rendering an empty table.
 
-### Mobile filter form
+### Filter popover
 
-`TerritoryFilters` / `AttributionFilters` render the advanced Selects **exactly once** inside the `<Form>`. Visibility on small screens is a CSS toggle driven by the *Filtres avancés* button — rendering the Selects twice (one copy `max-sm:hidden`, one inside a Collapsible) caused Radix to inject duplicate hidden form inputs, and mobile submissions lost the user's choice to the desktop default. Single-render + CSS-only toggling avoids that whole class of bug.
+`FiltersPopover` (`app/shared/ui/filters/FiltersPopover.tsx`) puts a list page's filters behind one *Filters* button, which shows the number of active filters. The page declares its options as `fields`; the selections live in the URL search params.
 
 ### Test coverage
 
 - Unit: `stripDiacritics`, `haversineMeters`, `formatDistance`, `classifySearch` (incl. adversarial cases — `@@`, leading whitespace, single-token street words), `paginateByProximity`, `closestTerritoryPoint` (incl. NaN/Infinity), all three filter compute functions, `paginationFromUrl` (incl. clamp), `build-filter-chips`, `geocoder.server` (mocked Redis + Google client — cache hit/miss/malformed, `ZERO_RESULTS`, non-OK status no-cache, API throw, API key forwarding, unknown `location_type` → `OTHER`).
 - Integration (require live DB): `backfill-parity` (SQL ↔ JS map equivalence), `normalized-columns` (write-through for Member create/update/anonymize), `building-normalized-columns` (Building create/edit + import-update path), `proximity-loader` (full Prisma path for both service functions).
-- E2E (Playwright): `territories-search.spec.ts` — search → URL → chip → *Tout effacer*.
+- E2E (Playwright): `territories-search.spec.ts` — search → URL → chip → *Clear all*.
 
 ## PDF Generation
 
@@ -366,7 +359,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 
 | Route | File | Description |
 |-------|------|-------------|
-| `GET /territories/territory/:id/pdf` | `territories/routes/territory/pdf-download.tsx` | Individual territory card — accessible to anyone with `Permission.TerritoriesViewer` or the attributed publisher |
+| `GET /territories/territory/:id/pdf` | `territories/routes/territory/pdf-download.tsx` | Individual territory card — accessible to anyone with `Permission.CanViewTerritories` or the attributed publisher |
 | `GET /publishers/:id/activity/pdf` | `publishers/routes/publishers/activity-pdf.tsx` | Publisher S-21 activity report |
 | `GET /territories/attributions/export/:year/pdf` | `territories/routes/attributions/pdf-export.tsx` | S-13 annual attribution report |
 
@@ -420,7 +413,7 @@ The full list lives in the `AuditAction` map in `app/shared/domain/audit.server.
 |---|---|
 | Authentication | Login, logout, failed login |
 | User management | User created/updated/anonymized, role assignments synced and changed |
-| Roles | Role created/updated/deleted, role-permission set changed, allowed-roles changed (programme parts, service roles) |
+| Roles | Role created/updated/deleted, role-permission set changed, allowed-roles changed (event parts, service parts, territory kinds) |
 | Calendar feed | Personal token created and revoked |
 | Consent | Granted, withdrawn |
 | Passwords | Reset requested, changed |
@@ -458,7 +451,7 @@ pnpm test:e2e:headed        # E2E tests with browser visible
 - **Email verification**: Required before accessing the app, 24h token expiry
 - **Rate limiting** (via `redisRateLimit`): Login is keyed on the client IP (`LOGIN_RATE_LIMIT_IP_MAX`, default 10 / 15min) plus an instance-wide global counter (`LOGIN_RATE_LIMIT_GLOBAL_MAX`, default 100 / 15min) — deliberately **never** keyed on the target email, so no one can lock out a specific account. Password reset is limited per client (10 / 15 min) and per email (3 / 15 min, 20 / day), counted before the account lookup: the reply does not wait for the lookup, the token or the e-mail. Every guard fails closed: when Redis cannot be reached, the page says the service is temporarily unavailable, never that there were too many attempts. The two-factor challenge and the proof of the current code before a second-step change (turning it on again or off) are limited per account (`TWO_FACTOR_RATE_LIMIT_MAX`, default 5). The current-password check of a password change has its own per-account budget (`PASSWORD_CHANGE_RATE_LIMIT_MAX`, default 5)
 - **Calendar feed tokens**: 32 random bytes encoded as base64url (`crypto.randomBytes(32)`), stored as their SHA-256 like password-reset tokens (a database read or a backup yields no working address), one active per user, no automatic expiry, manually revoked or regenerated. Audited via `calendar_feed.token.created` and `calendar_feed.token.revoked` actions
-- **Permissions**: 24 congregation-scoped permissions, granted directly via `CongregationUserPermission` or through `Role` membership (see [Permissions and Roles](permissions-and-roles.md))
+- **Permissions**: 48 congregation-scoped permissions, granted only through `Role` membership (`RolePermission`, held via `UserRoleAssignment` or `MemberRoleAssignment`; see [Permissions and Roles](permissions-and-roles.md))
 - **Files**: Congregation-scoped storage keys with UUID filenames (`{congregationId}/board/{uuid}.pdf`)
 - **RLS**: PostgreSQL Row-Level Security for tenant data isolation
 - **Log PII redaction**: Email addresses and personal data fields hashed with SHA-256 in application logs

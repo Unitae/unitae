@@ -24,13 +24,13 @@ A building the source listed before and no longer lists shows as **missing**, so
 
 ### 1. Set the BANO URL
 
-In **Settings > Territories**, configure the BANO CSV URL for your département (here, Seine-Saint-Denis):
+In **Settings > Territories**, configure the BANO CSV URL for your French department (here, Seine-Saint-Denis, department 93):
 
 ```
 https://bano.openstreetmap.fr/data/bano-93.csv
 ```
 
-Use your département's file, not the national one (`full.csv.gz`, several gigabytes once decompressed): the sync refuses files larger than 200 MB after decompression. Gzipped files are decompressed automatically.
+Use your department's file, not the national one (`full.csv.gz`, several gigabytes once decompressed): the sync refuses files larger than 200 MB after decompression. Gzipped files are decompressed automatically.
 
 This URL is stored as the `bano-url` setting in the congregation's settings.
 
@@ -79,7 +79,7 @@ See [Background Processing](../development/background-processing.md) for the wor
 
 - **France only** — The BANO data source covers French addresses. Congregations in other countries need to enter building data manually.
 - **CSV format dependency** — The sync expects the BANO CSV format. Changes to the data source format may require code updates.
-- **Large datasets** — Départements with many addresses may take several minutes to process. The progress indicator tracks completion.
+- **Large datasets** — Departments with many addresses may take several minutes to process. The progress indicator tracks completion.
 - **Positions are not updated** — The sync sets a building's position when it creates it, and never changes it afterwards.
 
 ## Related
