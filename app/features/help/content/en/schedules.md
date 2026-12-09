@@ -82,7 +82,7 @@ To take a schedule back, click **Move back to draft** in its block: it leaves th
 ## Add a schedule
 
 1. Click **Add a schedule**, at the top of the page.
-2. Choose a template: those the meeting’s kind uses come first. The schedule arrives with its parts or services, as a draft. A template the meeting already has, or a spiritual template when it already has its programme, stays greyed, with why.
+2. Choose a template: those the meeting’s kind uses come first. The schedule arrives with its parts or services, as a draft. A template the meeting already has, or a spiritual template when it already has its program, stays greyed, with why.
 
 With the right to manage the programs, **Empty schedule…** makes a schedule for this meeting only: give it a name and its kind, spiritual or services. To use it again, create a template in **Settings** instead.
 
