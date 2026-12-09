@@ -168,7 +168,7 @@ function PartActions({
   return (
     <>
       {slipHref && assigned && (
-        <Button variant="ghost" size="icon-sm" className="size-7" asChild>
+        <Button variant="ghost" size="icon-sm" className="size-7 max-md:size-11" asChild>
           {/* A plain anchor without `download`: the route's Content-Disposition saves the PDF, and a refusal (session
               ended, programme withdrawn) opens the page it redirects to instead of being saved as an HTML file. */}
           <a
