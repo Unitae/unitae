@@ -12,6 +12,8 @@ vi.mock('~/shared/infra/db.server', () => ({
     eventTemplate: { findFirst: vi.fn() },
     eventPart: { updateMany: vi.fn() },
     eventServicePart: { updateMany: vi.fn() },
+    itemRoom: { findMany: vi.fn(), updateMany: vi.fn() },
+    item: { findMany: vi.fn(), updateMany: vi.fn() },
   },
 }))
 
@@ -89,12 +91,27 @@ describe('createDayOff', () => {
   })
 
   // With a null memberId (account without a linked Member — e.g. circuit
-  // overseer or admin), we skip the conflict-flag refresh entirely: there
-  // can be no assignments to flag.
-  it('skips refreshConflictFlags when memberId is null', async () => {
-    await createDayOff(db, 1, null, new Date(2025, 3, 8), new Date(2025, 3, 10), 1)
+  // overseer or admin), there are no assignments to flag: an event overlapping the
+  // absence keeps every assignment's conflict flag as it was.
+  it('writes an account-only absence and flags no assignment when memberId is null', async () => {
+    vi.mocked(db.event.findMany).mockResolvedValue([
+      { id: 7, startDate: new Date(2025, 3, 9, 18), endDate: new Date(2025, 3, 9, 20) },
+    ] as never)
 
-    expect(db.event.findMany).not.toHaveBeenCalled()
+    const result = await createDayOff(db, 1, null, new Date(2025, 3, 8), new Date(2025, 3, 10), 1)
+
+    expect(result).toEqual({ absenceId: 900 })
+    expect(db.absence.create).toHaveBeenCalledWith({
+      data: {
+        startDate: new Date(2025, 3, 8),
+        endDate: new Date(2025, 3, 10),
+        memberId: null,
+        accountId: 1,
+        congregationId: 1,
+      },
+    })
+    expect(db.itemRoom.updateMany).not.toHaveBeenCalled()
+    expect(db.item.updateMany).not.toHaveBeenCalled()
   })
 })
 
@@ -177,14 +194,19 @@ describe('deleteDayOff', () => {
     expect(db.event.findMany).toHaveBeenCalled()
   })
 
-  // Mirror of createDayOff's null-memberId guard — an account without a
-  // linked Member cannot own any conflict-carrying assignments, so refresh
-  // is skipped rather than issuing a no-op query.
-  it('skips refreshConflictFlags when memberId is null', async () => {
+  // Mirror of createDayOff's null-memberId case: an account without a linked Member
+  // cannot own any conflict-carrying assignments, so removing its absence flags none.
+  it('deletes an account-only absence and flags no assignment when memberId is null', async () => {
     ownAbsenceLookup()
+    vi.mocked(db.event.findMany).mockResolvedValue([
+      { id: 7, startDate: new Date(2025, 3, 9, 18), endDate: new Date(2025, 3, 9, 20) },
+    ] as never)
 
-    await deleteDayOff(db, { absenceId: 42, accountId: ACCOUNT_ID, memberId: null, congregationId: 1 })
+    const result = await deleteDayOff(db, { absenceId: 42, accountId: ACCOUNT_ID, memberId: null, congregationId: 1 })
 
-    expect(db.event.findMany).not.toHaveBeenCalled()
+    expect(result).toEqual(absence)
+    expect(db.absence.deleteMany).toHaveBeenCalledWith({ where: { id: 42, congregationId: 1 } })
+    expect(db.itemRoom.updateMany).not.toHaveBeenCalled()
+    expect(db.item.updateMany).not.toHaveBeenCalled()
   })
 })

@@ -38,6 +38,18 @@ function programme(events = programmeEvents()) {
 
 const DURATION_FIRST = /^\d+\s*min\b/
 
+// The list in wine, per typeface: the first check that needs it renders its events, the others read the same pages.
+// The events' people are numbered as they are made, so the events a check names are the ones rendered.
+const listPages = new Map<(typeof BOARD_TYPEFACES)[number], Promise<PdfPage[]>>()
+function printedList(typeface: (typeof BOARD_TYPEFACES)[number], events = programmeEvents()): Promise<PdfPage[]> {
+  let pages = listPages.get(typeface)
+  if (!pages) {
+    pages = renderSheet(programme(events), { typeface, options: {}, accent: 'wine', layout: 'list' })
+    listPages.set(typeface, pages)
+  }
+  return pages
+}
+
 /** The pieces of text that open a line: a duration there was cut from its title. */
 function lineStarts(pages: PdfPage[]): string[] {
   return pages.flatMap(page => {
@@ -54,7 +66,7 @@ describe.each(BOARD_TYPEFACES)('the programme in %s', typeface => {
   it('prints every meeting once and everyone on it, the leaders drawn', async () => {
     const events = programmeEvents()
 
-    const pages = await renderSheet(programme(events), { typeface, options: {}, accent: 'wine', layout: 'list' })
+    const pages = await printedList(typeface, events)
 
     for (const event of events) expect(countPrinted(pages, formatMeetingDate(event.startDate, 'Europe/Paris'))).toBe(1)
     expectPrinted(pages, programmeNames(events))
@@ -77,7 +89,7 @@ describe.each(BOARD_TYPEFACES)('the programme in %s', typeface => {
   })
 
   it('never starts a line with a duration', async () => {
-    const pages = await renderSheet(programme(), { typeface, options: {}, accent: 'wine', layout: 'list' })
+    const pages = await printedList(typeface)
 
     expect(lineStarts(pages).filter(start => DURATION_FIRST.test(start))).toEqual([])
     // The talk too long for one line with its speaker wraps, and keeps its duration on its title.

@@ -17,6 +17,7 @@ const UNKNOWN_EMAIL = `timing-unknown-${ts}@nowhere.test`
 const KNOWN_PASSWORD = 'Str0ng-Timing-Passphrase-42'
 
 let congId: number
+let knownUserId: number
 
 const { validateCredentials } = await import('./validate-credentials.server')
 
@@ -26,7 +27,7 @@ beforeAll(async () => {
   })
   congId = cong.id
 
-  await testDb.userAccount.create({
+  const known = await testDb.userAccount.create({
     data: {
       email: KNOWN_EMAIL,
       password: await hash(KNOWN_PASSWORD),
@@ -36,6 +37,7 @@ beforeAll(async () => {
       congregationId: congId,
     },
   })
+  knownUserId = known.id
 })
 
 afterAll(async () => {
@@ -71,9 +73,9 @@ async function minDurationMs(fn: () => Promise<unknown>, samples = 15, warmups =
 }
 
 describe('validateCredentials (integration) — timing parity', () => {
-  it('authentifie un vrai utilisateur avec le bon mot de passe', async () => {
+  it('signs in the seeded user with the right password, answering with that account', async () => {
     const result = await validateCredentials(KNOWN_EMAIL, KNOWN_PASSWORD)
-    expect(typeof result).toBe('number')
+    expect(result).toBe(knownUserId)
   })
 
   it('rejette un vrai utilisateur avec un mauvais mot de passe', async () => {
