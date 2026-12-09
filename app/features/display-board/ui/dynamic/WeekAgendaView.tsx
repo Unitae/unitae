@@ -38,10 +38,7 @@ export function WeekAgendaView({ doc, layout }: { doc: WeekAgendaDocument; layou
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr
-              className={cn(
-                'border-foreground border-b',
-                layout.header === 'band' && 'bg-brand border-b-0 text-background',
-              )}
+              className={cn('border-foreground border-b', layout.header === 'band' && 'board-accent-band border-b-0')}
             >
               <th className="w-28 px-2 py-1.5 text-left font-semibold" />
               {plan.parts.map(part => (
@@ -70,7 +67,7 @@ export function WeekAgendaView({ doc, layout }: { doc: WeekAgendaDocument; layou
       </div>
       {plan.changes.length > 0 && (
         <section className="border-foreground flex flex-col gap-2 border-t pt-3 text-sm">
-          <h2 className="m-0 text-base font-semibold">
+          <h2 className="board-accent m-0 text-base font-semibold">
             {m.board_week_changes_title({ date: dates.startsOn(plan.horizonEnd) })}
           </h2>
           {plan.changes.map(change => (
@@ -131,7 +128,7 @@ function DayRow({
             scope="row"
             className={cn(
               'px-2 py-2 text-left align-top font-bold',
-              layout.dayColumn === 'band' && 'bg-brand text-background',
+              layout.dayColumn === 'band' ? 'board-accent-band' : 'board-accent',
             )}
           >
             {dayName}
@@ -147,7 +144,7 @@ function DayRow({
             scope="row"
             className={cn(
               'px-2 py-2 text-left align-top font-bold',
-              layout.dayColumn === 'band' && 'bg-brand text-background',
+              layout.dayColumn === 'band' ? 'board-accent-band' : 'board-accent',
             )}
           >
             {untimed.length > 0 ? null : dayName}
@@ -188,7 +185,7 @@ function PhoneDays({
           const entries = [...day.untimed, ...parts.flatMap(part => day.parts[part] ?? [])]
           return (
             <section key={day.weekDay} className="border-border flex flex-col gap-2 border-b pb-3">
-              <h2 className="m-0 text-base font-bold capitalize">{weekdayLabel(day.weekDay, locale)}</h2>
+              <h2 className="board-accent m-0 text-base font-bold capitalize">{weekdayLabel(day.weekDay, locale)}</h2>
               <WeekCellList entries={entries} reading={reading} />
             </section>
           )
