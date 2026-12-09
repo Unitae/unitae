@@ -1,27 +1,27 @@
 # Meeting Attendance
 
-« Assistance aux réunions »: the two counts taken at every meeting, the figures the secretary reports to the branch,
+Meeting attendance: the two counts taken at every meeting, the figures the secretary reports to the branch,
 and the meetings created ahead so there is always one to count. Code lives in `features/events` (attendance, recurring
-events, untouched events), with an entry card on the dashboard and a line on the board's programme document. The
+events, untouched events), with an entry card on the dashboard and a line on the board's program document. The
 events themselves are described in [Events](./events.md).
 
 ## Counts
 
-- One `Attendance` row per event (`eventId` unique), created on the first count: `inPerson` (« En salle ») and `online`
-  (« En visioconférence », Zoom and phone together). Each count carries who entered or last changed it (`…ById`, null
+- One `Attendance` row per event (`eventId` unique), created on the first count: `inPerson` (“In the hall”) and `online`
+  (“Online”, Zoom and phone together). Each count carries who entered or last changed it (`…ById`, null
   once that account is deleted) and when (`…At`). The total is computed, never stored.
-- Null means « not entered », never 0. A meeting is **complete** when both counts are set; until then it stays out of
+- Null means “not entered”, never 0. A meeting is **complete** when both counts are set; until then it stays out of
   every figure.
 - Writes go through `attendance.aggregate.ts` only (`attendance` is in `AGGREGATE_MODELS`). Each count is written on its
   own by an upsert that touches only its three columns, so the hall count and the online count can arrive at the same
-  moment; the « set by someone else » rule is a conditional update, never a read-modify-write.
+  moment; the “set by someone else” rule is a conditional update, never a read-modify-write.
 - RLS: the standard congregation policy ([Row-Level Security](./row-level-security.md)).
 - Audit: `AttendanceRecorded`, and `AttendanceCorrected` (old and new values) for a change outside the entry window or
   of another account's count.
 
 ## Which meetings count
 
-The event type's `attendanceKind` (Réglages › Types d’évènement, « Assistance »), constrained in SQL:
+The event type's `attendanceKind` (Settings › Event types, “Attendance”), constrained in SQL:
 
 | Value | Effect |
 |---|---|
@@ -34,13 +34,13 @@ Seeded types get their default (`defaultAttendanceKind`: `midweek-meeting` → `
 `memorial` → `separate`); duplicating a type copies it. An event without a type never counts. A type counted as
 `midweek` or `weekend` is for the whole congregation, and a type lasting several days is always `none`.
 
-Attendance reads every event of a counted type **whatever the state of its schedules**: a meeting whose programme is a
+Attendance reads every event of a counted type **whatever the state of its schedules**: a meeting whose program is a
 draft still takes place. It reads the events the viewer may see (see [Events › Visibility](./events.md#visibility)), so
-a counted meeting for one group shows to that group's people and to those who prepare programmes.
+a counted meeting for one group shows to that group's people and to those who prepare programs.
 
 ## Rights
 
-Three permissions, granted only from « Rôles et autorisations » (category « Réunions »):
+Three permissions, granted only from “Roles and permissions” (category “Meetings”):
 
 | Key | Grants |
 |---|---|
@@ -62,15 +62,15 @@ The entry window runs from the event's `startDate` to the end of its local day (
 ## Screens
 
 - **Dashboard card** (recorders and correctors): every counted meeting under way today (`listMeetingsUnderWay`), two
-  fields each saved on its own, « Par vous à 10:44 » under a saved one.
+  fields each saved on its own, “By you at 10:44” under a saved one.
 - **`/attendance`:** with `can-view-attendance`, the service year: metric strip (averages against the same months last
   year, online share, meetings entered), monthly chart, meetings by month and a side panel with one meeting's counts and
-  history. With recording rights alone, only today's meetings under way, or when the entry opens next. « Exporter »
+  history. With recording rights alone, only today's meetings under way, or when the entry opens next. “Export”
   opens a dialog: format (S-88 PDF at `/attendance/record.pdf`, spreadsheet at `/attendance/attendance.xlsx`) and any
   service year from the first counted meeting on (`listAttendanceServiceYears`).
-- **Programme line:** when « Afficher l’assistance sur le programme » is on
-  (`CongregationSettingKey.ProgrammeShowsAttendance`, off by default), the board's programme document carries last
-  week's totals (`listLastWeekAttendance`, Monday to Sunday): total only, complete meetings only, « — » otherwise.
+- **Program line:** when “Show attendance on the program” is on
+  (`CongregationSettingKey.ProgrammeShowsAttendance`, off by default), the board's program document carries last
+  week's totals (`listLastWeekAttendance`, Monday to Sunday): total only, complete meetings only, “—” otherwise.
 
 ## Figures
 
@@ -79,7 +79,7 @@ The entry window runs from the event's `startDate` to the end of its local day (
 - A meeting belongs to the month of its local start day; service years run September to August.
 - Monthly average = total of complete meetings ÷ their number. A year's average is its total over its meetings, never an
   average of monthly averages. Averages are whole numbers, rounded half up; computations keep full precision.
-- « Pas de réunion » weeks are computed (`emptyWeeks`): a week missing from a counted type's run. Nothing is stored for
+- “No meeting” weeks are computed (`emptyWeeks`): a week missing from a counted type's run. Nothing is stored for
   them: no meeting is no event.
 - The S-88 prints two service years side by side; the spreadsheet has one row per meeting and a monthly summary.
 
@@ -96,8 +96,8 @@ are created.
   event is then given its type's schedules (`giveKindSchedules`) as the system, so it stays untouched. A type with
   nothing to give leaves its meetings bare and gives them their schedules once it has some. An event whose schedules
   someone removed is never refilled by the job (`schedulesGivenAt`).
-- **High-water mark.** `RecurrenceRule.generatedUntil` (a local day `YYYY-MM-DD`) means « this repetition's events exist,
-  or were left out on purpose, up to here ». The job only ever creates after it, so a deleted or passed week never comes
+- **High-water mark.** `RecurrenceRule.generatedUntil` (a local day `YYYY-MM-DD`) means “this repetition's events exist,
+  or were left out on purpose, up to here”. The job only ever creates after it, so a deleted or passed week never comes
   back. Each repetition plans from its own mark. A new repetition starts marked the day before its first day. Creating
   one event by hand raises no mark; a repetition with no mark yet starts after the last event it has.
 - **Locks.** An occurrence is keyed (`@@unique` on the repetition and its day). The job, creating an event by hand and
@@ -109,7 +109,7 @@ are created.
 ### Untouched events
 
 `UNTOUCHED_EVENT` (`untouched-event-filter.ts`, and `isUntouched` for an event already read): created by the
-recurring-events job (`origin` « job »), no attendance, not `changedOnce`, and nothing it holds ever changed by a
+recurring-events job (`origin` “job”), no attendance, not `changedOnce`, and nothing it holds ever changed by a
 person. That last part is a mark the database keeps, `Event.contentChangedAt`, set by a trigger on the tables holding
 an event's content (items, who may take them or holds them in a room, schedules and their rooms, answers). Only
 untouched events are touched automatically:
@@ -119,21 +119,21 @@ untouched events are touched automatically:
   move only when asked, and those changed on their own or with counts never do.
 - **Re-anchored** when the congregation's time zone changes (`reanchorEmptyMeetings`): same local day, their
   repetition's hours in the new zone.
-- **Deleted** with their type (they do not count as « in use »).
+- **Deleted** with their type (they do not count as “in use”).
 
 Every write asks again that the event be untouched, so one a person changes meanwhile stays where it is.
 
-Separately, a meeting still without a programme while its type has one (its programme removed, or made before its type
-had one) is given its programme from its own page with « Créer le programme » (`createMeetingProgramme`).
-« Créer un nouvel évènement » never fills one: a day the type already has an event on is refused, naming it.
+Separately, a meeting still without a program while its type has one (its program removed, or made before its type
+had one) is given its program from its own page with “Create the program” (`createMeetingProgramme`).
+“Create a new event” never fills one: a day the type already has an event on is refused, naming it.
 
-The programme list shows meetings without a programme as « <type name> · Pas encore de programme ».
+The program list shows meetings without a program as “<type name> · No program yet”.
 
 ## Deleting
 
-An event is the meeting: deleting it deletes its counts (cascade). Deleting a **programme** never does: `deleteEvent` and
-`bulkDeleteEvents` delete an event without counts. An event with counts keeps them: deleting its programme removes the
-programme schedule only (audited `ProgrammeRemoved`; a real deletion is `EventDeleted`). The events are locked first, so
+An event is the meeting: deleting it deletes its counts (cascade). Deleting a **program** never does: `deleteEvent` and
+`bulkDeleteEvents` delete an event without counts. An event with counts keeps them: deleting its program removes the
+program schedule only (audited `ProgrammeRemoved`; a real deletion is `EventDeleted`). The events are locked first, so
 a count entered at the same moment is not cascaded away.
 
 ## Data transfer

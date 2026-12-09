@@ -60,14 +60,14 @@ NOTIFICATION_REGISTRY.get(type).routing
                         renderNotificationEmail()
                                 │
                                 ▼
-                        mailer.emails.send()
+                        sendEmail()
 
 Failure handling (worker side):
 - Renderer returns null (unregistered / bad payload) → mark event row `failed`,
   logger.error, don't retry the job.
 - Template callback throws (programmer bug) → propagate to BullMQ, job retries
   3× with exponential backoff, then dead-letters.
-- mailer.emails.send throws (transient Resend outage / rate limit) → propagates
+- sendEmail throws (transient Resend outage / rate limit) → propagates
   out of sendNotificationToUser. Callers decide:
   - Instant, single recipient (recipientId branch): let it propagate so BullMQ
     retries. Duplicate-safe — exactly one email attempted per job.
@@ -136,9 +136,9 @@ The function is fire-and-forget — failures are logged but never block the call
 
 ## Event part dispatch gate
 
-`programme.assignment.{assigned,unassigned}` (event-part notifications — the type strings kept the legacy `programme.assignment.*` name so pending `NotificationEvent` rows survive the model rename) are **whitelist-gated on the item's own schedule being `published`** in `notify-assignment.server.ts` (`dispatchAssignmentDiffs`, which reads it from the item, never from the caller). Each schedule of an event is published on its own, so an assignment in the draft programme of a meeting whose duties are published stays silent. Assignments on a draft schedule never call `notify()` — no `NotificationEvent` row is created, no debounce is armed, nothing shows up in the queue.
+`programme.assignment.{assigned,unassigned}` (event-part notifications — the type strings kept the legacy `programme.assignment.*` name so pending `NotificationEvent` rows survive the model rename) are **whitelist-gated on the item's own schedule being `published`** in `notify-assignment.server.ts` (`dispatchAssignmentDiffs`, which reads it from the item, never from the caller). Each schedule of an event is published on its own, so an assignment in the draft program of a meeting whose duties are published stays silent. Assignments on a draft schedule never call `notify()` — no `NotificationEvent` row is created, no debounce is armed, nothing shows up in the queue.
 
-When a schedule is published (`publishSchedule`, or `releaseEvent` for the whole event), `fireReleaseNotifications` (`app/features/events/server/event-status.server.ts`) iterates every current part / service-part assignee and calls `notifyAssignment` for each — the _same_ code path that runs during a live edit, so the debounce, cancellation, and preference filter all apply uniformly. Withdrawing a schedule (`unpublishSchedule`, or `unreleaseEvent` for the whole event) marks every `pending` `NotificationEvent` row targeting its assignments as `cancelled`. An item outside any schedule, or one that no longer exists, is silent too, and logged as a warning: every writer puts an item in a schedule.
+When a schedule is published (`publishSchedule`, or `publishEvent` for the whole event), `fireReleaseNotifications` (`app/features/events/server/event-status.server.ts`) iterates every current item assignee and calls `notifyAssignment` for each — the _same_ code path that runs during a live edit, so the debounce, cancellation, and preference filter all apply uniformly. Withdrawing a schedule (`unpublishSchedule`, or `unpublishEvent` for the whole event) marks every `pending` `NotificationEvent` row targeting its assignments as `cancelled`. An item outside any schedule, or one that no longer exists, is silent too, and logged as a warning: every writer puts an item in a schedule.
 
 The gate is a **whitelist, not a blacklist**: the code checks `status === published`, not `status !== draft`. If we ever introduce a third status (e.g. `archived`), the safe default is "don't notify". Un-release wins over release only by not running — assignments made on a draft are silent by construction, so the release-time re-fire is the single source of "you were assigned" emails.
 
@@ -183,14 +183,14 @@ Members without an account are not addressable as notification recipients (no em
 
 ## User Preferences
 
-Users manage their preferences at `/me/notifications` (« Mon compte › Notifications »). Preferences are stored in the `NotificationPreference` model with a compound key of `userId + notificationType + congregationId`.
+Users manage their preferences at `/me/notifications` (“My account › Notifications”). Preferences are stored in the `NotificationPreference` model with a compound key of `userId + notificationType + congregationId`.
 
 The preferences UI shape is derived from `NOTIFICATION_REGISTRY` at loader time — `derivePreferenceCategories()` groups definitions by `category.key` and resolves the Paraglide label accessors. Adding a new type appears automatically.
 
 The page lists only the types that can reach the reader (`reachableNotificationTypes`):
 
 - a **role fan-out** type is shown when the account matches the delivery's own filter for its `recipientRole` (`receivesRoleNotifications`, the per-account twin of `findNotificationRecipientsWithPermission` — a permission held only through admin's can-do-anything does not count, exactly as in delivery);
-- any other type declares its `audience`: `{ member: true }` when it is addressed to the account of a record (programme assignments), `{ permission }` when it goes to whoever took an action that needs that permission (a building sync needs `CanManageBuildings`);
+- any other type declares its `audience`: `{ member: true }` when it is addressed to the account of a record (program assignments), `{ permission }` when it goes to whoever took an action that needs that permission (a building sync needs `CanManageBuildings`);
 - a type with neither is shown to everyone.
 
 `category.hint` says why a category reaches the reader when not everyone gets it; `description` is a line under a toggle (when it is sent).
