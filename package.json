@@ -34,6 +34,7 @@
         "test:unit": "react-router typegen && vitest run",
         "test:unit:watch": "react-router typegen && vitest",
         "test:unit:coverage": "react-router typegen && vitest run --coverage",
+        "test:unit:shard": "react-router typegen && vitest run --coverage --reporter=default --reporter=blob --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0 --coverage.thresholds.statements=0",
         "test:schema-drift": "prisma migrate diff --from-config-datasource --to-schema app/database/schema.prisma --script --exit-code",
         "test:integration": "react-router typegen && vitest run --config app/tests/vitest.config.integration.ts",
         "test:e2e": "playwright test --config app/tests/playwright.config.ts",
