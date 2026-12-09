@@ -85,7 +85,7 @@ come back. It creates each event with `origin = 'job'`, the repetition's values,
 at the repetition's exact hours is that day's occurrence, and the job makes no second one; at other hours it is an
 event of its own.
 
-**Changing a repetition from a date** (`changeRepetition`). The form saves a “from” date: the current rule's
+**Changing a repetition from a date** (`changeRepetition`; the decisions it applies are pure, in `model/repetition-change.ts`, `model/repetition-change-writes.ts` and `model/repetition-value-plan.ts`). The form saves a “from” date: the current rule's
 `validUntil` becomes the day before, and a new rule starts on that day with the new values. Then:
 
 - untouched events of the old rule from that day move to the new weekday within their own week, with their schedules;
@@ -279,7 +279,7 @@ filter is remembered on the device.
 |---|---|
 | Visibility, audience | `server/event-visibility.server.ts`, `model/visibility.ts`, `model/audience.ts`, `server/event-audience.server.ts` |
 | Rights | `server/schedule-rights.server.ts`, `server/kind-responsible.server.ts`, `server/events-auth.server.ts` |
-| Repetitions and the job | `server/recurring-events.server.ts`, `server/give-kind-schedules.server.ts`, `server/change-repetition.server.ts`, `server/end-repetition.server.ts`, `server/untouched-event-filter.ts` |
+| Repetitions and the job | `server/recurring-events.server.ts`, `server/give-kind-schedules.server.ts`, `server/change-repetition.server.ts`, `server/change-repetition-writes.server.ts`, `server/rule-values-changes.server.ts`, `server/end-repetition.server.ts`, `server/untouched-event-filter.ts` |
 | Schedules and their publication | `server/schedules.server.ts`, `server/event-publishing.server.ts`, `server/schedule-templates.server.ts` |
 | Items and template items | `server/item-projection.server.ts`, `server/template-item-reads.server.ts`, `server/template-owner.ts`, `server/schedule-template-items.queries.ts` (settings) |
 | Type changes | `server/event-kind-change.server.ts`, `server/delete-template.server.ts`, `server/delete-events.server.ts` |
