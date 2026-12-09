@@ -67,6 +67,13 @@ Architecture and systems:
 - [Email Templates](development/email-templates.md) — React Email templates and Resend
 - [Testing](development/testing.md) — Unit, integration, and E2E test setup
 - [Internationalization](development/internationalization.md) — Paraglide i18n system
+- [Translation Glossary](development/translation-glossary.md) — Approved English and French congregation vocabulary
+
+Feature internals:
+
+- [Meeting Attendance](development/meeting-attendance.md) — Attendance counts, their rights, meetings created ahead, and empty meetings
+- [Display Board Documents](development/display-board.md) — Dynamic board documents: layouts, page fitting, screen and PDF views, accent colour
+- [Command Palette](development/command-palette.md) — The ⌘K page switcher and how it is built
 
 ### Reference
 
