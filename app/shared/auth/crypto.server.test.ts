@@ -31,6 +31,14 @@ const WEAKER_R_HASH =
 const NAN_PARAM_HASH =
   'scrypt$abc$8$1$a3f1c9e0b7d24856a3f1c9e0b7d24856$476ba733127aa020464321f8c35c29c0e8976548860928bc0e35869025ffca23'
 
+// One derivation of 'motdepasse' at the current parameters, shared by the tests that only need a hash of it: each
+// `hash` costs a full scrypt run, and the file would otherwise pay for the same one in every test.
+let currentHashOfMotdepasse: Promise<string> | undefined
+function hashedMotdepasse(): Promise<string> {
+  currentHashOfMotdepasse ??= hash('motdepasse')
+  return currentHashOfMotdepasse
+}
+
 describe('hashToken', () => {
   it('produit un digest SHA-256 hex de 64 caractères', () => {
     const digest = hashToken('un-token-quelconque')
@@ -58,7 +66,7 @@ describe(
   'hash',
   () => {
     it('retourne un hash auto-descriptif scrypt$N$r$p$sel$clé (N=2^17)', async () => {
-      const result = await hash('motdepasse')
+      const result = await hashedMotdepasse()
       const [scheme, n, r, p, salt, key] = result.split('$')
 
       expect(scheme).toBe('scrypt')
@@ -86,14 +94,14 @@ describe(
   'compare',
   () => {
     it('retourne true pour le bon mot de passe', async () => {
-      const hashed = await hash('motdepasse')
+      const hashed = await hashedMotdepasse()
       const result = await compare('motdepasse', hashed)
 
       expect(result).toBe(true)
     })
 
     it('retourne false pour un mauvais mot de passe', async () => {
-      const hashed = await hash('motdepasse')
+      const hashed = await hashedMotdepasse()
       const result = await compare('mauvais', hashed)
 
       expect(result).toBe(false)
@@ -139,7 +147,7 @@ describe('needsRehash', () => {
   })
 
   it('renvoie false pour un hash produit avec les paramètres courants', async () => {
-    const hashed = await hash('motdepasse')
+    const hashed = await hashedMotdepasse()
     expect(needsRehash(hashed)).toBe(false)
   })
 
