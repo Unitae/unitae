@@ -1171,8 +1171,8 @@ model EventTemplate {
 model ExternalSpeaker {
   id               Int       @id @default(autoincrement())
   name             String
-  // Deprecated: the free-text congregation before SpeakerCongregation. Still written as a mirror of the linked
-  // congregation's name for one release, so a server still running the previous version keeps displaying it.
+  // Legacy free-text congregation: the only source of the name of a speaker with no congregation (speakerCongregationId
+  // null). A linked row may hold a stale copy. To be migrated into SpeakerCongregation rows, then dropped.
   congregationName String    @default("")
   phone            String?
   phone2           String?

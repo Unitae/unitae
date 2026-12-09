@@ -36,19 +36,27 @@ function blankToNull(value: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-/** The congregation the speaker joins, checked against the tenant; its name is mirrored onto the old text column. */
+/**
+ * The congregation the speaker joins, checked against the tenant. The old free-text column is not written here: it
+ * only holds the name of a speaker with no congregation, so a linked speaker's copy would go stale.
+ */
 async function resolveCongregation(
   db: TransactionClient,
   congregationId: number,
   speakerCongregationId: number | null,
 ) {
-  if (speakerCongregationId == null) return { speakerCongregationId: null, congregationName: '' }
+  if (speakerCongregationId == null) return { speakerCongregationId: null, name: '' }
   const target = await db.speakerCongregation.findFirst({
     where: { id: speakerCongregationId, congregationId },
     select: { id: true, name: true },
   })
   if (!target) throw new NotFoundError('SpeakerCongregation', speakerCongregationId)
-  return { speakerCongregationId: target.id, congregationName: target.name }
+  return { speakerCongregationId: target.id, name: target.name }
+}
+
+/** A speaker taken out of its congregation must not keep the name it had there on the text column. */
+function clearedTextOnUnlink(was: number | null, now: number | null): { congregationName?: string } {
+  return was != null && now == null ? { congregationName: '' } : {}
 }
 
 async function assertNotDuplicate(
@@ -89,7 +97,9 @@ export async function createExternalSpeaker(
   const fields = speakerFields(input)
   await assertNotDuplicate(db, congregationId, link.speakerCongregationId, fields.name)
 
-  const speaker = await db.externalSpeaker.create({ data: { ...fields, ...link, congregationId } })
+  const speaker = await db.externalSpeaker.create({
+    data: { ...fields, speakerCongregationId: link.speakerCongregationId, congregationId },
+  })
 
   audit({
     action: AuditAction.ExternalSpeakerCreated,
@@ -97,7 +107,7 @@ export async function createExternalSpeaker(
     actorId,
     entityType: 'ExternalSpeaker',
     entityId: speaker.id,
-    metadata: { name: speaker.name, congregationName: link.congregationName },
+    metadata: { name: speaker.name, congregationName: link.name },
   })
   return speaker
 }
@@ -105,7 +115,7 @@ export async function createExternalSpeaker(
 async function findLiveSpeaker(db: TransactionClient, id: number, congregationId: number) {
   const speaker = await db.externalSpeaker.findFirst({
     where: { id, congregationId, anonymizedAt: null },
-    select: { id: true, name: true, archivedAt: true },
+    select: { id: true, name: true, archivedAt: true, speakerCongregationId: true },
   })
   if (!speaker) throw new NotFoundError('ExternalSpeaker', id)
   return speaker
@@ -118,14 +128,18 @@ export async function updateExternalSpeaker(
   actorId: number,
   input: ExternalSpeakerInput,
 ) {
-  await findLiveSpeaker(db, id, congregationId)
+  const current = await findLiveSpeaker(db, id, congregationId)
   const link = await resolveCongregation(db, congregationId, input.speakerCongregationId)
   const fields = speakerFields(input)
   await assertNotDuplicate(db, congregationId, link.speakerCongregationId, fields.name, id)
 
   const speaker = await db.externalSpeaker.update({
     where: { id_congregationId: { id, congregationId } },
-    data: { ...fields, ...link },
+    data: {
+      ...fields,
+      speakerCongregationId: link.speakerCongregationId,
+      ...clearedTextOnUnlink(current.speakerCongregationId, link.speakerCongregationId),
+    },
   })
 
   audit({
@@ -134,7 +148,7 @@ export async function updateExternalSpeaker(
     actorId,
     entityType: 'ExternalSpeaker',
     entityId: speaker.id,
-    metadata: { name: speaker.name, congregationName: link.congregationName },
+    metadata: { name: speaker.name, congregationName: link.name },
   })
   return speaker
 }
