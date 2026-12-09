@@ -1,4 +1,5 @@
 import { changeStart, planRepetitionChange } from '~/features/events/model/repetition-change'
+import { countValuePlan, reachedEvents } from '~/features/events/model/repetition-value-plan'
 import {
   type RuleAnswers,
   type RuleAssignees,
@@ -7,7 +8,7 @@ import {
 } from '~/features/events/model/rule-values'
 import { comingEvents } from '~/features/events/server/repetition-events.queries'
 import { keptValues } from '~/features/events/server/repetition-writes.server'
-import { countValuePlan, type PlanEvent, planValueChanges } from '~/features/events/server/rule-values-changes.server'
+import { planValueChanges } from '~/features/events/server/rule-values-changes.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf } from '~/shared/utils/calendar-day'
 
@@ -71,20 +72,7 @@ export async function listChangeCounts(
     timeZone,
     now,
   })
-  const outcomes = new Map(planned.map(each => [each.id, each]))
-  const planEvents: PlanEvent[] = []
-  for (const event of events) {
-    const outcome = outcomes.get(event.id)
-    if (outcome == null || outcome.outcome === 'dropped') continue
-    const given = outcome.outcome === 'follows'
-    planEvents.push({
-      id: event.id,
-      oldDay: event.occurrenceDay,
-      day: given ? outcome.day : event.occurrenceDay,
-      untouched: event.state === 'untouched',
-      given,
-    })
-  }
+  const planEvents = reachedEvents(planned, events)
   // The values the write stores: the kept ones, carrying the swaps of a list that did not change.
   const kept = await keptValues(
     db,

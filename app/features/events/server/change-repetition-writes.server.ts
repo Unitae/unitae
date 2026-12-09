@@ -1,16 +1,14 @@
 import type { Audience } from '~/features/events/model/audience'
 import type { EventFormatValue } from '~/features/events/model/event-format.type'
-import { type ChangeOutcome, type PlannedEvent, weeksDone } from '~/features/events/model/repetition-change'
+import type { PlannedEvent } from '~/features/events/model/repetition-change'
+import { dayBefore, eventWrites, markAfterChange } from '~/features/events/model/repetition-change-writes'
 import { writeAudience } from '~/features/events/server/event-audience.server'
 import type { keptValues } from '~/features/events/server/repetition-writes.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { addDays } from '~/shared/utils/calendar-day'
 
 // What a change from a date writes: the repetition in place or replaced, and what becomes of each coming event.
-// Split from change-repetition.server.ts, which decides what changes; nothing here decides anything.
-
-/** Why an event that stays is changed on its own from then on: nothing of it follows its repetition any more. */
-export const STAYS_OWN: ReadonlySet<ChangeOutcome> = new Set<ChangeOutcome>(['left', 'late', 'end'])
+// Split from change-repetition.server.ts, which runs the change; the selections are in model/repetition-change-writes.ts,
+// and nothing here decides anything.
 
 /** Writes what each event does: what it stands for, and for those that follow their day, hours and name. */
 export async function writeEvents(
@@ -26,19 +24,14 @@ export async function writeEvents(
   },
 ) {
   const { congregationId } = to
-  const idsOf = (is: (event: PlannedEvent) => boolean) => planned.filter(is).map(event => event.id)
-  const dropped = idsOf(event => event.outcome === 'dropped')
-  if (dropped.length > 0) await db.event.deleteMany({ where: { id: { in: dropped }, congregationId } })
-  // Let go of first, all at once: the day one leaves may be the one another takes (the unique index).
-  const loosed = idsOf(event => event.outcome !== 'dropped' && event.link !== 'same')
+  const writes = eventWrites(planned)
+  if (writes.drop.length > 0) await db.event.deleteMany({ where: { id: { in: writes.drop }, congregationId } })
   await db.event.updateMany({
-    where: { id: { in: loosed }, congregationId },
+    where: { id: { in: writes.loose }, congregationId },
     data: { recurrenceRuleId: null, occurrenceDay: null },
   })
-  const own = idsOf(event => STAYS_OWN.has(event.outcome) && event.link !== 'none')
-  await db.event.updateMany({ where: { id: { in: own }, congregationId }, data: { changedOnce: true } })
-  for (const event of planned) {
-    if (event.link !== 'next') continue
+  await db.event.updateMany({ where: { id: { in: writes.own }, congregationId }, data: { changedOnce: true } })
+  for (const event of writes.relink) {
     const { startDate, endDate, allDay } = event
     await db.event.update({
       where: { id_congregationId: { id: event.id, congregationId } },
@@ -85,15 +78,13 @@ export async function writeRule(
   const { from, inPlace, congregationId } = ctx
   const key = { id_congregationId: { id: rule.id, congregationId } }
   // Its own mark says what was made: the kind's is neither read nor written.
-  const made = rule.generatedUntil
-  // A mark before its first day is of nothing it made: no week of it is done.
-  const generatedUntil = made != null && made < rule.validFrom ? made : weeksDone(made, rule.weekDay)
+  const generatedUntil = markAfterChange(rule.generatedUntil, rule)
   if (inPlace) {
     await db.recurrenceRule.update({ where: key, data: { ...values, generatedUntil } })
     await writeAudience(db, { recurrenceRuleId: rule.id }, audience, congregationId)
     return rule.id
   }
-  await db.recurrenceRule.update({ where: key, data: { validUntil: addDays(from, -1) } })
+  await db.recurrenceRule.update({ where: key, data: { validUntil: dayBefore(from) } })
   const next = await db.recurrenceRule.create({
     data: {
       ...values,

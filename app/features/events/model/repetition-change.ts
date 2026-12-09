@@ -52,6 +52,13 @@ export interface PlannedEvent extends EventDates {
   day: string
 }
 
+/** What an event is to its repetition, from what it holds: counted (attendance), changed on its own, untouched, or prepared. */
+export function eventStateOf(event: { counted: boolean; changedOnce: boolean; untouched: boolean }): EventState {
+  if (event.counted) return 'counted'
+  if (event.changedOnce) return 'own'
+  return event.untouched ? 'untouched' : 'prepared'
+}
+
 /**
  * Where a change asked for from `from` starts, and whether the repetition itself changes: it does from its first day or
  * before, and otherwise ends the day before while another takes over. One event a week: in a week where only one of the

@@ -1,4 +1,4 @@
-import { addDays } from '~/shared/utils/calendar-day'
+import { dayAfter } from '~/features/events/model/repetition-change-writes'
 
 /** A repetition as pairing reads it. */
 export interface PairedRule {
@@ -26,7 +26,7 @@ export function takeOvers<T extends PairedRule>(rules: readonly T[], today: stri
     side(`${rule.eventKindId}:${rule.validFrom}`).after.push(rule)
     if (rule.validUntil == null) continue
     if (today != null && (rule.validUntil < today || rule.validFrom > today)) continue
-    side(`${rule.eventKindId}:${addDays(rule.validUntil, 1)}`).before.push(rule)
+    side(`${rule.eventKindId}:${dayAfter(rule.validUntil)}`).before.push(rule)
   }
   const changes = new Map<number, T>()
   for (const { before, after } of sides.values()) {
