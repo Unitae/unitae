@@ -11,28 +11,19 @@ import {
 } from '~/features/events/model/speaker-directory'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '~/shared/ui/dropdown-menu'
 import { EmptyState } from '~/shared/ui/EmptyState'
 import { FilterChipBar } from '~/shared/ui/filters/FilterChipBar'
-import { FiltersPopover } from '~/shared/ui/filters/FiltersPopover'
-import { activeFilterChips, type FilterField } from '~/shared/ui/filters/filter-fields'
+import { activeFilterChips } from '~/shared/ui/filters/filter-fields'
 import { listWalk } from '~/shared/ui/hooks/side-editor-walk'
 import { useMediaQuery } from '~/shared/ui/hooks/use-media-query'
 import { sidePanelWalk } from '~/shared/ui/ListWithPanel'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
-import { QuickViews } from '~/shared/ui/QuickViews'
-import { SearchInput } from '~/shared/ui/SearchInput'
 import { DiscardChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { NewSpeakerCongregationDialog } from './NewSpeakerCongregationDialog'
 import { SpeakerCongregationPanel } from './SpeakerCongregationPanel'
 import { SpeakerCreateActions } from './SpeakerCreateActions'
 import { SpeakerDirectoryTable } from './SpeakerDirectoryTable'
+import { filterFields, SORTS, SpeakerDirectoryToolbar } from './SpeakerDirectoryToolbar'
 import { SpeakerListsTabs } from './SpeakerListsTabs'
 import { SpeakerPanel } from './SpeakerPanel'
 
@@ -41,13 +32,6 @@ import { SpeakerPanel } from './SpeakerPanel'
 // the address (?speaker=…, ?congregation=…, ?new), so a reload or a shared link comes back to it.
 
 const DOCKED = '(min-width: 1280px)'
-const SORTS: SpeakerSort[] = ['name', 'last-visit', 'next-visit']
-const SORT_LABEL: Record<SpeakerSort, () => string> = {
-  name: m.external_speakers_sort_name,
-  'last-visit': m.external_speakers_sort_last_visit,
-  'next-visit': m.external_speakers_sort_next_visit,
-}
-
 export interface SpeakerDirectoryPage {
   directory: SpeakerDirectory
   /** How many brothers are on the list we send, for its tab. */
@@ -61,33 +45,6 @@ export interface SpeakerDirectoryPage {
 type Target = { speaker: number } | { congregation: number } | { new: number | null } | null
 
 const PANEL_PARAMS = ['speaker', 'congregation', 'new', 'edit'] as const
-
-/** The list's filters, each kept in the address under its own name. */
-function filterFields(): FilterField[] {
-  return [
-    {
-      param: 'record',
-      label: m.external_speakers_filter_record(),
-      allLabel: m.external_speakers_filter_record_all(),
-      options: [{ value: 'incomplete', label: m.external_speakers_filter_record_incomplete() }],
-    },
-    {
-      param: 'list',
-      label: m.external_speakers_filter_list(),
-      allLabel: m.external_speakers_filter_list_all(),
-      options: [{ value: 'stale', label: m.external_speakers_filter_list_stale() }],
-    },
-    {
-      param: 'visits',
-      label: m.external_speakers_filter_visits(),
-      allLabel: m.external_speakers_filter_visits_all(),
-      options: [
-        { value: 'never', label: m.external_speakers_filter_visits_never() },
-        { value: 'soon', label: m.external_speakers_filter_visits_soon() },
-      ],
-    },
-  ]
-}
 
 function filtersFrom(params: URLSearchParams): SpeakerFilters {
   const visits = params.get('visits')
@@ -289,41 +246,7 @@ export function SpeakerDirectoryScreen({
             />
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="min-w-56 flex-1 sm:max-w-80">
-                  <SearchInput placeholder={m.external_speakers_search_placeholder()} />
-                </div>
-                <QuickViews
-                  label={m.external_speakers_views_label()}
-                  value={view}
-                  onChoose={next => setParam('view', next === 'list' ? null : next)}
-                  views={[
-                    { value: 'list', label: m.external_speakers_view_on_list(), count: counts.onList },
-                    { value: 'retired', label: m.external_speakers_view_retired(), count: counts.retired },
-                  ]}
-                />
-                <FiltersPopover fields={fields} />
-                <span className="flex-1" />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm">
-                      {m.external_speakers_sort_label({ by: SORT_LABEL[sort]() })}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuRadioGroup
-                      value={sort}
-                      onValueChange={next => setParam('sort', next === 'name' ? null : next)}
-                    >
-                      {SORTS.map(each => (
-                        <DropdownMenuRadioItem key={each} value={each}>
-                          {SORT_LABEL[each]()}
-                        </DropdownMenuRadioItem>
-                      ))}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              <SpeakerDirectoryToolbar view={view} sort={sort} counts={counts} fields={fields} setParam={setParam} />
               {chips.length > 0 && <FilterChipBar chips={chips} clearParams={fields.map(field => field.param)} />}
               {groups.length === 0 ? (
                 <p className="border-border text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
