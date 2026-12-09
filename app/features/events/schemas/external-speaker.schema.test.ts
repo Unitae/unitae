@@ -30,10 +30,9 @@ describe('external-speaker intents', () => {
     expect(result.success && result.data).toMatchObject({ speakerId: 3, speakerCongregationId: null })
   })
 
-  it('refuses a speaker nobody can reach', () => {
+  it('takes a speaker without a phone or an e-mail: lists do not always give one', () => {
     const result = parse({ intent: 'speaker-create', name: 'Paul LEROY', speakerCongregationId: '8' })
-    expect(result.success).toBe(false)
-    expect(result.error?.issues[0]?.path).toEqual(['phone'])
+    expect(result.success && result.data).toMatchObject({ name: 'Paul LEROY', phone: '', email: '' })
   })
 
   it('accepts a speaker reachable by a second e-mail only', () => {

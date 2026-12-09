@@ -87,10 +87,6 @@ export const externalSpeakerIntentSchema = z
         message: m.external_speakers_error_congregation_required(),
       })
     }
-    // Someone we cannot reach cannot be invited.
-    if ([value.phone, value.phone2, value.email, value.email2].every(field => field === '')) {
-      context.addIssue({ code: 'custom', path: ['phone'], message: m.external_speakers_error_contact() })
-    }
   })
 
 export type ExternalSpeakerIntent = z.infer<typeof externalSpeakerIntentSchema>

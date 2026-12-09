@@ -7,6 +7,7 @@ import {
   type ElsewhereSpeaker,
   type ListRow,
   listChanges,
+  unansweredRows,
 } from '~/features/events/model/speaker-list-diff'
 import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
 import { extractPdfLayout } from '~/shared/ui/pdf/load-pdfjs'
@@ -94,15 +95,24 @@ export function useSpeakerListUpdate({
       previous.map(row => (row.key === key ? { ...row, fields: { ...row.fields, [field]: value } } : row)),
     )
 
-  /** « × » retires a speaker of the list, « Annuler » keeps him; a new row simply goes. */
-  const toggleRow = (key: string) =>
+  /** « × » removes a speaker of the list, answered already; a new row simply goes. */
+  const removeRow = (key: string) =>
     setRows(previous =>
       previous.flatMap(row => {
         if (row.key !== key) return [row]
         if (row.speakerId == null) return []
-        if (row.status === 'retired') return [{ ...row, keep: !row.keep }]
         return [{ ...row, status: 'retired' as const, keep: false, fields: row.before ?? row.fields }]
       }),
+    )
+
+  /** A missing speaker removed (`false`), kept (`true`), or back to unanswered (`undefined`). */
+  const decide = (key: string, keep: boolean | undefined) =>
+    setRows(previous => previous.map(row => (row.key === key && row.status === 'retired' ? { ...row, keep } : row)))
+
+  /** « Remove the N missing »: every missing speaker not answered yet is removed. */
+  const removeAllMissing = () =>
+    setRows(previous =>
+      previous.map(row => (row.status === 'retired' && row.keep == null ? { ...row, keep: false } : row)),
     )
 
   const addRow = () => {
@@ -117,13 +127,15 @@ export function useSpeakerListUpdate({
 
   const changes = useMemo(() => listChanges(rows, answers), [rows, answers])
   const contactsChanged = CONTACT_KEYS.some(key => contacts[key] !== initialContacts[key])
-  const unanswered = rows.filter(row => row.status === 'elsewhere' && answers[row.key] == null).length
+  const unanswered = unansweredRows(rows, answers)
+  const missing = rows.filter(row => row.status === 'retired' && row.keep == null).length
   const counts = {
     created: changes.filter(change => change.kind === 'create').length,
     updated: changes.filter(change => change.kind === 'update').length,
     moved: changes.filter(change => change.kind === 'move').length,
     retired: changes.filter(change => change.kind === 'retire').length,
     unanswered,
+    missing,
   }
   const dirty = changes.length > 0 || contactsChanged || file != null || unanswered > 0
   // Rows and contacts are only marked once a list was read: before that, nothing was compared.
@@ -157,7 +169,9 @@ export function useSpeakerListUpdate({
     setContact: (key: keyof SpeakerCongregationContacts, value: string) =>
       setContacts(previous => ({ ...previous, [key]: value })),
     setListDate,
-    toggleRow,
+    removeRow,
+    decide,
+    removeAllMissing,
     addRow,
     answer,
     /** The fields of a row that differ from what we have, as the person edits them. */

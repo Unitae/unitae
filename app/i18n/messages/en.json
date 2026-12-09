@@ -6891,7 +6891,6 @@
     "external_speakers_error_email": "Invalid email address.",
     "external_speakers_error_name": "Enter the first and last name.",
     "external_speakers_error_congregation_name": "Enter the congregation’s name.",
-    "external_speakers_error_contact": "At least a phone or an email, so you can invite him.",
     "external_speakers_error_duplicate": "{name} is already on {congregation}’s list.",
     "external_speakers_error_duplicate_bare": "{name} is already recorded without a congregation.",
     "external_speakers_error_congregation_duplicate": "The {name} congregation already exists.",
@@ -7113,6 +7112,10 @@
     "external_speakers_update_tag_added": "Added",
     "external_speakers_update_tag_retired": "Removed",
     "external_speakers_update_tag_kept": "Kept",
+    "external_speakers_update_tag_missing": "Not on this list",
+    "external_speakers_update_note_missing": "Missing from the new PDF. Remove him from the list? His visits stay in the history.",
+    "external_speakers_update_keep": "Keep him",
+    "external_speakers_update_tag_no_contact": "No contact",
     "external_speakers_update_tag_returning": "Back",
     "external_speakers_update_tag_elsewhere": "Already known in {congregation}",
     "external_speakers_update_tag_moving": "Comes from {congregation}",
@@ -7127,13 +7130,13 @@
     "external_speakers_update_undo": "Undo",
     "external_speakers_update_add_row": "Add a row",
     "external_speakers_update_talks_placeholder": "12, 54, 102",
-    "external_speakers_update_why": "Two phones and two emails at most per speaker, as on the lists received. A speaker missing from the new PDF is proposed « Removed »: he keeps his history. A name already known in another congregation is proposed as the same brother, to keep his visits.",
+    "external_speakers_update_why": "Two phones and two emails at most per speaker, as on the lists received. A speaker missing from the new PDF is marked « Not on this list »: remove him or keep him; once removed, he keeps his history. A name already known in another congregation is proposed as the same brother, to keep his visits.",
     "external_speakers_update_hide_pdf": "Hide the PDF",
     "external_speakers_update_show_pdf": "Show the PDF",
     "external_speakers_update_pdf_kept": "Kept on {name}’s record when saved; it replaces the previous one.",
     "external_speakers_update_pdf_label": "PDF received",
     "external_speakers_update_count_contacts": "contacts changed",
-    "external_speakers_update_answer_first": "Answer « the same brother? » before saving.",
+    "external_speakers_update_answer_first": "Answer the rows to check before saving.",
     "external_speakers_update_reset": "Undo everything",
     "external_speakers_update_save": "Save the list of {date}",
     "external_speakers_update_save_undated": "Save the list",
@@ -7204,6 +7207,19 @@
             "match": {
                 "countPlural=one": "{count} to check",
                 "countPlural=*": "{count} to check"
+            }
+        }
+    ],
+    "external_speakers_update_remove_missing": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Remove the missing speaker",
+                "countPlural=*": "Remove the {count} missing speakers"
             }
         }
     ],
