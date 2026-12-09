@@ -1,5 +1,5 @@
+import { findViewableThumbnailUri } from '~/features/display-board/server/board-reading.queries'
 import { getBoardFileBuffer } from '~/features/display-board/server/document-storage.server'
-import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import {
   currentAccountContext,
   permissionsContext,
@@ -20,13 +20,10 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const { congregationId } = currentUser
     // A thumbnail is a readable picture of the first page, so it needs the same
     // gate as the document — this route previously had none at all.
-    const document = await db.boardDocument.findFirst({
-      where: {
-        id: requireParamId(params.documentId, '/board'),
-        congregationId,
-        section: await buildSectionVisibilityFilter(db, currentUser.id, congregationId),
-      },
-      select: { thumbnailUri: true },
+    const document = await findViewableThumbnailUri(db, {
+      documentId: requireParamId(params.documentId, '/board'),
+      userId: currentUser.id,
+      congregationId,
     })
 
     if (!document?.thumbnailUri) {

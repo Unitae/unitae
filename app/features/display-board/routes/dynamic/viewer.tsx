@@ -9,13 +9,13 @@ import { forEveryone } from '~/features/display-board/model/for-everyone'
 import { isPrintableDynamicDocument } from '~/features/display-board/model/printable-document'
 import { sheetDataFor } from '~/features/display-board/model/programme-sheet-window'
 import { parseAppearance } from '~/features/display-board/schemas/appearance.schema'
+import { findViewableDynamicSettingsWithSection } from '~/features/display-board/server/board-reading.queries'
 import {
   getDynamicDocumentData,
   markDynamicDocumentViewed,
 } from '~/features/display-board/server/dynamic-documents.server'
 import { filterDynamicDataToEvent, readEventIdParam } from '~/features/display-board/server/event-filter.server'
 import { withServiceSchedules } from '~/features/display-board/server/programme-schedules.server'
-import { buildSectionVisibilityFilter } from '~/features/display-board/server/section-visibility.server'
 import { BoardViewerHeader, formatViewerDate } from '~/features/display-board/ui/BoardViewerHeader'
 import { BoardMasthead } from '~/features/display-board/ui/dynamic/BoardMasthead'
 import { BoardReadingProvider } from '~/features/display-board/ui/dynamic/board-reading'
@@ -76,13 +76,10 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
     const { congregationId } = currentUser
     // Fetched through the visibility filter, not merely by id: a deep link
     // into a section the viewer's roles do not cover must not open it.
-    const settings = await db.boardDynamicDocumentSettings.findFirst({
-      where: {
-        id: dynamicId,
-        congregationId,
-        section: await buildSectionVisibilityFilter(db, currentUser.id, congregationId),
-      },
-      include: { section: { select: { name: true } } },
+    const settings = await findViewableDynamicSettingsWithSection(db, {
+      dynamicId,
+      userId: currentUser.id,
+      congregationId,
     })
 
     if (!settings) throw redirect('/board')
