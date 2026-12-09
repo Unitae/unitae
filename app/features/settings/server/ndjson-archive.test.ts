@@ -94,7 +94,8 @@ describe('assertArchiveWithinLimits', () => {
 
   it('refuses a zip bomb: a small file that inflates far beyond any real ratio', async () => {
     const zip = new JsZip()
-    zip.file('data/territories.ndjson', Buffer.alloc(20 * 1024 * 1024, 0), { compression: 'DEFLATE' })
+    // 1 MB is the smallest entry the ratio check applies to (ratioCheckMinBytes), and zeros deflate far past 100:1.
+    zip.file('data/territories.ndjson', Buffer.alloc(1024 * 1024, 0), { compression: 'DEFLATE' })
     const bomb = await JsZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
 
     expect(() => assertArchiveWithinLimits(bomb)).toThrow(RATIO_PATTERN)
@@ -123,7 +124,7 @@ describe('assertArchiveWithinLimits', () => {
 })
 
 describe('reading an archive entry against its declared size', () => {
-  const ZEROS = 4 * 1024 * 1024
+  const ZEROS = 64 * 1024
 
   it('refuses an entry that inflates past the size its headers declare, and stops there', async () => {
     const zip = new JsZip()
@@ -170,14 +171,14 @@ describe('reading an archive entry against its declared size', () => {
   it('refuses a running total over the cap, though each entry is under it', async () => {
     // Random bytes do not compress, so only the running total is over the line here, not the ratio.
     const zip = new JsZip()
-    zip.file('files/board/a.pdf', randomBytes(2 * 1024 * 1024), { compression: 'DEFLATE' })
-    zip.file('files/board/b.pdf', randomBytes(2 * 1024 * 1024), { compression: 'DEFLATE' })
+    zip.file('files/board/a.pdf', randomBytes(64 * 1024), { compression: 'DEFLATE' })
+    zip.file('files/board/b.pdf', randomBytes(64 * 1024), { compression: 'DEFLATE' })
     const archive = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
-    const limits = { ...ARCHIVE_LIMITS, maxUncompressedBytes: 3 * 1024 * 1024 }
+    const limits = { ...ARCHIVE_LIMITS, maxUncompressedBytes: 96 * 1024 }
 
     await expect(loadArchive(archive, limits)).rejects.toThrow(SIZE_PATTERN)
     const single = new JsZip()
-    single.file('files/board/a.pdf', randomBytes(2 * 1024 * 1024), { compression: 'DEFLATE' })
+    single.file('files/board/a.pdf', randomBytes(64 * 1024), { compression: 'DEFLATE' })
     await expect(loadArchive(await single.generateAsync({ type: 'nodebuffer' }), limits)).resolves.toBeDefined()
   })
 
