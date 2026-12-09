@@ -767,9 +767,10 @@ export async function seedDemoCongregation(
     speakerCongregations.set(town, row.id)
   }
   const speakerRows = await prisma.externalSpeaker.createManyAndReturn({
-    data: speakerSeeds.map(speaker => ({
+    // Linked to its congregation; the old congregation text is not written (only legacy speakers keep it).
+    data: speakerSeeds.map(({ congregationName, ...speaker }) => ({
       ...speaker,
-      speakerCongregationId: speakerCongregations.get(speaker.congregationName) ?? null,
+      speakerCongregationId: speakerCongregations.get(congregationName) ?? null,
       congregationId,
     })),
     select: { id: true },

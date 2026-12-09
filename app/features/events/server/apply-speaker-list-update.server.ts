@@ -96,7 +96,7 @@ export async function applySpeakerListUpdate(
     if (existingId != null) throw new DuplicateExternalSpeakerError(existingId)
   }
 
-  const link = { speakerCongregationId: target.id, congregationName: target.name }
+  const link = { speakerCongregationId: target.id }
   const counts = { created: 0, updated: 0, moved: 0, retired: 0 }
   const now = new Date()
   for (const row of update.rows) {

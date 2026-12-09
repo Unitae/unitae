@@ -91,13 +91,6 @@ export async function updateSpeakerCongregation(
     where: { id_congregationId: { id, congregationId } },
     data: { name, nameNormalized, ...contactFields(input) },
   })
-  if (name !== existing.name) {
-    // A server still running the previous version reads the free-text column; keep it in step for one release.
-    await db.externalSpeaker.updateMany({
-      where: { congregationId, speakerCongregationId: id, anonymizedAt: null },
-      data: { congregationName: name },
-    })
-  }
 
   audit({
     action: AuditAction.SpeakerCongregationUpdated,

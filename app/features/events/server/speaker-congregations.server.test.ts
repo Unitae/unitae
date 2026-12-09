@@ -75,18 +75,13 @@ describe('updateSpeakerCongregation', () => {
     await expect(updateSpeakerCongregation(mockDb as never, 8, 1, 99, input)).rejects.toThrow(ConflictError)
   })
 
-  it('mirrors a new name onto its speakers, for a server still reading the old text column', async () => {
+  it('renames the congregation, leaving its speakers as they are', async () => {
     mockDb.speakerCongregation.findFirst.mockResolvedValueOnce({ id: 8, name: 'Montreuil' }).mockResolvedValueOnce(null)
     mockDb.speakerCongregation.update.mockImplementation(({ data }) => Promise.resolve({ id: 8, ...data }))
-    mockDb.externalSpeaker.updateMany.mockResolvedValue({ count: 2 })
 
     const updated = await updateSpeakerCongregation(mockDb as never, 8, 1, 99, input)
 
     expect(updated).toMatchObject({ name: 'Montreuil-Est', responsibleName: 'Grégoire FONTAINE' })
-    expect(mockDb.externalSpeaker.updateMany).toHaveBeenCalledWith({
-      where: { congregationId: 1, speakerCongregationId: 8, anonymizedAt: null },
-      data: { congregationName: 'Montreuil-Est' },
-    })
   })
 })
 

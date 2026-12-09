@@ -76,16 +76,15 @@ describe('applySpeakerListUpdate', () => {
     const updates = Object.fromEntries(
       mockDb.externalSpeaker.update.mock.calls.map(([arg]) => [arg.where.id_congregationId.id, arg.data]),
     )
-    expect(updates[1]).toMatchObject({ talks: [12, 194], archivedAt: null, congregationName: 'Bagnolet' })
+    expect(updates[1]).toMatchObject({ talks: [12, 194], archivedAt: null })
     expect(updates[2].archivedAt).toBeInstanceOf(Date)
     // A retired speaker on the new list comes back.
     expect(updates[3]).toMatchObject({ archivedAt: null })
-    expect(updates[4]).toMatchObject({ speakerCongregationId: 8, congregationName: 'Bagnolet', archivedAt: null })
+    expect(updates[4]).toMatchObject({ speakerCongregationId: 8, archivedAt: null })
     expect(mockDb.externalSpeaker.create.mock.calls[0]?.[0].data).toMatchObject({
       name: 'Arnaud PICARD',
       phone: '06 27 73 50 14',
       speakerCongregationId: 8,
-      congregationName: 'Bagnolet',
       congregationId: 1,
     })
     expect(mockDb.speakerCongregation.update.mock.calls[0]?.[0].data).toMatchObject({
