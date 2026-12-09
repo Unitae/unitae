@@ -27,8 +27,8 @@ function limitFromEnv(value: string | undefined, fallback: number): number {
 
 // Login limits are keyed on the client IP and on a global counter — never on the
 // target email, so no one can lock a specific victim out by burning their budget.
-// Both default generously for a congregation-sized deployment; SaaS operators can
-// raise them via env.
+// Both default generously for a congregation-sized deployment; an instance serving many
+// congregations can raise them via env.
 const LOGIN_IP_MAX = limitFromEnv(process.env.LOGIN_RATE_LIMIT_IP_MAX, 10)
 const LOGIN_GLOBAL_MAX = limitFromEnv(process.env.LOGIN_RATE_LIMIT_GLOBAL_MAX, 100)
 
