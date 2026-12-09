@@ -1,15 +1,21 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
+// Test-only Paraglide catalogue, compiled by the globalSetup below (app/tests/i18n-test-catalogue.ts).
+const testCatalogueDir = resolve(import.meta.dirname, '../../.cache/paraglide-test')
+
 export default defineConfig({
   resolve: {
-    alias: {
-      '~': resolve(import.meta.dirname, '..'),
-    },
+    // Order matters: the Paraglide catalogue alias must win over the general `~` alias.
+    alias: [
+      { find: /^~\/i18n\/paraglide\//, replacement: `${testCatalogueDir}/` },
+      { find: '~', replacement: resolve(import.meta.dirname, '..') },
+    ],
   },
   test: {
     globals: false,
     environment: 'node',
+    globalSetup: [resolve(import.meta.dirname, 'i18n-test-catalogue.ts')],
     include: ['app/**/*.integration.test.ts'],
     // Refuses to run against anything but a disposable test database — these suites truncate.
     // See app/tests/assert-test-database.ts.

@@ -11,6 +11,8 @@ app/database/generated/
 app/i18n/paraglide/
 # Paraglide 3's compile cache, rebuilt by every compile
 app/i18n/project.inlang/cache/
+# Vitest blob reports written by the sharded CI unit run (merged by `vitest --merge-reports`)
+/.vitest/
 graphify-out/
 
 # Environment
