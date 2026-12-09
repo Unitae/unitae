@@ -31,7 +31,7 @@ Ajouter un document demande d’abord une section du tableau : sans section, la 
 1. Dans **Gérer le tableau**, cliquez sur **Document dynamique**.
 2. Cliquez sur le type de document.
 
-   ![Le choix du type : programme, groupes de prédication, pionniers et organigramme](capture:board-dynamic-types)
+   ![Le choix du type : programme, liste d’évènements, tableau de rotation, agenda hebdomadaire, groupes de prédication, pionniers et organigramme](capture:board-dynamic-types)
 
 3. Donnez-lui un **Titre** et choisissez sa **Section**.
 4. Pour un programme, choisissez dans **Contenu**, par type d’évènement, les plannings qu’il montre : ceux de ses modèles, ceux faits sans modèle, et ceux ajoutés à la main à certaines réunions, par leur nom. Ceux que le type suggère sont cochés d’avance ; un type qui n’en suggère aucun, comme « Autre évènement », coche ses plannings sans modèle quand vous le cochez. Si un type reçoit plus tard un modèle de planning, les documents qui montrent ce type le prennent aussi ; décochez-le pour le masquer. Le document montre un évènement après l’autre, dans l’ordre des dates, chacun avec les plannings cochés qu’il a publiés.
