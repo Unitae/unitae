@@ -16,6 +16,7 @@ import { useFormChanges } from '~/shared/ui/hooks/use-form-changes'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
+import { TimeInput } from '~/shared/ui/TimeInput'
 import { formatDateForInput, formatTimeForInput } from '~/shared/utils/event-time'
 import { formatDay } from '~/shared/utils/format-day'
 import { formatGroupName } from '~/shared/utils/format-group-name'
@@ -195,10 +196,9 @@ function EventInfoForm({
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="startTime">{m.programs_edit_start_time_label()}</Label>
-                <Input
+                <TimeInput
                   id="startTime"
                   name="startTime"
-                  type="time"
                   defaultValue={formatTimeForInput(event.startDate, timezone)}
                   required
                   {...refused('startTime')}
@@ -207,10 +207,9 @@ function EventInfoForm({
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="endTime">{m.programs_edit_end_time_label()}</Label>
-                <Input
+                <TimeInput
                   id="endTime"
                   name="endTime"
-                  type="time"
                   defaultValue={formatTimeForInput(event.endDate, timezone)}
                   required
                   {...refused('endTime')}

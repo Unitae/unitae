@@ -162,6 +162,7 @@
     "date_field_open_calendar": "Pick a date",
     "date_field_previous_month": "Previous month",
     "date_field_next_month": "Next month",
+    "time_field_open_list": "Pick a time",
     "common_walk_position": "{position} of {total}",
     "common_offline_message": "You are offline. Some features may be unavailable.",
     "command_palette_placeholder": "Search for a page…",

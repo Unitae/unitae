@@ -1,6 +1,6 @@
 import { DateInput } from '~/shared/ui/DateInput'
-import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
+import { TimeInput } from '~/shared/ui/TimeInput'
 
 /** A day of the form, named for `programmeCreationSchema`. */
 export function DayField({
@@ -56,12 +56,11 @@ export function TimeField({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input
+      <TimeInput
         id={id}
         name={name}
-        type="time"
-        value={value}
-        onChange={event => onChange(event.target.value)}
+        value={value || null}
+        onChange={next => onChange(next ?? '')}
         aria-invalid={errors != null && errors.length > 0}
         aria-describedby={errors?.length ? `${id}-error` : undefined}
       />
