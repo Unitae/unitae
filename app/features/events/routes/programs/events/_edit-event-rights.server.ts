@@ -1,4 +1,10 @@
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import {
+  firstDutiesSchedule,
+  firstKindScheduleTemplateLink,
+  itemPlacement,
+  schedulesOfEvent,
+} from '~/features/events/server/event-rights-reads.queries'
 import { canAddSchedule } from '~/features/events/server/schedule-add.server'
 import { changeableScheduleIds } from '~/features/events/server/schedule-changes.server'
 import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
@@ -50,10 +56,7 @@ export async function changesWhatIntentWrites(
   if (kinds.length === 0) return true
   const { userId, congregationId } = asked
   const named = await serviceScheduleNamed(db, posted.intent, posted.formData, checks, congregationId)
-  const schedules = await db.schedule.findMany({
-    where: { eventId: event.id, congregationId },
-    select: { id: true, kind: true },
-  })
+  const schedules = await schedulesOfEvent(db, event.id, congregationId)
   const targets: number[] = []
   for (const kind of kinds) {
     const scheduleKind = kind === 'part' ? ScheduleKind.Programme : ScheduleKind.Duty
@@ -88,13 +91,7 @@ async function startsSchedule(
   congregationId: number,
 ): Promise<boolean> {
   const link =
-    event.templateId == null
-      ? null
-      : await db.eventKindScheduleTemplate.findFirst({
-          where: { eventKindId: event.templateId, congregationId, scheduleTemplate: { kind } },
-          orderBy: [{ order: 'asc' }, { scheduleTemplateId: 'asc' }],
-          select: { scheduleTemplateId: true },
-        })
+    event.templateId == null ? null : await firstKindScheduleTemplateLink(db, event.templateId, congregationId, kind)
   if (link == null) return can(Permission.CanManagePrograms)
   return canAddSchedule(db, can, userId, { scheduleTemplateId: link.scheduleTemplateId }, congregationId)
 }
@@ -122,18 +119,11 @@ export async function serviceScheduleNamed(
   }
   const itemId = await checks.itemInEvent('service', field('serviceItemId'))
   if (itemId == null) return null
-  const item = await db.item.findFirst({
-    where: { id: itemId, congregationId },
-    select: { scheduleId: true, eventId: true },
-  })
+  const item = await itemPlacement(db, itemId, congregationId)
   if (item == null) return null
   if (item.scheduleId != null) return item.scheduleId
   // A service of no schedule (written before schedules) is the first duties schedule's, as the editor shows it.
-  const first = await db.schedule.findFirst({
-    where: { eventId: item.eventId, kind: ScheduleKind.Duty, congregationId },
-    orderBy: [{ order: 'asc' }, { id: 'asc' }],
-    select: { id: true },
-  })
+  const first = await firstDutiesSchedule(db, item.eventId, congregationId)
   return first?.id ?? null
 }
 
