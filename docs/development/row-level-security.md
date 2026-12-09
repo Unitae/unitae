@@ -70,11 +70,11 @@ The `true` parameter in `current_setting(...)` makes it return `NULL` instead of
 
 ## Tables with RLS
 
-The authoritative source is the set of `CREATE POLICY tenant_isolation` statements in `app/database/migrations/`. Three buckets:
+The authoritative source is the set of `CREATE POLICY tenant_isolation` statements in `app/database/migrations/`. Two buckets:
 
 **Tenant-scoped (RLS enforced):**
 
-Absence, Attendance, Attribution, AuditLog, BoardDocument, BoardDocumentVersion, BoardDocumentView, BoardDynamicDocumentSettings, BoardSection, BoardSectionVisibilityRole, Building, BuildingAccess, BuildingEntrance, BuildingResidentialData, Campaign, CampaignTerritory, ConsentRecord, DataDeletionRecord, Event, EventKindScheduleTemplate, EventPart, EventPartAllowedRole, EventServicePart, EventServicePartAllowedRole, EventTemplate, ExternalSpeaker, Member, MemberRoleAssignment, NotificationEvent, NotificationPreference, PublisherActivity, PublisherGroup, Role, RolePermission, Schedule, ScheduleTemplate, Setting, TemplatePart, TemplatePartAllowedRole, TemplateResponsible, TemplateServicePart, TemplateServicePartAllowedRole, Territory, TerritoryCardOverlay, TerritoryPerimeter, UserAccount, UserRoleAssignment.
+Absence, Attendance, Attribution, AuditLog, BoardDocument, BoardDocumentVersion, BoardDocumentView, BoardDynamicDocumentSettings, BoardSection, BoardSectionVisibilityRole, Building, BuildingAccess, BuildingEntrance, BuildingResidentialData, BuildingSync, Campaign, CampaignTerritory, ConsentRecord, DataDeletionRecord, EmergencyContact, Event, EventAudience, EventFieldValue, EventKindField, EventKindScheduleTemplate, EventTemplate, ExternalSpeaker, Item, ItemAllowedRole, ItemRoom, Member, MemberRoleAssignment, NotificationEvent, NotificationPreference, OurSpeaker, PartPreset, PioneerEnrolment, PioneerGoal, PublisherActivity, PublisherGroup, RecurrenceRule, Role, RolePermission, Schedule, ScheduleRoom, ScheduleTemplate, ScheduleTemplateRoom, Setting, SpeakerCongregation, TemplateItem, TemplateItemAllowedRole, TemplateItemRoom, Territory, TerritoryCardOverlay, TerritoryKind, TerritoryKindAllowedRole, TerritoryPerimeter, UserAccount, UserRoleAssignment.
 
 **Global (no `congregationId`, RLS not applicable):**
 
@@ -196,7 +196,7 @@ To catch this, the app probes the connected role at boot (both the web server an
 
 > **Running the worker outside Docker?** The official images set `NODE_ENV=production`, but the
 > `pnpm start:worker` script defaults to `development` for local convenience. When you run the
-> background worker in production without the official image (systemd, a bare VM, a custom K8s
+> background worker in production without the official image (systemd, a bare VM, a custom orchestrator
 > manifest), you **must** set `NODE_ENV=production` yourself — otherwise the boot guard degrades to
 > a warning and the worker runs jobs with tenant isolation disabled.
 
