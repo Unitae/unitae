@@ -1,5 +1,5 @@
 import { isSystemTemplate } from '~/features/events/model/event-template.type'
-import { addDays } from '~/shared/utils/calendar-day'
+import { addDays, mondayOf } from '~/shared/utils/calendar-day'
 import { ScheduleKind } from './schedule.type'
 
 /**
@@ -60,8 +60,7 @@ export function programmeTemplate(
  * event goes when its repetition changes day, so a deleted week stays deleted and the weekend stays the weekend.
  */
 export function dayInSameWeek(day: string, weekDay: number): string {
-  const monday = addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7))
-  return addDays(monday, (weekDay + 6) % 7)
+  return addDays(mondayOf(day), (weekDay + 6) % 7)
 }
 
 /**
