@@ -12,7 +12,8 @@ import { TalkNumbersInput } from './TalkNumbersInput'
 import type { SpeakerListUpdateState } from './use-speaker-list-update'
 
 // The rows of a list update: each speaker as the new list gives him, editable, with what changed and the value
-// before. A retired row is struck through and can be kept; a name known elsewhere asks « le même frère ? ».
+// before. A speaker missing from the list asks to be removed or kept, struck through once removed; a name known
+// elsewhere asks whether it is the same brother. A row without any phone or e-mail says so.
 
 function statusOf(
   row: ListRow,
@@ -20,10 +21,12 @@ function statusOf(
   answer: 'move' | 'new' | undefined,
   compared: boolean,
 ): { label: string; tone?: string } | null {
-  if (row.status === 'retired')
+  if (row.status === 'retired') {
+    if (row.keep == null) return { label: m.external_speakers_update_tag_missing(), tone: 'warning' }
     return row.keep
       ? { label: m.external_speakers_update_tag_kept() }
       : { label: m.external_speakers_update_tag_retired(), tone: 'danger' }
+  }
   if (row.status === 'returning') return { label: m.external_speakers_update_tag_returning(), tone: 'brand' }
   if (row.status === 'new') return { label: m.external_speakers_update_tag_new(), tone: 'brand' }
   if (row.status === 'elsewhere') {
@@ -60,9 +63,9 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
       <table className="w-full min-w-[720px] table-fixed border-collapse text-sm">
         <thead>
           <tr>
-            <th className={cn(TABLE_HEAD, 'w-[30%]')}>{m.external_speakers_col_speaker()}</th>
+            <th className={cn(TABLE_HEAD, 'w-[24%]')}>{m.external_speakers_col_speaker()}</th>
             <th className={cn(TABLE_HEAD, 'w-[20%]')}>{m.external_speakers_update_col_phones()}</th>
-            <th className={cn(TABLE_HEAD, 'w-[26%]')}>{m.external_speakers_update_col_emails()}</th>
+            <th className={cn(TABLE_HEAD, 'w-[22%]')}>{m.external_speakers_update_col_emails()}</th>
             <th className={TABLE_HEAD}>{m.external_speakers_update_col_talks()}</th>
             <th className={cn(TABLE_HEAD, 'w-24')}>
               <span className="sr-only">{m.external_speakers_retire_confirm()}</span>
@@ -73,8 +76,15 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
           {rows.map(row => {
             const changed = state.rowChanges(row)
             const status = statusOf(row, changed, answers[row.key], state.compared)
-            const out = row.status === 'retired' && !row.keep
+            const out = row.status === 'retired' && row.keep === false
             const locked = row.status === 'retired'
+            const asking =
+              (row.status === 'elsewhere' && answers[row.key] == null) || (row.status === 'retired' && row.keep == null)
+            const noContact =
+              row.status !== 'retired' &&
+              [row.fields.phone, row.fields.phone2, row.fields.email, row.fields.email2].every(
+                value => value.trim() === '',
+              )
             const field = (name: 'name' | 'phone' | 'phone2' | 'email' | 'email2', label: string) => (
               <Input
                 value={row.fields[name]}
@@ -103,23 +113,37 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                 className={cn(
                   out && 'bg-danger-soft/40',
                   (row.status === 'new' || answers[row.key] === 'new') && 'bg-selected/60',
-                  row.status === 'elsewhere' && answers[row.key] == null && 'bg-warning-soft/50',
+                  asking && 'bg-warning-soft/50',
                 )}
               >
                 <td className={TABLE_CELL}>
                   {field('name', m.external_speakers_field_name())}
-                  {status && (
-                    <span className="mt-1.5 flex">
-                      <Tag
-                        tone={status.tone === 'brand' ? 'brand' : 'neutral'}
-                        className={TONE[status.tone ?? ''] ?? ''}
-                      >
-                        {status.label}
-                      </Tag>
+                  {(status || noContact) && (
+                    <span className="mt-1.5 flex flex-wrap gap-1.5">
+                      {status && (
+                        <Tag
+                          tone={status.tone === 'brand' ? 'brand' : 'neutral'}
+                          className={TONE[status.tone ?? ''] ?? ''}
+                        >
+                          {status.label}
+                        </Tag>
+                      )}
+                      {noContact && <Tag>{m.external_speakers_update_tag_no_contact()}</Tag>}
                     </span>
                   )}
-                  {row.status === 'retired' && !row.keep && (
-                    <p className="text-faint mt-1 text-xs">{m.external_speakers_update_note_retired()}</p>
+                  {out && <p className="text-faint mt-1 text-xs">{m.external_speakers_update_note_retired()}</p>}
+                  {row.status === 'retired' && row.keep == null && (
+                    <div className="mt-1 flex flex-col gap-1.5">
+                      <p className="text-muted-foreground text-xs">{m.external_speakers_update_note_missing()}</p>
+                      <span className="flex flex-wrap gap-1.5">
+                        <Button type="button" size="sm" variant="outline" onClick={() => state.decide(row.key, false)}>
+                          {m.external_speakers_retire_confirm()}
+                        </Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => state.decide(row.key, true)}>
+                          {m.external_speakers_update_keep()}
+                        </Button>
+                      </span>
+                    </div>
                   )}
                   {row.status === 'returning' && (
                     <p className="text-faint mt-1 text-xs">{m.external_speakers_update_note_returning()}</p>
@@ -178,22 +202,24 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                     placeholder={m.external_speakers_update_talks_placeholder()}
                     disabled={locked}
                     aria-label={m.external_speakers_field_talks()}
-                    className={cn('min-w-40 bg-card', out && 'line-through')}
+                    className={cn('bg-card min-w-0', out && 'line-through')}
                   />
                   <Was show={changed.includes('talks')} value={row.before?.talks.join(', ') ?? ''} />
                 </td>
                 <td className={cn(TABLE_CELL, 'text-right')}>
                   {row.status === 'retired' ? (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => state.toggleRow(row.key)}>
-                      {row.keep ? m.external_speakers_retire_confirm() : m.external_speakers_update_undo()}
-                    </Button>
+                    row.keep != null && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => state.decide(row.key, undefined)}>
+                        {m.external_speakers_update_undo()}
+                      </Button>
+                    )
                   ) : (
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       aria-label={m.external_speakers_update_remove_row({ name: row.fields.name || '—' })}
-                      onClick={() => state.toggleRow(row.key)}
+                      onClick={() => state.removeRow(row.key)}
                     >
                       <X aria-hidden="true" />
                     </Button>

@@ -9,18 +9,14 @@ const email = text(200).refine(value => value === '' || z.email().safeParse(valu
   error: () => m.external_speakers_error_email(),
 })
 
-const fields = z
-  .object({
-    name: text(120).min(1, { error: () => m.external_speakers_error_name() }),
-    phone: text(40),
-    phone2: text(40),
-    email,
-    email2: email,
-    talks: z.array(z.number().int().positive().max(9999)).max(500),
-  })
-  .refine(value => [value.phone, value.phone2, value.email, value.email2].some(field => field !== ''), {
-    error: () => m.external_speakers_error_contact(),
-  })
+const fields = z.object({
+  name: text(120).min(1, { error: () => m.external_speakers_error_name() }),
+  phone: text(40),
+  phone2: text(40),
+  email,
+  email2: email,
+  talks: z.array(z.number().int().positive().max(9999)).max(500),
+})
 
 const id = z.number().int().positive()
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/

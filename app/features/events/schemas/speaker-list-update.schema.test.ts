@@ -32,12 +32,12 @@ describe('speakerListUpdateSchema', () => {
     expect(result.success && result.data.listDate).toBeNull()
   })
 
-  it('refuses a speaker nobody can reach, and a row without a name', () => {
-    const unreachable = { ...fields, phone: '' }
+  it('takes a speaker the list gives no phone or e-mail for, and refuses a row without a name', () => {
+    const noContact = { ...fields, phone: '' }
     expect(
-      speakerListUpdateSchema.safeParse({ listDate: '', contacts, rows: [{ kind: 'create', fields: unreachable }] })
+      speakerListUpdateSchema.safeParse({ listDate: '', contacts, rows: [{ kind: 'create', fields: noContact }] })
         .success,
-    ).toBe(false)
+    ).toBe(true)
     expect(
       speakerListUpdateSchema.safeParse({
         listDate: '',

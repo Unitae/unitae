@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type CurrentListSpeaker, diffSpeakerList, listChanges } from './speaker-list-diff'
+import { type CurrentListSpeaker, diffSpeakerList, listChanges, unansweredRows } from './speaker-list-diff'
 
 function current(id: number, name: string, extra: Partial<CurrentListSpeaker> = {}): CurrentListSpeaker {
   return { id, name, phone: '', phone2: '', email: '', email2: '', talks: [], retired: false, ...extra }
@@ -86,19 +86,27 @@ describe('listChanges', () => {
       ['update', 4],
       ['move', 9],
       ['create', null],
-      ['retire', 3],
     ])
     const separate = listChanges(rows, { 'Olivier LAMBERT': 'new' })
     expect(separate.filter(change => change.kind === 'create')).toHaveLength(2)
   })
 
-  it('leaves out a retirement the person undid', () => {
-    const kept = listChanges(
-      rows.map(row => (row.status === 'retired' ? { ...row, keep: true } : row)),
-      {
-        'Olivier LAMBERT': 'move',
-      },
-    )
-    expect(kept.some(change => change.kind === 'retire')).toBe(false)
+  it('retires a speaker missing from the new list only once the person answers « Remove »', () => {
+    const answer = (keep: boolean | undefined) =>
+      listChanges(
+        rows.map(row => (row.status === 'retired' ? { ...row, keep } : row)),
+        { 'Olivier LAMBERT': 'move' },
+      ).filter(change => change.kind === 'retire')
+
+    expect(answer(undefined)).toEqual([])
+    expect(answer(false)).toEqual([{ kind: 'retire', speakerId: 3 }])
+    expect(answer(true)).toEqual([])
+  })
+
+  it('counts the rows still to answer: a missing speaker not removed or kept, a name known elsewhere', () => {
+    expect(unansweredRows(rows, {})).toBe(2)
+    expect(unansweredRows(rows, { 'Olivier LAMBERT': 'new' })).toBe(1)
+    const removed = rows.map(row => (row.status === 'retired' ? { ...row, keep: false } : row))
+    expect(unansweredRows(removed, { 'Olivier LAMBERT': 'new' })).toBe(0)
   })
 })

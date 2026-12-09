@@ -259,6 +259,11 @@ export function SpeakerListUpdateScreen({ page }: { page: SpeakerListUpdatePage 
                 ? `${summary.join(' · ')} — ${m.external_speakers_update_answer_first()}`
                 : summary.join(' · '))}
           </span>
+          {counts.missing > 1 && (
+            <Button type="button" variant="ghost" onClick={state.removeAllMissing}>
+              {m.external_speakers_update_remove_missing({ count: counts.missing })}
+            </Button>
+          )}
           <Button type="button" variant="ghost" onClick={state.reset}>
             {m.external_speakers_update_reset()}
           </Button>

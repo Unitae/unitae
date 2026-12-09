@@ -6891,7 +6891,6 @@
     "external_speakers_error_email": "Endereço de e-mail inválido.",
     "external_speakers_error_name": "Introduza o nome próprio e o apelido.",
     "external_speakers_error_congregation_name": "Introduza o nome da congregação.",
-    "external_speakers_error_contact": "Indique pelo menos um telefone ou endereço de e-mail para poder convidar o irmão.",
     "external_speakers_error_duplicate": "{name} já consta da lista de {congregation}.",
     "external_speakers_error_duplicate_bare": "{name} já está registado sem congregação.",
     "external_speakers_error_congregation_duplicate": "A congregação {name} já existe.",
@@ -7113,6 +7112,10 @@
     "external_speakers_update_tag_added": "Adicionado",
     "external_speakers_update_tag_retired": "Removido",
     "external_speakers_update_tag_kept": "Mantido",
+    "external_speakers_update_tag_missing": "Ausente da lista",
+    "external_speakers_update_note_missing": "Não consta do novo PDF. Retirá-lo da lista? O histórico das visitas mantém-se.",
+    "external_speakers_update_keep": "Mantê-lo",
+    "external_speakers_update_tag_no_contact": "Sem contacto",
     "external_speakers_update_tag_returning": "Voltar",
     "external_speakers_update_tag_elsewhere": "Já consta da lista de {congregation}",
     "external_speakers_update_tag_moving": "Vem de {congregation}",
@@ -7127,13 +7130,13 @@
     "external_speakers_update_undo": "Anular",
     "external_speakers_update_add_row": "Adicionar linha",
     "external_speakers_update_talks_placeholder": "12, 54, 102",
-    "external_speakers_update_why": "No máximo, dois telefones e dois e-mails por orador, conforme as listas recebidas. Um orador que não conste do novo PDF é proposto para “Retirados”: o histórico mantém-se. Um nome já conhecido noutra congregação é proposto como o mesmo irmão, para preservar as visitas.",
+    "external_speakers_update_why": "No máximo, dois telefones e dois e-mails por orador, conforme as listas recebidas. Um orador que não conste do novo PDF é assinalado como “Ausente da lista”: retire-o ou mantenha-o; se for retirado, o histórico mantém-se. Um nome já conhecido noutra congregação é proposto como o mesmo irmão, para preservar as visitas.",
     "external_speakers_update_hide_pdf": "Ocultar PDF",
     "external_speakers_update_show_pdf": "Mostrar PDF",
     "external_speakers_update_pdf_kept": "Fica guardado no registo de {name}; substitui o PDF anterior.",
     "external_speakers_update_pdf_label": "PDF recebido",
     "external_speakers_update_count_contacts": "contactos alterados",
-    "external_speakers_update_answer_first": "Responda a “É o mesmo irmão?” antes de guardar.",
+    "external_speakers_update_answer_first": "Responda às linhas a verificar antes de guardar.",
     "external_speakers_update_reset": "Anular tudo",
     "external_speakers_update_save": "Guardar a lista de {date}",
     "external_speakers_update_save_undated": "Guardar lista",
@@ -7204,6 +7207,19 @@
             "match": {
                 "countPlural=one": "{count} por verificar",
                 "countPlural=*": "{count} por verificar"
+            }
+        }
+    ],
+    "external_speakers_update_remove_missing": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Retirar o orador ausente",
+                "countPlural=*": "Retirar os {count} oradores ausentes"
             }
         }
     ],

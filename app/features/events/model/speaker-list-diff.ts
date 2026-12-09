@@ -28,7 +28,7 @@ export interface ListRow {
   changed: (keyof ListSpeakerFields)[]
   /** For `elsewhere`: the speaker we know under another congregation. */
   elsewhere?: { speakerId: number; congregationName: string }
-  /** For `retired`: the person kept the speaker on the list after all. */
+  /** For `retired`: unset until the person answers; true keeps the speaker on the list, false removes them. */
   keep?: boolean
 }
 
@@ -116,8 +116,8 @@ export function diffSpeakerList({
 
 /**
  * What saving the rows does. `answers` says, per `elsewhere` row key, whether it is the same brother moving here
- * (`move`) or another one (`new`); a row not answered yet is left out. A retirement the person undid (`keep`) only
- * saves its corrections, if any.
+ * (`move`) or another one (`new`); a row not answered yet is left out. A speaker missing from the list is removed only
+ * once the person says so (`keep: false`); kept, only their corrections save, if any.
  */
 export function listChanges(rows: ListRow[], answers: Record<string, 'move' | 'new'>): SpeakerListChange[] {
   const changes: SpeakerListChange[] = []
@@ -129,10 +129,17 @@ export function listChanges(rows: ListRow[], answers: Record<string, 'move' | 'n
       if (answer === 'move') changes.push({ kind: 'move', speakerId: row.elsewhere.speakerId, fields: row.fields })
       else if (answer === 'new') changes.push({ kind: 'create', fields: row.fields })
     } else if (row.speakerId == null) continue
-    else if (row.status === 'retired' && !row.keep) changes.push({ kind: 'retire', speakerId: row.speakerId })
+    else if (row.status === 'retired' && row.keep === false) changes.push({ kind: 'retire', speakerId: row.speakerId })
     else if (row.status === 'returning' || corrected)
       changes.push({ kind: 'update', speakerId: row.speakerId, fields: row.fields })
   }
   // Retirements last, as the screen lists them.
   return [...changes.filter(c => c.kind !== 'retire'), ...changes.filter(c => c.kind === 'retire')]
+}
+
+/** The rows saving waits for: a name known elsewhere not answered yet, a missing speaker neither removed nor kept. */
+export function unansweredRows(rows: ListRow[], answers: Record<string, 'move' | 'new'>): number {
+  return rows.filter(
+    row => (row.status === 'elsewhere' && answers[row.key] == null) || (row.status === 'retired' && row.keep == null),
+  ).length
 }
