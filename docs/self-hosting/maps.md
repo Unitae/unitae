@@ -4,11 +4,11 @@ Unitae draws the territory maps itself: a quiet base map of streets and building
 congregation's numbered pins on top. The browser never calls a map service for it and nothing asks for consent. Until
 you configure a base map, these maps stay hidden.
 
-The base map shows on _Mes territoires_ (a publisher's territory), on a territory's page, in the territory editor, in
-_Créer en lot_ and on _Carte de l'assemblée_, where the zones and the perimeter are drawn. That last map reaches about
+The base map shows on _My territories_ (a publisher's territory), on a territory's page, in the territory editor, in
+_Create in bulk_ and on _Congregation map_, where the zones and the perimeter are drawn. That last map reaches about
 ten kilometres beyond the congregation's area, for whoever configures the territories, so a perimeter can be drawn wider
-than the placed buildings. Without a base map, the editor and _Créer en lot_ find entrances by their address, and
-_Carte de l'assemblée_ works through GeoJSON import and export.
+than the placed buildings. Without a base map, the editor and _Create in bulk_ find entrances by their address, and
+_Congregation map_ works through GeoJSON import and export.
 
 Only the server still calls Google Maps, when `GOOGLE_MAPS_API_KEY` is set: the map page of PDF territory cards and the
 address proximity search (see [Environment Variables](environment-variables.md#maps)).
@@ -33,7 +33,7 @@ a margin). Recent tiles stay in memory, and each congregation's area is read ahe
 
 You don't need the whole world (about 140 GB): cut out your congregation's area.
 
-1. In **Réglages › Territoires**, an instance without a base map offers **Télécharger la zone à couvrir**: a GeoJSON
+1. In **Settings › Territories**, an instance without a base map offers **Download the area to cover**: a GeoJSON
    file holding the congregation's perimeter, or the rectangle around it and its placed buildings when some lie
    beyond it.
 2. Install the [`pmtiles` command-line tool](https://github.com/protomaps/go-pmtiles/releases) and cut that area out of
@@ -64,10 +64,10 @@ Several congregations on one instance: cut a region that covers them all (or a w
   transport, shields or house numbers. Light and dark follow the theme chosen in Unitae.
 - Labels use the app's typeface. Its glyph files ship with the app (`public/map-fonts`); scripts it does not cover
   (Arabic, Hebrew, Devanagari…) are drawn in Noto Sans, and CJK by the browser itself.
-- The credit « Protomaps · © OpenStreetMap » stays in the corner of every map, as OpenStreetMap's licence requires.
+- The credit "Protomaps · © OpenStreetMap" stays in the corner of every map, as OpenStreetMap's licence requires.
 
 ## Without a base map
 
 On-screen territory maps are hidden: the entrance list takes the whole width, and publishers are told nothing.
-Whoever configures the territories sees, in **Réglages › Territoires**, that the instance has no base map, with the
+Whoever configures the territories sees, in **Settings › Territories**, that the instance has no base map, with the
 area file to hand you.
