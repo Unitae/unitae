@@ -1,137 +1,132 @@
 # Dashboard
 
-The dashboard is the homepage every congregation member sees after logging in. It provides a personal, intent-oriented overview organized around three questions: _Who am I?_ (greeting), _What needs my attention?_ (urgent strip), and _What's the general state of things?_ (widget cards).
+The dashboard is the **Home** page every member sees after signing in. It is a personal overview, organised around three questions: _Who am I?_ (the greeting), _What needs my attention?_ (the Needs attention list), and _What is the state of things?_ (the cards). Each card shows only what the signed-in person is responsible for or is scheduled for: a card appears when the person holds the right or the responsibility behind it, never for read access alone.
 
 ## Hero Greeting
 
-The dashboard opens with a large, two-line personalized greeting:
+The page opens with the date of the day and a large greeting, “Hello,” followed by the first name on the account (or the member record of the account, when it has one). A sign-up admin, who gives no name, sees “Hello” alone.
 
-> Hello,
-> Nathanaël.
->
-> Friday 18 April 2026
+Under the greeting, a line summarises what needs attention: “Nothing to handle”, or the number of things to handle.
 
-The greeting is sized for a warm, app-like feel.
+### New
 
-### Quick Actions
+The **New** menu in the header (a “+” beside the greeting on a phone) offers the creations the viewer may make, in the order of a week's work:
 
-On the right side of the greeting (below on mobile), contextual action buttons provide shortcuts to frequent tasks:
+- **New absence** — the absence form (everyone with a member record)
+- **Assign a territory** — the territory assignment form (the viewer may assign territories)
+- **New event** — the event form (the viewer manages programs, or answers for an event kind)
+- **New publisher** — the publisher form (the viewer manages publishers and their lifecycle)
+- **Upload a PDF** — the board upload form (the viewer may upload board documents)
+- **New role** — the organization chart, with the new-role form open (the viewer may manage roles)
 
-- **Plan an absence** — Link to the absence creation form (all users)
-- **Assign territory** — Link to the territory list (visible only to members with the Admin or Territories Manager permission)
+The menu only lists what the destination page would accept, so it never sends someone back.
 
-## Admin Onboarding Checklist
+## Getting started
 
-When an administrator logs in to a congregation that has not yet been fully set up, a **getting started checklist** is displayed below the greeting. The checklist tracks three setup steps:
+When an administrator (someone who can do anything in the congregation) opens the dashboard of a congregation that is not fully set up, a **Getting started** checklist appears under the greeting. It lists what is still to do, out of five steps:
 
-- **Add publishers** — Link to user management
-- **Configure territories** — Link to territory list
-- **Upload a document** — Link to document upload
+- **Create my record** — the account is linked to a member record of its own
+- **Add publishers**
+- **Create field service groups**
+- **Give access to other people in charge** — another account besides the administrator's
+- **Set up territories**
 
-Each step is checked off as soon as the congregation has at least one of that item. You can dismiss the checklist manually — it stays hidden in your browser. It disappears automatically once all three steps are completed.
+A step leaves the list as soon as it is done. Anyone holding a right beyond board access is also asked to **Turn on two-step verification** while it is off. The checklist is closed for good with **Dismiss**: the dismissal is stored on the account, so it follows the person to every browser. It disappears by itself once every step is done. A demo copy of a congregation never shows it.
 
-## Urgent Strip
+## Needs attention
 
-A conditional section that surfaces time-sensitive items from across features. It only appears when at least one item qualifies — when everything is fine, the section is hidden entirely. Up to 5 items are shown, sorted by priority:
+A list of time-sensitive items drawn from across features, under the heading “Needs attention”. It is always shown, so an empty list reads as good news rather than as a missing block: when nothing is pending, it says “Nothing to handle right now”. Items come first from the viewer’s own assignments and territories, then from the responsibilities they hold (events, groups). The first five show; **Show N more** opens the rest.
 
-| Priority | Type                                  | Condition                                                                                                                                                                                                                                                                                | Link                                                                                        |
-| -------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 0        | Imminent part assignment              | User has a programme part and its event is within 3 days                                                                                                                                                                                                                                 | The programme viewer for that meeting on the board (same deep link as the assignment email) |
-| 1        | Overdue territory                     | Territory due date is in the past                                                                                                                                                                                                                                                        | The territory page                                                                          |
-| 1        | Day-off conflict on my own assignment | The user has an upcoming absence overlapping an event where _they_ are assigned. Shown red, at the same tier as an overdue territory — a personal clash the user needs to resolve first. Only assignments on published schedules count; a draft's conflicts show on the events list while it is prepared | The absences page                                                                           |
-| 2        | Responsible-conflict card             | For programme managers / template responsibles: at least one publisher scheduled on a programme they manage has an overlapping absence. Amber. Sits one tier below the user's own day-off clash so a manager scheduled on a part sees their personal conflict first                      | The programme list filtered on conflicts                                                    |
-| 3        | Imminent service role                 | User has a service role and its event is within 3 days                                                                                                                                                                                                                                   | The programme viewer for that meeting on the board                                          |
-| 4        | Due-soon territory                    | Territory due date is within 2 weeks                                                                                                                                                                                                                                                     | The territory page                                                                          |
-| 5        | Unread documents                      | At least 1 visible document not yet viewed                                                                                                                                                                                                                                               | The board                                                                                   |
+| Priority | Item | When it appears | Leads to |
+| -------- | ---- | --------------- | -------- |
+| 0 | You are assigned to a part | One of the viewer's parts on a published schedule, for an event within three days, whatever the event's type | The program viewer for that meeting on the board, the same link as the assignment e-mail |
+| 1 | Territory overdue | A territory the viewer holds is past its return date | The territory's page |
+| 1 | You are assigned during an absence | An absence of the viewer overlaps an event where they are assigned (published schedules only). Shown in red | The absences page |
+| 2 | Absence conflicts to resolve | Someone on a program the viewer answers for has an absence overlapping a part (only with access to programs) | The programs list, prepared for conflicts |
+| 2 | Unassigned parts | An event within the next seven days has parts with no one assigned, for those who may fill them | The event |
+| 3 | You will soon cover a service role | A service role of the viewer, for an event within three days | The program viewer on the board |
+| 3 | Group reports missing | The group the viewer oversees or assists is missing reports for the month being collected | The group's page |
+| 4 | Territory due soon | A territory the viewer holds is due within two weeks | The territory's page |
+| 5 | Unread documents | At least one board document the viewer has not opened | The board |
 
-The two imminent rows are the member's soonest part and soonest service role in the next three days, on any event whatever its type (field service, an « Autre évènement », a meeting…), from published schedules only. They are read apart from the [next meeting](#next-meeting), which only ever shows an event whose type is counted in attendance (midweek, weekend or counted separately).
-
-Each item is displayed as a clickable row with a colored left border (red for overdue, amber for warnings, teal for informational), an icon, a label, a relative time, and a chevron.
+Each item is a clickable row with an icon and a relative date; its icon is coloured by urgency (red, amber or teal).
 
 ## My territories
 
-Displays the member's currently assigned territories (active assignments where no return date is set and that are not paused for a campaign — a paused territory is still held but its clock is frozen). Each territory shows:
+Shows the territories the member currently holds: assignments with no return date set, and not paused for a campaign (a paused territory is still held, but its clock is frozen). Each territory shows:
 
-- **Territory number** — The identifier (e.g., _T-12_)
-- **Due date** — The expected return date displayed as relative time (e.g., _in 2 weeks_, _3 days ago_)
-- **Status badge** — A color-coded indicator based on how close the due date is:
-  - **On time** (green) — More than 2 weeks remaining
-  - **Due soon** (orange) — 2 weeks or less remaining
-  - **Overdue** (red) — Past the due date
+- **Territory number** — the identifier (e.g., _T-12_)
+- **Due date** — the expected return date, as relative time (e.g., _in 2 weeks_, _3 days ago_)
+- **Status badge**:
+  - **On time** — more than two weeks remain
+  - **Due soon** — two weeks or less remain
+  - **Overdue** — the due date has passed
 
-Territories are sorted by due date (most urgent first). Clicking a territory navigates to the [personal territory view](territories.md#personal-territory-view).
-
-A _View my territories_ button navigates to the full personal territories list at `/me/territories`. Like every card, the footer uses a specific action label (not a generic "see all") and is shown only when the card has content — hidden on the empty state.
-
-If the member has no assigned territories, an empty state is shown with guidance explaining that their territory manager will assign territories to them.
+Territories are sorted by due date, most urgent first. Clicking one opens the [personal territory view](territories.md#personal-territory-view). A **View my territories** button opens the full list at `/me/territories`. The card is shown when the member holds a territory or has held one; otherwise it stays hidden. A member with no territory at the moment sees guidance saying that their territory servant will assign territories to them.
 
 ## Next meeting
 
-« Prochaine réunion » shows the first upcoming **congregation meeting**: an event whose type is counted in attendance (midweek, weekend or counted separately), with the parts of its published programme, the member's own highlighted. Field service, an « Autre évènement », a type lasting several days and an event without a type are not meetings and never show here; their assignments are under [My upcoming assignments](#my-upcoming-assignments) and still raise the [urgent strip](#urgent-strip)'s reminders.
+The first upcoming **meeting** of the congregation is headed by its name and its date. A meeting is an event whose type is counted in attendance (midweek, weekend or counted separately). Field service, other events, multi-day types and events without a type are not meetings: they never appear here, and their assignments are listed under [My upcoming assignments](#my-upcoming-assignments) instead.
 
-The card shows to those who can read the programme: programme readers, whom it leads to the editor, and board readers when the board shows this programme, whom it leads to the board. Every viewer of the card sees its open slots; those who can fill the meeting's programme also get « Attribuer » and its absence conflicts.
+The card shows the parts of the meeting's published schedules, grouped by section, with who holds each one. The viewer's own parts are highlighted. Each open part reads “Unassigned”; a holder who is away reads “Absent”. Where the viewer may fill the meeting, an **Assign** link is shown, and absence conflicts appear only for them. Those who read the program see the card and go to the program; those who read only the board see it when the board shows that program, and go to the board. A meeting with no parts reads “No parts on the program”.
 
 ## My upcoming assignments
 
-Shows the parts and service roles the member is scheduled for over the **next four weeks**, sorted soonest-first (up to 5), whatever the event. Where the [next meeting](#next-meeting) shows one meeting's whole programme, this card follows the member's own assignments further out — because congregations meet twice a week, the very next one is usually already covered by the [urgent strip](#urgent-strip) — so a member can prepare a talk or demonstration well ahead.
+Shows the parts and service roles the member holds over the **next four weeks**, soonest first, up to five, whatever the event. Where the [next meeting](#next-meeting) shows one meeting's whole program, this card follows the member's own assignments further out, so a member can prepare a talk or a demonstration well ahead.
 
 Each row shows:
 
-- **Assignment name** — The part or role (e.g., _Bible reading_, _Sound_)
-- **Role badge** — _Speaker_ (or the part's custom speaker label), _Reader_ (or its reader label), or _Service_ for a service role
-- **Meeting and date** — The meeting it belongs to and its date (e.g., _Midweek meeting — Wed 22 Apr_)
-- **Topic** — Shown when the part has one
+- **Assignment name** — the part or role
+- **Role badge** — the part's own label for the speaker or the reader, or **Service** for a service role
+- **Meeting and date** — the event it belongs to and its date
+- **Topic** — shown when the part has one
+- **Your group** — when the assignment is given to the viewer's group
 
-Each row is clickable and deep-links to the programme viewer for that meeting on the board — the same link the assignment email points at. Only [published schedules](events.md#schedules) count — assignments on drafts do not appear. If the member has nothing scheduled in the window, an empty state is shown. A _View the programme_ button opens the [display board](display-board.md) when there are assignments (hidden on the empty state).
+Each row links to the program viewer for that meeting on the board, the same link the assignment e-mail points at. Only [published schedules](events.md#schedules) count: assignments on drafts do not appear. When nothing is scheduled, the card says “No upcoming assignments”. A **View the program** button opens the [board](display-board.md) when there are assignments. A **Turn on** prompt offers to get assignments in the calendar, until the member subscribes (see [calendar feed](calendar-feed.md)).
 
-## At-risk pioneers
+## Responsibilities
 
-Members with the _Activity Viewer_ permission see a widget flagging pioneers who are **behind pace** for the current service year. It shows the count of at-risk pioneers and a short list of the most-behind ones with their hour deficit, linking to the full [pioneers monitoring roster](publishers.md#pioneer-activity-monitoring). When no pioneer is behind, the card stays quiet.
+These cards are for the people whose responsibility they show. Each is built from its own figures and carries a shortcut to its page.
 
-Because it is a manager-attention signal an overseer must not miss, it sits **near the top of the widget grid** (right after _My upcoming assignments_) rather than at the bottom — so it surfaces on the homepage the overseer already lands on without scrolling past everything else, matching the feature's proactive intent. On desktop it **spans the full width** of the grid, which both gives it presence and keeps the cards below it (absences, documents) in stable columns whether or not it is showing.
+- **Events** — the next four weeks of programs: how many parts are unassigned, and which events have drafts. It appears for those who view programs. **New event** and **View events** are offered, as the programs allow.
+- **Territories** — the figures for the congregation: territories out for work, their share of all territories, and a month-on-month trend. **Assign** appears for those who may assign. It is shown to those who can view territory assignments.
+- **Group** — for the overseer or assistant of a group: its publishers, the baptism anniversaries and new arrivals to welcome, its inactive publishers (since when), the emergency records still incomplete, and the reports of the month being collected. **Enter a report** and **View the group** lead to its pages.
+- **Publishers** — for those who keep the roll: the active publishers and the arrivals and departures since September, the start of the service year, with **View publishers**.
+- **Activity** — for those who follow the reports: the month being collected, how many groups have not reported, and the reports received against those expected. **Enter a report** is offered to those who may record activity.
+
+### At-risk pioneers
+
+Members with the **Can view field service reports and exports** permission see a card flagging pioneers who are **behind pace** for the current service year. It gives the count (e.g., _2 pioneers behind_) and the most-behind ones with their hour deficit (e.g., _-12 h_). Names and links appear only to those who may open the page behind them. The card links to the [pioneers roster](publishers.md#pioneer-activity-monitoring) through **View pioneers**. When no pioneer is behind, the card stays quiet.
+
+This card sits in the responsibilities column, right after the group card, because it is a manager-attention signal. On a wide screen the responsibilities take the wide column and the viewer's own cards the narrow one.
+
+Meetings under way also get an attendance card, for those who enter or correct the counts of the meeting. It is described in the [events](events.md) product page.
 
 ## My absences
 
-Displays the member's next 3 upcoming absences with shortened date formatting (e.g., _24 Apr 2026 — 2 May 2026_). Each absence row is clickable and navigates to the absences management page.
+Displays the member's next three upcoming absences, with short dates (e.g., _24 Apr 2026 — 2 May 2026_). Each row opens the absences page. The **+** button in the card header opens the new absence form.
 
-A `+` button in the card header provides a quick shortcut to the absence creation form.
+If no absence is planned in the next two months, the card asks the member to fill in their coming absences. When there are none to show, a **Plan** button opens the absence form. The **View my absences** button appears only when there are absences to browse.
 
-If the member has no absences planned within the next 2 months, an informational nudge is shown encouraging them to plan their upcoming absences. This helps programme organizers plan accordingly.
+## Recent documents
 
-When no absences are planned and no nudge is shown, a _Plan an absence_ action button links directly to the absence creation form.
-
-The _View my absences_ footer button is only shown when the member has absences to browse — it is hidden when the card shows the empty state or nudge.
-
-## Latest documents
-
-Shows the 5 most recently published documents on the [display board](display-board.md), including both uploaded PDFs and dynamic documents (publisher groups, pioneer lists, programmes).
-
-Each document displays:
-
-- **Title** — The document name (bold if unread, muted if already viewed)
-- **Publication date** — Displayed as relative time (e.g., _3 days ago_)
-- **Unread indicator** — A small blue dot marks documents the member has not yet viewed
-
-Clicking a document opens it in the board viewer. A _View the board_ button navigates to the full display board — shown only when there are recent documents.
-
-Only documents within their visibility window are shown (respecting _Visible from_ and _Visible until_ dates).
+Shows the five most recently added documents on the [board](display-board.md), uploaded PDFs and live documents alike. Each row shows the title (in bold while unread), when it was added or updated, and a dot for an unread one. Clicking a row opens it in the board viewer. The card also counts the unread documents, the same count the board shows. A **View the board** button opens the board; **Add** opens the upload form when the viewer may upload. Only documents within their visibility window appear.
 
 ## Resilience
 
-Each dashboard card loads its own data independently. If one of them fails to load (for example a temporary network hiccup), only that card shows a warning — the rest of the dashboard keeps working.
+Each card loads its own data on its own. If one fails (for example after a temporary network problem), only that card shows the message “Unable to load this information.” and the rest of the page keeps working.
 
 ## Layout
 
-The dashboard adapts to the screen size:
+The page adapts to the screen size:
 
-- **On mobile** — A single column. The greeting and quick actions stack at the top, with cards stacked below.
-- **On desktop** — The greeting and quick actions sit side-by-side, with widget cards arranged in a two-column grid.
-
-Cards fade in one after another for a smooth entrance, and the dashboard width is capped so it stays comfortable to read on very wide screens.
+- **On a phone** — a single column. The greeting and the **+** menu come first, then the Needs attention list, the viewer's own cards, and the responsibilities.
+- **On a tablet** — the viewer's own cards flow into two columns.
+- **On a wide screen** — the responsibilities and the congregation's cards (next meeting, recent documents) take the wide column, and the viewer's own cards sit beside them. The layout uses only the blocks the viewer has, so it never leaves an empty column.
 
 ## Related
 
-- [Display Board](display-board.md) — Full details on document management and the virtual notice board
-- [Territories](territories.md) — How territory attributions and tracking work
-- [Events](events.md) — Programme management and assignment system
-- [Roles and Permissions](roles-and-permissions.md) — Access control reference
+- [Display Board](display-board.md) — the board's documents, live documents and sections
+- [Territories](territories.md) — how territory assignments and tracking work
+- [Events](events.md) — programs, schedules and assignments
+- [Roles and Permissions](roles-and-permissions.md) — the access rules behind each card
