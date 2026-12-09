@@ -2,144 +2,173 @@
 
 Unitae lets you decide, precisely, who in the congregation can see what and who can change what. Two ideas work together:
 
-- **Permissions** are the small units of access — for example, _manage territories_, _upload documents to the board_, _view publishers_. There are 24 of them, each tied to one feature.
-- **Roles** are named bundles of permissions you assign to a person — for example, _Elder_, _Pioneer team lead_, or anything else you want to call it. A user can hold several roles, and gets the union of their permissions.
+- **Permissions** are the small units of access, for example _Can manage territories_, _Can upload documents to the board_, or _Can view publishers and groups_. There are 48 of them, each tied to one feature. Their names are the sentences the authorisation screen shows.
+- **Roles** are named bundles of permissions you assign to a person, for example _Elders_ or a role you create for a post in your congregation. A person can hold several roles and gets the union of their permissions.
 
 You can keep things simple and stick to the built-in roles, or you can create your own roles when the built-ins don't fit how your congregation is organised.
 
 ## Built-in roles
 
-These roles ship with every congregation. The system assigns and removes them automatically based on the publisher profile fields (publisher, baptized, anointed, elder, etc.) — you don't manage their membership by hand.
+These roles ship with every congregation. Most are identity roles: the system assigns and removes them automatically from the person's record (publisher flag, baptism date, sex, appointments, pioneer service). You don't manage their membership by hand.
 
-| Role                    | Who gets it                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| Member                  | Anyone in the publisher list (publishers and ministry-school students alike) |
-| Ministry-school student | Someone in the publisher list who isn't yet declared a publisher             |
-| Publisher               | Anyone marked as a publisher                                                 |
-| Baptized                | Publishers with a baptism date                                               |
-| Brother                 | Anyone baptized whose profile is marked male                                 |
-| Sister                  | Anyone baptized whose profile is marked female                               |
-| Anointed                | Publishers marked as anointed                                                |
-| Elder                   | Baptized males marked as elder                                               |
-| Assistant servant       | Baptized males marked as assistant servant                                   |
-| Pioneer                 | Publishers serving as auxiliary or regular pioneers                          |
+| Role                 | Who gets it                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| Members              | Everyone in the congregation's list who has not left                                 |
+| Ministry-school students | Someone in the list who is not marked as a publisher                             |
+| Publishers           | Anyone marked as a publisher                                                         |
+| Baptized             | Publishers with a baptism date                                                       |
+| Brothers             | Anyone with a baptism date whose record is marked male, publisher or not            |
+| Sisters              | Anyone with a baptism date whose record is marked female, publisher or not          |
+| Anointed             | Baptized publishers marked as anointed                                               |
+| Elders               | Baptized men appointed as elders                                                     |
+| Ministerial servants | Baptized men appointed as ministerial servants                                       |
+| Pioneers             | Baptized publishers in a standing pioneer service (a continuous appointment, not a single-month enrolment) |
 
 A few things worth noting about how membership is computed:
 
-- **Brother / Sister** are no longer publisher-gated. A baptized non-publisher (for instance someone who's just moved in but hasn't yet been added to the local publisher record) still counts.
-- **Member** and **Ministry-school student** were added when the system started supporting people enrolled in the ministry school but not yet declared publishers — so a school student can now be picked as a candidate for a school talk without first being marked as a publisher.
-- When someone is **marked as left** the congregation, every built-in role assignment is removed automatically. When they return, the assignments come back from their stored profile flags.
+- **Brothers and Sisters** are not limited to publishers. A baptized person who is not yet in the publisher list still counts.
+- **Members** and **Ministry-school students** let you address people who are in the congregation's list but not yet declared publishers. A ministry-school student can be given a part without first being marked as a publisher.
+- When someone is **marked as left** the congregation, every identity role is removed automatically. When they return, the roles come back from their stored record.
 
-These roles come **without permissions attached by default**. Their main job is to let you **target communications and assignments** — for example, restricting a board section so only elders can see it, or filtering programme assignments to baptized publishers only.
+Two more built-in roles are granted by hand, not from the record:
 
-If you want a built-in role to actually grant access (say, give every elder the right to validate board documents), open the role and tick the permissions you want it to carry.
+- **Administrator** is the system role that carries _Can do anything in the congregation_. It cannot be narrowed, so give it to a small number of trusted people only.
+- **Coordinator of the body of elders**, **Secretary** and **Service overseer** are the posts of the **Congregation Service Committee**. Each post is a personal role with one holder, named from the organization chart. Naming someone else in a post replaces the holder, and the outgoing holder loses the post's permissions at once.
+
+Built-in roles come with no permissions attached, with one exception: **Publishers** is given _Can view the information board and its documents_ when the congregation is set up. Every other built-in role grants nothing until you tick permissions on it. Their main job is to let you **target communications and assignments**, for example restricting a board section so only elders can see it.
+
+If you want a built-in role to actually grant access (say, give every elder the right to approve board documents), open the role in **Settings → Roles and permissions** and tick the permissions you want it to carry.
 
 ## Custom roles
 
 You can create as many roles of your own as you need. A custom role has:
 
 - A name (and an optional description, useful for explaining the role to other admins)
-- A type: a **team** (responsables, adjoints and members) or a **personal role** (one titulaire, adjoints allowed)
-- An optional note printed under it on the board's organigram
+- A type: a **team** (people in charge, assistants and members) or a **personal role** (one holder, with assistants allowed)
+- An optional note printed under it on the organization chart shown on the information board
 - Any combination of the permissions
-- The people who hold it — anyone in the congregation, with or without an account
+- The people who hold it: anyone in the congregation, with or without an account
 
-Typical examples: _Service committee_, _PR coordinator_, _Group overseer_. Whatever names match how your congregation actually works.
+To create a role, use **New role** on the organization chart, either under a role of the chart or outside it. Then pick what it allows in **Settings → Roles and permissions**. People in charge and assistants of a team, or the holder of a personal role, are named in the role's panel on the organization chart. A team's members are ticked in the **Teams** tab.
 
-To create a role, use **Nouveau rôle** on the organigram — under a role of the chart, or outside it. Then pick what it allows in **Settings → Roles and permissions**. Responsables and adjoints are named in the role's panel on the organigram; a team's members are ticked in the **Équipes** tab.
+A custom role is renamed, retyped or deleted from its panel with **Edit**. Built-in roles cannot be renamed or deleted, because the system depends on their identity. A role cannot be deleted while it is the only one reserving a board section, a territory kind, or a part or service of a template or upcoming program: deleting it would open those to everyone, so the panel lists them first.
 
-A custom role is renamed, retyped or deleted from its panel (**Modifier**). Built-in roles cannot be renamed or deleted (the system depends on their identity). A role cannot be deleted while it is the only one reserving a board section, a territory kind, or a part of a template or upcoming programme — deleting it would open those to everyone, so the panel lists them first.
+## The 48 permissions
 
-## The 24 permissions
+Permissions are grouped by area of the app. Each one is independent: a permission to change something does not include the permission to view it, because deletes and bulk actions live on their own pages. A few permissions are inert without another one, and the authorisation screen tells you so. Nothing is granted automatically and nothing is blocked:
 
-Permissions are grouped by area of the app. Most areas come in two flavours: **Viewer** (read-only) and **Manager** (full access). Holding a Manager permission already includes everything a Viewer permission would grant — you don't need to assign both.
+- _Can assign, return and edit territory assignments_ needs _Can view publishers and groups_.
+- _Can assign and remove people on parts_ needs _Can view publishers and groups_.
+- _Can use the territory split tool_ needs _Can view territories and their details_.
+- _Can correct the attendance of any meeting, at any time; every correction goes to the log_ needs _Can view meeting attendance: averages, history and exports_.
+- _Can choose which permissions a role grants_ needs _Can view roles and their members_.
 
-### Display board
+### Administration
 
-- **Board Viewer** — open the board and read documents
-- **Board Uploader** — add new documents to the board, edit or delete versions of documents you uploaded
-- **Board Validator** — manage any board document (edit, delete, set visibility, highlight), manage sections and their visibility rules, add dynamic documents
+- Can do anything in the congregation
+
+### Information board
+
+- Can view the information board and its documents
+- Can upload documents, and edit or delete their own
+- Can approve documents and make them visible
+- Can reorder, move and bulk-edit documents
+- Can create sections and choose which roles see them
+- Can configure auto-generated board documents
 
 ### Territories
 
-- **Territories Viewer** — open the territory list, attributions, and statistics
-- **Territories Manager** — create, edit and delete territories, manage attributions, trigger the open-data sync
-- **Prospection Viewer** — open the building prospection screens
-- **Prospection Manager** — edit buildings and update prospection data
+- Can view territories and their details
+- Can create, edit and delete territories
+- Can view and export territory assignments
+- Can assign, return and edit territory assignments
+- Can run territory campaigns
+- Can use the territory split tool
+- Can configure territory kinds and card overlays
+- Can view buildings and building survey lists
+- Can record visits and edit building details
+- Can add, archive, delete and sync buildings
 
 ### Publishers
 
-- **Publisher Viewer** — open publisher profiles and group information
-- **Publisher Manager** — create, edit, deactivate publishers, manage groups
-- **Activity Viewer** — read the monthly activity reports and statistics, open the pioneers monitoring roster, and see the dashboard at-risk-pioneers widget
-- **Activity Manager** — record, edit, and export publisher activity
-- **Pioneer Goal Manager** — set the monthly hour goal per pioneer type and service year (Settings → Publishers)
+- Can view publishers and groups
+- Can create and edit publishers, and link their accounts
+- Can mark publishers left, returned, active, inactive, publisher or student
+- Can create groups and appoint their group overseers
+- Can view field service reports and exports
+- Can record monthly activity
+- Can edit and delete recorded activity
+- Can set annual pioneer hour goals
 
 ### Emergency
 
-- **Emergency Info Viewer** — view any publisher's emergency information (DPA card, survival backpack, emergency contacts) across the whole congregation
-- **Emergency Info Manager** — edit any publisher's emergency information across the whole congregation
+- Can view emergency information
+- Can edit emergency information
 
-> A **group responsible** (or deputy) can always view and edit the emergency information of the members of _their own group_ — this is tied to their group responsibility, not to these permissions. The permissions above grant that same access **congregation-wide** (for a coordinator or secretary).
+### Meetings
 
-### Programme & events
-
-- **View meetings** — open the events list, the calendar and the programmes
-- **Manage meetings** — create, change and delete events and their repetitions; see every event, drafts included
-- **Assign people to parts** — assign and remove people on parts and duties
-- **Publish programmes** — publish and withdraw schedules, on every event
-- **Create and configure event types and schedule templates** — set up what each kind of event is, and its schedule templates; name their persons in charge
-- **View absences** — view the congregation's absences list
-- **External Speaker Viewer** — open the external speaker registry
-- **External Speaker Manager** — add, edit, archive speakers in the registry
+- Can view programs and assignments
+- Can create, edit and delete meetings
+- Can assign and remove people on parts
+- Can publish and unpublish programs
+- Can create and configure event types and schedule templates
+- Can see when others are unavailable
+- Can view the visiting speakers registry
+- Can add and edit visiting speakers
+- Can enter the attendance of the meeting under way, until midnight
+- Can correct the attendance of any meeting, at any time; every correction goes to the log
+- Can view meeting attendance: averages, history and exports
 
 ### Settings
 
-- **Settings User Manager** — create, edit, deactivate users; assign roles to users
-- **Roles Viewer** — open the list of roles in the congregation
-- **Roles Manager** — create, edit, delete custom roles and choose which permissions they carry
-- **Permissions Manager** — adjust which permissions are attached to a role
+- Can view user accounts and their roles
+- Can create, edit and remove user accounts
+- Can view roles and their members
+- Can create, rename and delete roles
+- Can choose which permissions a role grants
+- Can edit congregation settings
+- Can export a full congregation archive
+- Can import a congregation archive
+- Can permanently delete a user account
+- Can anonymise a person’s account and record
 
-### Admin
-
-- **Admin** — full access to everything in the congregation, plus congregation-wide settings (display name, configuration, event templates, pioneer goals). Bypasses every other permission check.
-
-Keep the **Admin** permission to a small handful of trusted users.
+Hand the Administrator role, which carries _Can do anything in the congregation_, to a small handful of trusted people.
 
 ## How a person ends up with a permission
 
 The flow is:
 
-1. The person holds one or more roles (built-in roles assigned automatically, custom roles assigned by an admin).
+1. The person holds one or more roles: identity roles are assigned automatically, the others are granted by an admin.
 2. Each role carries a set of permissions.
 3. The person's effective permissions are the union of all their roles' permissions.
 
-So to give someone access to a feature, you don't grant the permission directly — you put them in a role that already has it (or create a new role that does).
+So to give someone access to a feature, you don't grant the permission directly. You put them in a role that already has it, or create a new role that does.
 
 ## Responsibilities on meetings
 
-Besides permissions, two roles can be named for the meetings:
+Besides permissions, a role can be named for a meeting's content:
 
-- each **schedule template** can name a **person in charge** role. Whoever holds it (its leader and deputies) fills, publishes and changes the schedules made from that template, on every meeting, without the broader meeting permissions;
-- each **event type** can name one. Whoever holds it creates, changes and deletes the type's events and manages its repetitions, with no right over their schedules.
+- each **schedule template** can name a **person in charge** role. Its holder and assistants fill in, publish and change the schedules made from that template, on every meeting, without the broader meeting permissions;
+- each **event type** can name one too. Its holder and assistants create, change and delete that type's events and manage its repetitions. They have no rights over the schedules of those events.
 
-This is useful for delegating one programme (for example the midweek meeting) without handing over the rest. Changing the event types and schedule templates themselves, in Settings, needs _Create and configure event types and schedule templates_. See [Events](events.md#who-may-do-what) for who may do what.
+This is useful for delegating one program (for example the midweek meeting) without handing over the rest. Changing the event types and schedule templates themselves, in Settings, needs _Can create and configure event types and schedule templates_; for an event type, being its person in charge is enough to edit that type. See [Events](events.md#who-may-do-what) for who may do what.
 
 ## Default access
 
-Users who have no roles assigned still have a small baseline:
+People who have no roles assigned still have a small baseline:
 
 - They can see and edit their own profile
 - They can record their own absences
 - They can subscribe to their personal calendar feed
+- If their record is linked to a publisher, they can open **My territories** and see the territories assigned to them, without any permission
 
-Everything else — including viewing the board, territories, or publishers — requires the matching permission.
+Everything else, including viewing the information board or the publishers list, requires the matching permission.
 
 ## Related
 
-- [Display Board](display-board.md) — section visibility and the Board Viewer / Uploader / Validator permissions
-- [Territories](territories.md) — Territories and Prospection permissions
-- [Publishers](publishers.md) — Publisher and Activity permissions
-- [Events](events.md) — Program and External Speaker permissions
-- [Settings](settings.md) — where to assign roles and create new ones
-- [Security](security.md) — how access checks are enforced
+- [Display Board](display-board.md): section visibility and the information board permissions
+- [Territories](territories.md): the territory and building survey permissions
+- [Publishers](publishers.md): the publisher, group and activity permissions
+- [Events](events.md): the meeting and visiting speaker permissions
+- [Settings](settings.md): where to assign roles and create new ones
+- [Security](security.md): how access checks are enforced

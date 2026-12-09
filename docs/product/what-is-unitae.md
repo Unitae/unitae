@@ -11,11 +11,11 @@ There was no open-source, purpose-built solution for this — until Unitae.
 Unitae is a web application designed specifically for Jehovah's Witnesses congregation administration. It provides:
 
 - **Territory management** — Create territories, assign them to publishers, track coverage, and generate PDF territory cards with optional maps
-- **Building prospection** — Maintain a database of buildings within your territories, with address sync from open data sources
+- **Building survey** — Maintain a database of buildings within your territories, with address sync from open data sources
 - **Publisher management** — Track publisher profiles, organize them into groups, and record monthly field service activity
 - **Virtual display board** — Upload and organize PDF documents for congregation members, with visibility scheduling and highlighting
 - **Event management** — Plan events and their schedules, repeat meetings week by week, and manage personal absences
-- **Fine-grained access control** — 24 permissions, bundled into built-in or custom roles, to control who can view and manage each feature
+- **Fine-grained access control** — 48 permissions, bundled into built-in or custom roles, to control who can view and manage each feature
 
 ## How Unitae Differs
 
@@ -39,9 +39,9 @@ The project is open to community contributions — see [CONTRIBUTING.md](../../C
 
 ## Language
 
-The user interface is available in **French** and **English**, reflecting the primary user base. Documentation is written in English. Support for additional languages is on the roadmap.
+The user interface is available in **French**, **English** and **European Portuguese** (pt-PT), reflecting the primary user base. Documentation is written in English. Support for additional languages is on the roadmap.
 
-Each congregation sets its default language in **Settings › General**. Each member can choose their own in **My profile**, without changing it for anyone else; the emails addressed to them follow the same choice.
+Each congregation sets its default language in **Settings › General**. Each member can choose their own in **My account › Preferences**, without changing it for anyone else; the emails addressed to them follow the same choice.
 
 ## Next Steps
 

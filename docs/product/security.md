@@ -30,7 +30,7 @@ Users can request a password reset link by email. Reset links are valid for **24
 
 ### Personal calendar feeds
 
-Each member can subscribe a calendar app to their personal assignments via a private URL (see [Calendar Feed](calendar-feed.md)). The URL contains a per-user secret token; the feed gives read-only access to the user's own assignments and absences only. The user can revoke the URL at any time, which immediately stops the feed for any app subscribed to it.
+Each member can subscribe a calendar app to their personal assignments via a private URL (see [Calendar Feed](calendar-feed.md)). The URL contains a per-user secret token; the feed gives read-only access to the user's own assignments, absences and the private events they are in the audience of, and nothing else. The user can revoke the URL at any time, which immediately stops the feed for any app subscribed to it.
 
 ## Data isolation between congregations
 
@@ -40,7 +40,7 @@ Uploaded files (board PDFs, territory cards) are stored in separate paths per co
 
 ## Role-based access control
 
-Access to features is controlled through 21 fine-grained permissions, bundled into roles. Every request is checked — both in the UI (to show or hide elements) and on the server (to enforce access).
+Access to features is controlled through 48 fine-grained permissions, bundled into roles. Every request is checked — both in the UI (to show or hide elements) and on the server (to enforce access).
 
 See [Roles and Permissions](roles-and-permissions.md) for the full list of permissions and the built-in and custom roles that group them.
 
@@ -56,8 +56,8 @@ Unitae processes religious affiliation data, classified as special category data
 - **No third-party cookies** — Every map on screen comes from the instance itself: nothing third-party loads in the browser, so there is no cookie consent to ask.
 - **Audit logging** — A trail of GDPR-sensitive operations: login, data export, anonymisation, consent changes, user creation, password operations.
 - **Log PII obfuscation** — Email addresses and other personal data are automatically obfuscated in application logs.
-- **Data retention** — Automated cleanup of expired tokens and old withdrawn consent records.
-- **Deletion ledger** — Anonymisation operations are recorded for backup reconciliation.
+- **Data retention** — Automated cleanup, described below.
+- **Anonymisation trail** — Each anonymisation is recorded in the audit log, with the action `user.anonymized`.
 - **Privacy policy** — A built-in `/privacy` page covering all GDPR requirements.
 - **Session invalidation** — Anonymised users are immediately logged out.
 
@@ -84,6 +84,17 @@ If you discover a security vulnerability in Unitae, please report it responsibly
 - 48-hour acknowledgment.
 - 7-day initial assessment.
 - Credit in release notes (if desired).
+
+### Data retention
+
+The retention cleanup deletes, and clears, only the following:
+
+- **Password-reset links** — once expired (they are valid for 24 hours).
+- **Withdrawn consents** — records withdrawn more than two years ago.
+- **Document view tracking** — the list of who viewed a board document is emptied once the document has been expired for more than a year.
+- **Notification events** — sent or cancelled ones after 7 days, failed ones after 30 days.
+
+Nothing else is removed by this cleanup: publisher records, activity and documents remain until someone deletes or anonymises them.
 
 ## For technical readers
 

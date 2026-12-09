@@ -2,19 +2,19 @@
 
 The events module holds everything on the congregation's calendar: the midweek meeting, the Memorial, a cleaning week, a
 field service meeting, a visit. It also holds what each of them is prepared with: the spiritual programme, the duties
-(services, sound, stage, welcome, cleaning, conductors) and who is assigned to each of them.
+(any task the event needs) and who is assigned to each of them.
 
-Unitae calls them **events** in general. Some events are not meetings, so « event » is the word used throughout.
+Unitae calls them **events** in general. Some events are not meetings, so the word “event” is used throughout.
 
 ## The words used
 
 | Word | What it is for the congregation |
 | --- | --- |
-| **Event type** | What a kind of event has in common: its name, its colour, its length, its default times, its custom fields, the schedules it starts with, and the role in charge of it. Examples: _Midweek meeting_, _Cleaning week_, _Memorial_. |
+| **Event type** | What a kind of event has in common: its name, its colour, its length, its default times, its custom fields, the schedules it starts with, and the person in charge of it. Examples: _Midweek meeting_, _Cleaning week_, _Memorial_. |
 | **Repetition** | A weekly rhythm for an event type: the weekday, the hours and the days it is in force. Each repetition creates one event a week. A field service meeting held eight times a week is one type with eight repetitions. |
-| **Event** | One occurrence on the calendar, one day or several. It has its date, its hours, its custom field answers and its audience. |
-| **Schedule** | One block of an event's content: the spiritual programme, or a duty schedule (for instance the services or the conductors). Each schedule is a draft or published on its own. |
-| **Schedule template** | The model of a schedule: its name, whether it holds a programme or duties, the parts or duties it starts with, and the role in charge of it. One template can serve several event types. |
+| **Event** | One occurrence on the calendar, one day or several. It has its date, its hours, its format, its custom field answers and its audience. |
+| **Schedule** | One block of an event's content: the spiritual programme, or a duty schedule (for instance a rota of tasks). Each schedule is a draft or published on its own. |
+| **Schedule template** | The model of a schedule: its name, whether it holds a programme or duties, the parts or duties it starts with, and its person in charge. One template can serve several event types. |
 
 Every new congregation starts with the usual types (midweek meeting, weekend meeting, Memorial). Other types are added in
 Settings, as the congregation needs them.
@@ -34,11 +34,12 @@ Event types are set up in **Settings › Event types**. A type holds:
   choice, a link, a date or a person. A field can be shown on the board's documents, on screen and on paper, for people
   who have no account. A person field names someone without giving them a task.
 - **The schedules it starts with.** Each schedule template the type suggests can be marked to be filled in the event
-  form itself, such as the conductors of a field service meeting or the group of a cleaning week. The others are opened
-  from the event's page.
+  form itself, such as the holder of a task or the group of a cleaning week. The others are opened from the event's
+  page.
 - **A default audience.** Copied onto new repetitions and events (see [Audience](#audience)).
-- **A person in charge.** A role whose holders create the type's events, change them and delete them, and manage its
-  repetitions, without any right over the schedules themselves (see [Who may do what](#who-may-do-what)).
+- **A person in charge.** Shown in Settings as “Person in charge of the type”. Its holders create the type's events,
+  change them and delete them, and manage its repetitions, without any right over the schedules themselves (see
+  [Who may do what](#who-may-do-what)).
 
 Changing a type's name, colour or person in charge changes every event of the type at once. Changing its suggested
 schedules or its fields only affects the events created afterwards: an event already prepared is never rewritten by a
@@ -52,8 +53,8 @@ will be told that their assignments are cancelled.
 
 What comes back every week is a **repetition** of its event type. It is set on **Meetings › Recurring events**, grouped by
 type, from Monday to Sunday. Each row shows when the repetition takes place, its name (the type's name when it has none),
-how many of its events are still to come, and any change that takes over from a date (for instance « 19:30 – 21:15 from
-8 Dec. »).
+how many of its events are still to come, and any change that takes over from a date (for instance “19:30 – 21:15 from
+8 Dec.”).
 
 A repetition holds:
 
@@ -65,12 +66,12 @@ A repetition holds:
 - its format (Not set, In person, Hybrid or Videoconference), copied onto each event it creates;
 - the days it is in force: from a first day, and until a last day or with no end.
 
-**Values that turn (« À tour de rôle »).** A duty's holder or an answer is either **Always** (one value) or **Rotating**: a
+**Values that turn (“Taking turns”).** A duty's holder or an answer is either **Always** (one value) or **Taking turns**: a
 list of values, one per calendar week, Monday to Sunday, in the congregation's zone. Week *k* from the first turn's week
-(« First turn on… », by default the repetition's first day) takes turn *k* mod *n*, and the list loops. Several duties
-may turn together, each with its own list; « Shift one turn » fills a list from another, one turn behind. A list may mix
-groups, people and texts where each duty allows them. An empty turn (a group removed) keeps its place with « Missing
-value » until someone picks another; the others do not move.
+(“First turn on”, by default the repetition's first day) takes turn *k* mod *n*, and the list loops. Several duties
+may turn together, each with its own list; “Shift one turn” fills a list from another, one turn behind. A list may mix
+groups, people and texts where each duty allows them. An empty turn (a group removed) keeps its place with “Missing
+value” until someone picks another; the others do not move.
 
 An absent person whose turn falls on the day an event is created swaps with the next turn for that week: the next one
 holds the week, the absent one takes the next one's turn the week after. The swap is kept on the repetition, so
@@ -79,31 +80,32 @@ draft. A list changed from a date (by default the next week) applies to the even
 by hand keep their own values.
 
 **Creating events.** Each repetition creates its events two months ahead, every day, at night (about 01:00 UTC). Each event
-is created with the type's schedules and with the repetition's format. A deleted occurrence stays deleted: the job never recreates it. When an event of
-the type already exists at the repetition's exact hours on that day, that event is the occurrence, and no second one is
-made.
+is created with the type's schedules and with the repetition's format. A deleted occurrence stays deleted: the job never
+recreates it. When an event of the type already exists at the repetition's exact hours on that day, that event is the
+occurrence, and no second one is made.
 
-**Changing a repetition.** Changes are made from a date, with the form's « From » field, not through a question on each
+**Changing a repetition.** Changes are made from a date, with the form's “From” field, not through a question on each
 event:
 
 - Events that nobody has touched follow the change by themselves, moved to the new weekday within their own week.
-- Events that have been prepared are offered for moving, with « Also move the N prepared events ». Those that stay become
+- Events that have been prepared are offered for moving, with “Also move the N prepared events”. Those that stay become
   exceptions of the new rule.
 - An event someone changed on its own, or one with attendance recorded, never moves.
 - The people of published schedules that move each get one e-mail with all their moved assignments.
 - A change of format from a date also moves the events from that date that still hold the old repetition format. Events
   that were given their own format keep it.
 - The same goes for an answer and for who holds a duty: from a date, an event still holding the repetition's old value
-  takes the new one; a value an event holds of its own stays. On the event, « Own to this event · back to … » shows what
-  differs from the repetition, and the button puts the repetition's value back.
+  takes the new one; a value an event holds of its own stays. On the event, “Own to this event · back to …” shows what
+  differs from the repetition, and its button puts the repetition's value back.
 
 Changing one event on its own (its time, its place, its format, its assignees) makes it an exception: later changes to the
-repetition leave it alone. The event then offers « Back to the repetition's values ».
+repetition leave it alone. The event then shows a banner, “Part of “{repetition}””, saying that what is changed there
+applies to that event only, with a link to “Edit the recurrence rule”.
 
-**Stopping a repetition.** « Stop… » (or « Change the end… » once it has one) asks for its last day and says what goes and
+**Stopping a repetition.** “Stop…” (or “Change the end…” once it has one) asks for its last day and says what goes and
 who is told. The events after that day go with their schedules, prepared ones included. Events changed on their own, with
 attendance recorded, or already begun stay. The people of published assignments that are cancelled each get one
-« assignments cancelled » e-mail. A later day, or no end, brings back the weeks after the former end.
+“Assignments cancelled” e-mail. A later day, or no end, brings back the weeks after the former end.
 
 A type has no day or hours of its own. A new event or repetition starts from the hours of the type's latest repetition, or
 19:00 – 21:00 for a type that has never had one.
@@ -111,19 +113,23 @@ A type has no day or hours of its own. A new event or repetition starts from the
 ## Events
 
 An event is the calendar entry. Events are listed under **Meetings › Events**, by week, with each event's colour bar. The
-list is where schedules are prepared and published. The calendar shows the same events in a week grid. Both show every type
-by default, and the « Types » filter is remembered on the device.
+list is where schedules are prepared and published. The calendar shows the same events in a week grid, through the
+“View” switch. Both show every type by default, and the “Types” filter is remembered on the device.
 
 There are three ways to get an event:
 
 1. **From a repetition.** The job creates it, with the type's schedules.
-2. **« Create a new event ».** One event of any type, on a chosen day, at its own hours. The form starts from the type's
-   latest repetition. A day on which the type already has an event is refused, and the form points to that event. An
-   event made by hand is tied to a repetition only when its hours are the repetition's exact hours that day.
-3. **« Other event ».** A standalone event with its own name, over a few hours or whole days, and no schedule.
+2. **New**, then **Create a new event**. One event of any type, on a chosen day, at its own hours. The form starts from the
+   type's latest repetition. A day on which the type already has an event is refused, and the form points to that event.
+   An event made by hand is tied to a repetition only when its hours are the repetition's exact hours that day.
+3. **New**, then **Other event**. A standalone event with its own name, over a few hours or whole days, and no schedule.
 
 Every event created gets the type's schedules, whichever way it is created. An event without any schedule only exists
 when its schedules were removed on purpose, or when its type starts with none. The list then offers **Add a schedule**.
+
+**Format.** Each event has a format: **Not set**, **In person**, **Hybrid** or **Videoconference**. It is copied from its
+repetition when the job creates the event, and can be changed on the event alone, which then keeps its own value (see
+[Repetitions](#repetitions)).
 
 **Changing an event's type** (**Change the kind**) keeps the schedules chosen. Those that are unticked go, and their
 assignees are told. The new type's suggested schedules can be ticked to be added. Moving an event needs the person in
@@ -141,7 +147,7 @@ Each event holds any number of schedules, each its own draft or published block.
 
 - A **programme** holds the spiritual parts: section, track, duration, speaker and reader. Each event has at most one
   programme.
-- A **duty schedule** holds duties, such as the services, the conductors, a cleaning group or the points of a witnessing
+- A **duty schedule** holds duties, such as the services, a rota of tasks, a group's duties or the points of a witnessing
   weekend. An event can hold as many duty schedules as needed, with any names.
 
 **Drafts and published schedules.** A schedule starts as a **draft**, whoever creates it, and a manager or a schedule's
@@ -149,21 +155,34 @@ person in charge builds it privately. Publishing a schedule makes it visible to 
 schedules, and tells each person assigned on it. The one exception is a duty schedule the repetition job fills entirely
 from its in-form duties: it starts published, so the meeting shows to its members at once. A duty left open stays a draft.
 
-- **Publish** on a schedule asks first when some duties have nobody yet, and then publishes it. Only its assignees are
-  told: a person, the overseer and assistant of a group holding a duty, and nobody else.
+- **Publish** on a schedule asks first when some items have nobody yet (“Publish with unfilled slots?”), and then
+  publishes it. It is refused, with the reason shown, when the schedule is empty, when the meeting has no program yet
+  (its template still expects one), or when someone assigned on it is absent that day. Only its assignees are told: a
+  person, the overseer and assistant of a group holding a duty, and nobody else.
 - **Publish all** on an event publishes every draft schedule the reader may publish, and says how many it left to others.
-- In the list, bulk publishing acts on the selected schedules only, and says how many it skipped.
 - **Withdrawing** a schedule sends it back to draft: it leaves the documents and the members' pages, and nobody is told.
 
 A schedule can be renamed on one event only; its template keeps its name. Its structure (its parts or duties and their
 rooms) is changed on its own **Edit the schedule** page, and its day-to-day assignments are made on the event's page.
 
+### Bulk actions on the list
+
+Select events in the list to act on them together. The selection's events are handled one by one, and the result says how
+many were left alone.
+
+- **Publish…** publishes the draft schedules of each selected event that the reader may publish. A schedule refused for one
+  of the reasons above is skipped, and the preview names it before anything is sent.
+- **Withdraw…** sends the published schedules of the selection back to draft. Only those who prepare them see them, and
+  nobody is told.
+- **Delete…** deletes the selected events with their schedules and assignments. An event with attendance recorded keeps its
+  meeting and its attendance, and loses its programme.
+
 ## Schedule templates
 
 Schedule templates are set up in **Settings › Schedule templates**. A template is the model of one schedule: its name, its
-kind (programme or duties), its parts or duties, and the **person in charge**: a role. Its leader and deputies fill and
-publish the schedules made from that template, on every event, and change their parts or duties. They do not get any
-right over the event itself, such as its date.
+kind (programme or duties), its parts or duties, and the **person in charge**: a role. Everyone holding that role, whatever
+their post, fills and publishes the schedules made from that template, on every event, and changes their parts or duties.
+They do not get any right over the event itself, such as its date.
 
 Parts can be held in several rooms at once; see [Rooms](#rooms). A template used by several event types is set up once: a
 congregation points its types at the same template, not a copy each time. Changing a template reaches the events created
@@ -171,41 +190,56 @@ afterwards only; schedules already made keep their own parts and duties.
 
 ## Items: parts and duties
 
-A **part** is one talk, reading or item of the programme. A **duty** is a service or a task: sound, stage, welcome,
-cleaning, a conductor. Both are items of a schedule. Each item says who holds it:
+A **part** is one talk, reading or item of the programme. A **duty** is a service or any other task the event needs. Both
+are items of a schedule. Each item says who holds it:
 
 - a **person**;
 - a **publisher group**, on a duty that allows it. The group's overseer and assistant are told when the duty is published,
   and the group's members see it on their home page and in their calendar feed;
 - a **free text**, for another congregation or an outside body. It is shown as written, and tells nobody.
 
-Each part or duty can be limited to the roles allowed to take it, for example "only Elders may give the public talk". The
-limit is set on the template and can be changed on one event. When the list is empty, everyone active can be chosen.
+Each part or duty can be limited to the roles allowed to take it, for example “Roles allowed as speaker” set to the
+elders for the public talk. The limit is set on the template and can be changed on one event. When the list is empty,
+everyone active can be chosen.
 
 ## Who may do what
 
-| Action | Who can do it |
+| Permission (English label) or role | What it lets a person do |
 | --- | --- |
-| See every event, drafts included, and prepare any schedule | The people with « Manage programmes », « Assign people to parts » or « Publish programmes » |
-| Fill a schedule (its parts or duties and their holders) | The people above, or the person in charge of the schedule's template, for that template's schedules only |
-| Publish or withdraw a schedule | « Publish programmes », or the person in charge of its template, for that template's schedules only |
-| Add a schedule of a template to an event | The people above, or the person in charge of the template |
-| Change a schedule's structure (its parts or duties, its rooms) | « Manage programmes », or the person in charge of its template |
-| Create, change (date, hours, fields, audience, type) or delete an event | « Manage programmes », or the person in charge of its event type |
-| Manage a type's repetitions (Meetings › Recurring events) | « Manage programmes », or the person in charge of the type. A schedule's person in charge has no access |
-| Edit an event type in Settings | « Create and configure event types and schedule templates », or the type's person in charge for that type |
-| Edit a schedule template in Settings | « Create and configure event types and schedule templates » |
+| “Can view programs and assignments” | See events, programmes and assignments |
+| “Can create, edit and delete meetings” | Create, change and delete events; manage repetitions; see every event, drafts included |
+| “Can assign and remove people on parts” | Assign and remove people on parts and duties; see every event, drafts included |
+| “Can publish and unpublish programs” | Publish and withdraw schedules on every event; see every event, drafts included |
+| “Can create and configure event types and schedule templates” | Create, change and delete event types and schedule templates, and set their persons in charge |
+| “Can see when others are unavailable” | Open the managers' absences page and see every congregation absence |
+| “Can view meeting attendance: averages, history and exports” | See the attendance pages and exports |
+| “Can enter the attendance of the meeting under way, until midnight” | Enter the attendance of the meeting under way |
+| “Can correct the attendance of any meeting, at any time; every correction goes to the log” | Correct the attendance of any meeting; every correction is logged |
+| “Can view the visiting speakers registry” | See the visiting speakers and their lists |
+| “Can add and edit visiting speakers” | Add, change and remove visiting speakers, and update the lists received |
+| “Can do anything in the congregation” | Everything, including the rights above |
+| Person in charge of a schedule template (a role, set in Settings) | Fill, publish and withdraw the schedules of that template, and change their parts or duties |
+| Person in charge of an event type (a role, set in Settings) | Create, change and delete that type's events and manage its repetitions |
 
-A type's person in charge has no right over the schedules of its events. A schedule template's person in charge has no
-right over the event itself. Each person in charge holds the role named, including its leader and deputies. Settings
-name the roles; see [Roles and Permissions](roles-and-permissions.md).
+The first rows are permissions: each is listed under its English label in [Roles and Permissions](roles-and-permissions.md),
+which groups them by category. The last two are roles named in Settings, not permissions.
+
+Each person in charge of a schedule template fills and publishes that template's schedules only, and a schedule's person in
+charge has no access to repetitions. A type's person in charge has no right over the schedules of its events. A schedule
+template's person in charge has no right over the event itself. Each person in charge holds the role named, whatever their
+post. Settings name the roles.
+
+The table shows what each permission gives. A person who holds “Can create, edit and delete meetings”, “Can assign and
+remove people on parts” or “Can publish and unpublish programs” sees every event, drafts included.
 
 ## Audience
 
 An event is **for everyone** by default. It can be restricted to an audience made of publisher groups, roles and chosen
-people, combined. A type gives the default audience, a repetition carries it, and an event may change it for itself.
+people, combined. A type gives the default audience, a repetition carries it, and an event may change it for itself. The
+audience is set under “Who for”.
 
-- A type counted in attendance is always for everyone. A type counted apart may have an audience.
+- A type whose attendance is averaged (midweek or weekend) is always for everyone. A type counted apart, or not counted,
+  may have an audience.
 - A restricted event is seen by the people of its audience, its assignees, the people who prepare programmes, the type's
   person in charge and the person in charge of its schedules' templates. Nobody else sees it: not in lists, the calendar,
   the dashboard, the calendar feed, notifications or search, and its page refuses them.
@@ -213,16 +247,16 @@ people, combined. A type gives the default audience, a repetition carries it, an
 - An audience whose groups, roles and people have all gone leaves the event **private**: only its preparers and its
   assignees see it. The event then shows that nobody is left in its audience.
 - On the board's printed documents, an event for a group appears for readers who belong to that group, and paper shows
-  nothing of it. The agenda shows it as « By group » (see [Display Board](display-board.md#event-documents)).
+  nothing of it. The agenda shows it as “By group” (see [Display Board](display-board.md#event-documents)).
 
 ## What members see, and when
 
-A surface that shows **events** (the events list and calendar, the calendar feed, an event's page, the dashboard's « Next
-meeting », the « Event list » board document) shows every event the reader may see, whatever the state of its schedules.
+A surface that shows **events** (the events list and calendar, the calendar feed, an event's page, the dashboard's “Events”
+card, the “Events list” board document) shows every event the reader may see, whatever the state of its schedules.
 
-A surface that shows **schedules** (the programme and duty documents, the « Table » and « Weekly agenda » board documents,
-a person's assignments, the reminders on the dashboard) shows an event only through its **published** schedules. A
-draft schedule is invisible to members. An event with no published schedule has nothing there.
+A surface that shows **schedules** (the programme and duty documents, the “Rotation schedule” and “Weekly agenda” board
+documents, a person's assignments, the reminders on the dashboard) shows an event only through its **published** schedules.
+A draft schedule is invisible to members. An event with no published schedule has nothing there.
 
 Attendance is the one exception: the attendance pages and exports, and the dashboard's attendance card, read every event
 of a counted type whether or not its schedules are published.
@@ -237,14 +271,14 @@ of a counted type whether or not its schedules are published.
 
 ## Rooms
 
-A part can happen in several rooms at the same time, for example a talk in the main hall while a second room has its
+A part can happen in several rooms at the same time, for example a talk in the main room while a second room has its
 own. Rooms are declared once on the schedule template and then used by every meeting made from it.
 
 ### Declaring rooms
 
 In the **Rooms** panel of a schedule template (see [Schedule templates](settings.md#schedule-templates)):
 
-- Every template has a **main room**. It reads « Main room » until it is given a name, can be renamed, and cannot be
+- Every template has a **main room**. It reads “Main room” until it is given a name, can be renamed, and cannot be
   deleted.
 - Adding a room takes its name only. A blank name, a name longer than 80 characters, or a name another room of the
   template already has is refused.
@@ -255,8 +289,8 @@ In the **Rooms** panel of a schedule template (see [Schedule templates](settings
 
 Each part, template or meeting, says where it happens with **Where**:
 
-- **The whole assembly** (the default): the part is held once, in the main room, for the whole congregation.
-- **Several rooms at once**: the part is held in the rooms ticked, and always in the main room too. The part keeps its
+- **The whole congregation** (the default): the part is held once, in the main room, for the whole congregation.
+- **At the same time in several rooms**: the part is held in the rooms ticked, and always in the main room too. The part keeps its
   name, duration, part type and allowed roles in every room, but each room has its own people: the speaker, and the
   second speaker when the part type has that slot. A two-speaker part held in three rooms needs six people.
 
@@ -273,7 +307,7 @@ create a room for that meeting only.
 - A part held in several rooms is shown once on the board and in the programme, with one line per room. Counts (filled
   slots, open parts) count each room's slots separately.
 - The e-mail sent to an assigned person names the room when the part is held in several rooms, for example
-  « Bible reading — Room B ».
+  “Bible Reading — Room B”.
 
 ## Assignments
 
@@ -292,7 +326,15 @@ event.
    - **Recent history**: the last five times this publisher was assigned to the same type of part, for rotation tracking.
 4. Submit to save the assignment.
 
-For parts with a student or householder format, both a **Speaker** and a **Reader** can be assigned.
+For parts with a student or householder format, both a **Speaker** and a **Second speaker** can be assigned.
+
+### Student assignment slip (S-89)
+
+On a published midweek programme, whoever can fill its parts can print the **student assignment slip (S-89)** for a part.
+The slip is offered only for a part whose kind allows it (the option “Student assignment slip (S-89)” in its settings), held
+by a person (not a publisher group, a free text or a visiting speaker), and numbered in its section. The PDF carries the
+student's name, the assistant, the date, the part's number, the room it is given in, and the note to the student. The
+file is named after the form (S-89_E).
 
 ### Conflict detection
 
@@ -304,52 +346,55 @@ For parts with a student or householder format, both a **Speaker** and a **Reade
 ## External speakers
 
 Visiting speakers come from **lists**: each nearby congregation sends the list of its public speakers now and then, and
-the congregation receives one list per congregation. The page (**Programmes → External speakers**) is organised that way.
+the congregation receives one list per congregation. The page (**Meetings › Visiting speakers**) is organised that way,
+with two tabs: **Lists received** and **Our list**.
 
 **Congregations.** A congregation whose list is received is a record of its own: its name, its two contacts (the public
 talk coordinator and the coordinator of the body of elders), the date of its latest list, that list's PDF, and notes.
-Names are matched ignoring case, accents, spaces and hyphens, so « Montreuil-Est » and « MONTREUIL EST » are one
-congregation.
+Names are matched ignoring case, accents, spaces and hyphens, so “North Hill” and “NORTH-HILL” are one congregation.
 
 **Speakers.** Each speaker belongs to a congregation and has a name, up to two phones and two e-mails (at least one of the
 four), the numbers of the talk outlines he can give, and notes. The list groups speakers under their congregation, with
 their talks, their last visit here and their next planned one.
 
-**Updating a list.** « Update the list » (computer or tablet) takes the PDF a congregation sent, a table or a plain list,
+**Updating a list.** “Update the list” (computer or tablet) takes the PDF a congregation sent, a table or a plain list,
 and reads its text in the browser: names, phones, e-mails, talk numbers, and the two contacts at its head. The rows are
-compared with the speakers already known and marked _new_, _changed_ (with the value before), _back on the list_, or
-proposed for _retirement_ when absent from the new list. A name already known in another congregation asks whether it is
-the same brother. Nothing is saved before **Save**, which applies everything at once. A scanned PDF (an image) is filled in
-by hand.
+compared with the speakers already known and tagged **New**, **Changed** (with the value before), **Back** (a speaker
+removed until now, who returns to the list), or **Removed** when absent from the new list. A name already known in another
+congregation asks whether it is the same brother. Nothing is saved before **Save**, which applies everything at once. A
+scanned PDF (an image) is filled in by hand.
 
-**Retiring and deleting.** A speaker no longer on his congregation's list is _retired_: no longer offered when assigning a
+**Removing and deleting.** A speaker no longer on his congregation's list is **removed**: no longer offered when assigning a
 part, but his history stays, and a talk already planned stays on its programme, flagged as no longer on the list. A
-retired speaker can be put back, or deleted for good: his planned talks are freed, his name and contact details are
-erased, and past programmes then read « Visiting speaker · _congregation_ ». A congregation can be deleted once no speaker
+removed speaker can be put back, or deleted for good: his planned talks are freed, his name and contact details are
+erased, and past programmes then read “Visiting speaker · _congregation_”. A congregation can be deleted once no speaker
 is left in it.
 
 **Our list.** The other tab, **Our list**, is the list we send. Its candidates are the members of an organigram role an
-administrator picks in **Settings → External speakers**. For each brother on it: the talk outline numbers he prepares, a
+administrator picks in **Settings › Visiting speakers**. For each brother on it: the talk outline numbers he prepares, a
 note for the other congregations, and his shared contact (by default the first phone and e-mail of his record, or another
-one, or none). The list is headed by the coordinator and the public talk coordinator.
+one, or none). The list is headed by the coordinator and the public talk coordinator. Only the brothers ticked “On our
+list” go in the PDF.
 
 The list prints as a PDF in the congregation's language. **Send our list** e-mails it, one message per congregation to its
 public talk coordinator, so none sees the others' addresses. The dialog shows exactly what goes out. It can also be
-downloaded and sent from one's own mailbox, then marked as sent. **Sent** shows when the list last went to each
-congregation, and which are no longer up to date.
+downloaded and sent from one's own mailbox, then marked as sent with “Mark sent…”. **Sent** shows when the list last went
+to each congregation, and which are no longer up to date.
 
 When assigning a programme part, typically the public talk, managers pick a speaker from this list, least recently here
-first, with his congregation and talk numbers under his name. External speakers do not show up in publisher screens,
+first, with his congregation and talk numbers under his name. Visiting speakers do not show up in publisher screens,
 statistics or activity reports.
 
 ## Absences
 
-Any authenticated member can record their **absences**: periods when they will be unavailable. Each has a start date and an
-end date. Absences are not events, and have no publication step: they take effect the moment they are entered, so conflict
-detection sees them at once.
+Any authenticated member can record their **absences** under **My absences**: periods when they will be unavailable. Each
+has a start date and an end date. Absences are not events, and have no publication step: they take effect the moment they
+are entered, so conflict detection sees them at once.
 
-Programme managers can see every congregation absence under **Meetings › Absences**. Absences feed the conflict detection
-described above, and the dashboard's absence card.
+Programme managers and anyone holding “Can see when others are unavailable” can see every congregation absence under
+**Meetings › Absences**. The page lists them week by week, with a filter “Which absences” (All, or To review, for the
+weeks where an assignment falls during an absence), a search by name, and for each assignment in conflict a **Reassign**
+action and a link to the event. Absences feed the conflict detection described above, and the dashboard's absence card.
 
 ## Calendar feed
 
@@ -359,25 +404,12 @@ only the assignments on published schedules, and the events of the audiences the
 
 ## Permissions
 
-| Permission | Can do |
-| --- | --- |
-| Any authenticated user | Record their own absences; subscribe to their own calendar feed |
-| View meetings | See events, programmes and the templates list |
-| Manage meetings | Create, change and delete events; manage repetitions; see every event, drafts included |
-| Assign people to parts | Assign and remove people on parts and duties |
-| Publish programmes | Publish and unpublish schedules, on every event |
-| Create and configure event types and schedule templates | Create, change and delete event types and schedule templates, and set their persons in charge |
-| View absences | See when others are unavailable |
-| External speakers | Viewing and managing the visiting speakers registry, as described above |
-| Schedule responsible (role on a template) | Fill, publish and change the schedules of that template |
-| Event type responsible (role on a type) | Create, change and delete that type's events and manage its repetitions |
-| Admin | Everything, including creating new templates |
-
-See [Roles and Permissions](roles-and-permissions.md) for the full list of permissions across all features.
+The rights that act on events are listed under “Who may do what”, with their English labels. The table of all permissions
+across the app is in [Roles and Permissions](roles-and-permissions.md).
 
 ## Related
 
-- [Display Board](display-board.md) — the event documents: Event list, Table and Weekly agenda
+- [Display Board](display-board.md) — the event documents: Events list, Rotation schedule and Weekly agenda
 - [Calendar Feed](calendar-feed.md) — the personal subscription to assignments and absences
 - [Notifications](notifications.md) — who is told, and when
 - [Publishers](publishers.md) — Absences help programme organizers avoid scheduling absent publishers

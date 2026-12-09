@@ -1,16 +1,16 @@
 # Data Transfer (Export & Import)
 
-Unitae allows administrators to export and import entire congregation data as `.unitae` archive files. This is useful for migrating between instances, creating backups, or restoring data.
+Unitae lets the people holding the right permissions export and import entire congregation data as `.unitae` archive files. This is useful for migrating between instances, creating backups, or restoring data.
 
 ## Export
 
 ### How to export
 
-1. Navigate to **Settings > Data > Export**
+1. Open **Settings → Import and export** (in the Data group), then the **Export** tab
 2. Choose export options:
-   - **Include files** — Include uploaded documents (board PDFs, territory cards). Makes the archive larger.
-   - **Include audit logs** — Include the full audit trail history.
-3. Click **Export**
+   - **Include the information board’s documents (PDF)** — Includes the uploaded board documents. The files can make the archive much larger.
+   - **Include the audit log** — Include the full audit trail history.
+3. Click **Start the export**
 4. The export runs in the background. A progress page shows the current status.
 5. When complete, download the `.unitae` archive file.
 
@@ -36,20 +36,20 @@ The archive contains all congregation data:
 
 ### Archive format
 
-The export produces a single `.unitae` file that bundles your congregation's data — and the uploaded documents too, when _Include files_ is selected. Treat it as a self-contained backup: keep it somewhere safe, and import it back whenever you need to restore.
+The export produces a single `.unitae` file that bundles your congregation's data — and the uploaded documents too, when “Include the information board’s documents (PDF)” is ticked. Treat it as a self-contained backup: keep it somewhere safe, and import it back whenever you need to restore.
 
 ## Import
 
 ### How to import
 
-1. Navigate to **Settings > Data > Import**
+1. Open **Settings → Import and export** (in the Data group), then the **Import** tab
 2. Upload a `.unitae` archive file (max 500 MB)
 3. The system validates the archive and detects conflicts:
    - **User email conflicts** — Users with matching email addresses
    - **Territory number conflicts** — Territories with matching numbers
    - **Event type conflicts** — Event types with matching keys
 4. Review the conflict summary, entity counts, and warnings
-5. Click **Confirm import**
+5. Click **Start the import**
 6. The import runs in the background. A progress page shows the current status.
 
 ### Conflict resolution
@@ -67,7 +67,7 @@ The export produces a single `.unitae` file that bundles your congregation's dat
 
 ## Permissions
 
-Only members with the Admin permission can run an export or an import.
+An export needs the permission _Can export a full congregation archive_. An import needs _Can import a congregation archive_ and _Can do anything in the congregation_, since it restores roles, rights and accounts. The Data part of Settings opens to anyone with the export permission, or with both import permissions.
 
 ## Related
 
