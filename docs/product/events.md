@@ -251,8 +251,8 @@ audience is set under “Who for”.
 
 ## What members see, and when
 
-A surface that shows **events** (the events list and calendar, the calendar feed, an event's page, the dashboard's “Next
-meeting”, the “Events list” board document) shows every event the reader may see, whatever the state of its schedules.
+A surface that shows **events** (the events list and calendar, the calendar feed, an event's page, the dashboard's “Events”
+card, the “Events list” board document) shows every event the reader may see, whatever the state of its schedules.
 
 A surface that shows **schedules** (the programme and duty documents, the “Rotation schedule” and “Weekly agenda” board
 documents, a person's assignments, the reminders on the dashboard) shows an event only through its **published** schedules.
