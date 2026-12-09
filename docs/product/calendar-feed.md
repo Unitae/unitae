@@ -4,12 +4,12 @@ Every member can subscribe to their own programme assignments and absences from 
 
 ## What's in the feed
 
-- Programme part assignments where the member is the speaker or the reader
-- Service role assignments where the member is the assignee
+- Programme parts the member is assigned to, including the second person of a part that has one
+- Duties given to the member, or to a group they belong to, with the group's name
 - Absences the member has recorded
-- Events the member is in the audience of, such as a meeting for their group
+- Private events whose audience includes the member
 
-Only assignments on [published schedules](events.md#schedules) appear in the feed. An assignment on a draft schedule stays invisible until the programme manager publishes the schedule — at which point the calendar app picks it up on its next refresh.
+Only assignments on [published schedules](events.md#schedules) appear in the feed. An assignment on a draft schedule stays invisible until the schedule is published — at which point the calendar app picks it up on its next refresh.
 
 The feed contains all future events plus events from the last three months. Anything older is dropped to keep calendar apps responsive.
 
@@ -28,7 +28,7 @@ Most calendar apps refresh subscribed feeds every few hours on their own — you
 
 ## Privacy
 
-The link contains a long random token. Anyone holding the URL can read your assignments and absences, so treat it like a personal password: don't post it publicly, don't share it, and use the regenerate / revoke options below if it leaks.
+The link contains a long random token. Anyone holding the URL can read your assignments and absences, so treat it like a personal password: don't post it publicly, don't share it, and use _Change link_ or _Delete link_ below if it leaks.
 
 The feed is read-only — nobody can use it to change your data or impersonate you.
 
@@ -38,8 +38,8 @@ From **My account → Profile → Calendar**, you can:
 
 - **Create** — Create the link the first time you want to use the feed.
 - **Copy** — Put the current URL on your clipboard. The block also says when a calendar app last read the feed.
-- **Change link** (in the « … » menu) — Replace the URL with a fresh one, after a confirmation. Any calendar app subscribed to the old link stops receiving updates and needs to be re-subscribed with the new URL. Use this if the link has been accidentally shared.
-- **Delete link** (in the « … » menu) — Delete the link entirely, after a confirmation. Subscribed calendar apps stop receiving updates. You can create a new link later if you change your mind.
+- **Change link** (in the _More actions_ menu) — Replace the URL with a fresh one, after a confirmation. Any calendar app subscribed to the old link stops receiving updates and needs to be re-subscribed with the new URL. Use this if the link has been accidentally shared.
+- **Delete link** (in the _More actions_ menu) — Delete the link entirely, after a confirmation. Subscribed calendar apps stop receiving updates. You can create a new link later if you change your mind.
 
 Regeneration and revocation are recorded in the audit log, so administrators can trace token activity if there's ever a concern.
 
