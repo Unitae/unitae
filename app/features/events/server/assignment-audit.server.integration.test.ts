@@ -130,8 +130,9 @@ describe('a person given or taken off a part by hand', () => {
         item: 'Talk',
         role: 'speaker',
         memberId: luc,
-        who: 'Luc ROUX',
       })
+      // Ids only: the name is read live on the page, never frozen into the entry.
+      expect(String(entries[0].metadata)).not.toContain('Luc')
     })
   })
 
@@ -141,7 +142,8 @@ describe('a person given or taken off a part by hand', () => {
 
       const entries = await entriesOf(db, congregationId, ASSIGNED)
       expect(entries).toHaveLength(1)
-      expect(metadataOf(entries[0])).toMatchObject({ role: 'reader', memberId: marc, who: 'Marc DUPONT' })
+      expect(metadataOf(entries[0])).toMatchObject({ role: 'reader', memberId: marc })
+      expect(String(entries[0].metadata)).not.toContain('Marc')
     })
   })
 
@@ -152,8 +154,15 @@ describe('a person given or taken off a part by hand', () => {
       const entries = await entriesOf(db, congregationId, ASSIGNED)
       expect(entries).toHaveLength(1)
       const metadata = metadataOf(entries[0])
-      expect(metadata).toMatchObject({ role: 'speaker', externalSpeakerId: speaker, who: 'Visiting speaker' })
-      expect(metadata).not.toHaveProperty('memberId')
+      expect(metadata).toEqual({
+        kind: 'part',
+        eventId: expect.any(Number),
+        event: 'Midweek meeting',
+        item: 'Talk',
+        role: 'speaker',
+        externalSpeakerId: speaker,
+      })
+      expect(String(entries[0].metadata)).not.toContain('Visiting speaker')
     })
   })
 
@@ -164,11 +173,8 @@ describe('a person given or taken off a part by hand', () => {
 
       const removed = await entriesOf(db, congregationId, UNASSIGNED)
       const given = await entriesOf(db, congregationId, ASSIGNED)
-      expect(removed.map(metadataOf)).toEqual([expect.objectContaining({ memberId: luc, who: 'Luc ROUX' })])
-      expect(given.map(metadataOf)).toEqual([
-        expect.anything(),
-        expect.objectContaining({ memberId: marc, who: 'Marc DUPONT' }),
-      ])
+      expect(removed.map(metadataOf)).toEqual([expect.objectContaining({ memberId: luc })])
+      expect(given.map(metadataOf)).toEqual([expect.anything(), expect.objectContaining({ memberId: marc })])
     })
   })
 
@@ -200,8 +206,8 @@ describe('a person given or taken off a part by hand', () => {
 
       const freed = await entriesOf(db, congregationId, UNASSIGNED)
       expect(freed.map(metadataOf)).toEqual([
-        expect.objectContaining({ role: 'speaker', memberId: luc, who: 'Luc ROUX' }),
-        expect.objectContaining({ role: 'reader', memberId: marc, who: 'Marc DUPONT' }),
+        expect.objectContaining({ role: 'speaker', memberId: luc }),
+        expect.objectContaining({ role: 'reader', memberId: marc }),
       ])
       expect(freed[0]).toMatchObject({ entityType: 'Item', entityId: partId, actorId })
     })
@@ -222,8 +228,8 @@ describe('a person given or taken off a duty by hand', () => {
         event: 'Midweek meeting',
         item: 'Sound',
         memberId: luc,
-        who: 'Luc ROUX',
       })
+      expect(String(entries[0].metadata)).not.toContain('Luc')
     })
   })
 
@@ -234,7 +240,7 @@ describe('a person given or taken off a duty by hand', () => {
 
       const entries = await entriesOf(db, congregationId, UNASSIGNED)
       expect(entries).toHaveLength(1)
-      expect(metadataOf(entries[0])).toMatchObject({ kind: 'duty', memberId: luc, who: 'Luc ROUX' })
+      expect(metadataOf(entries[0])).toMatchObject({ kind: 'duty', memberId: luc })
     })
   })
 
