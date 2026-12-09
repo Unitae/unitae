@@ -4,7 +4,7 @@ Set up a local development environment to contribute to Unitae.
 
 ## Prerequisites
 
-- **Node.js** >= 22
+- **Node.js** >= 22.22.0
 - **pnpm** (package manager)
 - **Docker** (for PostgreSQL and Redis)
 
@@ -77,7 +77,7 @@ In a separate terminal, start the background worker:
 pnpm start:worker
 ```
 
-The worker processes five job queues: territory data sync, email notifications, PDF thumbnail generation, data transfer (export/import), and the daily data-retention sweep. It's needed if you're working on territory sync, document uploads, board notifications, or congregation export/import.
+The worker processes eight job queues (see [Background Processing](background-processing.md)): territory data sync, email notifications, PDF thumbnail generation, data transfer (export/import), data check (validating an uploaded archive before its import), the daily data-retention sweep, the campaign lifecycle (daily activation and end of publishing campaigns), and recurring events (daily creation of meetings ahead). It's needed if you're working on any of these, such as territory sync, document uploads, board notifications, or congregation export/import.
 
 ## Commands
 
@@ -86,7 +86,7 @@ The worker processes five job queues: territory data sync, email notifications, 
 | Command             | Description                                                                      |
 | ------------------- | -------------------------------------------------------------------------------- |
 | `pnpm start:dev`    | Development server with HMR                                                      |
-| `pnpm start:worker` | Multi-queue background worker (sync, email, thumbnail, data transfer, retention) |
+| `pnpm start:worker` | Multi-queue background worker (all eight queues)                                |
 | `pnpm start:emails` | Email template dev server                                                        |
 
 ### Build

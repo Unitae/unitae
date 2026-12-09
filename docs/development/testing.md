@@ -16,7 +16,7 @@ Unitae uses three layers of tests, each with its own configuration and runner.
 ```bash
 pnpm test:unit              # Run unit tests once
 pnpm test:unit:watch        # Watch mode
-pnpm test:unit:coverage     # With v8 coverage report (targets app/**/*.server.ts)
+pnpm test:unit:coverage     # With v8 coverage report (server, aggregate, workflow, queries and policy files)
 pnpm test:integration       # Integration tests (requires running PostgreSQL)
 pnpm test:e2e               # Playwright headless
 pnpm test:e2e:headed        # Playwright with visible browser
@@ -27,14 +27,14 @@ pnpm test:typecheck         # react-router typegen + tsc
 
 ## Unit Tests
 
-Unit tests are co-located next to their source files (e.g., `change-user-password.server.ts` → `change-user-password.server.test.ts`).
+Unit tests are co-located next to their source files (e.g., `find-help-article.server.ts` → `find-help-article.server.test.ts`).
 
 ### Configuration
 
 - Environment: `node` (no DOM)
 - Path alias: `~` → `./app`
 - Excludes `*.integration.test.ts` files
-- Coverage targets only `app/**/*.server.ts`, excluding `app/database/**` and routes
+- Coverage targets the `*.server.ts`, `*.aggregate.ts`, `*.workflow.ts`, `*.queries.ts` and `*.policy.ts` files, excluding `app/database/**`, routes, barrels (`index.server.ts`), `app/features/**/jobs/**` and `app/workers/**`
 
 ### Patterns
 
@@ -176,7 +176,7 @@ End-to-end tests use Playwright with Chromium.
 - Base URL: `http://localhost:5173` (or `E2E_BASE_URL` env var)
 - Retries: 1 in CI, 0 locally
 - Trace: on first retry
-- Auto-starts `pnpm start:dev` if not already running
+- Starts `pnpm start:dev` (`pnpm start` in CI) unless a server is already running
 
 ### Helpers
 
@@ -188,7 +188,7 @@ import { login } from './helpers/auth'
 
 test('should display dashboard', async ({ page }) => {
   await login(page, 'admin@test.com', 'password')
-  await expect(page.getByRole('heading', { name: /tableau de bord/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
 })
 ```
 

@@ -30,7 +30,15 @@ Web Pod                                    Worker Pod (workers/worker.server.ts)
                                            │    ▲ daily cron @ 03:00 UTC             │
                                            │      (upsertJobScheduler)               │
                                            │                                         │
-                                           │  Health: :9090                          │
+                                           │  campaignWorker       (concurrency 1)   │
+                                           │    → handleCampaignLifecycleWork()      │
+                                           │    ▲ daily cron @ 02:00 UTC             │
+                                           │                                         │
+                                           │  recurringEventsWorker (concurrency 1)  │
+                                           │    → handleRecurringEventsWork()        │
+                                           │    ▲ daily cron @ 01:00 UTC             │
+                                           │                                         │
+                                           │  Health endpoint (port 9090)            │
                                            └─────────────────────────────────────────┘
 ```
 
@@ -59,7 +67,7 @@ Runs the address sync (BANO) for the prospection pages. Each job carries out one
 
 - **Producer**: the prospection sync route, after `startBuildingSync` commits the run (`app/features/territories/server/sync-queue.server.ts`)
 - **Handler**: `app/features/territories/jobs/handle-sync-work.server.ts`
-- **Concurrency**: 1. Syncs from different congregations wait for each other; a département takes a few minutes.
+- **Concurrency**: 1. Syncs from different congregations wait for each other; a whole administrative area takes a few minutes.
 - **Retries**: none. A failure closes the run as failed with a reason and notifies whoever started it; they run it again.
 - **Transactions**: the file is read in full before anything is written, then saved in batches of 250 addresses, each in its own short `withScope` transaction. Never put the whole import in one transaction: Prisma's interactive transactions time out after 5 s by default.
 - **Job data**: `{ runId, userId, congregationId }` (`runId` is absent on jobs queued before runs were recorded; the handler opens a run for them)
@@ -69,7 +77,7 @@ Runs the address sync (BANO) for the prospection pages. Each job carries out one
 Sends notification emails asynchronously with automatic retries.
 
 - **Producer**: `app/shared/infra/email-queue.server.ts`
-- **Handler**: `app/features/notifications/jobs/handle-email-work.server.tsx`
+- **Handler**: `app/features/notifications/jobs/handle-email-work.server.tsx` (dispatches to `app/features/notifications/server/handle-notification-email.server.ts`)
 - **Concurrency**: 5 (IO-bound Resend API calls)
 - **Retries**: 3 attempts, exponential backoff (5s base)
 - **Tenant isolation**: Uses `unscopedDb` with explicit `congregationId` filtering
@@ -155,7 +163,7 @@ drafts, which the people who prepare programmes fill in. A type's own weekday is
 - **Concurrency**: 1
 - **Retries**: None (1 attempt only — the pass is idempotent and the next tick converges)
 - **Schedule**: `recurringEventsQueue.upsertJobScheduler('recurring-events-daily', { pattern: '0 <RECURRING_EVENTS_CRON_HOUR_UTC> * * *', tz: 'UTC' })` — daily at 01:00 UTC, before campaigns and retention, plus one catch-up sweep at boot.
-- **Behaviour**: For each active, non-suspended congregation, in its own time zone and with per-tenant error isolation, `extendRecurringEvents` locks each template row, then, for each of its repetitions in force (`RecurrenceRule`, several per kind), creates the missing days on its weekday after its high-water mark (`RecurrenceRule.generatedUntil`, a local `YYYY-MM-DD` day), at its hours and under its name, and raises the mark (the kind's too, which an older worker reads). A repetition whose hours cannot be read is skipped and logged, alone. A day already held by one of the repetition's events — its occurrence, or the day it was moved to — is skipped; another repetition's event never holds it. One « N réunions créées » journal entry per kind. It only ever goes forward from that mark, so a day someone removed — an assembly week — is never refilled. Then `giveKindSchedules` gives every meeting of the job still waiting for them its kind's schedules, as the system (`asSystemContent`, so they stay untouched): those just made, and those made before whose kind now has something to give; never one given them before (`schedulesGivenAt`) or changed by a person. All the kinds it writes events of are locked at once, in id order. Each congregation runs in its own language (`runInWorkerContext`): an unnamed main room is written in it. Registration and first-account setup run the same function once, so a new congregation starts with its first two months.
+- **Behaviour**: For each active, non-suspended congregation, in its own time zone and with per-tenant error isolation, `extendRecurringEvents` locks each template row, then, for each of its repetitions in force (`RecurrenceRule`, several per kind), creates the missing days on its weekday after its high-water mark (`RecurrenceRule.generatedUntil`, a local `YYYY-MM-DD` day), at its hours and under its name, and raises the mark (the kind's too, which an older worker reads). A repetition whose hours cannot be read is skipped and logged, alone. A day already held by one of the repetition's events — its occurrence, or the day it was moved to — is skipped; another repetition's event never holds it. One journal entry per kind records how many meetings it created. It only ever goes forward from that mark, so a day someone removed — an assembly week — is never refilled. Then `giveKindSchedules` gives every meeting of the job still waiting for them its kind's schedules, as the system (`asSystemContent`, so they stay untouched): those just made, and those made before whose kind now has something to give; never one given them before (`schedulesGivenAt`) or changed by a person. All the kinds it writes events of are locked at once, in id order. Each congregation runs in its own language (`runInWorkerContext`): an unnamed main room is written in it. Registration and first-account setup run the same function once, so a new congregation starts with its first two months.
 
 ## Worker Locale Support
 
@@ -167,7 +175,7 @@ import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
 // In email handler:
 await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
   // All Paraglide m.*() calls resolve to the correct locale
-  await mailer.emails.send({ subject: m.email_subject(), ... })
+  await sendEmail({ subject: m.email_subject(), ... })
 })
 ```
 
@@ -175,10 +183,11 @@ await runInWorkerContext(congregation.locale, congregation.timezone, async () =>
 
 ## Worker Health & Lifecycle
 
-The unified worker (`workers/worker.server.ts`) manages all six queue workers:
+The unified worker (`workers/worker.server.ts`) manages all eight queue workers:
 
-- **Health endpoint**: HTTP server on port `UNITAE_WORKER_HEALTH_PORT` (default 9090)
-- **Ready check**: Returns 200 only when ALL workers have fired `ready` and none are closing
+- **Health port**: HTTP server on `UNITAE_WORKER_HEALTH_PORT` (default 9090)
+- **Liveness**: `GET /livez` returns 200 until the worker starts shutting down
+- **Readiness**: any other path returns 200 only when ALL workers have fired `ready`, every daily scheduler is registered, and none are closing
 - **Graceful shutdown**: On SIGINT/SIGTERM, closes the health server then calls `worker.close()` on all workers via `Promise.allSettled`
 
 ## Development
@@ -194,13 +203,13 @@ pnpm start:worker
 pnpm start:dev
 ```
 
-The worker is only needed if you're working on territory sync, document uploads, or board notifications. Most development can be done without it.
+The worker is only needed if you're working on a background job: territory sync, document uploads and thumbnails, board notifications, congregation export/import or its checks, the retention sweep, the campaign lifecycle, or recurring events. Most development can be done without it.
 
 ## Deployment
 
 - Worker runs as a separate process from the web server
 - Same Docker image, different command: `pnpm start:worker`
-- Health endpoint on port 9090 for K8s liveness/readiness probes
+- The health endpoint (see Worker Health & Lifecycle) can back the orchestrator's liveness and readiness probes
 - Scales independently from web processes
 
 ## Adding New Job Types
@@ -212,7 +221,6 @@ The worker is only needed if you're working on territory sync, document uploads,
    - For cross-tenant queries: use `unscopedDb` with explicit `where: { congregationId }`
    - For email rendering: wrap in `runInWorkerContext(congregation.locale, congregation.timezone, ...)`
 4. Register worker in `workers/worker.server.ts` with appropriate concurrency
-5. No new K8s deployment needed — the unified worker handles all queues
 
 ## Related
 

@@ -13,15 +13,23 @@ app/features/
 ├── authentication/emails/
 │   ├── reset-password.tsx                # Password reset link
 │   ├── reset-password-required.tsx       # Forced password reset notification
+│   ├── two-factor-changed.tsx            # Two-factor setting changed
 │   └── verify-email.tsx                  # Email verification link
 ├── display-board/emails/
 │   ├── new-document-in-board.tsx         # New document uploaded to board
 │   ├── board-document-updated.tsx        # Existing document edited
 │   ├── board-document-deleted.tsx        # Document removed
 │   └── documents-expiring.tsx            # Documents approaching expiration
+├── events/emails/
+│   ├── event-part-assigned.tsx           # Part assigned to a person
+│   ├── event-part-moved.tsx              # Part moved to another meeting
+│   ├── event-part-unassigned.tsx         # Part unassigned from a person
+│   ├── event-parts-cancelled.tsx         # Parts cancelled
+│   └── event-parts-list.tsx              # Parts list
 └── territories/emails/
-    └── buildings-sync-done.tsx           # Open data sync completion
-```
+    ├── buildings-sync-done.tsx           # Open data sync completion
+    └── buildings-sync-failed.tsx         # Open data sync failure
+
 
 Notification templates live under the feature that owns the triggering domain
 event (see [Notifications](notifications.md)). The `notifications` feature
@@ -80,7 +88,7 @@ Key conventions:
 
 ## How Emails Are Sent
 
-Most notification emails go through the `notify()` pipeline (debounce, cancellation, role-based recipient resolution, user preferences). See [Notifications](notifications.md) for the full flow. Only truly one-off transactional emails — password reset, email verification — are sent inline via `mailer.emails.send()` from a service function.
+Most notification emails go through the `notify()` pipeline (debounce, cancellation, role-based recipient resolution, user preferences). See [Notifications](notifications.md) for the full flow. Only one-off transactional emails, such as password reset and email verification, are sent inline via `sendEmail()` from `~/shared/infra/mailer.server` in a service function.
 
 The `notify()` pipeline path:
 
@@ -98,21 +106,21 @@ The `notify()` pipeline path:
 
 2. `notify()` either buffers a `NotificationEvent` in PostgreSQL (debounced) or enqueues a `notification-instant` job.
 
-3. The worker picks up the job in `app/features/notifications/jobs/handle-email-work.server.tsx`, which delegates to `handle-notification-email.server.ts`.
+3. The worker picks up the job in `app/features/notifications/jobs/handle-email-work.server.tsx`, which delegates to `app/features/notifications/server/handle-notification-email.server.ts`.
 
-4. `renderNotificationEmail` maps the notification type to a subject + React template, wrapped in `runInWorkerContext()` for i18n and timezone-correct dates.
+4. `renderNotificationEmail` (`app/features/notifications/server/render-notification-email.server.tsx`) maps the notification type to a subject + React template, wrapped in `runInWorkerContext()` for i18n and timezone-correct dates.
 
 5. Resend renders the React component to HTML and delivers the email.
 
-The inline path (`mailer.emails.send` directly from a service function) still exists for transactional emails such as password reset and email verification — but new notification work should go through `notify()`.
+The inline path (`sendEmail()` from a service function) still exists for transactional emails such as password reset and email verification — but new notification work should go through `notify()`.
 
 ## Mailer Configuration
 
 **File:** `app/shared/infra/mailer.server.ts`
 
-The mailer is a Resend client initialized with `RESEND_API_KEY`. If the key is not set, email sending silently fails with a log message.
+The mailer is a Resend client initialized with `RESEND_API_KEY`. Without that key, `isEmailConfigured()` returns `false`, and the actions that send mail check it before they send.
 
-The sender address is per-congregation (`congregation.emailFrom`) with a fallback to `UNITAE_EMAIL_FROM` env var or `Unitae <noreply@unitae.app>`.
+The sender address is per-congregation (`congregation.emailFrom`, built from the congregation's sender name and address), with a fallback to the `UNITAE_EMAIL_FROM` env var or `Unitae <noreply@…>` on the instance's own domain (`app/shared/domain/congregation.server.ts`).
 
 ## Creating a New Email Template
 
@@ -121,8 +129,8 @@ For notifications (anything users may want to opt out of, or that groups well wi
 For purely transactional emails (password reset, email verification), skip the notification pipeline:
 
 1. **Create the template** next to the feature that owns the trigger, under that feature's `emails/` directory — e.g. `app/features/territories/emails/my-new-email.tsx`. Don't add it to a centralized folder.
-2. **Add i18n messages** for subject, body, etc. in `app/i18n/messages/en.json` and `app/i18n/messages/fr.json`.
-3. **Call `mailer.emails.send()` directly** from a service function.
+2. **Add i18n messages** for subject, body, etc. in every `app/i18n/messages/<code>.json` (`en`, `fr` and `pt-PT`).
+3. **Call `sendEmail()`** from `~/shared/infra/mailer.server` directly from a service function.
 
 ## Development Server
 
