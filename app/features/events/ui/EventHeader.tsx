@@ -62,11 +62,7 @@ export function EventHeader({
         leading={<DateChip date={event.startDate} timeZone={timeZone} />}
         title={event.name}
         subtitle={subtitle}
-        meta={
-          <>
-            <EventStatusBadge awaitingProgramme={awaitingProgramme} />
-          </>
-        }
+        meta={<EventStatusBadge awaitingProgramme={awaitingProgramme} />}
         breadcrumbs={[{ label: m.sidebar_programs(), to: '/programs' }, { label: event.name }]}
         // The board's title row: publishing the drafts, then adding a schedule; the top bar keeps the meeting's own.
         controls={
@@ -90,38 +86,34 @@ export function EventHeader({
         actions={
           canEdit && (
             <>
-              {canEdit && (
-                <>
-                  <Button variant="ghost" asChild>
-                    <Link to={`/programs/events/${event.id}/edit`}>
-                      <Pencil />
-                      {m.programs_edit_event()}
-                    </Link>
-                  </Button>
-                  {(canDelete || onChangeKind) && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={m.common_more_actions()}>
-                          <MoreHorizontal />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {onChangeKind && (
-                          <DropdownMenuItem onSelect={onChangeKind}>
-                            <Shapes />
-                            {m.programs_kind_change()}
-                          </DropdownMenuItem>
-                        )}
-                        {canDelete && (
-                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={onDelete}>
-                            <Trash2 />
-                            {m.common_delete()}
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </>
+              <Button variant="ghost" asChild>
+                <Link to={`/programs/events/${event.id}/edit`}>
+                  <Pencil />
+                  {m.programs_edit_event()}
+                </Link>
+              </Button>
+              {(canDelete || onChangeKind) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label={m.common_more_actions()}>
+                      <MoreHorizontal />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {onChangeKind && (
+                      <DropdownMenuItem onSelect={onChangeKind}>
+                        <Shapes />
+                        {m.programs_kind_change()}
+                      </DropdownMenuItem>
+                    )}
+                    {canDelete && (
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={onDelete}>
+                        <Trash2 />
+                        {m.common_delete()}
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </>
           )

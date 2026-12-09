@@ -9,7 +9,7 @@ import { DateInput } from '~/shared/ui/DateInput'
 import { Label } from '~/shared/ui/label'
 import { addDays } from '~/shared/utils/calendar-day'
 
-export type RotationMode = 'always' | 'rotation'
+type RotationMode = 'always' | 'rotation'
 
 /** The « Toujours / À tour de rôle » switch, the same control for every value, beside its label. */
 export function RotationModeControl({

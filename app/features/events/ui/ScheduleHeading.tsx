@@ -38,7 +38,7 @@ export function scheduleTitle(schedule: { name: string | null; kind: string }): 
 }
 
 /** A schedule kind's label: « Spirituel » or « Services ». */
-export function scheduleKindLabel(kind: string): string {
+function scheduleKindLabel(kind: string): string {
   return kind === ScheduleKind.Programme ? m.programs_schedule_kind_programme() : m.programs_schedule_kind_duty()
 }
 
