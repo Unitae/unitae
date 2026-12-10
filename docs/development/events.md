@@ -284,6 +284,7 @@ filter is remembered on the device.
 | Items and template items | `server/item-projection.server.ts`, `server/template-item-reads.server.ts`, `server/template-owner.ts`, `server/schedule-template-items.queries.ts` (settings) |
 | Type changes | `server/event-kind-change.server.ts`, `server/delete-template.server.ts`, `server/delete-events.server.ts` |
 | Received speaker lists (PDF import) | `model/speaker-list-*.ts`, `ui/read-received-list.ts`, `server/apply-speaker-list-update.server.ts`; see [Received speaker lists](./speaker-lists.md) |
+| The midweek workbook (PDF reading) | `model/workbook.type.ts`, `model/workbook-text.ts`, `model/workbook-parse.ts`; see [The midweek meeting workbook](./workbook.md) |
 
 ## Data transfer
 
