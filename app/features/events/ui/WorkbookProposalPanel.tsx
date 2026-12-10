@@ -212,8 +212,13 @@ function UnplacedParts({
   answers,
   onAnswer,
 }: Pick<WorkbookProposalPanelProps, 'proposal' | 'answers' | 'onAnswer'>) {
-  return proposal.unplaced.map(part => {
+  if (proposal.unplaced.length === 0) return null
+  // A part receives one workbook part at most: the ones picked elsewhere leave the other lists.
+  const taken = (key: string) =>
+    new Set(Object.entries(answers.place).flatMap(([other, id]) => (other !== key && id != null ? [id] : [])))
+  const questions = proposal.unplaced.map(part => {
     const value = answers.place[part.key]
+    const others = taken(part.key)
     return (
       <div key={part.key} className="border-border bg-warning-soft flex flex-col gap-2 border-b px-4.5 py-3 text-sm">
         <span className="flex items-center gap-2">
@@ -230,23 +235,32 @@ function UnplacedParts({
         >
           <SelectTrigger
             className="w-full max-w-sm"
-            aria-label={m.programs_workbook_unplaced_label({ title: part.title })}
+            aria-label={m.programs_workbook_unplaced_label({ title: `${part.number}. ${part.title}` })}
           >
             <SelectValue placeholder={m.programs_workbook_unplaced_choose()} />
           </SelectTrigger>
           <SelectContent>
-            {part.candidates.map(candidate => (
-              <SelectItem key={candidate.itemId} value={String(candidate.itemId)}>
-                {candidate.name}
-              </SelectItem>
-            ))}
+            {part.candidates
+              .filter(candidate => !others.has(candidate.itemId))
+              .map(candidate => (
+                <SelectItem key={candidate.itemId} value={String(candidate.itemId)}>
+                  {candidate.name}
+                </SelectItem>
+              ))}
             <SelectItem value={SKIP}>{m.programs_workbook_unplaced_skip()}</SelectItem>
           </SelectContent>
         </Select>
-        <span className="text-faint text-xs">{m.programs_workbook_unplaced_hint()}</span>
       </div>
     )
   })
+  return (
+    <>
+      {questions}
+      <p className="border-border bg-warning-soft text-faint border-b px-4.5 pb-3 text-xs">
+        {m.programs_workbook_unplaced_hint()}
+      </p>
+    </>
+  )
 }
 
 /**
