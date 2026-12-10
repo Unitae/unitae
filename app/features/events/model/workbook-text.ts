@@ -41,6 +41,12 @@ const LIGATURES = new Map([
   ['ﬄ', 'ffl'],
 ])
 const LIGATURE = /[ﬀﬁﬂﬃﬄ]/g
+const TRAILING_SPACE = /\s+$/
+const WHITESPACE = /\s/
+/** Accented words that stand alone (French and Portuguese): « à », « où », « é », « és », « às ». */
+const ACCENTED_WORD = /^(à|às|où|é|és)([\s,.;:?!]|$)/iu
+/** A cedilla left in the text before its c (some PDFs draw it first), with the space it held: back on the c. */
+const INLINE_CEDILLA = /\s?¸\s?([cC])/g
 const DOTLESS_I_ACCENTED = /ı([\u0300-\u036f])/g
 /** Icons drawn as control or private-use characters (the section headings' pictogram): not text. */
 const NOT_TEXT = /[\p{Cc}\p{Co}]/gu
@@ -71,24 +77,29 @@ function letterAt(box: PdfTextBox, x: number): number {
  * The piece an accent belongs to: the one under it (an acute or a grave rides above its letter, a little higher than
  * the line's top), or for a cedilla the piece just before it on the same line.
  */
+/** A cedilla's piece: the one just before it on its line; it is drawn over its c's right half or just past it. */
+function cedillaOwner(accent: PdfTextBox, pieces: Piece[]): { piece: Piece; letter: number } | null {
+  const before = pieces
+    .filter(({ box }) => Math.abs(box.y - accent.y) <= box.height / 2 && box.x <= accent.x + 0.5)
+    .sort((a, b) => b.box.x + b.box.width - (a.box.x + a.box.width))[0]
+  return before ? { piece: before, letter: letterAt(before.box, accent.x - 0.5) } : null
+}
+
 function ownerOf(accent: PdfTextBox, pieces: Piece[]): { piece: Piece; letter: number } | null {
+  if (accent.text.trim() === CEDILLA) return cedillaOwner(accent, pieces)
   const centre = accent.x + accent.width / 2
-  if (accent.text.trim() === CEDILLA) {
-    const before = pieces
-      .filter(({ box }) => Math.abs(box.y - accent.y) <= box.height / 2 && box.x <= accent.x + 0.5)
-      .sort((a, b) => b.box.x + b.box.width - (a.box.x + a.box.width))[0]
-    // A cedilla is drawn over its c's right half or just past it: the letter under its left edge.
-    return before ? { piece: before, letter: letterAt(before.box, accent.x - 0.5) } : null
-  }
-  let best: { piece: Piece; rise: number } | null = null
+  let best: { piece: Piece; rise: number; letter: number } | null = null
   for (const piece of pieces) {
     const { box } = piece
     if (centre < box.x - 0.5 || centre > box.x + box.width + 0.5) continue
     const rise = accent.y - box.y
     if (rise < 0 || rise > box.height * ACCENT_REACH) continue
-    if (best == null || rise < best.rise) best = { piece, rise }
+    // Some PDFs leave a space where an accent was cut out of a word: an accent never rides a space.
+    const letter = letterAt(box, centre)
+    if (WHITESPACE.test([...box.text][letter] ?? ' ')) continue
+    if (best == null || rise < best.rise) best = { piece, rise, letter }
   }
-  return best ? { piece: best.piece, letter: letterAt(best.piece.box, centre) } : null
+  return best ? { piece: best.piece, letter: best.letter } : null
 }
 
 function textOf(piece: Piece): string {
@@ -120,14 +131,29 @@ function runsOf(row: Piece[]): Piece[][] {
 function lineOfRun(run: Piece[]): WorkbookLine {
   let text = ''
   let end: number | null = null
-  for (const piece of run) {
+  run.forEach((piece, index) => {
     if (end != null && piece.box.x - end > piece.box.height * WORD_GAP) text += ' '
-    text += textOf(piece)
+    let own = textOf(piece)
+    // A piece ending in a space the next piece starts inside: some PDFs cut a word where an accented letter starts
+    // (« p » + « érolas »), leaving a space. Before an accented word of its own (« Como é que », « enquanto és »)
+    // the space is real: the positions cannot tell them apart, the words can.
+    const next = run[index + 1]
+    if (
+      next &&
+      TRAILING_SPACE.test(own) &&
+      next.box.x < piece.box.x + piece.box.width &&
+      !ACCENTED_WORD.test(textOf(next))
+    )
+      own = own.replace(TRAILING_SPACE, '')
+    text += own
     end = piece.box.x + piece.box.width
-  }
+  })
   const first = run[0]?.box
   return {
-    text: text.replace(/\s+/g, ' ').trim(),
+    text: text
+      .replace(INLINE_CEDILLA, (_, letter: string) => `${letter}\u0327`.normalize('NFC'))
+      .replace(/\s+/g, ' ')
+      .trim(),
     x: first?.x ?? 0,
     y: first?.y ?? 0,
     size: Math.max(...run.map(piece => piece.box.height)),
