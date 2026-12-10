@@ -2,6 +2,7 @@ import { Callout, Panel, Tag } from '@unitae/ui'
 import { BookOpen } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import { groupProgrammeParts, summarizeDurations } from '~/features/events/model/programme-grouping'
+import type { WorkbookAnswers } from '~/features/events/model/workbook-decisions'
 import type {
   WorkbookAddedPart,
   WorkbookItemChange,
@@ -15,12 +16,6 @@ import { cn } from '~/shared/utils/utils'
 import type { PartAssignment } from './EventProgrammePanel'
 import { durationLabel, ProgrammeSectionHead, ProgrammeTrackHead } from './ProgrammeRows'
 import { weekDay } from './WorkbookStrip'
-
-/** What the person answered so far: kept or removed parts someone holds, and where each unplaced part goes. */
-export interface WorkbookAnswers {
-  removals: Record<number, 'keep' | 'remove'>
-  place: Record<string, number | null>
-}
 
 const SKIP = 'skip'
 

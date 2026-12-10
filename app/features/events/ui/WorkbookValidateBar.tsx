@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useFetcher, useSearchParams } from 'react-router'
-import {
-  WORKBOOK_PROPOSAL_PARAM,
-  type WorkbookDecisions,
-  type WorkbookProposalView,
-} from '~/features/events/model/workbook-planning.type'
+import { decisionsOf, peopleTold, type WorkbookAnswers } from '~/features/events/model/workbook-decisions'
+import { WORKBOOK_PROPOSAL_PARAM, type WorkbookProposalView } from '~/features/events/model/workbook-planning.type'
 import { proposalAnswered, removalsToDecide } from '~/features/events/model/workbook-proposal-rows'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -19,30 +16,6 @@ import {
 } from '~/shared/ui/alert-dialog'
 import { Button } from '~/shared/ui/button'
 import { FormSaveBar } from '~/shared/ui/FormSaveBar'
-import type { WorkbookAnswers } from './WorkbookProposalPanel'
-
-/** The answers as the server takes them: the removals kept, and where each unplaced part goes. */
-export function decisionsOf(answers: WorkbookAnswers, fingerprint?: string): WorkbookDecisions {
-  return {
-    // What the person saw: a proposal changed meanwhile is refused rather than taken as agreed.
-    ...(fingerprint ? { fingerprint } : {}),
-    keep: Object.entries(answers.removals)
-      .filter(([, answer]) => answer === 'keep')
-      .map(([id]) => Number(id)),
-    place: answers.place,
-  }
-}
-
-/** Who will be told their part is cancelled: on a published programme, the people of the parts that go or change type. */
-export function peopleTold(proposal: WorkbookProposalView, answers: WorkbookAnswers): string[] {
-  if (!proposal.published) return []
-  const names = Object.entries(proposal.items).flatMap(([id, change]) => {
-    if (change.change === 'retype') return change.people
-    if (change.change !== 'remove') return []
-    return !change.needsDecision || answers.removals[Number(id)] === 'remove' ? change.people : []
-  })
-  return [...new Set(names)]
-}
 
 interface WorkbookValidateBarProps {
   proposal: WorkbookProposalView
@@ -52,23 +25,26 @@ interface WorkbookValidateBarProps {
 
 /**
  * « Valider les changements » for the workbook's proposal: waits until every question is answered, asks first on a
- * published programme (members see it, removed people are told), and closes the proposal once saved.
+ * published programme (members see it, removed people are told), and closes the proposal once saved. With nothing to
+ * change, validating still marks the programme as filled from the workbook.
  */
 export function WorkbookValidateBar({ proposal, answers, pending }: WorkbookValidateBarProps) {
-  const fetcher = useFetcher<{ message?: string; error?: string }>()
+  const fetcher = useFetcher<{ message?: string | null; error?: string }>()
   const [, setSearchParams] = useSearchParams()
   const [confirming, setConfirming] = useState(false)
   const answered =
     proposalAnswered(proposal, answers.place) && removalsToDecide(proposal).every(id => answers.removals[id] != null)
   const saving = fetcher.state !== 'idle'
   const told = peopleTold(proposal, answers)
-  // Nothing to change and nothing to answer: only « Annuler le cahier » has a use.
+  // Nothing proposed and nothing to answer: validating only marks the programme (its label says so).
   const nothing = pending === 0 && proposal.unplaced.length === 0
   const label = fetcher.data?.error
     ? fetcher.data.error
-    : answered
-      ? m.programs_workbook_pending({ count: pending })
-      : m.programs_workbook_answer_first()
+    : !answered
+      ? m.programs_workbook_answer_first()
+      : nothing
+        ? m.programs_workbook_nothing()
+        : m.programs_workbook_pending({ count: pending })
 
   // Saved: back to the planning as it now is.
   useEffect(() => {
@@ -99,10 +75,7 @@ export function WorkbookValidateBar({ proposal, answers, pending }: WorkbookVali
             {m.programs_workbook_cancel()}
           </Link>
         </Button>
-        <Button
-          disabled={!answered || saving || nothing}
-          onClick={() => (proposal.published ? setConfirming(true) : submit())}
-        >
+        <Button disabled={!answered || saving} onClick={() => (proposal.published ? setConfirming(true) : submit())}>
           {m.programs_workbook_validate()}
         </Button>
       </FormSaveBar>

@@ -8821,6 +8821,7 @@
         }
     ],
     "programs_workbook_answer_first": "Answer the marked parts before validating",
+    "programs_workbook_nothing": "Nothing to change: validating marks the programme as filled from the workbook",
     "programs_workbook_confirm_title": "Change a published program?",
     "programs_workbook_confirm_body": "Members already see this program: it changes as soon as you validate.",
     "programs_workbook_confirm_notified": "Will be told their part is cancelled: {names}.",

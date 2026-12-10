@@ -8821,6 +8821,7 @@
         }
     ],
     "programs_workbook_answer_first": "Répondez aux parties marquées avant de valider",
+    "programs_workbook_nothing": "Rien à changer : valider marque le programme comme rempli avec le cahier",
     "programs_workbook_confirm_title": "Changer un programme publié ?",
     "programs_workbook_confirm_body": "Les membres voient déjà ce programme : il change dès la validation.",
     "programs_workbook_confirm_notified": "Seront prévenus que leur partie est annulée : {names}.",
