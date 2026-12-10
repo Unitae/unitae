@@ -49,7 +49,7 @@ function localWeekday(date: Date): number {
   return WEEKDAYS.indexOf(new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, weekday: 'short' }).format(date))
 }
 
-/** Types into a date field the way a person does, replacing what it holds; the field commits when left. */
+/** Types into a date or time field the way a person does, replacing what it holds; the field commits when left. */
 async function retype(field: Locator, value: string) {
   await field.click()
   await field.press('ControlOrMeta+a')
@@ -69,6 +69,8 @@ async function openMeeting(page: Page, template: RegExp, day: Day) {
   const meeting = EVENT_URL_RE.test(page.url()) ? new URL(page.url()).pathname : await existing.getAttribute('href')
   await page.goto(`${meeting}/edit`)
   await page.waitForURL(EDIT_URL_RE)
+  // Typed before the page hydrates, a field is put back to its value by React: the change is lost, unseen.
+  await page.waitForLoadState('networkidle')
 }
 
 /** Saves the meeting's details from the save bar, which shows once a field changed and goes once they are saved. */
@@ -90,9 +92,13 @@ test.describe('Meeting attendance', () => {
     await openMeeting(page, MIDWEEK_RE, dayFrom(0))
     // Started at midnight: under way whatever the hour the suite runs at.
     // A second run finds the meeting already moved there.
-    if ((await page.locator('#startTime').inputValue()) !== '00:00') {
-      await page.locator('#startTime').fill('00:00')
-      await page.locator('#endTime').fill('00:05')
+    const start = page.locator('#startTime')
+    const end = page.locator('#endTime')
+    if ((await start.inputValue()) !== '00:00') {
+      await retype(start, '00:00')
+      await retype(end, '00:05')
+      await expect(start).toHaveValue('00:00')
+      await expect(end).toHaveValue('00:05')
       await saveDetails(page)
     }
 

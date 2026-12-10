@@ -537,6 +537,7 @@ Detailed guides are in `docs/development/`:
 | `email-templates.md`          | React Email templates, per-feature colocation                                                          |
 | `display-board.md`            | Board documents: kinds, sheet layouts and fit, screen views versus PDF documents, preview, accent colour |
 | `command-palette.md`          | The ⌘K navigation palette: where its entries come from and how they are gated                          |
+| `speaker-lists.md`            | Received speaker lists: PDF layout reader, reading from the picture (OCR), test bench and its fixtures |
 
 ---
 

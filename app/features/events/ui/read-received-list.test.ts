@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OcrWord } from '~/shared/utils/ocr-word'
+import { OCR_SCALE, type OcrWord, type RecognisedPage } from '~/shared/utils/ocr-word'
 import type { PdfPageLayout } from '~/shared/utils/pdf-layout'
 
 // The PDF's layout and the recognition of its pictures are the browser's: each test says what they give.
 const browser = vi.hoisted(() => ({
   pages: [] as PdfPageLayout[],
-  recognise: (async () => []) as (data: ArrayBuffer, pages: number[]) => Promise<OcrWord[][]>,
+  recognise: (async () => []) as (
+    data: ArrayBuffer,
+    pages: { index: number; scan: boolean }[],
+  ) => Promise<RecognisedPage[]>,
 }))
 vi.mock('~/shared/ui/pdf/load-pdfjs', () => ({ extractPdfLayout: async () => browser.pages }))
 vi.mock('~/shared/ui/pdf/recognise-pdf-pages', () => ({
-  recognisePdfPages: (data: ArrayBuffer, pages: number[]) => browser.recognise(data, pages),
+  recognisePdfPages: (data: ArrayBuffer, pages: { index: number; scan: boolean }[]) => browser.recognise(data, pages),
 }))
 
 const { readReceivedList } = await import('./read-received-list')
@@ -40,7 +43,7 @@ const SCANNED_SPEAKER = [
 
 describe('readReceivedList', () => {
   beforeEach(() => {
-    browser.recognise = async () => [SCANNED_SPEAKER]
+    browser.recognise = async () => [{ words: SCANNED_SPEAKER, rules: [], scale: OCR_SCALE }]
   })
 
   it('reads a list written as text from its text, without its picture', async () => {

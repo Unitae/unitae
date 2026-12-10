@@ -5,7 +5,7 @@ title: How do I keep the visiting speaker lists up to date?
 summary: Update the list a congregation sends you, and send yours.
 module: external-speakers
 permission: CanViewExternalSpeakers, CanManageExternalSpeakers
-keywords: visiting speakers, outside speakers, speaker, public talk, list, PDF, congregation, public talk coordinator, coordinator, our list, send, remove, outline, talk number
+keywords: scan, scanned, image, visiting speakers, outside speakers, speaker, public talk, list, PDF, congregation, public talk coordinator, coordinator, our list, send, remove, outline, talk number
 related:
 order: 1
 ---
@@ -27,9 +27,15 @@ On a computer or a tablet:
 4. Check the rows beside the PDF and correct them if needed. A name already known in another congregation asks whether it is the same brother: **Yes, he changes congregation** or **No, another brother**. A new name with the same phone or email as one of your speakers missing from the list asks the same: **Yes, the same brother** keeps his history. A talk number above 200 is flagged, to check against the PDF.
 5. Click **Save the list of …** Nothing is saved before: everything applies at once, and the PDF stays on the congregation’s record.
 
-A scanned PDF (an image), or one with part of its text drawn rather than written (some PDF printers do so), is read from the image of its pages: it takes a few more seconds, and this reading happens on your device, with no outside service. The screen then says the list was read from the image: check the rows against the PDF, especially the e-mails marked **Check e-mail**. If nothing can be read, type the rows in by hand, with the PDF beside them.
-
 A congregation’s first list? Click **New congregation**, then **Create and import its list**.
+
+## A scanned or drawn list
+
+A scanned PDF (an image), or one with part of its text drawn rather than written (some PDF printers do so), is read from the image of its pages. It takes a few more seconds, and this reading happens on your device, with no outside service. A page scanned slightly askew is straightened, and the lines of a scanned table separate its speakers as in a PDF.
+
+The screen then says the list was read from the image: check the rows against the PDF, especially the e-mails marked **Check e-mail**, the speakers’ and the contacts’ alike. A page scanned sideways or upside down cannot be read. If nothing can be read, type the rows in by hand, with the PDF beside them.
+
+For a reading without mistakes, ask the congregation for the PDF saved from its word processor instead: its text is read as it is.
 
 ## Remove a speaker
 

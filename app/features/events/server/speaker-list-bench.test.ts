@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { OurBrother, OurSpeakerListPage } from '~/features/events/model/our-speaker.type'
 import { ocrPageLayout, pagesToRecognise } from '~/features/events/model/speaker-list-ocr'
 import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
-import type { OcrWord } from '~/shared/utils/ocr-word'
+import { OCR_SCALE, type OcrWord } from '~/shared/utils/ocr-word'
 import { hasDrawnText, type PdfPageLayout } from '~/shared/utils/pdf-layout'
 import { readPdfLayoutOf } from '~/tests/helpers/pdf-text'
 import { type ExpectedRead, type ReadScore, scoreSpeakerListRead } from '~/tests/helpers/speaker-list-score'
@@ -170,7 +170,9 @@ describe('reading received speakers lists', () => {
   it('our own list read from its picture, as a scan of it would be', async () => {
     const { words } = JSON.parse(readFileSync(OCR_OURS, 'utf8')) as { words: OcrWord[] }
     // A scan has neither text nor drawn rules: only the recognised words.
-    const scan = (await ourListPages()).map(page => ocrPageLayout({ ...page, shapes: [] }, words))
+    const scan = (await ourListPages()).map(page =>
+      ocrPageLayout({ ...page, shapes: [] }, { words, rules: [], scale: OCR_SCALE }),
+    )
 
     expect(scoreSpeakerListRead(readSpeakerList(scan), OUR_LIST_READ)).toEqual(BASELINE.oursRecognised)
   })
