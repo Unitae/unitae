@@ -50,7 +50,7 @@ export interface WorkbookWeek {
 }
 
 /** The languages a workbook is read in. */
-export const WorkbookLanguage = { French: 'fr' } as const
+export const WorkbookLanguage = { French: 'fr', English: 'en', Portuguese: 'pt-PT' } as const
 export type WorkbookLanguage = (typeof WorkbookLanguage)[keyof typeof WorkbookLanguage]
 
 export interface Workbook {
