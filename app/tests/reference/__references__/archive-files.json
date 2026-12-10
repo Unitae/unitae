@@ -56,5 +56,6 @@
   "territory-kinds",
   "territory-perimeter",
   "user-accounts",
-  "user-role-assignments"
+  "user-role-assignments",
+  "workbooks"
 ]
