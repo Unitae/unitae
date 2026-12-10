@@ -113,7 +113,7 @@ export async function readPresets(db: TransactionClient, congregationId: number,
 
 /**
  * The custom types mapped to workbook slots. A mapping whose type is gone, or is a system type now, is dropped: it
- * would otherwise classify items wrongly. Null when the setting is absent or unreadable.
+ * would otherwise classify items wrongly. Empty when the setting is absent or unreadable.
  */
 export async function readSlotChoices(
   db: TransactionClient,
@@ -129,13 +129,25 @@ export async function readSlotChoices(
     return {}
   }
   if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-  const custom = new Set(presets.filter(preset => !preset.isSystem).map(preset => preset.id))
+  // Stored by the type's key, not its id: a congregation's archive gives its types new ids when imported.
+  const custom = new Map(presets.filter(preset => !preset.isSystem).map(preset => [preset.key, preset.id]))
   const choices: WorkbookSlotChoices = {}
   for (const slot of WORKBOOK_SLOTS) {
     const value = (parsed as Record<string, unknown>)[slot]
-    if (typeof value === 'number' && custom.has(value)) choices[slot] = value
+    const id = typeof value === 'string' ? custom.get(value) : undefined
+    if (id !== undefined) choices[slot] = id
   }
   return choices
+}
+
+/** The slot choices as stored: each custom type by its key, which an import keeps. Types gone are left out. */
+export function storedSlotChoices(choices: WorkbookSlotChoices, presets: readonly PresetRow[]): string {
+  const stored: Record<string, string> = {}
+  for (const slot of WORKBOOK_SLOTS) {
+    const key = presets.find(preset => preset.id === choices[slot] && !preset.isSystem)?.key
+    if (key) stored[slot] = key
+  }
+  return JSON.stringify(stored)
 }
 
 /** The programme's items, in its order, with their people (the rooms' included). */

@@ -15,11 +15,16 @@ describe('readSlotChoices', () => {
       const custom = await f.tx.partPreset.create({
         data: { key: 'maison-imaginaire', name: 'Discours maison', scope: 'part', congregationId: f.congregationId },
       })
-      const system = await f.preset('midweek-talk')
+      // Stored by key; a system type, an unknown key or an id read as nothing.
       await setSetting(
         f.tx,
         CongregationSettingKey.WorkbookSlotChoices,
-        JSON.stringify({ 'treasures-talk': custom.id, living: system, gems: 987654, study: 'x' }),
+        JSON.stringify({
+          'treasures-talk': 'maison-imaginaire',
+          living: 'midweek-talk',
+          gems: 'inconnu',
+          study: custom.id,
+        }),
         f.congregationId,
       )
       const presets = await readPresets(f.tx, f.congregationId, 'fr')

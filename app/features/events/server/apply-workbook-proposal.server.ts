@@ -15,7 +15,11 @@ import {
   retypeItem,
 } from '~/features/events/server/workbook-apply-writes.server'
 import { isMidweekEvent, planWorkbook, type WorkbookPlan } from '~/features/events/server/workbook-planning.server'
-import type { PresetRow, ProgrammeItem } from '~/features/events/server/workbook-programme.queries'
+import {
+  type PresetRow,
+  type ProgrammeItem,
+  storedSlotChoices,
+} from '~/features/events/server/workbook-programme.queries'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { setSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -203,7 +207,7 @@ async function applyPlacements(run: Run): Promise<void> {
     await setSetting(
       run.db,
       CongregationSettingKey.WorkbookSlotChoices,
-      JSON.stringify(choices),
+      storedSlotChoices(choices, run.plan.presets),
       run.ctx.congregationId,
     )
   }

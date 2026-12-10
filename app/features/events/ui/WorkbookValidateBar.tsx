@@ -22,8 +22,10 @@ import { Button } from '~/shared/ui/button'
 import type { WorkbookAnswers } from './WorkbookProposalPanel'
 
 /** The answers as the server takes them: the removals kept, and where each unplaced part goes. */
-export function decisionsOf(answers: WorkbookAnswers): WorkbookDecisions {
+export function decisionsOf(answers: WorkbookAnswers, fingerprint?: string): WorkbookDecisions {
   return {
+    // What the person saw: a proposal changed meanwhile is refused rather than taken as agreed.
+    ...(fingerprint ? { fingerprint } : {}),
     keep: Object.entries(answers.removals)
       .filter(([, answer]) => answer === 'keep')
       .map(([id]) => Number(id)),
@@ -81,7 +83,10 @@ export function WorkbookValidateBar({ proposal, answers, pending }: WorkbookVali
 
   const submit = () => {
     setConfirming(false)
-    fetcher.submit({ intent: 'apply-workbook', decisions: JSON.stringify(decisionsOf(answers)) }, { method: 'post' })
+    fetcher.submit(
+      { intent: 'apply-workbook', decisions: JSON.stringify(decisionsOf(answers, proposal.fingerprint)) },
+      { method: 'post' },
+    )
   }
 
   return (
