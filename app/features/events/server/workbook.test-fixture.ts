@@ -70,7 +70,12 @@ export async function inWorkbookCongregation(fn: (fixture: WorkbookFixture) => P
       const { seedDefaultTemplates } = await import('~/features/events/index.server')
       await seedDefaultTemplates(tx, congregationId, 'fr')
       const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting', congregationId } })
-      await tx.eventTemplate.update({ where: { id: kind.id }, data: { attendanceKind: 'midweek' } })
+      // The seed proposes the workbook at creation; these cases start from a kind that does not, and the one that asks
+      // to validate turns it on itself.
+      await tx.eventTemplate.update({
+        where: { id: kind.id },
+        data: { attendanceKind: 'midweek', proposesWorkbook: false },
+      })
 
       await fn({
         tx,

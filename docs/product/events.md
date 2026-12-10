@@ -16,8 +16,7 @@ Unitae calls them **events** in general. Some events are not meetings, so the wo
 | **Schedule** | One block of an event's content: the spiritual programme, or a duty schedule (for instance a rota of tasks). Each schedule is a draft or published on its own. |
 | **Schedule template** | The model of a schedule: its name, whether it holds a programme or duties, the parts or duties it starts with, and its person in charge. One template can serve several event types. |
 
-Every new congregation starts with the usual types (midweek meeting, weekend meeting, Memorial). Other types are added in
-Settings, as the congregation needs them.
+Every new congregation starts with the usual types (midweek meeting, weekend meeting, Memorial). The midweek meeting proposes the workbook when it is created. Its programme starts with the chairman, the prayers, the Treasures talk, Spiritual Gems, the Bible reading, three ministry demonstrations, the Christian life talk and the congregation Bible study; the weekend programme with the chairman, the public talk, the Watchtower study and the prayers. The duties are Audio, Video, Stage, the two microphones and the attendant. Other types are added in Settings, as the congregation needs them.
 
 ## Event types
 
@@ -192,7 +191,7 @@ workbook, for whoever may fill that programme.
   changes** (assignment history goes by name). A part the workbook adds copies the one before it, with its rooms and
   allowed roles, and takes the next ordinal name (« 4e partie »). A part it drops is removed, asking first when someone
   holds it. A part whose kind changes (a discussion instead of a student demonstration) changes type and loses its
-  assignees. A workbook part with nowhere to go asks which part receives it. An untyped part chosen takes the type, and so does the template part it was made from (the default template's ministry parts are untyped), so the next meetings are placed without asking; a custom-typed part chosen is remembered for its slot.
+  assignees. A workbook part with nowhere to go asks which part receives it. An untyped part chosen takes the type, and so does the template part it was made from (the default template's ministry parts are demonstrations), so the next meetings are placed without asking; a custom-typed part chosen is remembered for its slot.
   The congregation's other parts (chairman, songs, prayer) never change, and songs are not filled.
 - **Validate the changes** saves it all at once. The programme stays as it was (a draft stays a draft); nobody is told,
   except on a published programme, where validating asks first and the people removed from a part are told.

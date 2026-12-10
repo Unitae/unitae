@@ -124,21 +124,21 @@ async function readCounts({ withSecond, flagSecond }: { withSecond: boolean; fla
 describe('counts, a part held in two rooms', () => {
   it('counts an open room on a meeting of copies and on the same meeting with a row per room alike', async () => {
     const read = await readCounts({ withSecond: false, flagSecond: false })
-    // 13 parts once its two rooms are counted, Paul the only one filled.
-    expect(read.open).toEqual({ copies: [12], rows: [12] })
+    // 12 parts once its two rooms are counted, Paul the only one filled.
+    expect(read.open).toEqual({ copies: [11], rows: [11] })
     expect(read.list).toEqual({
-      copies: [{ total: 13, filled: 1, flagged: 0 }],
-      rows: [{ total: 13, filled: 1, flagged: 0 }],
+      copies: [{ total: 12, filled: 1, flagged: 0 }],
+      rows: [{ total: 12, filled: 1, flagged: 0 }],
     })
-    // The 12 open speakers, and one part's empty second speaker.
-    expect(read.unfilled).toEqual({ copies: [13], rows: [13] })
+    // The 11 open speakers, and the empty second speaker of the three demonstrations and the congregation Bible study.
+    expect(read.unfilled).toEqual({ copies: [15], rows: [15] })
   })
 
   it('counts a conflict in one room, and holds the schedule back naming the part, on both shapes', async () => {
     const read = await readCounts({ withSecond: true, flagSecond: true })
     expect(read.list).toEqual({
-      copies: [{ total: 13, filled: 2, flagged: 1 }],
-      rows: [{ total: 13, filled: 2, flagged: 1 }],
+      copies: [{ total: 12, filled: 2, flagged: 1 }],
+      rows: [{ total: 12, filled: 2, flagged: 1 }],
     })
     expect(read.away).toEqual({ copies: [[read.partName]], rows: [[read.partName]] })
     expect(read.unfilled).toEqual({ copies: [], rows: [] })

@@ -27,7 +27,7 @@ Le cahier montre ce qu’il propose à la place des parties :
 - **Type changé** : la partie est d’un autre genre cette semaine, par exemple une discussion au lieu d’une démonstration d’élève. Les personnes attribuées en sont retirées à la validation ;
 - **À placer** : le cahier ne trouve pas où mettre une de ses parties. Choisissez la partie qui la reçoit, ou **Ne pas la remplir**. Une partie sans type reçoit aussi ce type dans son modèle de planning : les réunions suivantes se remplissent sans demander.
 
-Le cahier reconnaît vos parties à leur type et à leur ordre, jamais à leur nom. Les types sont **Sujet VCM**, **Lecture de la Bible**, **Sujet de l’école**, **Discours de l’école** et **Étude biblique de l’assemblée**. Vos autres parties (président, cantiques, prière) ne changent pas, et les cantiques ne sont pas remplis.
+Le cahier reconnaît vos parties à leur type et à leur ordre, jamais à leur nom. Les types sont **Discours**, **Lecture de la Bible**, **Démonstration**, **Exposé d’élève** et **Étude biblique de l’assemblée**. Vos autres parties (président, cantiques, prière) ne changent pas, et les cantiques ne sont pas remplis.
 
 ## Depuis la liste des programmes
 

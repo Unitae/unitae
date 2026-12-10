@@ -21,17 +21,18 @@ async function lockTemplate(db: TransactionClient, templateId: number, congregat
 }
 
 /**
- * Makes the kind's schedule template of a sort, named after the type for a programme (none for a duty: the catalogue
- * names it), suggested by the type, its schedule joining the type's new events (followLinkedScheduleTemplate). The only
- * creator: the sync and the writers that file a new item both call it.
+ * Makes the kind's schedule template of a sort, named after the type for a programme unless a name is given (none for a
+ * duty: the catalogue names it), suggested by the type, its schedule joining the type's new events
+ * (followLinkedScheduleTemplate). The only creator: the sync and the writers that file a new item both call it.
  */
 export async function createKindScheduleTemplate(
   db: TransactionClient,
   template: { id: number; name: string },
   congregationId: number,
   kind: ScheduleKind,
+  scheduleName?: string,
 ): Promise<number> {
-  const name = kind === ScheduleKind.Programme ? template.name : null
+  const name = kind === ScheduleKind.Programme ? (scheduleName ?? template.name) : null
   const created = await db.scheduleTemplate.create({
     data: {
       name,
@@ -49,13 +50,15 @@ export async function createKindScheduleTemplate(
 
 /**
  * The schedule template a new item of the kind's sort is filed in: the type's first of the sort, made when missing
- * (through createKindScheduleTemplate). Null for a type that holds no schedule templates of its own (a built-in one).
+ * (through createKindScheduleTemplate, which takes the name of a new programme template: the type's, unless `scheduleName`
+ * is given). Null for a type that holds no schedule templates of its own (a built-in one).
  */
 export async function ensureKindScheduleTemplate(
   db: TransactionClient,
   templateId: number,
   congregationId: number,
   kind: ScheduleKind,
+  scheduleName?: string,
 ): Promise<number | null> {
   await lockTemplate(db, templateId, congregationId)
   const template = await db.eventTemplate.findFirst({
@@ -72,7 +75,7 @@ export async function ensureKindScheduleTemplate(
   if (!template || isSystemTemplate(template.key)) return null
   const existing = template.scheduleTemplates.find(link => link.scheduleTemplate.kind === kind)?.scheduleTemplate
   if (existing) return existing.id
-  return createKindScheduleTemplate(db, { id: templateId, name: template.name }, congregationId, kind)
+  return createKindScheduleTemplate(db, { id: templateId, name: template.name }, congregationId, kind, scheduleName)
 }
 
 /** A kind's responsible of each scope, as an archive older than 2.21 holds them (its own rows, no schedule templates). */

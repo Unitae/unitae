@@ -20,7 +20,7 @@
         {
           "kind": "part",
           "id": "<id>",
-          "name": "Lecture de la Bible",
+          "name": "Perles spirituelles",
           "eventId": "<event:midweek-2>",
           "eventDate": "2027-03-16T18:00:00.000Z",
           "responsibleRoleId": "<id>",
@@ -29,16 +29,7 @@
         {
           "kind": "part",
           "id": "<id>",
-          "name": "Cantique",
-          "eventId": "<event:midweek-2>",
-          "eventDate": "2027-03-16T18:00:00.000Z",
-          "responsibleRoleId": "<id>",
-          "published": false
-        },
-        {
-          "kind": "part",
-          "id": "<id>",
-          "name": "Cantique et prière de conclusion",
+          "name": "3e partie",
           "eventId": "<event:midweek-2>",
           "eventDate": "2027-03-16T18:00:00.000Z",
           "responsibleRoleId": "<id>",
@@ -47,7 +38,16 @@
         {
           "kind": "service",
           "id": "<id>",
-          "name": "Préposés à l’accueil",
+          "name": "Micro droite",
+          "eventId": "<event:midweek-2>",
+          "eventDate": "2027-03-16T18:00:00.000Z",
+          "responsibleRoleId": null,
+          "published": false
+        },
+        {
+          "kind": "service",
+          "id": "<id>",
+          "name": "Préposé à l’accueil",
           "eventId": "<event:midweek-2>",
           "eventDate": "2027-03-16T18:00:00.000Z",
           "responsibleRoleId": null,

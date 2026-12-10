@@ -355,12 +355,12 @@ describe('assignments, publishing and their notices', () => {
       assignPartLikeTheRoute('midweek-2', 3, member('hugo')),
     )
     await step('put Hugo on the elders-only talk of the third midweek meeting, a draft', () =>
-      assignPartLikeTheRoute('midweek-3', 2, member('hugo')),
+      assignPartLikeTheRoute('midweek-3', 9, member('hugo')),
     )
 
     // Changes on a published meeting notify whoever gains or loses a slot.
     await step('give the first weekend sound to Marc instead of Luc', () =>
-      assignServiceLikeTheRoute('weekend-1', 'Audio-vidéo', member('marc')),
+      assignServiceLikeTheRoute('weekend-1', 'Audio', member('marc')),
     )
     await step('take the opening part of the first midweek meeting from Paul', () =>
       assignPartLikeTheRoute('midweek-1', 1, null),
@@ -370,7 +370,7 @@ describe('assignments, publishing and their notices', () => {
       if (!closing) throw new Error('the first midweek meeting has no part')
       return unassignPartLikeTheRoute('midweek-1', closing.order)
     })
-    await step('remove the first midweek meeting’s stage', () => unassignServiceLikeTheRoute('midweek-1', 'Estrade'))
+    await step('remove the first midweek meeting’s stage', () => unassignServiceLikeTheRoute('midweek-1', 'Scène'))
     await step('assign a part of the third midweek meeting, a draft', () =>
       assignPartLikeTheRoute('midweek-3', 1, member('jean')),
     )

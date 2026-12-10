@@ -12,7 +12,6 @@ import {
 import type { ThumbnailJobData } from '../../features/display-board/server/thumbnail-queue.server'
 import { thumbnailQueue } from '../../features/display-board/server/thumbnail-queue.server'
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
-import { PartPresetKey } from '../../features/events/model/part-preset.type'
 import { ScheduleKind, ScheduleStatus } from '../../features/events/model/schedule.type'
 import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
 import { DUTY_SLOT, ITEM_SLOT } from '../../features/events/server/allowed-roles.server'
@@ -257,7 +256,6 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
   await seedDefaultTemplates(prisma, congregationId, 'fr')
   const presets = await prisma.partPreset.findMany({ where: { congregationId }, select: { id: true, key: true } })
   const presetKey = new Map(presets.map(preset => [preset.id, preset.key]))
-  const chairman = presets.find(preset => preset.key === PartPresetKey.Chairman)
   const specs: TemplateSpec[] = []
   const templateIds = {} as Record<MeetingKind, number>
   const keys: Record<MeetingKind, EventTemplateKey> = {
@@ -273,21 +271,6 @@ async function arrangeTemplates(prisma: PrismaClient, congregationId: number, ro
     await prisma.recurrenceRule.updateMany({
       where: { eventKindId: template.id, congregationId },
       data: { weekDay: config.weekDay, startTime: config.start, endTime: config.end },
-    })
-    // A song needs nobody: the congregation's own templates leave them out, so the programme shows only parts to fill.
-    await prisma.templateItem.deleteMany({
-      where: { ...partsWhere(template.id), presetId: null, section: '' },
-    })
-    await prisma.templateItem.create({
-      data: {
-        name: 'Présidence',
-        section: '',
-        order: 0,
-        durationMin: 2,
-        scheduleTemplateId: await demoScheduleTemplate(prisma, template.id, congregationId, ScheduleKind.Programme),
-        presetId: chairman?.id ?? null,
-        congregationId,
-      },
     })
     await prisma.templateItem.deleteMany({ where: dutiesWhere(template.id) })
     const dutiesScheduleTemplate = await demoScheduleTemplate(prisma, template.id, congregationId, ScheduleKind.Duty)

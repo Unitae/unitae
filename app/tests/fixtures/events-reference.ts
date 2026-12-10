@@ -82,12 +82,14 @@ const PEOPLE: PersonSpec[] = [
 ]
 
 /** Who holds each service in a filled week, by the service's name: never by the order the database returns them. */
-const SERVANTS: Record<string, string> = {
-  'Audio-vidéo': 'luc',
-  Estrade: 'marc',
-  'Préposés à l’accueil': 'pierre',
-  Nettoyage: 'paul',
-}
+const SERVANTS = new Map<string, string>([
+  ['Audio', 'luc'],
+  ['Vidéo', 'jean'],
+  ['Scène', 'marc'],
+  ['Micro gauche', 'paul'],
+  ['Micro droite', 'hugo'],
+  ['Préposé à l’accueil', 'pierre'],
+])
 
 export interface ReferenceCongregation {
   congregationId: number
@@ -583,7 +585,7 @@ async function fillServices(
   })
   if (services.length === 0) throw new Error(`the fixture found no service on event ${eventId}`)
   for (const service of services) {
-    const servant = SERVANTS[service.name]
+    const servant = SERVANTS.get(service.name)
     if (!servant) throw new Error(`the fixture has no servant for « ${service.name} »`)
     const result = await assignServicePart(db, service.id, person(servant), congregationId, 1)
     if ('error' in result) throw new Error(`the fixture could not assign service ${service.id}: ${result.error}`)
@@ -592,7 +594,7 @@ async function fillServices(
 
 /**
  * Labels every part and service of the fixture's events: its meeting's label and its order for a part
- * (`midweek-2/part-3`), its name for a service (`midweek-2/service-Audio-vidéo`). Keyed by the item's id, the one the
+ * (`midweek-2/part-3`), its name for a service (`midweek-2/service-Audio`). Keyed by the item's id, the one the
  * app hands out since the writers moved to items; the `eventPart` / `eventServicePart` namespaces stay,
  * so the reference files read as before.
  */
