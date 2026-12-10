@@ -8764,5 +8764,62 @@
     "board_week_fields_label": "Campos apresentados",
     "board_week_fields_hint": "Definidos no tipo de evento: cada campo aparece ou se oculta aí.",
     "board_week_fields_link": "Definir os campos no tipo de evento",
-    "board_week_text_label": "Bloco de texto"
+    "board_week_text_label": "Bloco de texto",
+    "programs_workbook_drop_title": "Preencher com a apostila",
+    "programs_workbook_drop_body": "Largue a Apostila da Reunião Vida e Ministério (PDF). As suas semanas ficam guardadas: as outras reuniões podem ser preenchidas sem a largar de novo.",
+    "programs_workbook_choose_file": "Escolher o ficheiro",
+    "programs_workbook_reading": "A ler a apostila…",
+    "programs_workbook_not_covered": "A apostila guardada termina na semana de {date}. Largue a seguinte para preencher esta reunião.",
+    "programs_workbook_no_week": "A apostila não tem programa nesta semana: o horário fica como está.",
+    "programs_workbook_available_title": "Apostila · semana de {date}",
+    "programs_workbook_fill": "Preencher com a apostila",
+    "programs_workbook_proposed_title": "Proposto pela apostila · semana de {date}",
+    "programs_workbook_proposed_body": "Nada muda antes de «Validar as alterações». As suas partes mantêm os nomes: a apostila propõe o tema e a duração.",
+    "programs_workbook_tag_proposed": "Proposto",
+    "programs_workbook_tag_added": "Acrescentada",
+    "programs_workbook_tag_remove": "A retirar",
+    "programs_workbook_tag_kept": "Mantida",
+    "programs_workbook_tag_retype": "Tipo alterado",
+    "programs_workbook_tag_decide": "A decidir",
+    "programs_workbook_tag_place": "A colocar",
+    "programs_workbook_topic": "Tema: {topic}",
+    "programs_workbook_retype": "Tipo: {from} → {to}",
+    "programs_workbook_retype_people": "Retirados da parte ao validar: {names}",
+    "programs_workbook_remove_question": "A apostila não tem esta parte nesta semana. Designados: {names}.",
+    "programs_workbook_remove": "Retirar a parte",
+    "programs_workbook_keep": "Mantê-la",
+    "programs_workbook_undo": "Anular",
+    "programs_workbook_added_from": "Cópia de «{name}», com as suas salas e funções",
+    "programs_workbook_unplaced_title": "Onde colocar «{title}» ({minutes} min)?",
+    "programs_workbook_unplaced_label": "Parte que recebe «{title}»",
+    "programs_workbook_unplaced_skip": "Não a preencher",
+    "programs_workbook_unplaced_choose": "Escolher uma parte",
+    "programs_workbook_no_types": "Nenhuma parte deste horário tem um tipo que a apostila conheça. Dê um tipo às suas partes para o preencher.",
+    "programs_workbook_cancel": "Descartar a apostila",
+    "programs_workbook_validate": "Validar as alterações",
+    "programs_workbook_bar_label": "Proposta da apostila",
+    "programs_workbook_pending": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} alteração proposta pela apostila",
+                "countPlural=*": "{count} alterações propostas pela apostila"
+            }
+        }
+    ],
+    "programs_workbook_answer_first": "Responda às partes assinaladas antes de validar",
+    "programs_workbook_confirm_title": "Alterar um programa publicado?",
+    "programs_workbook_confirm_body": "Os membros já veem este programa: muda assim que validar.",
+    "programs_workbook_confirm_notified": "Serão avisados de que a sua parte foi cancelada: {names}.",
+    "programs_workbook_confirm_nobody": "Ninguém é avisado: as pessoas designadas mantêm as suas partes.",
+    "programs_workbook_confirm_back": "Voltar ao horário",
+    "programs_workbook_confirm": "Validar",
+    "programs_workbook_error_not_workbook": "Este PDF não é uma Apostila da Reunião Vida e Ministério. Descarregue a apostila de dois meses em jw.org.",
+    "programs_workbook_error_language": "Por agora só se lê a apostila em francês. Largue a edição francesa.",
+    "programs_workbook_error_no_week": "Não foi possível ler nenhuma semana nesta apostila.",
+    "programs_workbook_error_upload": "Não foi possível guardar a apostila. Tente de novo."
 }

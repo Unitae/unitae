@@ -4,6 +4,7 @@ import { CalendarDays, Eye } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
+import type { WorkbookPanelState } from '~/features/events/model/workbook-planning.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { RoleOption } from '~/shared/types/role'
@@ -35,6 +36,7 @@ import { PartEditSheet } from './PartEditSheet'
 import { scheduleTitle } from './ScheduleHeading'
 import { SERVICE_FORM_ID, ServiceEditor, serviceEditorCopy } from './ServiceEditor'
 import { ServiceEditSheet } from './ServiceEditSheet'
+import { WorkbookProgramme } from './WorkbookProgramme'
 
 interface EventEditorProps {
   event: {
@@ -60,6 +62,8 @@ interface EventEditorProps {
   /** Whether the caller may fill the programme and the duties: each section is read-only otherwise. */
   canFillParts: boolean
   canFillServices: boolean
+  /** What the workbook offers for a midweek programme, on « Modifier le planning ». */
+  workbook?: WorkbookPanelState
   /** « Modifier le planning »: the one schedule this page edits, without the meeting's own fields. */
   focus?: { id: number; kind: ScheduleKind; name: string | null }
   /** The kind's questions and the event's answers, on « Modifier la réunion ». */
@@ -89,11 +93,13 @@ export function EventEditor({
   canFillParts,
   canFillServices,
   focus,
+  workbook,
   fieldForm,
   audienceForm,
   inForm,
   origin,
 }: EventEditorProps) {
+  const presetNames = new Map(presets.map(preset => [preset.id, preset.name]))
   const infoFetcher = useFetcher()
   const partFetcher = useFetcher()
   const serviceFetcher = useFetcher()
@@ -252,17 +258,19 @@ export function EventEditor({
             />
           )}
           {shows(ScheduleKind.Programme) && (
-            <EventProgrammePanel
-              parts={event.eventParts}
-              presetNames={new Map(presets.map(preset => [preset.id, preset.name]))}
-              selectedId={editing?.kind === 'part' ? editing.id : null}
-              dragLocked={panel.dirty}
-              onAddPart={trigger => panel.request({ kind: 'part', id: null, trigger })}
-              onEditPart={(part, trigger) => panel.request({ kind: 'part', id: part.id, trigger })}
-              onDeletePart={target => setDeleteTarget({ type: 'part', ...target })}
-              onDragEnd={handlePartDragEnd}
-              readOnly={!canFillParts}
-            />
+            <WorkbookProgramme workbook={workbook} parts={event.eventParts} presetNames={presetNames}>
+              <EventProgrammePanel
+                parts={event.eventParts}
+                presetNames={presetNames}
+                selectedId={editing?.kind === 'part' ? editing.id : null}
+                dragLocked={panel.dirty}
+                onAddPart={trigger => panel.request({ kind: 'part', id: null, trigger })}
+                onEditPart={(part, trigger) => panel.request({ kind: 'part', id: part.id, trigger })}
+                onDeletePart={target => setDeleteTarget({ type: 'part', ...target })}
+                onDragEnd={handlePartDragEnd}
+                readOnly={!canFillParts}
+              />
+            </WorkbookProgramme>
           )}
           {shows(ScheduleKind.Duty) && (
             <EventServicesPanel
