@@ -65,6 +65,11 @@ export type WorkbookChange =
 export interface UnplacedCandidate {
   itemId: number
   name: string
+  /**
+   * Set when choosing this item for a part with no slot retypes it: a custom type takes the part's system type, and the
+   * people it holds are taken off it (placing a part on an untyped item keeps its people, so it has none of this).
+   */
+  retypes?: { people: ProposalPerson[] }
 }
 
 export interface UnplacedPart {

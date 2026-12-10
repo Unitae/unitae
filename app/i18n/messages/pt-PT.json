@@ -8822,6 +8822,8 @@
     ],
     "programs_workbook_answer_first": "Responda às partes assinaladas antes de validar",
     "programs_workbook_nothing": "Nada a alterar: validar marca o programa como preenchido com o manual de atividades",
+    "programs_workbook_place_retype": "Colocar a parte aqui muda o tipo dela para {type}.",
+    "programs_workbook_place_retype_people": "Colocar a parte aqui muda o tipo dela para {type}: ao validar, {names} deixa de estar atribuído a ela.",
     "programs_workbook_unread": "O manual de atividades não pôde ser lido para esta semana: preencha-a à mão.",
     "programs_workbook_skipped": [
         {

@@ -8822,6 +8822,8 @@
     ],
     "programs_workbook_answer_first": "Répondez aux parties marquées avant de valider",
     "programs_workbook_nothing": "Rien à changer : valider marque le programme comme rempli avec le cahier",
+    "programs_workbook_place_retype": "Placer la partie ici change son type en {type}.",
+    "programs_workbook_place_retype_people": "Placer la partie ici change son type en {type} : à la validation, {names} ne sont plus attribués à cette partie.",
     "programs_workbook_unread": "Le cahier n’a pas pu être lu pour cette semaine : remplissez-la à la main.",
     "programs_workbook_skipped": [
         {

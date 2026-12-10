@@ -70,4 +70,29 @@ describe('peopleTold', () => {
     const answers: WorkbookAnswers = { removals: { 2: 'remove', 3: 'keep' }, place: {} }
     expect(peopleTold(proposal, answers).sort()).toEqual(['Ben', 'Cleo'])
   })
+
+  it('tells the members of the candidate a part is placed on, when it retypes that item, and of no other', () => {
+    const proposal = viewOf({
+      unplaced: [
+        {
+          key: 'part-3',
+          number: 3,
+          title: 'Discussion sample',
+          minutes: 6,
+          candidates: [
+            {
+              itemId: 6,
+              name: 'Own',
+              retype: { toTypeName: 'Talk', people: ['Ana', 'Visiteur'], told: ['Ana'] },
+            },
+            { itemId: 7, name: 'Untyped' },
+          ],
+        },
+      ],
+    })
+
+    expect(peopleTold(proposal, { removals: {}, place: { 'part-3': 6 } })).toEqual(['Ana'])
+    expect(peopleTold(proposal, { removals: {}, place: { 'part-3': 7 } })).toEqual([])
+    expect(peopleTold(proposal, { removals: {}, place: { 'part-3': null } })).toEqual([])
+  })
 })

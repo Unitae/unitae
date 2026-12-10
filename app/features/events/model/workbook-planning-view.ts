@@ -1,17 +1,21 @@
 // What « Modifier le planning » draws of a workbook proposal: the engine's changes, named for the page. Pure and
 // client-safe: the server reads the names and the items' facts, this maps them.
 
+import type { WorkbookPartKind } from './workbook.type'
 import type {
   WorkbookAddedPart,
   WorkbookItemChange,
   WorkbookProposalView,
+  WorkbookUnplacedCandidate,
   WorkbookUnplacedPart,
   WorkbookWeekRef,
 } from './workbook-planning.type'
+import { WORKBOOK_KIND_PRESET } from './workbook-proposal'
 import type {
   ProposalItemRef,
   ProposalPerson,
   ProposalTypeRef,
+  UnplacedCandidate,
   WorkbookChange,
   WorkbookProposal,
 } from './workbook-proposal.type'
@@ -132,6 +136,25 @@ function addedEntry(input: ProposalViewInput, change: Extract<WorkbookChange, { 
   }
 }
 
+/** A candidate as the page names it; one that retypes its item also says the type and the people it takes off. */
+function candidateOf(
+  input: ProposalViewInput,
+  kind: WorkbookPartKind,
+  candidate: UnplacedCandidate,
+): WorkbookUnplacedCandidate {
+  if (candidate.retypes == null) return { itemId: candidate.itemId, name: candidate.name }
+  const people = candidate.retypes.people
+  return {
+    itemId: candidate.itemId,
+    name: candidate.name,
+    retype: {
+      toTypeName: input.typeName({ presetKey: WORKBOOK_KIND_PRESET[kind], presetId: null }),
+      people: distinct(people.map(input.nameOf)),
+      told: distinct(membersOf(people, input.nameOf)),
+    },
+  }
+}
+
 /** The view of a proposal. `facts` are the programme's items as they are now, by id. */
 export function proposalViewOf(input: ProposalViewInput): WorkbookProposalView {
   const { week, published, proposal } = input
@@ -155,7 +178,7 @@ export function proposalViewOf(input: ProposalViewInput): WorkbookProposalView {
     number: entry.part.number,
     title: entry.part.title,
     minutes: entry.part.minutes,
-    candidates: entry.candidates,
+    candidates: entry.candidates.map(candidate => candidateOf(input, entry.part.kind, candidate)),
   }))
 
   return {
@@ -200,9 +223,13 @@ export function fingerprintOf(proposal: WorkbookProposal, issue: string): string
   })
   const unplaced = proposal.unplaced.map(entry => [
     entry.part.number,
+    entry.part.kind,
     entry.part.title,
     entry.part.minutes,
-    entry.candidates.map(candidate => candidate.itemId),
+    entry.candidates.map(candidate => [
+      candidate.itemId,
+      candidate.retypes ? personIds(candidate.retypes.people) : null,
+    ]),
   ])
   return JSON.stringify({ issue, changes, unplaced })
 }

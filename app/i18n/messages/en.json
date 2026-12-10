@@ -8822,6 +8822,8 @@
     ],
     "programs_workbook_answer_first": "Answer the marked parts before validating",
     "programs_workbook_nothing": "Nothing to change: validating marks the programme as filled from the workbook",
+    "programs_workbook_place_retype": "Placing the part here changes its type to {type}.",
+    "programs_workbook_place_retype_people": "Placing the part here changes its type to {type}: on validation, {names} will no longer hold it.",
     "programs_workbook_unread": "The workbook could not be read for this week: fill it in by hand.",
     "programs_workbook_skipped": [
         {

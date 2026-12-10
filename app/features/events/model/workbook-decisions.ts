@@ -25,10 +25,16 @@ export function decisionsOf(answers: WorkbookAnswers, fingerprint: string): Work
  */
 export function peopleTold(proposal: WorkbookProposalView, answers: WorkbookAnswers): string[] {
   if (!proposal.published) return []
-  const names = Object.entries(proposal.items).flatMap(([id, change]) => {
+  const removed = Object.entries(proposal.items).flatMap(([id, change]) => {
     if (change.change === 'retype') return change.told
     if (change.change !== 'remove') return []
     return !change.needsDecision || answers.removals[Number(id)] === 'remove' ? change.told : []
   })
-  return [...new Set(names)]
+  // A part placed on a candidate that retypes its item takes the people of that item off it.
+  const retyped = proposal.unplaced.flatMap(entry => {
+    const target = answers.place[entry.key]
+    if (target == null) return []
+    return entry.candidates.find(candidate => candidate.itemId === target)?.retype?.told ?? []
+  })
+  return [...new Set([...removed, ...retyped])]
 }

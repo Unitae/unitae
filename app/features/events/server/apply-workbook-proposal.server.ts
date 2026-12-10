@@ -119,6 +119,8 @@ interface Run {
   /** The parts the proposal adds, by their index in the changes, once written. */
   addedIds: number[]
   removedIds: number[]
+  /** The items whose people were taken off in this apply: taken off once, however many changes name them. */
+  cleared: Set<number>
 }
 
 function itemOf(run: Run, id: number): ProgrammeItem {
@@ -145,6 +147,7 @@ async function applyRetypes(run: Run): Promise<void> {
   for (const change of run.plan.proposal.changes) {
     if (change.kind !== 'retype') continue
     await retypeItem(run.ctx, itemOf(run, change.itemId), systemTypeOf(run, change.to), { clearPeople: true })
+    run.cleared.add(change.itemId)
     run.counts.retype++
   }
 }
@@ -177,8 +180,10 @@ async function applyAdds(run: Run): Promise<void> {
 }
 
 /**
- * One part the person placed on an item. An untyped item takes the part's type; a custom one keeps its type, its slot
- * saved (returned); a custom one with no slot for the part is given the part's type, as the untyped one is.
+ * One part the person placed on an item. An untyped item takes the part's type, and keeps its people. A custom one with
+ * a slot for the part keeps its type, its slot saved (returned). A custom one with no slot for the part takes the part's
+ * system type and its people are taken off (told on a published programme), as the proposal said it would: the people
+ * go once per apply, even when a retype of the proposal already took them off the same item.
  */
 async function placeOne(run: Run, part: WorkbookPart, target: number) {
   const item = itemOf(run, target)
@@ -191,7 +196,9 @@ async function placeOne(run: Run, part: WorkbookPart, target: number) {
   } else if (slot != null) {
     saved = { slot, presetId: item.presetId }
   } else {
-    await retypeItem(run.ctx, item, system, { clearPeople: true })
+    // The people go once: a retype the proposal already made of this item took them off (and told them) already.
+    await retypeItem(run.ctx, item, system, { clearPeople: !run.cleared.has(target) })
+    run.cleared.add(target)
   }
   await fillItem(run.db, run.ctx.congregationId, target, part.title, part.minutes)
   run.counts.placed++
@@ -263,6 +270,7 @@ async function writeAll(
     counts: { fill: 0, retype: 0, add: 0, remove: 0, placed: 0, templateTyped: 0 },
     addedIds: [],
     removedIds: [],
+    cleared: new Set(),
   }
   await applyFills(run)
   await applyRetypes(run)

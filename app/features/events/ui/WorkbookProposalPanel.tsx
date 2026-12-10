@@ -7,6 +7,7 @@ import type {
   WorkbookAddedPart,
   WorkbookItemChange,
   WorkbookProposalView,
+  WorkbookUnplacedCandidate,
 } from '~/features/events/model/workbook-planning.type'
 import { type ProposalRow, proposalRows } from '~/features/events/model/workbook-proposal-rows'
 import * as m from '~/i18n/paraglide/messages'
@@ -202,6 +203,28 @@ function ProposalRowView({
 }
 
 /** The workbook parts with nowhere to go: one question each, the part that receives it or none. */
+/**
+ * What placing the part on the chosen item does when the item is custom-typed: its type changes, and the people it holds
+ * are taken off on validation. Said plainly, as the proposal's other type changes are.
+ */
+function RetypeNotice({
+  candidates,
+  chosen,
+}: {
+  candidates: WorkbookUnplacedCandidate[]
+  chosen: number | null | undefined
+}) {
+  const retype = candidates.find(candidate => candidate.itemId === chosen)?.retype
+  if (retype == null) return null
+  return (
+    <Line tone="warn">
+      {retype.people.length > 0
+        ? m.programs_workbook_place_retype_people({ type: retype.toTypeName, names: retype.people.join(', ') })
+        : m.programs_workbook_place_retype({ type: retype.toTypeName })}
+    </Line>
+  )
+}
+
 function UnplacedParts({
   proposal,
   answers,
@@ -245,6 +268,7 @@ function UnplacedParts({
             <SelectItem value={SKIP}>{m.programs_workbook_unplaced_skip()}</SelectItem>
           </SelectContent>
         </Select>
+        <RetypeNotice candidates={part.candidates} chosen={value} />
       </div>
     )
   })

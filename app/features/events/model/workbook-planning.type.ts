@@ -41,13 +41,27 @@ export interface WorkbookAddedPart {
   roomCount: number
 }
 
+/** An item a workbook part may be placed on. Placing a part with no slot on a custom-typed item retypes it. */
+export interface WorkbookUnplacedCandidate {
+  itemId: number
+  name: string
+  /** Set when placing the part changes the item's type: the type it takes, and the people taken off it. */
+  retype?: {
+    toTypeName: string
+    /** Everyone taken off the part, external speakers included. */
+    people: string[]
+    /** The members among them: the ones told, on a published programme. */
+    told: string[]
+  }
+}
+
 /** A workbook part with nowhere to go: the person picks the part that receives it, or leaves it out. */
 export interface WorkbookUnplacedPart {
   key: string
   number: number
   title: string
   minutes: number
-  candidates: { itemId: number; name: string }[]
+  candidates: WorkbookUnplacedCandidate[]
 }
 
 export interface WorkbookProposalView {

@@ -116,8 +116,15 @@ names, which depend on the locale), and the week's issue. `applyWorkbookProposal
   programme after the added parts; an order that cannot be written rolls the whole apply back;
 - marks the programme `workbookFilledAt` on every applied outcome, even one with no change, and writes an audit entry.
 
+A part with no slot (a discussion, a ministry talk) has no item of its own in the proposal, so it is offered the items
+that have no type of ours. Placing it on an untyped item gives that item the part's type and keeps its people. Placing
+it on a custom-typed item gives the item the part's system type and takes its people off it: the page names the type
+and the people before the person chooses, and the apply does the same. A slot-less part is still listed as unplaced after
+the apply, because a discussion has no slot to remember a placement by.
+
 On a published programme the people a removed or retyped part takes from are told, except external speakers, who never
-are. The bar names them before the apply; a removal the person keeps tells nobody.
+are. A placement on a custom-typed item tells the members it takes off, and only them. The bar names them before the
+apply; a removal the person keeps tells nobody.
 
 ## Unread weeks
 

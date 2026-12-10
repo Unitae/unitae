@@ -10,7 +10,9 @@ import { type WorkbookPart, WorkbookPartKind, WorkbookSection, type WorkbookWeek
 import {
   type ProposalItem,
   type ProposalItemRef,
+  type ProposalPerson,
   type ProposalTypeRef,
+  type UnplacedCandidate,
   type UnplacedPart,
   WORKBOOK_SLOTS,
   type WorkbookChange,
@@ -227,6 +229,25 @@ function matchItem(ctx: Context, item: ProposalItem, part: WorkbookPart): void {
   }
 }
 
+/** Each person once: a holder of the item on its assignee line and on a room's line is still one person. */
+function uniquePeople(people: ProposalPerson[]): ProposalPerson[] {
+  const byId = new Map<number, ProposalPerson>()
+  for (const person of people) if (!byId.has(person.memberId)) byId.set(person.memberId, person)
+  return [...byId.values()]
+}
+
+/**
+ * The candidates an unplaced part is offered. A part with no slot placed on a custom-typed candidate retypes it to the
+ * part's system type and takes its people off (the placement's own rule); an untyped candidate keeps its people.
+ */
+function candidatesFor(ctx: Context, part: WorkbookPart): UnplacedCandidate[] {
+  if (slotOfPart(part) != null) return ctx.candidates
+  return ctx.candidates.map(candidate => {
+    const holder = ctx.sorted.find(item => item.id === candidate.itemId)
+    return holder?.presetId != null ? { ...candidate, retypes: { people: uniquePeople(holder.people) } } : candidate
+  })
+}
+
 /** The workbook's extra parts as copies of the region's last item, each after the one before. */
 function addCopies(ctx: Context, last: ProposalItem, extraParts: WorkbookPart[]): void {
   let after: ProposalItemRef = { itemId: last.id }
@@ -261,7 +282,7 @@ function placeRegion(
     const extraParts = parts.slice(region.length)
     const last = region.at(-1)
     if (!options.allowAdd || last === undefined) {
-      for (const part of extraParts) ctx.unplaced.push({ part, candidates: ctx.candidates })
+      for (const part of extraParts) ctx.unplaced.push({ part, candidates: candidatesFor(ctx, part) })
       return
     }
     addCopies(ctx, last, extraParts)
