@@ -196,6 +196,9 @@ workbook, for whoever may fill that programme.
   The congregation's other parts (chairman, songs, prayer) never change, and songs are not filled.
 - **Validate the changes** saves it all at once. The programme stays as it was (a draft stays a draft); nobody is told,
   except on a published programme, where validating asks first and the people removed from a part are told.
+- **From the programmes list**: a midweek meeting whose week a kept workbook covers shows **Fill from the workbook** on
+  its row (on hover, always visible on touch), until its programme has been filled from the workbook. It opens **Edit
+  the schedule** with the proposal asked for; nothing is applied before validation.
 
 ## Schedule templates
 

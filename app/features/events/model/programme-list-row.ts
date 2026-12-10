@@ -1,6 +1,7 @@
 import { type EventPageRights, maySeeSchedule } from './programme-access'
 import type { ProgrammeRowData, ScheduleChip, ScheduleHolder } from './programme-list.type'
 import { ScheduleKind, ScheduleStatus } from './schedule.type'
+import { workbookListLinkOf } from './workbook-list-link'
 
 /** An event as the list query reads it. */
 export interface ListedEvent {
@@ -12,6 +13,10 @@ export interface ListedEvent {
   kind: { id: number; name: string; color: string } | null
   awaitingProgramme: boolean
   repeated: boolean
+  /** A midweek meeting. */
+  midweek: boolean
+  /** A kept workbook holds the week of the meeting. */
+  workbookCovered: boolean
 }
 
 /** One of its schedules with its slots, every one of them: the row decides which the reader sees. */
@@ -23,6 +28,8 @@ export interface ListedSchedule {
   slots: { total: number; filled: number; flagged: number }
   /** Its first slot's holder, when held. */
   holder: ScheduleHolder | null
+  /** When the workbook's proposal was applied to it; null until then. */
+  workbookFilledAt: Date | null
 }
 
 /** The reader's rights on the event, as the screens that list events read them (scheduleRightsFor). */
@@ -100,6 +107,13 @@ export function listRow({
       const fillable = fills(schedule) && (chip.filled < chip.total || chip.absent > 0)
       return fillable || (!chip.published && publishable.has(schedule.id))
     })
+  // The workbook link goes to the event's programme, the one schedule of its kind (at most one per event).
+  const programme = schedules.find(schedule => schedule.kind === ScheduleKind.Programme) ?? null
+  const workbook = workbookListLinkOf({
+    midweek: event.midweek,
+    covered: event.workbookCovered,
+    programme: programme == null ? null : { filled: programme.workbookFilledAt != null, mayFill: fills(programme) },
+  })
 
   return {
     id: event.id,
@@ -110,6 +124,7 @@ export function listRow({
     kind: event.kind,
     repeated: event.repeated,
     schedules: chips,
+    workbook: workbook === 'fill' && programme != null ? { scheduleId: programme.id, state: 'fill' } : null,
     canAddSchedule: schedules.length === 0 && mayAddSchedule && !over,
     toPrepare,
     over,

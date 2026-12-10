@@ -29,6 +29,10 @@ The workbook shows what it proposes in place of the parts:
 
 The workbook recognises your parts by their type (**Midweek Talk**, **Bible Reading**, **School Demonstration**, **School Talk**, **Congregation Bible Study**) and their order, never by their name. Your other parts (chairman, songs, prayer) do not change, and songs are not filled.
 
+## From the programmes list
+
+On the programmes list, a midweek meeting whose week is in a kept workbook shows **Fill from the workbook** beside its schedules, when its row is hovered (always visible on a phone). The link opens **Edit the schedule** with the proposal already asked for. It goes once the programme has been filled from the workbook; you can still fill it again from **Edit the schedule**.
+
 ## Validate
 
 **Validate the changes** saves it all once every question is answered; **Discard the workbook** leaves the schedule as it was. The program stays a draft: nobody is told. On a program already published, a window asks first, and only the people removed from a part are told.

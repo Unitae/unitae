@@ -13,6 +13,8 @@ const event = (overrides: Partial<ListedEvent> = {}): ListedEvent => ({
   kind: { id: 4, name: 'Réunion du week-end', color: '#2a7' },
   awaitingProgramme: false,
   repeated: true,
+  midweek: false,
+  workbookCovered: false,
   ...overrides,
 })
 
@@ -27,6 +29,7 @@ const schedule = (id: number, overrides: Partial<ListedSchedule> = {}): ListedSc
   status: 'published',
   slots: { total: 3, filled: 3, flagged: 0 },
   holder: null,
+  workbookFilledAt: null,
   ...overrides,
 })
 
@@ -241,6 +244,7 @@ describe('an events list row', () => {
           mayPublish: true,
         },
       ],
+      workbook: null,
       canAddSchedule: false,
       toPrepare: false,
       over: false,

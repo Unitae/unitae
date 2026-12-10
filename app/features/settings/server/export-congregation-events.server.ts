@@ -98,6 +98,8 @@ export function eventSteps(db: TransactionClient, congregationId: number): Expor
             kind: true,
             order: true,
             status: true,
+            // When the workbook's proposal was applied to it (2.45).
+            workbookFilledAt: true,
           },
           orderBy: [{ eventId: 'asc' }, { order: 'asc' }, { id: 'asc' }],
         }),

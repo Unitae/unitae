@@ -29,6 +29,10 @@ Le cahier montre ce qu’il propose à la place des parties :
 
 Le cahier reconnaît vos parties à leur type (**Sujet VCM**, **Lecture de la Bible**, **Sujet de l’école**, **Discours de l’école**, **Étude biblique de l’assemblée**) et à leur ordre, jamais à leur nom. Vos autres parties (président, cantiques, prière) ne changent pas, et les cantiques ne sont pas remplis.
 
+## Depuis la liste des programmes
+
+Sur la liste des programmes, une réunion de semaine dont la semaine est dans un cahier gardé affiche **Remplir avec le cahier** à côté de ses plannings, au survol de sa ligne (toujours visible sur téléphone). Le lien ouvre **Modifier le planning** avec la proposition déjà demandée. Il disparaît dès que le programme est rempli à partir du cahier ; vous pouvez toujours le refaire depuis **Modifier le planning**.
+
 ## Valider
 
 **Valider les changements** enregistre le tout, une fois chaque question répondue ; **Annuler le cahier** laisse le planning tel qu’il était. Le programme reste un brouillon : personne n’est prévenu. Sur un programme déjà publié, une fenêtre demande d’abord, et seules les personnes retirées d’une partie sont prévenues.

@@ -69,6 +69,7 @@ async function readRows(readers: Record<string, { can: Permission[]; prepares: b
           from: FROM,
           to: TO,
           now: NOW,
+          timezone: 'Europe/Paris',
         })
         read[who] = {
           actsOnSchedules,

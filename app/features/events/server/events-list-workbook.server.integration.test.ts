@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
+import { Permission } from '~/shared/types/permission'
+import { inWorkbookCongregation, WEEK } from './workbook.test-fixture'
+
+// The programmes list's workbook link, read through the one path the list and the calendar share. Invented names only,
+// each case rolled back in a congregation of its own.
+
+const { eventsListRows } = await import('./events-list-rows.server')
+
+const TIMEZONE = 'Europe/Paris'
+const FROM = new Date('2099-02-28T00:00:00Z')
+const TO = new Date('2099-03-31T23:59:59Z')
+const NOW = new Date('2099-02-01T12:00:00Z')
+/** Nobody with a role here: the reader may fill nothing but what `can` grants. */
+const NOBODY = -1
+
+function linkOf(rows: ProgrammeRowData[], eventId: number) {
+  const row = rows.find(each => each.id === eventId)
+  if (row == null) throw new Error(`event ${eventId} not listed`)
+  return row.workbook
+}
+
+describe('eventsListRows, the workbook link of a midweek programme', () => {
+  it('offers the fill link on a midweek programme of a covered week', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })
+      const { rows } = await eventsListRows(f.tx, {
+        can: () => true,
+        userId: NOBODY,
+        congregationId: f.congregationId,
+        viewer: { prepares: true },
+        from: FROM,
+        to: TO,
+        now: NOW,
+        timezone: TIMEZONE,
+      })
+      expect(linkOf(rows, meeting.eventId)).toEqual({ scheduleId: meeting.programmeId, state: 'fill' })
+    })
+  })
+
+  it('offers nothing when no kept workbook covers the meeting week', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-04', [{ ...WEEK, start: '2099-04-06' }])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })
+      const { rows } = await eventsListRows(f.tx, {
+        can: () => true,
+        userId: NOBODY,
+        congregationId: f.congregationId,
+        viewer: { prepares: true },
+        from: FROM,
+        to: TO,
+        now: NOW,
+        timezone: TIMEZONE,
+      })
+      expect(linkOf(rows, meeting.eventId)).toBeNull()
+    })
+  })
+
+  it('offers nothing once the programme is marked as filled from the workbook', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })
+      await f.tx.schedule.update({
+        where: { id_congregationId: { id: meeting.programmeId, congregationId: f.congregationId } },
+        data: { workbookFilledAt: new Date('2099-02-15T09:00:00Z') },
+      })
+      const { rows } = await eventsListRows(f.tx, {
+        can: () => true,
+        userId: NOBODY,
+        congregationId: f.congregationId,
+        viewer: { prepares: true },
+        from: FROM,
+        to: TO,
+        now: NOW,
+        timezone: TIMEZONE,
+      })
+      expect(linkOf(rows, meeting.eventId)).toBeNull()
+    })
+  })
+
+  it('offers nothing to a reader who may not fill the programme', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })
+      const { rows } = await eventsListRows(f.tx, {
+        can: permission => permission === Permission.CanViewPrograms,
+        userId: NOBODY,
+        congregationId: f.congregationId,
+        viewer: { prepares: true },
+        from: FROM,
+        to: TO,
+        now: NOW,
+        timezone: TIMEZONE,
+      })
+      expect(linkOf(rows, meeting.eventId)).toBeNull()
+    })
+  })
+
+  it('judges each row by its own week, from one read of the kept weeks', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const covered = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })
+      const outside = await f.meeting({
+        items: [{ name: 'Ancien', order: 1 }],
+        attendanceKind: 'midweek',
+        startDate: new Date('2099-03-17T17:00:00Z'),
+      })
+      const { rows } = await eventsListRows(f.tx, {
+        can: () => true,
+        userId: NOBODY,
+        congregationId: f.congregationId,
+        viewer: { prepares: true },
+        from: FROM,
+        to: TO,
+        now: NOW,
+        timezone: TIMEZONE,
+      })
+      expect(linkOf(rows, covered.eventId)).not.toBeNull()
+      expect(linkOf(rows, outside.eventId)).toBeNull()
+    })
+  })
+})

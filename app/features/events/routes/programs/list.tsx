@@ -57,6 +57,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       from: startOfDay(window.period.from, timezone),
       to: endOfDay(window.period.to, timezone),
       now,
+      timezone,
     })
     // « À préparer » for who may fill or publish some schedule; the others read « À venir » (the same weeks).
     const canPrepare = actsOnSchedules || canPublish || canAssign

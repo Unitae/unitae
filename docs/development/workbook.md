@@ -70,3 +70,9 @@ is applied to a programme by saving: filling the programmes from the kept weeks 
 
 Export and import carry the table as `workbooks.ndjson` (archive 2.44, see [data transfer](data-transfer.md)); the
 uploader comes back as the imported account, or empty.
+
+## The programmes list link
+
+`Schedule.workbookFilledAt` (migration `20261228090000_schedule_workbook_filled_at`) is set by `applyWorkbookProposal` on every applied outcome, through `markWorkbookFilled` (`workbook-apply-writes.server.ts`), even when the proposal changes nothing. Stale or hidden outcomes leave it null.
+
+The programmes list offers « Remplir avec le cahier » (`workbookListLinkOf`, `model/workbook-list-link.ts`) on a midweek meeting's row when: the meeting is midweek (`isMidweekEvent`), its programme schedule is one the reader may fill (`canAssignParts`, the same rule as `canFillSchedule` for parts), a kept workbook covers its week, and `workbookFilledAt` is null. `eventsListRows` reads the covered weeks once (`listWorkbookWeekStarts`) and each row looks its week up in the set, the week read in the congregation's zone (`workbookWeekStartOf`). The link targets the programme's planning page with `?cahier=1`. Archive 2.45 carries `workbookFilledAt` on each schedule.

@@ -20,6 +20,7 @@ const row = (id: number, overrides: Partial<ProgrammeRowData>): ProgrammeRowData
   canDelete: false,
   canRelease: false,
   canUnrelease: false,
+  workbook: null,
   ...overrides,
 })
 

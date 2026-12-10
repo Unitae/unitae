@@ -42,6 +42,11 @@ export interface ProgrammeRowData {
   over: boolean
   /** A meeting with no programme yet: bulk « Publier » leaves it out. */
   awaitingProgramme: boolean
+  /**
+   * The workbook link on a midweek meeting's row: its programme's planning page, with the proposal asked for. `fill`
+   * offers « Remplir avec le cahier » (on hover); null when no link is offered.
+   */
+  workbook: { scheduleId: number; state: 'fill' } | null
   /** Change it (date, hours, kind) and open its editor. */
   canEdit: boolean
   /** Delete it: « Gérer », or its kind's own responsible. */

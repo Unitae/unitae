@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { formatDays } from '~/features/events/model/event-days'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
+import { WORKBOOK_PROPOSAL_PARAM } from '~/features/events/model/workbook-planning.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { Checkbox } from '~/shared/ui/checkbox'
@@ -10,6 +11,7 @@ import { openRowOnClick } from '~/shared/ui/row-click'
 import { formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
 
+import { ROW_REVEAL } from './ProgrammeRows'
 import { ScheduleChipView } from './ScheduleChipView'
 
 const PROGRAMME_CELL = 'h-11 border-border border-b px-3.5'
@@ -47,7 +49,7 @@ export function ProgrammeRow({ programme, selectionColumn, selected, onToggle, t
     <tr
       onClick={openRowOnClick}
       className={cn(
-        'group relative cursor-pointer transition-colors duration-(--u-duration-fast)',
+        'group group/row relative cursor-pointer transition-colors duration-(--u-duration-fast)',
         selected ? 'bg-selected' : programme.allDay ? 'bg-subtle hover:bg-hover' : 'hover:bg-hover',
       )}
     >
@@ -99,12 +101,24 @@ export function ProgrammeRow({ programme, selectionColumn, selected, onToggle, t
 }
 
 function Chips({ programme, date }: { programme: ProgrammeRowData; date: string }) {
-  if (programme.schedules.length === 0 && !programme.canAddSchedule) return null
+  if (programme.schedules.length === 0 && !programme.canAddSchedule && programme.workbook == null) return null
   return (
     <span className="flex flex-wrap items-center justify-end gap-1.5 max-md:justify-start">
       {programme.schedules.map(chip => (
         <ScheduleChipView key={chip.id} chip={chip} />
       ))}
+      {programme.workbook != null && (
+        <Link
+          to={`/programs/events/${programme.id}/schedules/${programme.workbook.scheduleId}/edit?${WORKBOOK_PROPOSAL_PARAM}=1`}
+          aria-label={m.programs_list_workbook_fill_aria({ name: programme.name, date })}
+          className={cn(
+            'relative z-10 inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-border px-2 text-muted-foreground text-xs outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+            ROW_REVEAL,
+          )}
+        >
+          {m.programs_list_workbook_fill()}
+        </Link>
+      )}
       {programme.canAddSchedule && (
         <Link
           to={`/programs/events/${programme.id}`}

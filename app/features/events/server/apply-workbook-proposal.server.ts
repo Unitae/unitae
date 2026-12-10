@@ -11,6 +11,7 @@ import {
   type ApplyContext,
   addItem,
   fillItem,
+  markWorkbookFilled,
   removeItem,
   retypeItem,
   typeTemplatePart,
@@ -262,6 +263,7 @@ async function writeAll(
   await applyAdds(run)
   await applyPlacements(run)
   await applyOrder(run)
+  await markWorkbookFilled(db, congregationId, args.schedule.id)
 
   audit({
     action: AuditAction.WorkbookApplied,

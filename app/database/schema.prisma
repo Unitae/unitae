@@ -1559,6 +1559,9 @@ model Schedule {
   order  Int     @default(0)
   // 'draft' | 'published'. Constrained in SQL by Schedule_status_check.
   status String  @default("draft")
+  // When the midweek workbook's proposal was applied to this programme; null until then. Only the programmes list's
+  // « Remplir avec le cahier » link reads it: re-filling from the planning page stays possible.
+  workbookFilledAt DateTime?
 
   items        Item[]
   rooms        ScheduleRoom[]

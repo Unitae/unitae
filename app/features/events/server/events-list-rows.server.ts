@@ -4,6 +4,8 @@ import { publishActionsFor, publishableScheduleIds } from '~/features/events/ser
 import type { EventViewer } from '~/features/events/server/event-visibility.server'
 import { listProgrammes, repeatedEventIds, scheduleSlotCounts } from '~/features/events/server/programme-list.queries'
 import { answersForASchedule, scheduleRightsFor } from '~/features/events/server/schedule-rights.server'
+import { listWorkbookWeekStarts } from '~/features/events/server/workbook.queries'
+import { workbookWeekStartOf } from '~/features/events/server/workbook-planning.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
@@ -31,6 +33,7 @@ export async function eventsListRows(
     from,
     to,
     now,
+    timezone,
   }: {
     can: (permission: Permission) => boolean
     userId: number
@@ -39,10 +42,14 @@ export async function eventsListRows(
     from: Date
     to: Date
     now: Date
+    /** The congregation's time zone: a meeting's week is read in it. */
+    timezone: string
   },
 ): Promise<EventsListRows> {
   const items = await listProgrammes(db, { congregationId, viewer, from, to })
   const ids = items.map(item => item.id)
+  // One query for the weeks every kept workbook covers, whatever the rows: each row asks the set.
+  const coveredWeeks = new Set(await listWorkbookWeekStarts(db))
   const { rightsOf, kindIds } = await scheduleRightsFor(db, can, userId, items, congregationId)
   // « Tout publier » / « Tout retirer » by the reader's schedules; an event holding none offers nothing.
   const actionsOf = await publishActionsFor(db, can, userId, items, congregationId)
@@ -59,6 +66,7 @@ export async function eventsListRows(
         ...item,
         kind: item.kind && item.templateId != null ? { id: item.templateId, ...item.kind } : null,
         repeated: repeated.has(item.id),
+        workbookCovered: coveredWeeks.has(workbookWeekStartOf(item.startDate, timezone)),
       },
       schedules: slotsOf.get(item.id) ?? [],
       rights,

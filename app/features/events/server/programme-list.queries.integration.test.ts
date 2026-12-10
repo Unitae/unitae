@@ -69,6 +69,7 @@ it('counts each schedule’s own slots, with its status', async () => {
       status: 'published',
       slots: { total: 1, filled: 1, flagged: 0 },
       holder: { person: { firstname: 'Paul', lastname: 'L' } },
+      workbookFilledAt: null,
     },
     {
       which: 'visio',
@@ -77,6 +78,7 @@ it('counts each schedule’s own slots, with its status', async () => {
       status: 'published',
       slots: { total: 1, filled: 1, flagged: 0 },
       holder: { person: { firstname: 'Paul', lastname: 'L' } },
+      workbookFilledAt: null,
     },
     {
       which: 'cleaning',
@@ -85,6 +87,7 @@ it('counts each schedule’s own slots, with its status', async () => {
       status: 'draft',
       slots: { total: 2, filled: 1, flagged: 1 },
       holder: { person: { firstname: 'Paul', lastname: 'L' } },
+      workbookFilledAt: null,
     },
   ])
 })

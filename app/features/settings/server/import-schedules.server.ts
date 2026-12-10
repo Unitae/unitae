@@ -31,6 +31,15 @@ interface ScheduleRecord {
   kind: string
   order: number
   status: string
+  /** When the workbook's proposal was applied to it (2.45); absent from an older archive. */
+  workbookFilledAt?: unknown
+}
+
+/** An instant as the archive writes it; anything else (absent, unreadable) is null. */
+function instantOf(value: unknown): Date | null {
+  if (typeof value !== 'string') return null
+  const instant = new Date(value)
+  return Number.isNaN(instant.getTime()) ? null : instant
 }
 
 /** Where a schedule's event is kept in the id map, by kind: an item may only join a schedule of its event and kind. */
@@ -100,6 +109,7 @@ export async function importEventSchedules(
         kind: record.kind,
         order: record.order,
         status: status ?? ScheduleStatus.Draft,
+        workbookFilledAt: instantOf(record.workbookFilledAt),
         congregationId,
       },
     })

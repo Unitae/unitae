@@ -64,6 +64,17 @@ async function cancelOnDraft(ctx: ApplyContext, itemIds: number[]): Promise<void
 }
 
 /** Sets a part's topic and length, never its name. */
+/**
+ * Marks the programme as filled from the workbook: the programmes list stops offering « Remplir avec le cahier » for it.
+ * Written on every applied proposal, even one with no change, so a programme that already matched is marked too.
+ */
+export async function markWorkbookFilled(db: TransactionClient, congregationId: number, scheduleId: number) {
+  await db.schedule.update({
+    where: { id_congregationId: { id: scheduleId, congregationId } },
+    data: { workbookFilledAt: new Date() },
+  })
+}
+
 export async function fillItem(
   db: TransactionClient,
   congregationId: number,
