@@ -1,3 +1,4 @@
+import { ScheduleKind } from '~/features/events/model/schedule.type'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
 import {
   answersForEvery,
@@ -92,6 +93,26 @@ export async function responsibleKindIds(
   congregationId: number,
 ): Promise<number[]> {
   return kindsAnsweredFor(db, await resolveEffectiveRoleIds(db, userId, congregationId), congregationId)
+}
+
+/**
+ * Whether the caller may edit the midweek programme schedules: « Gérer », or the responsible of a programme-kind
+ * schedule template, through the role it names. What the workbook's pre-fill of programmes asks.
+ */
+export async function canEditProgrammeSchedules(
+  db: TransactionClient,
+  can: (permission: Permission) => boolean,
+  userId: number,
+  congregationId: number,
+): Promise<boolean> {
+  if (can(Permission.CanManagePrograms)) return true
+  const roleIds = await resolveEffectiveRoleIds(db, userId, congregationId)
+  if (roleIds.length === 0) return false
+  const answers = await db.scheduleTemplate.count({
+    where: { congregationId, kind: ScheduleKind.Programme, responsibleRoleId: { in: roleIds } },
+  })
+  if (answers === 0) logger.warn('canEditProgrammeSchedules: refused', { userId, congregationId })
+  return answers > 0
 }
 
 /** Whether the caller answers for some schedule template, through a role it names: what opens bulk publishing. */

@@ -7075,6 +7075,7 @@
     "audit_log_action_speaker_congregation_updated": "Congregação de oradores atualizada",
     "audit_log_action_speaker_congregation_deleted": "Congregação de oradores eliminada",
     "audit_log_action_speaker_congregation_list_updated": "Lista de oradores atualizada",
+    "audit_log_action_workbook_saved": "Caderno da reunião do meio da semana guardado",
     "audit_log_entity_speaker_congregation": "Congregação de oradores",
     "external_speakers_none_on_list": "Ainda não há oradores: atualize a lista de uma congregação ou adicione um orador.",
     "external_speakers_update_meta": "Atualizar a lista de {name}",

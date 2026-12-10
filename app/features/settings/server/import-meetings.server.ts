@@ -33,6 +33,7 @@ import {
 } from './import-template-items.server'
 import { importTemplateResponsibles } from './import-template-responsibles.server'
 import { importTemplateRooms } from './import-template-rooms.server'
+import { importWorkbooks } from './import-workbooks.server'
 import { hasNdjsonFile } from './ndjson-archive'
 
 /**
@@ -89,6 +90,7 @@ export async function importMeetings(
   await importAudiences(zip, db, idMap, congregationId)
   await importAbsences(zip, db, idMap, congregationId)
   await importAttendance(zip, db, idMap, congregationId)
+  await importWorkbooks(zip, db, idMap, congregationId)
   await importEventFieldValues(zip, db, idMap, congregationId)
   await progress()
 

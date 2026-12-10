@@ -50,3 +50,23 @@ a week carried on further), so a reader that only copes with whole words fails t
 To check a real workbook, outside the repository: read its layout with pdf.js in Node (as
 `scripts/anonymise-speaker-list.ts` does), run `readWorkbook`, and compare every part's title with `pdftotext`'s
 text of the same file.
+
+## Storage
+
+The read workbook is kept per congregation, for its weeks: only what `readWorkbook` returns, never the PDF. The table
+is `Workbook` (one row per issue: `issue`, `language`, the `weeks` as read, the uploading account, `updatedAt`), with
+`(congregationId, issue)` unique, so saving an issue again replaces it. The newest issue holding a week is the one a
+meeting's programme takes that week from (`findWorkbookWeek`, `workbook.queries.ts`). No screen lists or deletes kept
+workbooks yet.
+
+The browser reads the PDF (`ui/read-workbook-pdf.ts`) and posts the JSON to `POST /programs/workbook`
+(`routes/programs/workbook.tsx`). The body is checked by `schemas/workbook.schema.ts` (issue, language, 1 to 12 weeks, a
+Monday start, 1 to 20 parts a week, the section and kind vocabularies, lengths and sizes). The server answers
+`{ ok, issue, weeks }`, a 400 with the first refused field, or a 403.
+
+Who may post: whoever may edit a midweek programme schedule, through `canEditProgrammeSchedules`
+(`server/schedule-rights.server.ts`): « Gérer », or the responsible role of a programme-kind schedule template. Nothing
+is applied to a programme by saving: filling the programmes from the kept weeks is a later step.
+
+Export and import carry the table as `workbooks.ndjson` (archive 2.44, see [data transfer](data-transfer.md)); the
+uploader comes back as the imported account, or empty.

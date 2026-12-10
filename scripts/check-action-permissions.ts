@@ -58,6 +58,11 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
     file: 'app/features/events/server/schedule-rights.server.ts',
     enforces: ENFORCES_PERMISSION,
   },
+  // Posting the kept midweek workbook: « Gérer », or a programme-kind schedule template's responsible.
+  canEditProgrammeSchedules: {
+    file: 'app/features/events/server/schedule-rights.server.ts',
+    enforces: ENFORCES_PERMISSION,
+  },
   // Opening bulk publishing: « Publier », « Gérer », or a schedule template's responsible.
   mayPublishInBulk: { file: 'app/features/events/server/schedule-rights.server.ts', enforces: ENFORCES_PERMISSION },
   // Per-schedule publishing: each takes a `can` closure and names « Publier » in its file.

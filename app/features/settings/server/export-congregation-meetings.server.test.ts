@@ -19,6 +19,7 @@ describe('meetingTemplateSteps', () => {
     const names = meetingTemplateSteps({} as TransactionClient).map(step => step.name)
     expect(names).toEqual([
       'part-presets',
+      'workbooks',
       'programme-templates',
       'schedule-templates',
       'kind-schedule-templates',

@@ -7075,6 +7075,7 @@
     "audit_log_action_speaker_congregation_updated": "Speakers’ congregation updated",
     "audit_log_action_speaker_congregation_deleted": "Speakers’ congregation deleted",
     "audit_log_action_speaker_congregation_list_updated": "List of speakers updated",
+    "audit_log_action_workbook_saved": "Midweek workbook saved",
     "audit_log_entity_speaker_congregation": "Speakers’ congregation",
     "external_speakers_none_on_list": "No speaker yet: update a congregation’s list, or add a speaker.",
     "external_speakers_update_meta": "Update {name}’s list",

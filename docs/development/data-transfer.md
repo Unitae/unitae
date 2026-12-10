@@ -12,7 +12,7 @@ A `.unitae` archive is a ZIP with three top-level entries:
 | `data/<entity>.ndjson` | One file per entity type, in newline-delimited JSON. Each line is one row. Every file is written, empty when there are no rows (`audit-logs` only with `includeAuditLogs`): a restore tells a newer archive by a file being there |
 | `files/`               | Uploaded user files (board PDFs, territory cards). Only present when the export was created with `includeFiles: true`                                                                                                             |
 
-The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.43`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
+The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.44`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
 
 ### Events in the current archive (2.43)
 
@@ -40,6 +40,7 @@ archive without it restores the rule given here. Versions 2.28, 2.29 and 2.31 we
 
 | Version | Added | An archive of an older version restores as |
 | --- | --- | --- |
+| 2.44 | `workbooks.ndjson`: the midweek workbooks kept for their weeks, one row per issue, its uploader remapped to the imported account | Up to 2.43, none kept |
 | 2.43 | A `fieldValues` answer or an `assignees` duty may be a rotation (`{ turns, from, swaps }`), each turn in the shape above, an empty turn as null | Up to 2.42, single values only; each comes back as a single value under the “Always” option |
 | 2.42 | A repetition's duty given to a publisher group (`{ group }`) or a free text (`{ text }`); a bare member id still means a person | Up to 2.41, persons only |
 | 2.41 | `format` on events and repetitions, the Prisma enum's member or null | Up to 2.40, not set (null). No “Format” question is read as the format |
