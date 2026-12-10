@@ -67,17 +67,35 @@ describe('ocrPageLayout', () => {
     expect(new Set(boxes.map(each => each.y)).size).toBe(1)
   })
 
-  it('drops a bullet read as a letter, even a sure one, and a doubtful lone sign; keeps a sure one', () => {
+  it('drops a bullet, read as a sign, as a letter between a name and a contact, or as a doubtful lone sign', () => {
     const texts = ocrPageLayout(page([]), [
-      word('Pierre', 100, 500),
-      word('e', 260, 500, 41),
-      word('o', 280, 500, 88),
-      word('à', 300, 500, 93),
-      word('&', 320, 500, 47),
-      word('06', 340, 500),
+      word('Pierre', 100, 500, 95, 530),
+      word('DUVAL', 240, 500, 95, 530),
+      word('e', 360, 500, 91, 530),
+      word('06', 400, 500, 95, 530),
+      word('Luc', 100, 600, 95, 630),
+      word('o', 220, 600, 88, 630),
+      word('l.bernard@exemple.fr', 260, 600, 95, 630),
+      word('Marc', 100, 650, 95, 680),
+      word('•', 220, 650, 90, 680),
+      word('06', 260, 650, 95, 680),
+      word('&', 100, 700, 47, 730),
+      word('07', 140, 700, 95, 730),
     ]).boxes.map(each => each.text)
 
-    expect(texts).toEqual(['Pierre', 'à', '06'])
+    expect(texts).toEqual(['Pierre', 'DUVAL', '06', 'Luc', 'l.bernard@exemple.fr', 'Marc', '06', '07'])
+  })
+
+  it('keeps a lone « e » or « à » between words, as Portuguese and French write them', () => {
+    const texts = ocrPageLayout(page([]), [
+      word('Silva', 100, 500, 95, 530),
+      word('e', 220, 500, 93, 530),
+      word('Costa', 250, 500, 95, 530),
+      word('à', 360, 500, 93, 530),
+      word('Lisboa', 400, 500, 95, 530),
+    ]).boxes.map(each => each.text)
+
+    expect(texts).toEqual(['Silva', 'e', 'Costa', 'à', 'Lisboa'])
   })
 
   it('mends the jw.org domain the engine misreads', () => {

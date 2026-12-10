@@ -59,8 +59,12 @@ export interface PdfOps {
   paintFormXObjectBegin: number
   paintFormXObjectEnd: number
   paintImageXObject?: number
+  paintImageXObjectRepeat?: number
   paintInlineImageXObject?: number
+  paintInlineImageXObjectGroup?: number
   paintImageMaskXObject?: number
+  paintImageMaskXObjectRepeat?: number
+  paintImageMaskXObjectGroup?: number
 }
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
@@ -99,7 +103,15 @@ function pathBox(ctm: Matrix, box: ArrayLike<number> | undefined, page: PdfShape
 /** The paths' boxes, carried from their user space to the page through the transforms in force when drawn. */
 /** The pictures among the page's operators: a scan is one. */
 function imagesOf(operators: { fnArray: number[] }, ops: PdfOps): number {
-  const painters = [ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject]
+  const painters = [
+    ops.paintImageXObject,
+    ops.paintImageXObjectRepeat,
+    ops.paintInlineImageXObject,
+    ops.paintInlineImageXObjectGroup,
+    ops.paintImageMaskXObject,
+    ops.paintImageMaskXObjectRepeat,
+    ops.paintImageMaskXObjectGroup,
+  ]
   return operators.fnArray.filter(fn => painters.includes(fn)).length
 }
 

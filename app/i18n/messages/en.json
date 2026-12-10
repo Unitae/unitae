@@ -7099,7 +7099,7 @@
             }
         }
     ],
-    "external_speakers_update_scanned": "No line could be read from this PDF, not even from the image of its pages. Correct the list by hand with the PDF beside it; it will be kept on the congregation’s record.",
+    "external_speakers_update_scanned": "No line could be read from this PDF. Correct the list by hand with the PDF beside it; it will be kept on the congregation’s record.",
     "external_speakers_update_reading_image": "Reading the image of the pages…",
     "external_speakers_update_from_image": "This list was read from the image of its pages: check the rows against the PDF, especially the e-mails flagged.",
     "external_speakers_update_drawn": "Part of this PDF is drawn, not written: it could not be read. Check the rows against the PDF.",

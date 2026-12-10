@@ -27,7 +27,7 @@ On a computer or a tablet:
 4. Check the rows beside the PDF and correct them if needed. A name already known in another congregation asks whether it is the same brother: **Yes, he changes congregation** or **No, another brother**. A new name with the same phone or email as one of your speakers missing from the list asks the same: **Yes, the same brother** keeps his history. A talk number above 200 is flagged, to check against the PDF.
 5. Click **Save the list of …** Nothing is saved before: everything applies at once, and the PDF stays on the congregation’s record.
 
-A scanned PDF (an image), or one with part of its text drawn rather than written (some PDF printers do so), is read from the image of its pages: it takes a few more seconds, and the PDF never leaves your device. The screen then says the list was read from the image: check the rows against the PDF, especially the e-mails marked **Check e-mail**. If nothing can be read, type the rows in by hand, with the PDF beside them.
+A scanned PDF (an image), or one with part of its text drawn rather than written (some PDF printers do so), is read from the image of its pages: it takes a few more seconds, and this reading happens on your device, with no outside service. The screen then says the list was read from the image: check the rows against the PDF, especially the e-mails marked **Check e-mail**. If nothing can be read, type the rows in by hand, with the PDF beside them.
 
 A congregation’s first list? Click **New congregation**, then **Create and import its list**.
 

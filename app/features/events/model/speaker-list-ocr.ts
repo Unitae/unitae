@@ -1,5 +1,6 @@
 import { OCR_DPI, type OcrWord } from '~/shared/utils/ocr-word'
 import { hasDrawnText, type PdfPageLayout, type PdfTextBox } from '~/shared/utils/pdf-layout'
+import { partsOf } from './speaker-list-line'
 import type { ParsedSpeakerList } from './speaker-list-parse'
 
 // A received list read from the picture of its pages, for the pages a PDF does not give as text: a scan, or a page
@@ -9,13 +10,19 @@ import type { ParsedSpeakerList } from './speaker-list-parse'
 
 /** Below this, the engine doubts the word: a lone letter is then a bullet or a speck, an e-mail worth checking. */
 const DOUBTFUL = 60
-/** A bullet (•) comes out as a lone « e » or « o », neither of them a French word, whatever the engine's confidence. */
-const BULLET = /^[eo•·●◦▪■]$/
+/** A bullet sign, dropped wherever it stands. */
+const BULLET = /^[•·●◦▪■]$/
+/**
+ * A bullet also comes out as a lone « e » or « o », whatever the engine's confidence. Both are words in Portuguese
+ * (« Silva e Costa »), so only one between a name and a phone or an e-mail is taken for the bullet it is.
+ */
+const BULLET_LETTER = /^[eo]$/
+const NAME_WORD = /^[^\d@]*\p{L}[^\d@]*$/u
+const CONTACT_WORD = /^[+\d]|@/
 /** How far below its own box a word's line may end and still be its baseline (a line can bow). */
 const LINE_REACH = 40
 /** « jwpub.org », the domain of most brothers' e-mails, comes out as « iwpub » or « ijwpub » when the « j » blurs. */
 const JW_DOMAIN_MISREAD = /@i?[ij]wpub\./
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/
 
 const mend = (text: string) => text.replace(JW_DOMAIN_MISREAD, '@jwpub.')
 const round = (value: number) => Math.round(value * 100) / 100
@@ -28,14 +35,27 @@ export function pagesToRecognise(pages: PdfPageLayout[]): number[] {
   })
 }
 
+/** A bullet read as a sign or a letter, or a lone sign the engine doubts: no part of what the list says. */
+function isNoise(word: OcrWord, before: OcrWord | undefined, after: OcrWord | undefined): boolean {
+  const text = word.text.trim()
+  if (text === '' || BULLET.test(text)) return true
+  const sameLine = (other: OcrWord | undefined) => other?.lineBottom === word.lineBottom
+  if (
+    BULLET_LETTER.test(text) &&
+    sameLine(before) &&
+    sameLine(after) &&
+    NAME_WORD.test(before?.text.trim() ?? '') &&
+    CONTACT_WORD.test(after?.text.trim() ?? '')
+  )
+    return true
+  return text.length === 1 && word.confidence < DOUBTFUL
+}
+
 /** The page with its text replaced by the recognised words, drawn at `dpi`; its drawn shapes stay. */
 export function ocrPageLayout(page: PdfPageLayout, words: OcrWord[], dpi = OCR_DPI): PdfPageLayout {
   const points = (pixels: number) => round((pixels * 72) / dpi)
   const boxes: PdfTextBox[] = words
-    .filter(word => {
-      const text = word.text.trim()
-      return text !== '' && !BULLET.test(text) && !(text.length === 1 && word.confidence < DOUBTFUL)
-    })
+    .filter((word, index) => !isNoise(word, words[index - 1], words[index + 1]))
     .map(word => ({
       text: mend(word.text.trim()),
       x: points(word.bbox.x0),
@@ -71,8 +91,7 @@ export function preferredRead(text: ParsedSpeakerList, image: ParsedSpeakerList)
 /** The e-mails the engine was unsure of, as the reader will have read them: to check against the PDF. */
 export function doubtfulEmails(words: OcrWord[]): string[] {
   return words.flatMap(word => {
-    if (word.confidence >= DOUBTFUL) return []
-    const email = EMAIL.exec(mend(word.text))?.[0]
-    return email ? [email] : []
+    // Read with the parser's own reading of e-mails, so the mark finds the e-mail as it was read.
+    return word.confidence < DOUBTFUL ? partsOf(mend(word.text.trim())).emails : []
   })
 }

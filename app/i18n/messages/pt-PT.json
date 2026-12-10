@@ -7099,7 +7099,7 @@
             }
         }
     ],
-    "external_speakers_update_scanned": "Não foi possível ler nenhuma linha deste PDF, nem a partir da imagem das páginas. Corrija a lista manualmente, consultando o PDF, que será guardado no registo da congregação.",
+    "external_speakers_update_scanned": "Não foi possível ler nenhuma linha deste PDF. Corrija a lista manualmente, consultando o PDF, que será guardado no registo da congregação.",
     "external_speakers_update_reading_image": "A ler a imagem das páginas…",
     "external_speakers_update_from_image": "Esta lista foi lida a partir da imagem das páginas: confira as linhas com o PDF, sobretudo os e-mails assinalados.",
     "external_speakers_update_drawn": "Parte deste PDF está desenhada, não escrita: não foi possível lê-la. Confira as linhas com o PDF.",
