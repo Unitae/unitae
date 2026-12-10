@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.44'
+export const ARCHIVE_VERSION = '2.45'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -168,6 +168,8 @@ export const ARCHIVE_VERSION = '2.44'
 // come back as « Toujours ».
 // v2.44 carries `workbooks.ndjson`: the midweek workbooks kept for their weeks (one row per issue, its weeks as read, its
 // uploader's account). A 2.43 or older archive has none, and the restore keeps none.
+// v2.45 carries `workbookFilledAt` on each schedule (when the workbook's proposal was applied to it). A 2.44 or older
+// archive has none, and the restore leaves every schedule unmarked.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
   '1.0',
   '1.1',
@@ -213,6 +215,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.42',
   '2.43',
   '2.44',
+  '2.45',
 ] as const
 
 export interface ManifestJson {

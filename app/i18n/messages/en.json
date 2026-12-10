@@ -8587,6 +8587,8 @@
         }
     ],
     "programs_list_add_schedule_aria": "Add a schedule to {name}, {date}",
+    "programs_list_workbook_fill": "Fill from the workbook",
+    "programs_list_workbook_fill_aria": "Fill {name}, {date} from the workbook",
     "programs_bulk_publish_button": "Publish…",
     "programs_bulk_withdraw_button": "Withdraw…",
     "programs_bulk_withdraw_body": "Only those who prepare them will see them. Nobody is told.",

@@ -8587,6 +8587,8 @@
         }
     ],
     "programs_list_add_schedule_aria": "Ajouter un planning à {name}, {date}",
+    "programs_list_workbook_fill": "Remplir avec le cahier",
+    "programs_list_workbook_fill_aria": "Remplir {name}, {date} avec le cahier",
     "programs_bulk_publish_button": "Publier…",
     "programs_bulk_withdraw_button": "Retirer…",
     "programs_bulk_withdraw_body": "Ils ne sont plus visibles que de ceux qui les préparent. Personne n’est prévenu.",

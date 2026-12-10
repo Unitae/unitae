@@ -52,6 +52,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       from: startOfDay(monday, timezone),
       to: endOfDay(addDays(monday, 6), timezone),
       now,
+      timezone,
     })
     const audiences = await groupAudiences(
       db,

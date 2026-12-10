@@ -294,3 +294,49 @@ describe('applyWorkbookProposal', () => {
     })
   })
 })
+
+describe('applyWorkbookProposal, the programme marker', () => {
+  it('marks the programme as filled from the workbook once the proposal applies', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const { items } = await programmeItems(f)
+      const meeting = await f.meeting({ items, status: 'draft' })
+      const plan = await planOf(f, meeting.eventId, meeting.programmeId, 'draft')
+      if (plan == null) throw new Error('no plan')
+      const before = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
+      expect(before?.workbookFilledAt).toBeNull()
+
+      const outcome = await applyWorkbookProposal(f.tx, {
+        eventId: meeting.eventId,
+        congregationId: f.congregationId,
+        actorId: f.actorId,
+        timezone: TIMEZONE,
+        decisions: { keep: [], place: { 'part-2': meeting.itemIds[0] }, fingerprint: plan.view.fingerprint },
+      })
+      expect(outcome.outcome).toBe('applied')
+
+      const after = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
+      expect(after?.workbookFilledAt).toBeInstanceOf(Date)
+    })
+  })
+
+  it('leaves the marker unset when the decisions are stale', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const { items } = await programmeItems(f)
+      const meeting = await f.meeting({ items, status: 'draft' })
+
+      const outcome = await applyWorkbookProposal(f.tx, {
+        eventId: meeting.eventId,
+        congregationId: f.congregationId,
+        actorId: f.actorId,
+        timezone: TIMEZONE,
+        decisions: { keep: [], place: {}, fingerprint: 'not-the-current-proposal' },
+      })
+      expect(outcome).toEqual({ outcome: 'stale' })
+
+      const after = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
+      expect(after?.workbookFilledAt).toBeNull()
+    })
+  })
+})

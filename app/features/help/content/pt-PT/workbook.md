@@ -29,6 +29,10 @@ O manual de atividades mostra o que propõe no lugar das partes:
 
 O manual reconhece as suas partes pelo tipo e pela ordem, nunca pelo nome. As suas outras partes (presidente, cânticos, oração) não mudam, e os cânticos não são preenchidos.
 
+## Na lista dos programas
+
+Na lista dos programas, uma reunião do meio de semana cuja semana está num manual de atividades guardado mostra **Preencher com o manual de atividades** junto aos seus planeamentos, ao passar o rato sobre a linha (sempre visível no telemóvel). A ligação abre **Editar o planeamento** com a proposta já pedida. Desaparece assim que o programa for preenchido a partir do manual de atividades; pode sempre voltar a preenchê-lo em **Editar o planeamento**.
+
 ## Validar
 
 **Validar as alterações** guarda tudo, depois de respondida cada pergunta; **Descartar o manual de atividades** deixa o planeamento como estava. O programa continua em rascunho: ninguém é avisado. Num programa já publicado, uma janela pergunta primeiro, e só as pessoas retiradas de uma parte são avisadas.

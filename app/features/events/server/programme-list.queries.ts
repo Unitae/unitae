@@ -4,6 +4,7 @@ import type { ScheduleHolder } from '~/features/events/model/programme-list.type
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { ITEM_KIND, SCHEDULED_ITEMS, splitItems } from '~/features/events/server/item-projection.server'
+import { isMidweekEvent } from '~/features/events/server/workbook-planning.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { programmeCountsOf } from './template-item-reads.server'
 
@@ -28,6 +29,8 @@ export interface ProgrammeListItem {
   services: SlotCounts
   /** A meeting with no programme yet (see isAwaitingProgramme): never a draft to publish. */
   awaitingProgramme: boolean
+  /** A midweek meeting: the same detection as the planning page (isMidweekEvent). */
+  midweek: boolean
 }
 
 function counts(slots: { filled: boolean; hasConflict: boolean }[]): SlotCounts {
@@ -57,7 +60,7 @@ export async function listProgrammes(
       endDate: true,
       allDay: true,
       templateId: true,
-      template: { select: { name: true, color: true, key: true, ...TEMPLATE_PROGRAMME_COUNT } },
+      template: { select: { name: true, color: true, key: true, attendanceKind: true, ...TEMPLATE_PROGRAMME_COUNT } },
       items: {
         where: SCHEDULED_ITEMS,
         select: {
@@ -79,6 +82,7 @@ export async function listProgrammes(
     return {
       ...row,
       kind: template && { name: template.name, color: template.color },
+      midweek: isMidweekEvent({ template }),
       awaitingProgramme: isAwaitingProgramme({
         parts: eventParts.length,
         services: eventServiceParts.length,
@@ -108,6 +112,8 @@ export interface ScheduleSlots {
   slots: SlotCounts
   /** Who holds its first slot (its first room's, for a part held in rooms), when held: its chip names the holder of a schedule with one slot. */
   holder: ScheduleHolder | null
+  /** When the workbook's proposal was applied to it; null until then (Schedule.workbookFilledAt). */
+  workbookFilledAt: Date | null
 }
 
 const NAMED = { select: { firstname: true, lastname: true } } as const
@@ -143,6 +149,7 @@ export async function scheduleSlotCounts(
       name: true,
       kind: true,
       status: true,
+      workbookFilledAt: true,
       items: {
         select: {
           assigneeId: true,

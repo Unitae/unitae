@@ -1055,7 +1055,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1065,7 +1066,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1075,7 +1077,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "published"
+        "status": "published",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1085,7 +1088,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "published"
+        "status": "published",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1095,7 +1099,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1105,7 +1110,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1115,7 +1121,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1125,7 +1132,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1135,7 +1143,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1145,7 +1154,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1155,7 +1165,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1165,7 +1176,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1175,7 +1187,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1185,7 +1198,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1195,7 +1209,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1205,7 +1220,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1215,7 +1231,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1225,7 +1242,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1235,7 +1253,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "published"
+        "status": "published",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1245,7 +1264,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "published"
+        "status": "published",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1255,7 +1275,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1265,7 +1286,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1275,7 +1297,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1285,7 +1308,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1295,7 +1319,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1305,7 +1330,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1315,7 +1341,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1325,7 +1352,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1335,7 +1363,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1345,7 +1374,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1355,7 +1385,8 @@
         "key": null,
         "kind": "programme",
         "order": 0,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       },
       {
         "id": "<id>",
@@ -1365,7 +1396,8 @@
         "key": "services",
         "kind": "duty",
         "order": 1,
-        "status": "draft"
+        "status": "draft",
+        "workbookFilledAt": null
       }
     ],
     "programme-part-assignments": [

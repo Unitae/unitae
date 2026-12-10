@@ -12,6 +12,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -35,6 +36,7 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
+      "midweek": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -58,6 +60,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -81,6 +84,7 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
+      "midweek": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -104,6 +108,7 @@
         "name": "Mémorial",
         "color": "#f59e0b"
       },
+      "midweek": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -127,6 +132,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -150,6 +156,7 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
+      "midweek": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -173,6 +180,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -196,6 +204,7 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
+      "midweek": false,
       "awaitingProgramme": true,
       "parts": {
         "total": 0,
@@ -219,6 +228,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -242,6 +252,7 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
+      "midweek": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -265,6 +276,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -288,6 +300,7 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
+      "midweek": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -311,6 +324,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -334,6 +348,7 @@
         "name": "Réunion du week-end",
         "color": "#10b981"
       },
+      "midweek": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -357,6 +372,7 @@
         "name": "Réunion de semaine",
         "color": "#3b82f6"
       },
+      "midweek": true,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,

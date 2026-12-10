@@ -62,6 +62,16 @@ const period = vi.hoisted(() => ({
 const dutiesOf = (eventId: number) => eventId * 10 + 2
 /** Each listed meeting's kind, as `programme` below makes them. */
 const KIND_OF: Record<number, number | null> = { 30: 4, 31: 4, 32: 5, 33: null, 34: 4 }
+// The kept workbooks: none, so no row offers the workbook link (its own tests read them).
+vi.mock('~/features/events/server/workbook.queries', () => ({
+  findWorkbookWeek: () => Promise.resolve(null),
+  listKeptIssueWeekStarts: () => Promise.resolve([]),
+  listWorkbookWeekStarts: () => Promise.resolve([]),
+}))
+// Which programmes the reader may change, for the workbook link: none here either (its own tests read them).
+vi.mock('~/features/events/server/schedule-changes.server', () => ({
+  changeableScheduleIds: async () => new Set<number>(),
+}))
 vi.mock('~/features/events/server/programme-list.queries', () => ({
   congregationHasProgrammes: (_db: unknown, _congregationId: number, options: { viewer: unknown }) => {
     expect(options.viewer).toBe(reader)
