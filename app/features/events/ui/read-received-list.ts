@@ -32,14 +32,14 @@ export async function readReceivedList(file: File, onRecognising: () => void): P
   onRecognising()
   try {
     const { recognisePdfPages } = await import('~/shared/ui/pdf/recognise-pdf-pages')
-    const words = await recognisePdfPages(await file.arrayBuffer(), wanted)
+    const read = await recognisePdfPages(await file.arrayBuffer(), wanted)
     const recognised = pages.map((page, index) => {
       const at = wanted.indexOf(index)
-      return at === -1 ? page : ocrPageLayout(page, words[at] ?? [])
+      return at === -1 ? page : ocrPageLayout(page, read[at] ?? { words: [], rules: [], scale: 1 })
     })
     const image = readSpeakerList(recognised)
     if (preferredRead(text, image) === 'text') return asText
-    return { list: image, drawn: false, fromImage: true, doubtful: doubtfulEmails(words.flat()) }
+    return { list: image, drawn: false, fromImage: true, doubtful: doubtfulEmails(read.flatMap(each => each.words)) }
   } catch {
     // The engine could not run (memory, a file it could not fetch): the text read stands, as before.
     return asText

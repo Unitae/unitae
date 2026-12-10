@@ -1,4 +1,4 @@
-import { OCR_DPI, type OcrWord } from '~/shared/utils/ocr-word'
+import { OCR_SCALE, type OcrWord, type RecognisedPage } from '~/shared/utils/ocr-word'
 import { hasDrawnText, type PdfPageLayout, type PdfTextBox } from '~/shared/utils/pdf-layout'
 import { partsOf } from './speaker-list-line'
 import type { ParsedSpeakerList } from './speaker-list-parse'
@@ -51,21 +51,38 @@ function isNoise(word: OcrWord, before: OcrWord | undefined, after: OcrWord | un
   return text.length === 1 && word.confidence < DOUBTFUL
 }
 
-/** The page with its text replaced by the recognised words, drawn at `dpi`; its drawn shapes stay. */
-export function ocrPageLayout(page: PdfPageLayout, words: OcrWord[], dpi = OCR_DPI): PdfPageLayout {
-  const points = (pixels: number) => round((pixels * 72) / dpi)
+/**
+ * The page with its text replaced by the recognised words, drawn at `scale` pixels per point. A scan takes the rules
+ * found in its picture as its drawn shapes, so its table's rows are told apart as a PDF's are; a page with text keeps
+ * its own. A scan's page size says nothing (some apps make pages several times A4): it is measured as at 300 dpi, so
+ * its text has the sizes the reader expects.
+ */
+export function ocrPageLayout(page: PdfPageLayout, { words, rules, scale }: RecognisedPage): PdfPageLayout {
+  const scan = page.boxes.length === 0
+  const unit = scan ? OCR_SCALE : scale
+  const points = (pixels: number) => round(pixels / unit)
+  const size = scan
+    ? { width: round((page.width * scale) / OCR_SCALE), height: round((page.height * scale) / OCR_SCALE) }
+    : { width: page.width, height: page.height }
   const boxes: PdfTextBox[] = words
     .filter((word, index) => !isNoise(word, words[index - 1], words[index + 1]))
     .map(word => ({
       text: mend(word.text.trim()),
       x: points(word.bbox.x0),
       // An underline stretches a word's own box: its line's bottom is the baseline the line's words share.
-      y: round(page.height - points(Math.min(word.lineBottom, word.bbox.y1 + LINE_REACH))),
+      y: round(size.height - points(Math.min(word.lineBottom, word.bbox.y1 + LINE_REACH))),
       width: points(word.bbox.x1 - word.bbox.x0),
       height: points(word.bbox.y1 - word.bbox.y0),
       font: 'ocr',
     }))
-  return { ...page, boxes }
+  if (!scan) return { ...page, boxes }
+  const shapes = rules.map(rule => ({
+    x: points(rule.x0),
+    y: round(size.height - points(rule.y1)),
+    width: points(rule.x1 - rule.x0),
+    height: points(rule.y1 - rule.y0),
+  }))
+  return { ...page, ...size, boxes, shapes }
 }
 
 /** How much of a list a read found: each speaker's name, phones, e-mails and talks. */
