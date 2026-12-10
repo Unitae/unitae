@@ -45,6 +45,10 @@ const ALLOWED: Record<string, { strings: string[]; why: string }> = {
     strings: ['Réunion de milieu de semaine'],
     why: 'sample data for the email preview server, never sent',
   },
+  'features/events/model/workbook-parse.ts': {
+    strings: ['FÉVRIER', 'AOÛT', 'DÉCEMBRE', 'APPLIQUE-TOI AU MINISTÈRE', 'VIE CHRÉTIENNE'],
+    why: 'the French workbook’s printed month names and section headings, matched when reading it, never shown',
+  },
   'features/settings/server/import-event-templates.server.ts': {
     strings: ['Autre événement', 'Autre évènement'],
     why: 'the built-in type’s stored name before and after 20261203090000_freeform_kind_spelling, compared on restore',
