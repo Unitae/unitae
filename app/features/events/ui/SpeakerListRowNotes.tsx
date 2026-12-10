@@ -78,17 +78,20 @@ export function SpeakerListRowNotes({
   state,
   changed,
   noContact,
+  checkEmail,
 }: {
   row: ListRow
   state: SpeakerListUpdateState
   changed: (keyof ListSpeakerFields)[]
   noContact: boolean
+  /** An e-mail read from the PDF's picture that the engine doubted. */
+  checkEmail: boolean
 }) {
   const answer = state.answers[row.key]
   const status = statusOf(row, changed, answer, state.compared)
   return (
     <>
-      {(status || noContact) && (
+      {(status || noContact || checkEmail) && (
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {status && (
             <Tag tone={status.tone === 'brand' ? 'brand' : 'neutral'} className={TONE[status.tone ?? ''] ?? ''}>
@@ -96,6 +99,7 @@ export function SpeakerListRowNotes({
             </Tag>
           )}
           {noContact && <Tag>{m.external_speakers_update_tag_no_contact()}</Tag>}
+          {checkEmail && <Tag className={TONE.warning}>{m.external_speakers_update_tag_check_email()}</Tag>}
         </span>
       )}
       {row.status === 'retired' && row.keep === false && note(m.external_speakers_update_note_retired())}

@@ -371,9 +371,14 @@ public talk coordinator, and a contact's name and phone may share a line. A name
 asks whether it is the same brother, and so does a new name sharing a phone or an e-mail with one of our speakers
 missing from the list, when no one else holds it on either side (a family's shared phone proves nothing); that speaker
 is asked about only once the answer is “another brother”. A talk number above 200 is flagged, to check. Nothing is saved
-before **Save**, which applies everything at once. A scanned PDF (an image) is filled in by hand, and so are the lines
-of a PDF whose text is partly drawn as outlines (some PDF printers do so): the screen notices such lines, letter-sized
-paths where no text is written, and says so.
+before **Save**, which applies everything at once. A page given as a picture (a scan) or with part of its text drawn
+as outlines (some PDF printers do so: letter-sized paths where no text is written) is read from its picture instead, in
+the browser: the page is drawn at 300 dpi and its words recognised (Tesseract, French), from the instance's own files,
+so the reading runs on the device and calls no outside service. That read is kept only when it finds more than the
+text (names, phones, e-mails and talks counted), so a list written as text is read as before; if the recognition fails
+or takes too long, the text read stands. A list read from its picture says so, and an e-mail the recognition doubted is
+marked **Check e-mail**. When nothing can be read, the rows are typed by hand; a drawn part the picture did not read is
+still flagged.
 
 **Removing and deleting.** A speaker no longer on his congregation's list is **removed**: no longer offered when assigning a
 part, but his history stays, and a talk already planned stays on its programme, flagged as no longer on the list. A

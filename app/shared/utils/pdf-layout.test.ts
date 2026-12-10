@@ -1,4 +1,4 @@
-import { Document, Page, Text, View } from '@react-pdf/renderer'
+import { Document, Image, Page, Text, View } from '@react-pdf/renderer'
 import { createElement as h } from 'react'
 import { describe, expect, it } from 'vitest'
 import { renderPdfBuffer } from '~/shared/infra/pdf.server'
@@ -57,6 +57,30 @@ describe('readPdfLayout', () => {
       each => each.height <= 2 && each.width > 400 && name && speaker && each.y < name.y && each.y > speaker.y,
     )
     expect(rule).toBeDefined()
+  })
+})
+
+/** A one-pixel PNG: the picture a scan is, at its smallest. */
+const PIXEL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
+describe('readPdfLayout images', () => {
+  it('counts the pictures painted on a page, so a scan is told from a blank page', async () => {
+    const document = h(
+      Document,
+      null,
+      h(Page, { size: 'A4' }, h(Image, { src: PIXEL, style: { width: 500, height: 700 } })),
+      h(Page, { size: 'A4' }),
+      h(Page, { size: 'A4' }, h(Text, null, 'Paul LEROY')),
+    )
+
+    const pages = await readPdfLayoutOf(await renderPdfBuffer(document))
+
+    expect(pages.map(each => ({ text: each.boxes.length, images: each.images }))).toEqual([
+      { text: 0, images: 1 },
+      { text: 0, images: 0 },
+      { text: 1, images: 0 },
+    ])
   })
 })
 

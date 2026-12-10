@@ -7099,7 +7099,9 @@
             }
         }
     ],
-    "external_speakers_update_scanned": "Este PDF é uma imagem (digitalização ou fotografia): não foi possível ler nenhuma linha. Corrija a lista manualmente, consultando o PDF, que será guardado no registo da congregação.",
+    "external_speakers_update_scanned": "Não foi possível ler nenhuma linha deste PDF. Corrija a lista manualmente, consultando o PDF, que será guardado no registo da congregação.",
+    "external_speakers_update_reading_image": "A ler a imagem das páginas…",
+    "external_speakers_update_from_image": "Esta lista foi lida a partir da imagem das páginas: confira as linhas com o PDF, sobretudo os e-mails assinalados.",
     "external_speakers_update_drawn": "Parte deste PDF está desenhada, não escrita: não foi possível lê-la. Confira as linhas com o PDF.",
     "external_speakers_update_unreadable": "Não foi possível abrir este ficheiro como PDF.",
     "external_speakers_update_list_date": "Lista de",
@@ -7117,6 +7119,7 @@
     "external_speakers_update_note_missing": "Não consta do novo PDF. Retirá-lo da lista? O histórico das visitas mantém-se.",
     "external_speakers_update_keep": "Mantê-lo",
     "external_speakers_update_tag_no_contact": "Sem contacto",
+    "external_speakers_update_tag_check_email": "Verificar e-mail",
     "external_speakers_update_tag_returning": "Voltar",
     "external_speakers_update_tag_elsewhere": "Já consta da lista de {congregation}",
     "external_speakers_update_tag_moving": "Vem de {congregation}",
