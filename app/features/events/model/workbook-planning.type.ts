@@ -23,8 +23,10 @@ export type WorkbookItemChange =
       toTypeName: string
       /** Removed from the part when the proposal is validated. */
       people: string[]
+      /** The members among them: the ones who are told (external speakers never are). */
+      told: string[]
     }
-  | { change: 'remove'; people: string[]; needsDecision: boolean }
+  | { change: 'remove'; people: string[]; needsDecision: boolean; told: string[] }
 
 /** A part the proposal adds, right after `afterItemId` (or after the previous added part when it is null). */
 export interface WorkbookAddedPart {
@@ -60,11 +62,10 @@ export interface WorkbookProposalView {
   /** People who will be told their part is cancelled, published schedules only. */
   notified: string[]
   /**
-   * What the proposal removes and leaves open, as the server sees it. Posted back with the decisions, so a change made
-   * meanwhile (a new removal) refuses the apply instead of passing as consent. Optional: a client that sends none
-   * is only checked on the unplaced parts and the kept items.
+   * What the proposal changes, as the server sees it (ids and keys, see `fingerprintOf`). Posted back with the
+   * decisions, so a change made meanwhile refuses the apply instead of passing as consent.
    */
-  fingerprint?: string
+  fingerprint: string
 }
 
 export type WorkbookPanelState =
@@ -90,6 +91,6 @@ export interface WorkbookDecisions {
   keep: number[]
   /** For each unplaced part (by key): the item that receives it, or `null` to leave it out. */
   place: Record<string, number | null>
-  /** The fingerprint of the proposal the person saw (WorkbookProposalView.fingerprint), when the page sends it. */
-  fingerprint?: string
+  /** The fingerprint of the proposal the person saw (WorkbookProposalView.fingerprint). */
+  fingerprint: string
 }
