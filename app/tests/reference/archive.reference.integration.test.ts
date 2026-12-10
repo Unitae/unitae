@@ -44,6 +44,10 @@ const MEETING_FILES = [
   'programme-service-role-assignments',
   'programme-service-role-assignment-allowed-roles',
   'board-dynamic-document-settings',
+  // The midweek workbook kept for its weeks (2.44, unread weeks from 2.47), and the setting that maps custom types to its
+  // slots (the workbook's own setting, among the congregation's settings).
+  'workbooks',
+  'settings',
 ] as const
 
 let fixture: ReferenceCongregation
