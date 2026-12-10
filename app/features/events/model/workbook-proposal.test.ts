@@ -297,15 +297,12 @@ describe('proposeFromWorkbook', () => {
     expect(proposal.unplaced).toEqual([])
   })
 
-  it('retypes system ministry items to the custom type chosen for the ministry slot', () => {
+  it('counts an item of the custom type chosen for a slot as fitting, and never retypes system-typed items to it', () => {
     const items = defaultItems().map(i => (i.id === 6 ? custom(6, '2e partie', 300) : i))
     const proposal = proposeFromWorkbook(items, week(), { ministry: 300 })
 
-    const retyped = proposal.changes.filter(c => c.kind === 'retype').map(c => c.itemId)
-    expect(retyped).toEqual([5, 7])
-    expect(proposal.changes).toContainEqual(
-      expect.objectContaining({ kind: 'retype', itemId: 5, to: { presetKey: null, presetId: 300 } }),
-    )
+    expect(proposal.changes.filter(c => c.kind === 'retype')).toEqual([])
+    expect(proposal.changes).toContainEqual(expect.objectContaining({ kind: 'fill', itemId: 6 }))
   })
 
   it('proposes nothing and flags the programme when none of its parts has a system type', () => {

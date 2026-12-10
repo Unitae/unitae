@@ -102,15 +102,26 @@ function slotOfPart(part: WorkbookPart): WorkbookSlot | null {
   }
 }
 
-function targetFor(part: WorkbookPart, choices: WorkbookSlotChoices): ProposalTypeRef {
-  const slot = slotOfPart(part)
-  const mapped = slot ? choices[slot] : undefined
-  if (mapped !== undefined) return { presetKey: null, presetId: mapped }
+/** The system type a workbook part is proposed as, when an item has to change type or be added. */
+function targetFor(part: WorkbookPart): ProposalTypeRef {
   return { presetKey: WORKBOOK_KIND_PRESET[part.kind], presetId: null }
 }
 
-function sameType(item: ProposalItem, target: ProposalTypeRef): boolean {
-  return target.presetId !== null ? item.presetId === target.presetId : item.presetKey === target.presetKey
+/** An item's type as a target: a system type by its key (the caller resolves it), a custom one by its id. */
+function typeOf(item: ProposalItem): ProposalTypeRef {
+  return item.presetKey != null
+    ? { presetKey: item.presetKey, presetId: null }
+    : { presetKey: null, presetId: item.presetId }
+}
+
+/**
+ * Whether an item's type already fits the part: the part's system type, or the custom type the congregation chose for
+ * its slot. A fitting item keeps its type: a choice never retypes the congregation's system-typed parts.
+ */
+function fits(item: ProposalItem, part: WorkbookPart, choices: WorkbookSlotChoices): boolean {
+  if (item.presetKey === WORKBOOK_KIND_PRESET[part.kind]) return true
+  const slot = slotOfPart(part)
+  return slot != null && item.presetId != null && choices[slot] === item.presetId
 }
 
 // « 3e partie » becomes « 4e partie », « 1re partie » becomes « 2e partie »; any other name is kept as it is.
@@ -179,18 +190,37 @@ function locateRegions(slots: Array<ItemSlot | null>, groups: PartGroups): Regio
 }
 
 function matchItem(ctx: Context, item: ProposalItem, part: WorkbookPart): void {
-  const target = targetFor(part, ctx.choices)
-  if (!sameType(item, target)) {
+  if (!fits(item, part, ctx.choices)) {
     ctx.changes.push({
       kind: 'retype',
       itemId: item.id,
       from: { presetKey: item.presetKey, presetId: item.presetId },
-      to: target,
+      to: targetFor(part),
       people: item.people,
     })
   }
   if (item.topic !== part.title || item.durationMin !== part.minutes) {
     ctx.changes.push({ kind: 'fill', itemId: item.id, topic: part.title, durationMin: part.minutes })
+  }
+}
+
+/** The workbook's extra parts as copies of the region's last item, each after the one before. */
+function addCopies(ctx: Context, last: ProposalItem, extraParts: WorkbookPart[]): void {
+  let after: ProposalItemRef = { itemId: last.id }
+  let copiedName = last.name
+  for (const part of extraParts) {
+    const name = nextOrdinalName(copiedName) ?? copiedName
+    ctx.changes.push({
+      kind: 'add',
+      after,
+      name,
+      // The copy keeps the copied item's type when it fits the part, the part's system type otherwise.
+      type: fits(last, part, ctx.choices) ? typeOf(last) : targetFor(part),
+      topic: part.title,
+      durationMin: part.minutes,
+    })
+    after = { addIndex: ctx.changes.length - 1 }
+    copiedName = name
   }
 }
 
@@ -211,21 +241,7 @@ function placeRegion(
       for (const part of extraParts) ctx.unplaced.push({ part, candidates: ctx.candidates })
       return
     }
-    let after: ProposalItemRef = { itemId: last.id }
-    let copiedName = last.name
-    for (const part of extraParts) {
-      const name = nextOrdinalName(copiedName) ?? copiedName
-      ctx.changes.push({
-        kind: 'add',
-        after,
-        name,
-        type: targetFor(part, ctx.choices),
-        topic: part.title,
-        durationMin: part.minutes,
-      })
-      after = { addIndex: ctx.changes.length - 1 }
-      copiedName = name
-    }
+    addCopies(ctx, last, extraParts)
     return
   }
 
