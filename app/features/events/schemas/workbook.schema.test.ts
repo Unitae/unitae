@@ -36,8 +36,10 @@ describe('workbookSchema', () => {
     expect(refused({ ...workbook, issue: '31-09' })).toBe(true)
   })
 
-  it('refuses a language other than French', () => {
-    expect(refused({ ...workbook, language: 'en' })).toBe(true)
+  it('takes the editions the reader knows, and refuses any other', () => {
+    expect(refused({ ...workbook, language: 'en' })).toBe(false)
+    expect(refused({ ...workbook, language: 'pt-PT' })).toBe(false)
+    expect(refused({ ...workbook, language: 'es' })).toBe(true)
   })
 
   it('accepts from 1 to 12 weeks, and no other count', () => {
