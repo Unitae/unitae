@@ -6,7 +6,7 @@ const ready = {
   midweek: true,
   covered: true,
   proposesWorkbook: false,
-  programme: { filled: false, mayFill: true },
+  programme: { filled: false, mayChange: true },
 }
 
 describe('workbookListLinkOf', () => {
@@ -27,11 +27,11 @@ describe('workbookListLinkOf', () => {
   })
 
   it('offers nothing once the programme has been filled from the workbook', () => {
-    expect(workbookListLinkOf({ ...ready, programme: { filled: true, mayFill: true } })).toBe('none')
+    expect(workbookListLinkOf({ ...ready, programme: { filled: true, mayChange: true } })).toBe('none')
   })
 
   it('offers nothing to a reader who may not fill the programme', () => {
-    expect(workbookListLinkOf({ ...ready, programme: { filled: false, mayFill: false } })).toBe('none')
+    expect(workbookListLinkOf({ ...ready, programme: { filled: false, mayChange: false } })).toBe('none')
   })
 
   it('asks to validate the workbook, always visible, when the type proposes it', () => {
@@ -39,7 +39,7 @@ describe('workbookListLinkOf', () => {
   })
 
   it('offers nothing when the type proposes it but the programme is filled', () => {
-    expect(workbookListLinkOf({ ...ready, proposesWorkbook: true, programme: { filled: true, mayFill: true } })).toBe(
+    expect(workbookListLinkOf({ ...ready, proposesWorkbook: true, programme: { filled: true, mayChange: true } })).toBe(
       'none',
     )
   })

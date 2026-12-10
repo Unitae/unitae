@@ -103,6 +103,7 @@ function changeEntry(
       fromTypeName: current?.typeName ?? null,
       toTypeName: input.typeName(change.to),
       people: distinct(change.people.map(input.nameOf)),
+      told: distinct(membersOf(change.people, input.nameOf)),
     }
     acc.notified.push(...membersOf(change.people, input.nameOf))
     return
@@ -111,6 +112,7 @@ function changeEntry(
     change: 'remove',
     people: distinct(change.people.map(input.nameOf)),
     needsDecision: change.needsDecision,
+    told: distinct(membersOf(change.people, input.nameOf)),
   }
   acc.notified.push(...membersOf(change.people, input.nameOf))
 }
@@ -164,18 +166,43 @@ export function proposalViewOf(input: ProposalViewInput): WorkbookProposalView {
     added: acc.added,
     unplaced,
     notified: published ? distinct(acc.notified) : [],
-    fingerprint: fingerprintOf(proposal),
+    fingerprint: fingerprintOf(proposal, week.issue),
   }
 }
 
+function typeKey(type: ProposalTypeRef): string {
+  return `${type.presetKey ?? ''}:${type.presetId ?? ''}`
+}
+
+function itemRefKey(ref: ProposalItemRef): string {
+  return 'itemId' in ref ? `item-${ref.itemId}` : `add-${ref.addIndex}`
+}
+
+function personIds(people: ProposalPerson[]): number[] {
+  return people.map(person => person.memberId).sort((a, b) => a - b)
+}
+
 /**
- * What the decisions answer for, as a string: the removals awaiting a decision and the unplaced parts, sorted. A change
- * the person did not see alters it, so the apply refuses instead of reading the new removal as consent.
+ * Every change the page shows, as ids and keys only (never a display name: it depends on the locale), and the unplaced
+ * parts with their candidates, with the week's issue. The apply refuses a decision made on another fingerprint, so a
+ * change made meanwhile is never read as consent.
  */
-export function fingerprintOf(proposal: WorkbookProposal): string {
-  const removes = proposal.changes
-    .flatMap(change => (change.kind === 'remove' && change.needsDecision ? [change.itemId] : []))
-    .sort((a, b) => a - b)
-  const unplaced = proposal.unplaced.map(entry => `part-${entry.part.number}`).sort()
-  return JSON.stringify({ removes, unplaced })
+export function fingerprintOf(proposal: WorkbookProposal, issue: string): string {
+  const changes = proposal.changes.map(change => {
+    if (change.kind === 'fill') return ['fill', change.itemId, change.topic, change.durationMin]
+    if (change.kind === 'retype') {
+      return ['retype', change.itemId, typeKey(change.from), typeKey(change.to), personIds(change.people)]
+    }
+    if (change.kind === 'add') {
+      return ['add', itemRefKey(change.after), typeKey(change.type), change.name, change.topic, change.durationMin]
+    }
+    return ['remove', change.itemId, change.needsDecision, personIds(change.people)]
+  })
+  const unplaced = proposal.unplaced.map(entry => [
+    entry.part.number,
+    entry.part.title,
+    entry.part.minutes,
+    entry.candidates.map(candidate => candidate.itemId),
+  ])
+  return JSON.stringify({ issue, changes, unplaced })
 }

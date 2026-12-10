@@ -8,6 +8,20 @@ const { readPresets, readSlotChoices } = await import('./workbook-programme.quer
 const { CongregationSettingKey } = await import('~/shared/types/congregation-setting-key')
 const { setSetting } = await import('~/shared/domain/settings.server')
 
+describe('readPresets', () => {
+  it('names the built-in types in the reader’s own locale, Portuguese included', async () => {
+    await inWorkbookCongregation(async f => {
+      const { partPresetName } = await import('~/features/events/model/part-preset-defaults')
+      const presets = await readPresets(f.tx, f.congregationId, 'pt-PT')
+      const talk = presets.find(preset => preset.key === 'midweek-talk')
+      expect(talk?.name).toBe(partPresetName({ key: 'midweek-talk', name: null }, 'pt-PT'))
+      expect(partPresetName({ key: 'midweek-talk', name: null }, 'pt-PT')).not.toBe(
+        partPresetName({ key: 'midweek-talk', name: null }, 'fr'),
+      )
+    })
+  })
+})
+
 describe('readSlotChoices', () => {
   it('reads the custom types mapped to slots, and drops what no longer names one', async () => {
     await inWorkbookCongregation(async f => {

@@ -1,7 +1,29 @@
 import type { WorkbookWeek } from '~/features/events/model/workbook.type'
+import { workbookWeekSchema } from '~/features/events/schemas/workbook.schema'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { createLogger } from '~/shared/infra/logger.server'
 
 // Read side of the kept workbooks. Scoped by RLS (the caller runs inside withScopeFromContext).
+
+const logger = createLogger('workbook-queries')
+
+/**
+ * The weeks as stored, each checked with the schema the browser's post is checked with: a week that no longer reads is
+ * left out and logged, so the rest of the issue still serves its meetings.
+ */
+export function keptWeeksOf(issue: string, stored: unknown): WorkbookWeek[] {
+  if (!Array.isArray(stored)) {
+    logger.warn('kept workbook weeks are not a list; the issue serves no week', { issue })
+    return []
+  }
+  const weeks: WorkbookWeek[] = []
+  for (const row of stored) {
+    const parsed = workbookWeekSchema.safeParse(row)
+    if (parsed.success) weeks.push(parsed.data)
+    else logger.warn('a kept workbook week does not read; it is left out', { issue })
+  }
+  return weeks
+}
 
 /** The week starting on `start` in the newest kept issue that holds it, with that issue. Null when no issue holds it. */
 export async function findWorkbookWeek(
@@ -13,10 +35,19 @@ export async function findWorkbookWeek(
     select: { issue: true, weeks: true },
   })
   for (const workbook of workbooks) {
-    const week = (workbook.weeks as unknown as WorkbookWeek[]).find(candidate => candidate.start === start)
+    const week = keptWeeksOf(workbook.issue, workbook.weeks).find(candidate => candidate.start === start)
     if (week != null) return { week, issue: workbook.issue }
   }
   return null
+}
+
+/**
+ * Whether a kept issue lists the week among those its read could not make out. Only asked once no kept issue holds a
+ * readable copy of the week: a readable copy always wins.
+ */
+export async function isUnreadWorkbookWeek(db: TransactionClient, start: string): Promise<boolean> {
+  const issue = await db.workbook.findFirst({ where: { unreadWeeks: { has: start } }, select: { id: true } })
+  return issue != null
 }
 
 /**
@@ -30,16 +61,18 @@ export async function listKeptIssueWeekStarts(db: TransactionClient): Promise<{ 
   })
   return workbooks.map(workbook => ({
     issue: workbook.issue,
-    starts: (workbook.weeks as unknown as WorkbookWeek[]).map(week => week.start).sort(),
+    starts: keptWeeksOf(workbook.issue, workbook.weeks)
+      .map(week => week.start)
+      .sort(),
   }))
 }
 
 /** Every week start the kept workbooks cover, sorted. */
 export async function listWorkbookWeekStarts(db: TransactionClient): Promise<string[]> {
-  const workbooks = await db.workbook.findMany({ select: { weeks: true } })
+  const workbooks = await db.workbook.findMany({ select: { issue: true, weeks: true } })
   const starts = new Set<string>()
   for (const workbook of workbooks) {
-    for (const week of workbook.weeks as unknown as WorkbookWeek[]) starts.add(week.start)
+    for (const week of keptWeeksOf(workbook.issue, workbook.weeks)) starts.add(week.start)
   }
   return [...starts].sort()
 }

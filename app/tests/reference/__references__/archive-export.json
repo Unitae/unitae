@@ -47,6 +47,21 @@
     },
     {
       "id": "<id>",
+      "key": "maison-reference",
+      "name": "Discours maison",
+      "scope": "part",
+      "hasReaderSlot": false,
+      "speakerLabel": null,
+      "readerLabel": null,
+      "allowExternalSpeaker": false,
+      "allowsGroup": false,
+      "allowsText": false,
+      "shareMessage": null,
+      "printsStudentSlip": false,
+      "isSystem": false
+    },
+    {
+      "id": "<id>",
       "key": "midweek-talk",
       "name": null,
       "scope": "part",
@@ -171,7 +186,7 @@
       "responsibleRoleId": null,
       "wholeDays": false,
       "durationDays": 1,
-      "proposesWorkbook": false
+      "proposesWorkbook": true
     },
     {
       "id": "<id>",
@@ -1103,7 +1118,7 @@
       "kind": "programme",
       "order": 0,
       "status": "draft",
-      "workbookFilledAt": null
+      "workbookFilledAt": "2027-03-03T09:00:00.000Z"
     },
     {
       "id": "<id>",
@@ -5351,6 +5366,89 @@
           }
         ]
       }
+    }
+  ],
+  "workbooks": [
+    {
+      "id": "<id>",
+      "issue": "2027-03",
+      "language": "fr",
+      "weeks": [
+        {
+          "parts": [
+            {
+              "kind": "gems",
+              "title": "Gems sample",
+              "number": 1,
+              "minutes": 10,
+              "section": "treasures"
+            },
+            {
+              "kind": "talk",
+              "title": "Treasures sample",
+              "number": 2,
+              "minutes": 10,
+              "section": "treasures"
+            },
+            {
+              "kind": "bible-reading",
+              "title": "Reading sample",
+              "number": 3,
+              "minutes": 4,
+              "section": "treasures"
+            },
+            {
+              "kind": "demonstration",
+              "title": "Demonstration sample",
+              "number": 4,
+              "minutes": 3,
+              "section": "ministry"
+            },
+            {
+              "kind": "student-talk",
+              "title": "Student talk sample",
+              "number": 5,
+              "minutes": 5,
+              "section": "ministry"
+            },
+            {
+              "kind": "talk",
+              "title": "Living sample",
+              "number": 6,
+              "minutes": 15,
+              "section": "living"
+            },
+            {
+              "kind": "talk",
+              "title": "Living sample two",
+              "number": 7,
+              "minutes": 10,
+              "section": "living"
+            },
+            {
+              "kind": "congregation-bible-study",
+              "title": "Study sample",
+              "number": 8,
+              "minutes": 30,
+              "section": "living"
+            }
+          ],
+          "start": "2027-03-01",
+          "reading": "LIVRE IMAGINAIRE 1-2"
+        }
+      ],
+      "unreadWeeks": [
+        "2027-03-22"
+      ],
+      "uploadedById": "<id>",
+      "createdAt": "<time>",
+      "updatedAt": "<time>"
+    }
+  ],
+  "settings": [
+    {
+      "key": "workbook.slot-choices",
+      "value": "{\"gems\":\"maison-reference\"}"
     }
   ]
 }

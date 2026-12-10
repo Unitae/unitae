@@ -21,6 +21,7 @@ const view = (over: Partial<WorkbookProposalView> = {}): WorkbookProposalView =>
   added: [],
   unplaced: [],
   notified: [],
+  fingerprint: 'fp',
   ...over,
 })
 
@@ -53,7 +54,7 @@ describe('proposalRows', () => {
       view({
         items: {
           1: { change: 'fill', topic: 'Un titre', durationMin: 10, previousDurationMin: 3 },
-          2: { change: 'remove', people: [], needsDecision: false },
+          2: { change: 'remove', people: [], needsDecision: false, told: [] },
         },
       }),
     )
@@ -66,8 +67,8 @@ describe('what the proposal asks', () => {
   it('lists the removals of parts someone holds, and waits for every unplaced part', () => {
     const proposal = view({
       items: {
-        4: { change: 'remove', people: ['Luc BERNARD'], needsDecision: true },
-        5: { change: 'remove', people: [], needsDecision: false },
+        4: { change: 'remove', people: ['Luc BERNARD'], needsDecision: true, told: ['Luc BERNARD'] },
+        5: { change: 'remove', people: [], needsDecision: false, told: [] },
       },
       unplaced: [{ key: 'part-2', number: 2, title: 'Perles spirituelles', minutes: 10, candidates: [] }],
     })

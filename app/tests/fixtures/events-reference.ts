@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '~/database/generated/client'
+import { type Prisma, PrismaClient } from '~/database/generated/client'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
+import { PartPresetScope } from '~/features/events/model/part-preset.type'
 import { daysOnWeekday } from '~/features/events/model/programme-dates'
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
@@ -21,8 +22,10 @@ import { seedDefaultTemplates } from '~/features/events/server/seed-templates.se
 import { TEMPLATE_PART_ITEMS } from '~/features/events/server/template-item-reads.server'
 import { createDirect } from '~/features/publishers/server/member.aggregate'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { setSetting } from '~/shared/domain/settings.server'
 import { seedCongregationDefaults, seedPermissions } from '~/shared/domain/setup.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 import { combineLocalDateTime } from '~/shared/utils/event-time'
 import { compareText } from '~/tests/fixtures/reference-normalise'
 import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
@@ -110,6 +113,24 @@ function lookup(byName: Map<string, number>, table: string) {
     return id
   }
 }
+
+/** The kept workbook week of the reference: invented titles, the eight parts of a midweek week. */
+const REFERENCE_WORKBOOK_WEEKS = [
+  {
+    start: '2027-03-01',
+    reading: 'LIVRE IMAGINAIRE 1-2',
+    parts: [
+      { number: 1, section: 'treasures', title: 'Gems sample', minutes: 10, kind: 'gems' },
+      { number: 2, section: 'treasures', title: 'Treasures sample', minutes: 10, kind: 'talk' },
+      { number: 3, section: 'treasures', title: 'Reading sample', minutes: 4, kind: 'bible-reading' },
+      { number: 4, section: 'ministry', title: 'Demonstration sample', minutes: 3, kind: 'demonstration' },
+      { number: 5, section: 'ministry', title: 'Student talk sample', minutes: 5, kind: 'student-talk' },
+      { number: 6, section: 'living', title: 'Living sample', minutes: 15, kind: 'talk' },
+      { number: 7, section: 'living', title: 'Living sample two', minutes: 10, kind: 'talk' },
+      { number: 8, section: 'living', title: 'Study sample', minutes: 30, kind: 'congregation-bible-study' },
+    ],
+  },
+]
 
 export async function buildReferenceCongregation(suffix: string): Promise<ReferenceCongregation> {
   await seedPermissions(referenceDb)
@@ -317,6 +338,35 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
       member(override[key] ?? key)
   await fillWeek(congregationId, event('midweek-1'), event('weekend-1'), people(), speakerId)
   await fillWeek(congregationId, event('midweek-2'), event('weekend-2'), people({ pierre: 'hugo' }), null)
+  // The midweek workbook (2.47): an issue kept with a week it reads and a week it could not read; the type proposes it,
+  // the second midweek programme is filled from it, and a custom type is mapped to the gems slot. Invented parts.
+  await withScope(congregationId, async db => {
+    await db.workbook.create({
+      data: {
+        congregationId,
+        issue: '2027-03',
+        language: 'fr',
+        weeks: REFERENCE_WORKBOOK_WEEKS as unknown as Prisma.InputJsonValue,
+        unreadWeeks: ['2027-03-22'],
+        uploadedById: adminId,
+      },
+    })
+    await db.eventTemplate.update({ where: { id: templates('midweek') }, data: { proposesWorkbook: true } })
+    const programme = await db.schedule.findFirstOrThrow({
+      where: { eventId: event('midweek-2'), kind: ScheduleKind.Programme, congregationId },
+      select: { id: true },
+    })
+    await db.schedule.update({ where: { id: programme.id }, data: { workbookFilledAt: REFERENCE_NOW } })
+    const custom = await db.partPreset.create({
+      data: { key: 'maison-reference', name: 'Discours maison', scope: PartPresetScope.Part, congregationId },
+    })
+    await setSetting(
+      db,
+      CongregationSettingKey.WorkbookSlotChoices,
+      JSON.stringify({ gems: custom.key }),
+      congregationId,
+    )
+  })
   await withScope(congregationId, async db => {
     for (const name of ['midweek-1', 'weekend-1']) {
       const result = await publishEvent(db, () => true, adminId, event(name), congregationId)

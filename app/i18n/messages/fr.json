@@ -8821,6 +8821,25 @@
         }
     ],
     "programs_workbook_answer_first": "Répondez aux parties marquées avant de valider",
+    "programs_workbook_nothing": "Rien à changer : valider marque le programme comme rempli avec le cahier",
+    "programs_workbook_unread": "Le cahier n’a pas pu être lu pour cette semaine : remplissez-la à la main.",
+    "programs_workbook_skipped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} semaine n’a pas pu être lue : {dates}. Remplissez-la à la main.",
+                "countPlural=*": "{count} semaines n’ont pas pu être lues : {dates}. Remplissez-les à la main."
+            }
+        }
+    ],
+    "programs_workbook_error_password": "Ce PDF est protégé par un mot de passe : il ne peut pas être lu.",
+    "programs_workbook_error_connection": "Le cahier n’a pas pu être envoyé : vérifiez la connexion et réessayez.",
+    "programs_workbook_error_forbidden": "Vous n’avez pas le droit d’enregistrer le cahier.",
+    "programs_workbook_error_refused": "Le serveur n’a pas pu lire le cahier.",
     "programs_workbook_confirm_title": "Changer un programme publié ?",
     "programs_workbook_confirm_body": "Les membres voient déjà ce programme : il change dès la validation.",
     "programs_workbook_confirm_notified": "Seront prévenus que leur partie est annulée : {names}.",

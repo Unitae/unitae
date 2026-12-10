@@ -8,7 +8,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 
 // The writes of an applied workbook proposal on one programme's items. Each one tells the people it takes a part from
 // (dispatchAssignmentDiffs: only on a published schedule, before the item goes), and on a draft cancels the notices
-// still waiting for the items it touches, as the part writers do.
+// still waiting for the items it touches, as the part writers do. An added part is named from the proposal, its title
+// goes in its topic, and it is created at its anchor's order, then placed by applyOrder.
 
 /** What the writes act on: the programme, the schedule's publication and who is acting. */
 export interface ApplyContext {
@@ -63,9 +64,8 @@ async function cancelOnDraft(ctx: ApplyContext, itemIds: number[]): Promise<void
   if (!ctx.published) await cancelPendingAssignmentNotices(ctx.db, ctx.congregationId, itemIds)
 }
 
-/** Sets a part's topic and length, never its name. */
 /**
- * Marks the programme as filled from the workbook: the programmes list stops offering « Remplir avec le cahier » for it.
+ * Marks the programme as filled from the workbook: the programmes list stops offering the workbook link for it.
  * Written on every applied proposal, even one with no change, so a programme that already matched is marked too.
  */
 export async function markWorkbookFilled(db: TransactionClient, congregationId: number, scheduleId: number) {
@@ -75,6 +75,7 @@ export async function markWorkbookFilled(db: TransactionClient, congregationId: 
   })
 }
 
+/** Sets a part's topic and length, never its name. */
 export async function fillItem(
   db: TransactionClient,
   congregationId: number,

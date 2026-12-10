@@ -58,6 +58,23 @@ describe('workbookPanelFor', () => {
     })
   })
 
+  it('says the week could not be read when its issue lists it as unread, and keeps the drop zone for a better read', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [], ['2099-03-02'])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      expect(await panelOf(f, meeting)).toEqual({ status: 'unread' })
+    })
+  })
+
+  it('prefers a readable copy of the week to another issue’s unread mark', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-02', [], ['2099-03-02'])
+      await f.keepWorkbook('2099-03', [WEEK])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      expect(await panelOf(f, meeting)).toMatchObject({ status: 'available', week: { issue: '2099-03' } })
+    })
+  })
+
   it('offers the workbook of the week when a kept issue holds it', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])

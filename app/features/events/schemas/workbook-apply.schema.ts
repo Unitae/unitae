@@ -9,7 +9,7 @@ const itemId = z.number().int().positive()
 export const workbookDecisionsSchema = z.object({
   keep: z.array(itemId).max(500).default([]),
   place: z.record(z.string().regex(/^part-\d{1,3}$/), itemId.nullable()).default({}),
-  fingerprint: z.string().max(20_000).optional(),
+  fingerprint: z.string().min(1).max(20_000),
 })
 
 export type ParsedWorkbookDecisions = { ok: true; value: WorkbookDecisions } | { ok: false; error: string }
@@ -26,5 +26,5 @@ export function parseWorkbookDecisions(raw: FormDataEntryValue | null): ParsedWo
   const parsed = workbookDecisionsSchema.safeParse(json)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'decisions are invalid' }
   const { keep, place, fingerprint } = parsed.data
-  return { ok: true, value: { keep, place, ...(fingerprint == null ? {} : { fingerprint }) } }
+  return { ok: true, value: { keep, place, fingerprint } }
 }

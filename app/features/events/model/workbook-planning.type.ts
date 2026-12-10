@@ -1,4 +1,4 @@
-// What « Modifier le planning » shows about the workbook for its meeting, and what the person sends back when they
+// What "Edit the schedule" shows about the workbook for its meeting, and what the person sends back when they
 // validate the proposal. The server builds the state from the kept workbook and the proposal engine; the page only
 // draws it. Client-safe.
 
@@ -23,8 +23,10 @@ export type WorkbookItemChange =
       toTypeName: string
       /** Removed from the part when the proposal is validated. */
       people: string[]
+      /** The members among them: the ones who are told (external speakers never are). */
+      told: string[]
     }
-  | { change: 'remove'; people: string[]; needsDecision: boolean }
+  | { change: 'remove'; people: string[]; needsDecision: boolean; told: string[] }
 
 /** A part the proposal adds, right after `afterItemId` (or after the previous added part when it is null). */
 export interface WorkbookAddedPart {
@@ -60,11 +62,10 @@ export interface WorkbookProposalView {
   /** People who will be told their part is cancelled, published schedules only. */
   notified: string[]
   /**
-   * What the proposal removes and leaves open, as the server sees it. Posted back with the decisions, so a change made
-   * meanwhile (a new removal) refuses the apply instead of passing as consent. Optional: a client that sends none
-   * is only checked on the unplaced parts and the kept items.
+   * What the proposal changes, as the server sees it (ids and keys, see `fingerprintOf`). Posted back with the
+   * decisions, so a change made meanwhile refuses the apply instead of passing as consent.
    */
-  fingerprint?: string
+  fingerprint: string
 }
 
 export type WorkbookPanelState =
@@ -74,14 +75,16 @@ export type WorkbookPanelState =
   | { status: 'none' }
   /** Workbooks are kept but none covers this meeting: the drop zone, saying where the kept ones stop. */
   | { status: 'not-covered'; lastWeek: string | null }
+  /** A kept issue lists this meeting's week as one its read could not make out: the drop zone, for a better read. */
+  | { status: 'unread' }
   /** A kept issue spans this meeting but has no programme that week (the Memorial week). */
   | { status: 'no-week' }
-  /** A kept workbook covers this meeting: « Remplir avec le cahier ». */
+  /** A kept workbook covers this meeting: "Fill from the workbook". */
   | { status: 'available'; week: WorkbookWeekRef }
-  /** The proposal is open (`?cahier=1`), waiting for « Valider les changements ». */
+  /** The proposal is open (`?cahier=1`), waiting for "Validate the changes". */
   | { status: 'proposed'; proposal: WorkbookProposalView }
 
-/** The query parameter that opens the proposal on « Modifier le planning ». */
+/** The query parameter that opens the proposal on "Edit the schedule". */
 export const WORKBOOK_PROPOSAL_PARAM = 'cahier'
 
 /** The person's answers, posted with intent `apply-workbook`. */
@@ -90,6 +93,6 @@ export interface WorkbookDecisions {
   keep: number[]
   /** For each unplaced part (by key): the item that receives it, or `null` to leave it out. */
   place: Record<string, number | null>
-  /** The fingerprint of the proposal the person saw (WorkbookProposalView.fingerprint), when the page sends it. */
-  fingerprint?: string
+  /** The fingerprint of the proposal the person saw (WorkbookProposalView.fingerprint). */
+  fingerprint: string
 }

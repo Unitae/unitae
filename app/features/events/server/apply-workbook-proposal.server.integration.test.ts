@@ -288,7 +288,7 @@ describe('applyWorkbookProposal', () => {
         congregationId: f.congregationId,
         actorId: f.actorId,
         timezone: TIMEZONE,
-        decisions: { keep: [], place: {} },
+        decisions: { keep: [], place: {}, fingerprint: 'not-read-on-a-hidden-programme' },
       })
       expect(outcome).toEqual({ outcome: 'hidden' })
     })
@@ -335,6 +335,37 @@ describe('applyWorkbookProposal, the programme marker', () => {
       })
       expect(outcome).toEqual({ outcome: 'stale' })
 
+      const after = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
+      expect(after?.workbookFilledAt).toBeNull()
+    })
+  })
+
+  it('refuses a plan a second editor changed meanwhile, and writes nothing', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const { items, paul } = await programmeItems(f)
+      const meeting = await f.meeting({ items, status: 'draft' })
+      const plan = await planOf(f, meeting.eventId, meeting.programmeId, 'draft')
+      if (plan == null) throw new Error('no plan')
+      // The second editor gives the part the proposal retypes (« Discours ») to Paul, after the plan was seen.
+      await f.tx.item.update({
+        where: { id_congregationId: { id: meeting.itemIds[4], congregationId: f.congregationId } },
+        data: { assigneeId: paul.memberId },
+      })
+
+      const outcome = await applyWorkbookProposal(f.tx, {
+        eventId: meeting.eventId,
+        congregationId: f.congregationId,
+        actorId: f.actorId,
+        timezone: TIMEZONE,
+        decisions: { keep: [], place: { 'part-2': meeting.itemIds[0] }, fingerprint: plan.view.fingerprint },
+      })
+      expect(outcome).toEqual({ outcome: 'stale' })
+
+      const retyped = await f.tx.item.findUnique({ where: { id: meeting.itemIds[4] }, include: { preset: true } })
+      expect(retyped?.preset?.key).toBe('school-demonstration')
+      const placed = await f.tx.item.findUnique({ where: { id: meeting.itemIds[0] } })
+      expect(placed?.topic).not.toBe('Treasures sample')
       const after = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
       expect(after?.workbookFilledAt).toBeNull()
     })

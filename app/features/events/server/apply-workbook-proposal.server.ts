@@ -27,7 +27,7 @@ import { setSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 
-// « Valider les changements »: the workbook proposal applied to one midweek programme. The proposal is recomputed from
+// "Validate the changes": the workbook proposal applied to one midweek programme. The proposal is recomputed from
 // the database, then checked against the person's decisions; a decision that no longer covers the programme refuses the
 // whole apply, so nothing is half written.
 
@@ -38,8 +38,11 @@ export type ApplyOutcome =
   | { outcome: 'hidden' }
   /** The programme changed since the proposal was seen: the decisions do not cover it. */
   | { outcome: 'stale' }
-  /** The decisions name an item or a type the programme does not have. */
+  /** The decisions cannot be applied as they are: two parts on one item, or a system type the proposal needs is missing. */
   | { outcome: 'invalid' }
+
+/** The advisory lock of the workbook applies, per congregation (the other locks of the events feature are 1_000_000 to 1_000_006). */
+const WORKBOOK_APPLY_LOCK = 1_000_007
 
 export interface ApplyCounts {
   fill: number
@@ -61,7 +64,7 @@ export interface ApplyArgs {
 
 /** Whether the decisions answer the proposal as it is now. */
 function coverage(plan: WorkbookPlan, decisions: WorkbookDecisions): 'ok' | 'stale' | 'invalid' {
-  if (decisions.fingerprint !== undefined && decisions.fingerprint !== plan.view.fingerprint) return 'stale'
+  if (decisions.fingerprint !== plan.view.fingerprint) return 'stale'
   const removes = new Set(plan.proposal.changes.flatMap(change => (change.kind === 'remove' ? [change.itemId] : [])))
   if (decisions.keep.some(id => !removes.has(id))) return 'stale'
 
@@ -225,9 +228,13 @@ async function applyOrder(run: Run): Promise<void> {
   for (const [index, change] of run.plan.proposal.changes.entries()) {
     if (change.kind !== 'add') continue
     const anchor = 'itemId' in change.after ? change.after.itemId : run.addedIds[change.after.addIndex]
-    order.splice(order.indexOf(anchor) + 1, 0, run.addedIds[index])
+    const at = order.indexOf(anchor)
+    // Thrown rather than returned: the whole apply rolls back with it, so nothing half written stays.
+    if (at < 0) throw new Error('workbook apply: anchor of an added part is not in the programme')
+    order.splice(at + 1, 0, run.addedIds[index])
   }
-  await reorderPartAssignments(run.db, run.ctx.congregationId, run.ctx.event.id, order)
+  const reordered = await reorderPartAssignments(run.db, run.ctx.congregationId, run.ctx.event.id, order)
+  if (!reordered) throw new Error('workbook apply: the programme order was refused')
 }
 
 /** Writes the proposal with the decisions, in the caller's transaction, then audits it. */
@@ -282,6 +289,9 @@ async function writeAll(
  */
 export async function applyWorkbookProposal(db: TransactionClient, args: ApplyArgs): Promise<ApplyOutcome> {
   const { eventId, congregationId, timezone, decisions } = args
+  // Two applies (or an apply and a reorder) of one congregation run one after the other: the plan is read under the
+  // lock, so the second one sees what the first wrote and refuses a stale proposal.
+  await db.$executeRawUnsafe('SELECT pg_advisory_xact_lock($1, $2)', WORKBOOK_APPLY_LOCK, congregationId)
   const event = await getEventProgramme(db, eventId, congregationId)
   if (event == null || !isMidweekEvent(event)) return { outcome: 'hidden' }
   const schedule = event.schedules.find(each => each.kind === ScheduleKind.Programme)

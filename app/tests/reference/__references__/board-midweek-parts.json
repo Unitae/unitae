@@ -30,7 +30,7 @@
         "attendanceKind": "midweek",
         "wholeDays": false,
         "durationDays": 1,
-        "proposesWorkbook": false,
+        "proposesWorkbook": true,
         "restricted": false,
         "responsibleRoleId": null,
         "congregationId": "<id>",

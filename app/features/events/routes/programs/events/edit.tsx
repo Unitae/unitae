@@ -17,7 +17,7 @@ import { createLogger } from '~/shared/infra/logger.server'
 import type { Permission } from '~/shared/types/permission'
 import { requireParamId } from '~/shared/utils/params.server'
 import { loadEditor } from './_edit-event-editor.server'
-import { handleEditIntent, kindsFilledBy } from './_edit-event-intents.server'
+import { handleEditIntent, type IntentResult, kindsFilledBy } from './_edit-event-intents.server'
 import { writesItems } from './_edit-event-rights.server'
 
 import type { Route } from './+types/edit'
@@ -32,6 +32,20 @@ export const meta: Route.MetaFunction = () => {
 export function loader(args: Route.LoaderArgs) {
   return loadEditor(args, null)
 }
+/**
+ * The workbook bar reads its outcome from the action data: its refusal stays on the bar (`error`), not in a toast too;
+ * its success is a toast and the bar closes on `message`.
+ */
+async function workbookApplyResponse(
+  session: Awaited<ReturnType<typeof getSession>>,
+  result: Extract<IntentResult, { message: string | null }> | null,
+) {
+  if (result?.message) session.flash('success', result.message)
+  const headers = { 'Set-Cookie': await commitSession(session) }
+  if (result?.failure) return data({ error: result.failure }, { headers })
+  return data({ ok: true, message: result?.message ?? null }, { headers })
+}
+
 export async function action({ request, params, context }: Route.ActionArgs) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
@@ -81,6 +95,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       const notice = { event, congregationId, actorId: currentUser.id, locale, timezone }
       await notifyFreedRooms(db, notice, freed)
     }
+    // The workbook bar reads its own outcome from the action data: a refusal stays on the bar, not in a toast too.
+    if (intent === 'apply-workbook') return workbookApplyResponse(session, result)
     if (result?.message) session.flash('success', result.message)
     if (result?.failure) session.flash('error', result.failure)
 

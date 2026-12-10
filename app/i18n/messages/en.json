@@ -8821,6 +8821,25 @@
         }
     ],
     "programs_workbook_answer_first": "Answer the marked parts before validating",
+    "programs_workbook_nothing": "Nothing to change: validating marks the programme as filled from the workbook",
+    "programs_workbook_unread": "The workbook could not be read for this week: fill it in by hand.",
+    "programs_workbook_skipped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} week could not be read: {dates}. Fill it in by hand.",
+                "countPlural=*": "{count} weeks could not be read: {dates}. Fill them in by hand."
+            }
+        }
+    ],
+    "programs_workbook_error_password": "This PDF is password-protected: it cannot be read.",
+    "programs_workbook_error_connection": "The workbook could not be sent: check the connection and try again.",
+    "programs_workbook_error_forbidden": "You may not keep the workbook.",
+    "programs_workbook_error_refused": "The server could not read the workbook.",
     "programs_workbook_confirm_title": "Change a published program?",
     "programs_workbook_confirm_body": "Members already see this program: it changes as soon as you validate.",
     "programs_workbook_confirm_notified": "Will be told their part is cancelled: {names}.",

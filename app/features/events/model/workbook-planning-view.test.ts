@@ -59,8 +59,14 @@ describe('proposalViewOf', () => {
       fromTypeName: null,
       toTypeName: 'system:bible-reading',
       people: ['Personne 3'],
+      told: ['Personne 3'],
     })
-    expect(result.items[12]).toEqual({ change: 'remove', people: ['Personne 4'], needsDecision: true })
+    expect(result.items[12]).toEqual({
+      change: 'remove',
+      people: ['Personne 4'],
+      needsDecision: true,
+      told: ['Personne 4'],
+    })
     expect(result.notified).toEqual(['Personne 3', 'Personne 4'])
     expect(result.published).toBe(true)
   })
@@ -155,24 +161,40 @@ describe('proposalViewOf', () => {
     ])
   })
 
-  it('fingerprints the removals and the unplaced parts, whatever the order of the changes', () => {
+  it('fingerprints every change the page shows, not only the removals', () => {
     const base: WorkbookProposal = {
       changes: [
         { kind: 'remove', itemId: 12, people: [{ memberId: 4, roomName: null }], needsDecision: true },
-        { kind: 'remove', itemId: 13, people: [], needsDecision: false },
+        { kind: 'fill', itemId: 13, topic: 'Topic', durationMin: 5 },
       ],
       unplaced: [],
       noTypedParts: false,
       summary,
     }
-    const withMore: WorkbookProposal = {
+    const fingerprint = fingerprintOf(base, '2031-09')
+    expect(fingerprint).toEqual(fingerprintOf(base, '2031-09'))
+    // A new topic, a new length, a new person, another issue: each one is a different proposal.
+    const retopic = { ...base, changes: [base.changes[0], { ...base.changes[1], topic: 'Other' }] } as WorkbookProposal
+    const relength = { ...base, changes: [base.changes[0], { ...base.changes[1], durationMin: 7 }] } as WorkbookProposal
+    const repeople = {
       ...base,
+      changes: [{ ...base.changes[0], people: [{ memberId: 5, roomName: null }] }, base.changes[1]],
+    } as WorkbookProposal
+    expect(fingerprintOf(retopic, '2031-09')).not.toEqual(fingerprint)
+    expect(fingerprintOf(relength, '2031-09')).not.toEqual(fingerprint)
+    expect(fingerprintOf(repeople, '2031-09')).not.toEqual(fingerprint)
+    expect(fingerprintOf(base, '2031-10')).not.toEqual(fingerprint)
+  })
+
+  it('never puts a display name in the fingerprint', () => {
+    const proposal: WorkbookProposal = {
       changes: [
-        { kind: 'remove', itemId: 14, people: [{ memberId: 9, roomName: null }], needsDecision: true },
-        ...base.changes,
+        { kind: 'remove', itemId: 12, people: [{ memberId: 4, roomName: 'Salle Imaginaire' }], needsDecision: true },
       ],
+      unplaced: [],
+      noTypedParts: false,
+      summary,
     }
-    expect(fingerprintOf(base)).not.toEqual(fingerprintOf(withMore))
-    expect(fingerprintOf(base)).toEqual(fingerprintOf({ ...base, changes: [...base.changes].reverse() }))
+    expect(fingerprintOf(proposal, '2031-09')).not.toContain('Salle Imaginaire')
   })
 })

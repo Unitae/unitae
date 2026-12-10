@@ -42,6 +42,7 @@ const NONE: ListRights = {
   canAssignServices: false,
   opensForDuties: false,
   fillsDuties: [],
+  changesProgramme: false,
 }
 
 /** « Gérer » and « Publier »: every right, every schedule theirs. */
@@ -53,6 +54,7 @@ const MANAGER: ListRights = {
   canAssignServices: true,
   opensForDuties: true,
   fillsDuties: [],
+  changesProgramme: true,
 }
 /** The kind's responsible: changes the event, no right on its schedules. */
 const KIND_RESPONSIBLE: ListRights = { ...NONE, canEdit: true, canDelete: true }

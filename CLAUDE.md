@@ -538,7 +538,7 @@ Detailed guides are in `docs/development/`:
 | `display-board.md`            | Board documents: kinds, sheet layouts and fit, screen views versus PDF documents, preview, accent colour |
 | `command-palette.md`          | The ⌘K navigation palette: where its entries come from and how they are gated                          |
 | `speaker-lists.md`            | Received speaker lists: PDF layout reader, reading from the picture (OCR), test bench and its fixtures |
-| `workbook.md`                 | The midweek workbook: reading its PDF (pieces, accents, columns, weeks carried on), what is kept, testing without real workbooks |
+| `workbook.md`                 | The midweek workbook: reading its PDF (pieces, accents, columns, weeks carried on), what is kept (unread weeks included), the proposal and its apply, testing without real workbooks |
 
 ---
 

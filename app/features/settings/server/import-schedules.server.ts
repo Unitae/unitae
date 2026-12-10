@@ -36,7 +36,8 @@ interface ScheduleRecord {
 }
 
 /** An instant as the archive writes it; anything else (absent, unreadable) is null. */
-function instantOf(value: unknown): Date | null {
+/** An instant of the archive, or null when the value does not read as one. */
+export function instantOf(value: unknown): Date | null {
   if (typeof value !== 'string') return null
   const instant = new Date(value)
   return Number.isNaN(instant.getTime()) ? null : instant

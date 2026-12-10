@@ -27,10 +27,11 @@ function part(number: number, title: string) {
   return { number, section: 'treasures', title, minutes: 10, kind: 'talk' } as const
 }
 
-function workbookOf(issue: string, starts: string[], title = 'Sujet imaginaire'): Workbook {
+function workbookOf(issue: string, starts: string[], title = 'Sujet imaginaire'): Workbook & { unreadWeeks: string[] } {
   return {
     issue,
     language: 'fr',
+    unreadWeeks: [],
     weeks: starts.map(start => ({
       start,
       reading: 'LIVRE IMAGINAIRE 1-2',

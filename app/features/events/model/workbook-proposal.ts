@@ -1,7 +1,9 @@
 // Proposes the changes that turn a midweek programme into one workbook week. Client-safe and pure.
 //
-// Matching never reads names or section strings: it uses the system part types and the programme's order. Items
-// typed with none of our types (chairman, prayer, songs, untyped, other types) are never touched.
+// Matching never reads names or section strings: it uses the system part types, the slots of the custom types the
+// congregation mapped, and the programme's order. An item of another type (chairman, prayer, songs, other types) is
+// never matched. An untyped item, or a custom type with no slot, is only a candidate for a part the person places by
+// hand: the proposal itself never changes it.
 
 import { PartPresetKey } from './part-preset.type'
 import { type WorkbookPart, WorkbookPartKind, WorkbookSection, type WorkbookWeek } from './workbook.type'
@@ -57,8 +59,11 @@ interface Context {
   candidates: { itemId: number; name: string }[]
 }
 
-const ORDINAL_PART = /^(\d+)(re|er|e|ème)(\s+partie)$/i
+const ORDINAL_PART_FR = /^(\d+)(re|er|e|ème)(\s+partie)$/i
 const ORDINAL_SUFFIX_KEPT = /^ème$/i
+const ORDINAL_PART_EN = /^(\d+)(st|nd|rd|th)(\s+part)$/i
+const ORDINAL_PART_PT = /^(\d+)(\.ª)(\s+parte)$/i
+const TEENS = new Set([11, 12, 13])
 
 function classify(item: ProposalItem, choices: WorkbookSlotChoices): ItemSlot | null {
   if (item.presetKey === null) {
@@ -126,12 +131,28 @@ function fits(item: ProposalItem, part: WorkbookPart, choices: WorkbookSlotChoic
   return slot != null && item.presetId != null && choices[slot] === item.presetId
 }
 
-// « 3e partie » becomes « 4e partie », « 1re partie » becomes « 2e partie »; any other name is kept as it is.
-function nextOrdinalName(name: string): string | null {
-  const match = ORDINAL_PART.exec(name)
-  if (!match) return null
-  const suffix = ORDINAL_SUFFIX_KEPT.test(match[2]) ? match[2] : 'e'
-  return `${Number(match[1]) + 1}${suffix}${match[3]}`
+/** « 1st », « 2nd », « 3rd », « 4th »: the English ordinal of a number, teens included (« 11th », « 12th »). */
+function englishOrdinal(n: number): string {
+  if (TEENS.has(n % 100)) return `${n}th`
+  const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'
+  return `${n}${suffix}`
+}
+
+/**
+ * The name of the part after an ordinal part, in its edition's words: « 3e partie » → « 4e partie », « 1re partie » →
+ * « 2e partie », « 3rd part » → « 4th part », « 3.ª parte » → « 4.ª parte ». Null for a name that is no ordinal part.
+ */
+export function nextOrdinalName(name: string): string | null {
+  const fr = ORDINAL_PART_FR.exec(name)
+  if (fr) {
+    const suffix = ORDINAL_SUFFIX_KEPT.test(fr[2]) ? fr[2] : 'e'
+    return `${Number(fr[1]) + 1}${suffix}${fr[3]}`
+  }
+  const en = ORDINAL_PART_EN.exec(name)
+  if (en) return `${englishOrdinal(Number(en[1]) + 1)}${en[3]}`
+  const pt = ORDINAL_PART_PT.exec(name)
+  if (pt) return `${Number(pt[1]) + 1}${pt[2]}${pt[3]}`
+  return null
 }
 
 function partGroups(parts: WorkbookPart[]): PartGroups {

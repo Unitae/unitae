@@ -82,7 +82,7 @@ describe('ARCHIVE_VERSION', () => {
   // 2.30, 2.32 and 2.33 shipped before the repetitions (2.34), their values 2.35, audiences 2.36, the type's old
   // responsibles' end 2.37; 2.28, 2.29 and 2.31 were never written. 2.40 and 2.41 are read as well, 2.42 too, and 2.43 (the current one).
   it('reads a 2.30, a 2.32 and a 2.33 archive, and lists no version never written', () => {
-    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-12)).toEqual([
+    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-13)).toEqual([
       '2.35',
       '2.36',
       '2.37',
@@ -95,12 +95,13 @@ describe('ARCHIVE_VERSION', () => {
       '2.44',
       '2.45',
       '2.46',
+      '2.47',
     ])
     for (const never of ['2.28', '2.29', '2.31']) expect(SUPPORTED_ARCHIVE_VERSIONS).not.toContain(never)
   })
 
-  it('is the current 2.46 schema version', () => {
-    expect(ARCHIVE_VERSION).toBe('2.46')
+  it('is the current 2.47 schema version', () => {
+    expect(ARCHIVE_VERSION).toBe('2.47')
   })
 
   it('still imports 2.22 archives, whose template items all belong to a kind', () => {

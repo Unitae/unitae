@@ -6,8 +6,10 @@ import { WorkbookLanguage, WorkbookPartKind, WorkbookSection } from '~/features/
 
 const MAX_WEEKS = 12
 const MAX_PARTS_PER_WEEK = 20
+// Every week of a year of issues at most, the unread ones included.
+const MAX_UNREAD_WEEKS = 60
 
-const issue = z.string().regex(/^\d{4}-\d{2}$/, 'issue must be YYYY-MM')
+const issue = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'issue must be YYYY-MM')
 
 /** A `YYYY-MM-DD` day that exists and is a Monday (day of week 1, in UTC: the date is a calendar day, not an instant). */
 const monday = z
@@ -20,31 +22,48 @@ const monday = z
 
 const part = z.object({
   number: z.number().int().min(1).max(30),
-  section: z.enum([WorkbookSection.Treasures, WorkbookSection.Ministry, WorkbookSection.Living]),
+  section: z.enum(Object.values(WorkbookSection) as [WorkbookSection, ...WorkbookSection[]]),
   title: z.string().min(1).max(200),
   minutes: z.number().int().min(1).max(120),
-  kind: z.enum([
-    WorkbookPartKind.Talk,
-    WorkbookPartKind.Gems,
-    WorkbookPartKind.BibleReading,
-    WorkbookPartKind.Demonstration,
-    WorkbookPartKind.StudentTalk,
-    WorkbookPartKind.Discussion,
-    WorkbookPartKind.CongregationBibleStudy,
-  ]),
+  kind: z.enum(Object.values(WorkbookPartKind) as [WorkbookPartKind, ...WorkbookPartKind[]]),
 })
 
-const week = z.object({
-  start: monday,
-  reading: z.string().max(120),
-  parts: z.array(part).min(1).max(MAX_PARTS_PER_WEEK),
-})
+/** One week as the browser posts it; also the check of each week read back from the database. */
+export const workbookWeekSchema = z
+  .object({
+    start: monday,
+    reading: z.string().max(120),
+    parts: z.array(part).min(1).max(MAX_PARTS_PER_WEEK),
+  })
+  .superRefine((value, context) => {
+    const numbers = value.parts.map(each => each.number)
+    if (new Set(numbers).size !== numbers.length) {
+      context.addIssue({ code: 'custom', path: ['parts'], message: 'part numbers must be unique in a week' })
+    }
+  })
 
-export const workbookSchema = z.object({
-  issue,
-  // Every edition the reader knows (`WorkbookLanguage`), so a new one needs no change here.
-  language: z.enum(Object.values(WorkbookLanguage) as [WorkbookLanguage, ...WorkbookLanguage[]]),
-  weeks: z.array(week).min(1).max(MAX_WEEKS),
-})
+/**
+ * The weeks the read could not make out (their Mondays, or the day a skipped week started on). Not checked for being
+ * Mondays: a partial read must never be refused for one of them, so the browser sends the Mondays only.
+ */
+const unreadWeek = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'unread week must be YYYY-MM-DD')
+
+export const workbookSchema = z
+  .object({
+    issue,
+    // Every edition the reader knows (`WorkbookLanguage`), so a new one needs no change here.
+    language: z.enum(Object.values(WorkbookLanguage) as [WorkbookLanguage, ...WorkbookLanguage[]]),
+    weeks: z.array(workbookWeekSchema).min(1).max(MAX_WEEKS),
+    unreadWeeks: z.array(unreadWeek).max(MAX_UNREAD_WEEKS).default([]),
+  })
+  .superRefine((value, context) => {
+    const starts = value.weeks.map(week => week.start)
+    if (new Set(starts).size !== starts.length) {
+      context.addIssue({ code: 'custom', path: ['weeks'], message: 'week starts must be unique in an issue' })
+    }
+    if (new Set(value.unreadWeeks).size !== value.unreadWeeks.length) {
+      context.addIssue({ code: 'custom', path: ['unreadWeeks'], message: 'unread weeks must be unique' })
+    }
+  })
 
 export type WorkbookInput = z.infer<typeof workbookSchema>
