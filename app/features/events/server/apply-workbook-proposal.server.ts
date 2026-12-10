@@ -177,21 +177,22 @@ async function applyAdds(run: Run): Promise<void> {
 }
 
 /**
- * One part the person placed on an item. An untyped item takes the part's type; a custom one keeps its type, its slot
- * saved (returned); a custom one with no slot for the part is given the part's type, as the untyped one is.
+ * One part the person placed on an item; the item always takes its topic and length. A part with a slot is remembered:
+ * an untyped item takes the part's type (its template part too), a custom one keeps its type and its slot is saved
+ * (returned). A part with no slot of its own (a ministry discussion, the chairman's talk) changes no type and takes
+ * nobody off: typed as a talk, the item would be read as a Christian-life talk by the next proposal, which would then
+ * move a topic onto it and remove the real one. Such a part is asked again on the next proposal.
  */
 async function placeOne(run: Run, part: WorkbookPart, target: number) {
   const item = itemOf(run, target)
-  const system = systemTypeOf(run, { presetKey: WORKBOOK_KIND_PRESET[part.kind], presetId: null })
   const slot = slotOfPart(part)
   let saved: { slot: WorkbookSlot; presetId: number } | null = null
-  if (item.presetId == null) {
+  if (slot != null && item.presetId == null) {
+    const system = systemTypeOf(run, { presetKey: WORKBOOK_KIND_PRESET[part.kind], presetId: null })
     await retypeItem(run.ctx, item, system, { clearPeople: false })
     run.counts.templateTyped += await typeTemplatePart(run.ctx, item.templateItemId, system)
-  } else if (slot != null) {
+  } else if (slot != null && item.presetId != null) {
     saved = { slot, presetId: item.presetId }
-  } else {
-    await retypeItem(run.ctx, item, system, { clearPeople: true })
   }
   await fillItem(run.db, run.ctx.congregationId, target, part.title, part.minutes)
   run.counts.placed++
