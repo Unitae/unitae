@@ -121,4 +121,17 @@ describe('workbookPanelFor', () => {
       expect(await panelOf(f, meeting)).toMatchObject({ status: 'available', week: { start: '2099-03-02' } })
     })
   })
+
+  it('reads a Sunday late UTC as the Monday it already is in Paris, so as the next week', async () => {
+    // Sunday 2099-03-01 23:30 UTC is Monday 2099-03-02 00:30 in Paris: the week of the kept workbook. Read in UTC it
+    // would fall on the week of 2099-02-23, which the kept issue does not hold.
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const meeting = await f.meeting({
+        items: [{ name: 'Ancien', order: 1 }],
+        startDate: new Date('2099-03-01T23:30:00Z'),
+      })
+      expect(await panelOf(f, meeting)).toMatchObject({ status: 'available', week: { start: '2099-03-02' } })
+    })
+  })
 })

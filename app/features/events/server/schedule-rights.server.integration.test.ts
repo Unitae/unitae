@@ -31,6 +31,7 @@ const {
   answersForASchedule,
   mayPublishInBulk,
   canEditKindSettings,
+  canEditProgrammeSchedules,
 } = await import('./schedule-rights.server')
 
 class Rollback extends Error {}
@@ -340,6 +341,30 @@ describe('answersForASchedule: what opens bulk publishing', () => {
       expect(await answersForASchedule(db, programmeLead, congregationId)).toBe(true)
       expect(await answersForASchedule(db, kindLead, congregationId)).toBe(false)
       expect(await answersForASchedule(db, nobody, congregationId)).toBe(false)
+    })
+  })
+})
+
+describe('canEditProgrammeSchedules: the midweek workbook’s pre-fill', () => {
+  it('opens to « Gérer », and to the responsible of a programme-kind schedule template through its role', async () => {
+    await inCongregation(async ({ db, congregationId, programmeLead, nobody }) => {
+      expect(await canEditProgrammeSchedules(db, only(Permission.CanManagePrograms), nobody, congregationId)).toBe(true)
+      expect(await canEditProgrammeSchedules(db, nothing, programmeLead, congregationId)).toBe(true)
+    })
+  })
+
+  it('stays closed to the responsible of a duty-kind schedule template alone, and to someone holding no role', async () => {
+    await inCongregation(async ({ db, congregationId, dutyLead, nobody }) => {
+      expect(await canEditProgrammeSchedules(db, nothing, dutyLead, congregationId)).toBe(false)
+      expect(await canEditProgrammeSchedules(db, nothing, nobody, congregationId)).toBe(false)
+    })
+  })
+
+  it('stays closed to « Attribuer » alone: filling the programme’s items is not editing its pre-fill', async () => {
+    await inCongregation(async ({ db, congregationId, nobody }) => {
+      expect(await canEditProgrammeSchedules(db, only(Permission.CanAssignProgramParts), nobody, congregationId)).toBe(
+        false,
+      )
     })
   })
 })

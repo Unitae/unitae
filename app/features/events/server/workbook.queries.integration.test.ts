@@ -15,7 +15,7 @@ const adapter = new PrismaPg({
 const testDb = new PrismaClient({ adapter })
 
 const { saveWorkbook } = await import('./save-workbook.server')
-const { findWorkbookWeek, listWorkbookWeekStarts } = await import('./workbook.queries')
+const { findWorkbookWeek, listKeptIssueWeekStarts, listWorkbookWeekStarts } = await import('./workbook.queries')
 
 class Rollback extends Error {}
 
@@ -76,18 +76,40 @@ describe('workbook queries', () => {
     })
   })
 
-  it('keeps each congregation’s workbooks to itself', async () => {
-    let otherSaw: unknown = 'unset'
-    let ownWeeks: string[] = []
+  it('keeps each congregation’s workbooks to itself, inside one transaction', async () => {
+    // One transaction, so the other congregation's rows are visible to it at all: only RLS can hide them. The queries
+    // must run as the non-superuser runtime role, which RLS binds (a superuser or BYPASSRLS role would see them).
     await inCongregation(async (db, congregationId, actorId) => {
-      await saveWorkbook(db, workbookOf('2031-09', ['2031-09-01']), congregationId, actorId)
-      await inCongregation(async otherDb => {
-        otherSaw = await findWorkbookWeek(otherDb, '2031-09-01')
-        expect(await listWorkbookWeekStarts(otherDb)).toEqual([])
-      })
-      ownWeeks = await listWorkbookWeekStarts(db)
+      const roles = await db.$queryRawUnsafe<{ rolsuper: boolean; rolbypassrls: boolean }[]>(
+        'SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user',
+      )
+      expect(roles).toEqual([{ rolsuper: false, rolbypassrls: false }])
+
+      const otherCongregation = (
+        await db.congregation.create({
+          data: { name: `wb-other-${congregationId}`, slug: `wb-other-${congregationId}`, active: true },
+        })
+      ).id
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(otherCongregation)}'`)
+      const otherActor = (
+        await db.userAccount.create({
+          data: { email: `other-${congregationId}@test.com`, password: 'x', congregationId: otherCongregation },
+        })
+      ).id
+      await saveWorkbook(db, workbookOf('2031-09', ['2031-09-15']), otherCongregation, otherActor)
+
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+      await saveWorkbook(db, workbookOf('2031-10', ['2031-10-06']), congregationId, actorId)
+
+      // Seen from this congregation: its own week only, whatever the other one holds.
+      expect(await listWorkbookWeekStarts(db)).toEqual(['2031-10-06'])
+      expect(await listKeptIssueWeekStarts(db)).toEqual([{ issue: '2031-10', starts: ['2031-10-06'] }])
+      expect(await findWorkbookWeek(db, '2031-09-15')).toBeNull()
+
+      // And seen from the other one, the reverse.
+      await db.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(otherCongregation)}'`)
+      expect(await listWorkbookWeekStarts(db)).toEqual(['2031-09-15'])
+      expect(await findWorkbookWeek(db, '2031-10-06')).toBeNull()
     })
-    expect(otherSaw).toBeNull()
-    expect(ownWeeks).toEqual(['2031-09-01'])
   })
 })

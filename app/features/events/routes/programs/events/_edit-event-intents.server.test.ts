@@ -269,6 +269,10 @@ describe('kindsFilledBy', () => {
     ])
   })
 
+  it('names the programme’s schedule « Appliquer le cahier » writes, as the part intents do', () => {
+    expect(kindsFilledBy('apply-workbook')).toEqual(['part'])
+  })
+
   it('names none for changing the event itself, an intent it no longer knows, or one it never did', () => {
     expect(kindsFilledBy('apply-template')).toEqual([])
     expect(kindsFilledBy('update-event')).toEqual([])
