@@ -28,7 +28,8 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
         }),
     },
     {
-      // The midweek workbooks kept for their weeks (2.44): one row per issue, its weeks as read, its uploader's account.
+      // The midweek workbooks kept for their weeks (2.44): one row per issue, its weeks as read, its uploader's account,
+      // and the Mondays its read could not make out (2.47).
       name: 'workbooks',
       export: () =>
         db.workbook.findMany({
@@ -37,6 +38,7 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
             issue: true,
             language: true,
             weeks: true,
+            unreadWeeks: true,
             uploadedById: true,
             createdAt: true,
             updatedAt: true,

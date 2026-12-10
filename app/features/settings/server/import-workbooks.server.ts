@@ -4,6 +4,7 @@ import { workbookSchema } from '~/features/events'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
+import { instantOf } from './import-schedules.server'
 import { readNdjsonFile } from './ndjson-archive'
 
 const logger = createLogger('import-workbooks')
@@ -25,13 +26,21 @@ export async function importWorkbooks(
     issue: string
     language: string
     weeks: unknown
+    /** From archive 2.47 on. */
+    unreadWeeks?: unknown
     uploadedById: number | null
     createdAt: string
     updatedAt: string
   }>(zip, 'workbooks')
 
   for (const record of records) {
-    const parsed = workbookSchema.safeParse({ issue: record.issue, language: record.language, weeks: record.weeks })
+    // From archive 2.47 on; an older archive has no unread weeks, so the issue has none.
+    const parsed = workbookSchema.safeParse({
+      issue: record.issue,
+      language: record.language,
+      weeks: record.weeks,
+      unreadWeeks: record.unreadWeeks ?? [],
+    })
     if (!parsed.success) {
       logger.warn('Left out a kept workbook the schema refuses', {
         congregationId,
@@ -40,9 +49,14 @@ export async function importWorkbooks(
       })
       continue
     }
-    const { issue, language, weeks } = parsed.data
+    const { issue, language, weeks, unreadWeeks } = parsed.data
     const uploadedById = idMap.getOptional('user-accounts', record.uploadedById)
-    const updatedAt = new Date(record.updatedAt)
+    const createdAt = instantOf(record.createdAt)
+    const updatedAt = instantOf(record.updatedAt)
+    if (createdAt == null || updatedAt == null) {
+      logger.warn('Left out a kept workbook whose date does not read', { congregationId, issue })
+      continue
+    }
     const saved = await db.workbook.upsert({
       where: { congregationId_issue: { congregationId, issue } },
       create: {
@@ -50,13 +64,15 @@ export async function importWorkbooks(
         issue,
         language,
         weeks: weeks as unknown as Prisma.InputJsonValue,
+        unreadWeeks,
         uploadedById,
-        createdAt: new Date(record.createdAt),
+        createdAt,
         updatedAt,
       },
       update: {
         language,
         weeks: weeks as unknown as Prisma.InputJsonValue,
+        unreadWeeks,
         uploadedById,
         updatedAt,
       },

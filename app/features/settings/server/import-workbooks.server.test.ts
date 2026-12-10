@@ -92,4 +92,26 @@ describe('importWorkbooks', () => {
     expect(idMap.getOptional('workbooks', 4)).toBe(900)
     expect(warn).toHaveBeenCalledTimes(1)
   })
+
+  it('keeps the weeks it could not read (2.47), and an archive of 2.46 or older has none', async () => {
+    archive([record(3, { unreadWeeks: ['2031-09-08'] }), record(4, { issue: '2031-11' })])
+    const db = makeDb()
+
+    await importWorkbooks({} as never, db as never, new EntityIdMap(), 42)
+
+    expect(db.workbook.upsert.mock.calls[0]?.[0].create.unreadWeeks).toEqual(['2031-09-08'])
+    expect(db.workbook.upsert.mock.calls[1]?.[0].create.unreadWeeks).toEqual([])
+  })
+
+  it('leaves out a row whose date does not read, rather than saving an invalid date', async () => {
+    archive([record(3, { updatedAt: 'pas une date' }), record(4, { issue: '2031-11' })])
+    const db = makeDb()
+    const idMap = new EntityIdMap()
+
+    await importWorkbooks({} as never, db as never, idMap, 42)
+
+    expect(db.workbook.upsert).toHaveBeenCalledTimes(1)
+    expect(idMap.getOptional('workbooks', 3)).toBeNull()
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
 })
