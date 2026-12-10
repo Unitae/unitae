@@ -23,5 +23,8 @@ export interface RecognisedPage {
   scale: number
 }
 
-/** The shortest line taken for a table's border, in points: underlines and short dashes are shorter. */
-export const MIN_RULE_LENGTH = 200
+/**
+ * The shortest line in a scan taken for a table's border, in points as at 300 dpi: the length from which the layout
+ * reader takes a single line for a row border (speaker-list-layout.ts). Underlines and dashes are shorter.
+ */
+export const MIN_RULE_LENGTH = 300

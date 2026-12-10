@@ -76,11 +76,12 @@ export function ocrPageLayout(page: PdfPageLayout, { words, rules, scale }: Reco
       font: 'ocr',
     }))
   if (!scan) return { ...page, boxes }
+  // A 1 pt line through each rule's middle: its thickness was judged on the picture, a tilt left in it aside.
   const shapes = rules.map(rule => ({
     x: points(rule.x0),
-    y: round(size.height - points(rule.y1)),
+    y: round(size.height - points((rule.y0 + rule.y1) / 2) - 0.5),
     width: points(rule.x1 - rule.x0),
-    height: points(rule.y1 - rule.y0),
+    height: 1,
   }))
   return { ...page, ...size, boxes, shapes }
 }

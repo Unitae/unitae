@@ -5,11 +5,14 @@ import type { PdfPageLayout } from '~/shared/utils/pdf-layout'
 // The PDF's layout and the recognition of its pictures are the browser's: each test says what they give.
 const browser = vi.hoisted(() => ({
   pages: [] as PdfPageLayout[],
-  recognise: (async () => []) as (data: ArrayBuffer, pages: number[]) => Promise<RecognisedPage[]>,
+  recognise: (async () => []) as (
+    data: ArrayBuffer,
+    pages: { index: number; scan: boolean }[],
+  ) => Promise<RecognisedPage[]>,
 }))
 vi.mock('~/shared/ui/pdf/load-pdfjs', () => ({ extractPdfLayout: async () => browser.pages }))
 vi.mock('~/shared/ui/pdf/recognise-pdf-pages', () => ({
-  recognisePdfPages: (data: ArrayBuffer, pages: number[]) => browser.recognise(data, pages),
+  recognisePdfPages: (data: ArrayBuffer, pages: { index: number; scan: boolean }[]) => browser.recognise(data, pages),
 }))
 
 const { readReceivedList } = await import('./read-received-list')

@@ -32,7 +32,10 @@ export async function readReceivedList(file: File, onRecognising: () => void): P
   onRecognising()
   try {
     const { recognisePdfPages } = await import('~/shared/ui/pdf/recognise-pdf-pages')
-    const read = await recognisePdfPages(await file.arrayBuffer(), wanted)
+    const read = await recognisePdfPages(
+      await file.arrayBuffer(),
+      wanted.map(index => ({ index, scan: pages[index]?.boxes.length === 0 })),
+    )
     const recognised = pages.map((page, index) => {
       const at = wanted.indexOf(index)
       return at === -1 ? page : ocrPageLayout(page, read[at] ?? { words: [], rules: [], scale: 1 })

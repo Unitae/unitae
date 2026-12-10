@@ -64,19 +64,26 @@ function wordsOf(result: Recognised): OcrWord[] {
   )
 }
 
-/** Straightens the drawn page when it is tilted, and gives the rules drawn on it. */
-function prepare(context: CanvasRenderingContext2D, width: number, height: number, scale: number) {
+/** Straightens a scan's picture when it is tilted, and gives the rules drawn on it. */
+function prepareScan(context: CanvasRenderingContext2D, width: number, height: number) {
   const image = context.getImageData(0, 0, width, height)
   const tilt = tiltOf(image.data, width, height)
   if (Math.abs(tilt) >= STRAIGHT_ENOUGH) {
     image.data.set(straighten(image.data, width, height, tilt))
     context.putImageData(image, 0, 0)
   }
-  return horizontalRules(image.data, width, height, { minLength: Math.round(MIN_RULE_LENGTH * scale) })
+  // A scan is measured as at 300 dpi, whatever its page size (speaker-list-ocr.ts).
+  return horizontalRules(image.data, width, height, { minLength: Math.round(MIN_RULE_LENGTH * OCR_SCALE) })
 }
 
-/** The words and rules of each page asked for (0-based), in the order asked. */
-export async function recognisePdfPages(data: ArrayBuffer, pageIndexes: number[]): Promise<RecognisedPage[]> {
+/**
+ * The words of each page asked for (0-based index), in the order asked. A scan (`scan`: no text on the page) is also
+ * straightened and gives its rules; a page with text keeps its own drawn shapes, so its picture is left as drawn.
+ */
+export async function recognisePdfPages(
+  data: ArrayBuffer,
+  wanted: { index: number; scan: boolean }[],
+): Promise<RecognisedPage[]> {
   const pdfjs = await loadPdfJs()
   const task = pdfjs.getDocument({ data })
   let engine: Awaited<ReturnType<typeof startEngine>> | null = null
@@ -84,7 +91,7 @@ export async function recognisePdfPages(data: ArrayBuffer, pageIndexes: number[]
     engine = await inTime(startEngine(), 'starting')
     const document = await task.promise
     const pages: RecognisedPage[] = []
-    for (const index of pageIndexes) {
+    for (const { index, scan } of wanted) {
       const page = await document.getPage(index + 1)
       const [left = 0, bottom = 0, right = 0, top = 0] = page.view
       const scale = Math.min(OCR_SCALE, MAX_SIDE / Math.max(right - left, top - bottom))
@@ -97,7 +104,7 @@ export async function recognisePdfPages(data: ArrayBuffer, pageIndexes: number[]
       // Null under memory pressure: the caller keeps the text read.
       if (!context) throw new Error(`Canvas 2D context unavailable (${canvas.width}x${canvas.height})`)
       await page.render({ canvasContext: context, canvas, viewport }).promise
-      const rules = prepare(context, canvas.width, canvas.height, scale)
+      const rules = scan ? prepareScan(context, canvas.width, canvas.height) : []
       const words = wordsOf(await inTime(engine.recognize(canvas, {}, { blocks: true }), 'reading a page'))
       pages.push({ words, rules, scale })
       // Free the picture before the next page: a phone holds few of them.

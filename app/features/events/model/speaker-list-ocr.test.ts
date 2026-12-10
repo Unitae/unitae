@@ -3,7 +3,7 @@ import type { ImageRule } from '~/shared/utils/image-rules'
 import { OCR_SCALE, type OcrWord } from '~/shared/utils/ocr-word'
 import type { PdfPageLayout, PdfShape, PdfTextBox } from '~/shared/utils/pdf-layout'
 import { doubtfulEmails, fieldsRead, ocrPageLayout, pagesToRecognise, preferredRead } from './speaker-list-ocr'
-import type { ParsedSpeakerList } from './speaker-list-parse'
+import { type ParsedSpeakerList, readSpeakerList } from './speaker-list-parse'
 
 const A4 = { width: 595, height: 842 }
 const box = (text: string, y = 700): PdfTextBox => ({ text, x: 50, y, width: 60, height: 10, font: 'f1' })
@@ -125,7 +125,8 @@ describe('ocrPageLayout', () => {
   it('gives a scan the rules found in its picture as its drawn shapes, in points', () => {
     const read = ocrPageLayout(page([]), seen([word('Pierre', 100, 500)], [WIDE_RULE]))
 
-    expect(read.shapes).toEqual([{ x: 36, y: 842 - 289.44, width: 516, height: 1.44 }])
+    // A 1 pt line through the rule's middle (1203 px = 288.72 pt from the top).
+    expect(read.shapes).toEqual([{ x: 36, y: 552.78, width: 516, height: 1 }])
   })
 
   it('measures a scan on a page several times A4 as at 300 dpi, so its text keeps the sizes the reader expects', () => {
@@ -188,5 +189,62 @@ describe('doubtfulEmails', () => {
         word('VALADE', 100, 700, 40),
       ]),
     ).toEqual(['l.bernard@jwpub.org'])
+  })
+})
+
+describe('a scanned table read through the layout reader', () => {
+  const px = (points: number) => Math.round(points * OCR_SCALE)
+  /** A cell's text at (x, baseline) in points from the page's foot, as words a space apart, in pixels. */
+  function cell(text: string, x: number, baseline: number): OcrWord[] {
+    let left = px(x)
+    const bottom = px(842 - baseline)
+    return text.split(' ').map(part => {
+      const recognised = {
+        text: part,
+        confidence: 95,
+        bbox: { x0: left, y0: bottom - 30, x1: left + part.length * 20, y1: bottom },
+        lineBottom: bottom,
+      }
+      left += part.length * 20 + 15
+      return recognised
+    })
+  }
+  /** A row border across the table, at a height in points from the page's foot. */
+  const border = (baseline: number): ImageRule => ({
+    x0: px(40),
+    x1: px(555),
+    y0: px(842 - baseline),
+    y1: px(842 - baseline) + 3,
+  })
+  // Word centres each cell in height: the name, the talks and the e-mails of a row sit on different lines.
+  const words = [
+    ...cell('Orateurs', 60, 510),
+    ...cell('Discours', 200, 510),
+    ...cell('Mail', 450, 510),
+    ...cell('p.duval@exemple.fr', 420, 484),
+    ...cell('1, 2, 3,', 200, 478),
+    ...cell('Pierre DUVAL', 50, 466),
+    ...cell('06 11 22 33 44', 300, 466),
+    ...cell('34, 53', 200, 454),
+    ...cell('l.bernard@exemple.fr', 420, 434),
+    ...cell('9, 25', 200, 428),
+    ...cell('Luc BERNARD', 50, 420),
+    ...cell('06 11 22 33 55', 300, 420),
+  ]
+  const scan = page([], [], 1)
+
+  it('merges each row between the borders found in the picture, the name first', () => {
+    const read = readSpeakerList([ocrPageLayout(scan, seen(words, [border(500), border(450), border(405)]))])
+
+    expect(read.speakers.map(({ name, phone, email, talks }) => ({ name, phone, email, talks }))).toEqual([
+      { name: 'Pierre DUVAL', phone: '06 11 22 33 44', email: 'p.duval@exemple.fr', talks: [1, 2, 3, 34, 53] },
+      { name: 'Luc BERNARD', phone: '06 11 22 33 55', email: 'l.bernard@exemple.fr', talks: [9, 25] },
+    ])
+  })
+
+  it('reads the rows wrong without them, as a scan read before', () => {
+    const read = readSpeakerList([ocrPageLayout(scan, seen(words))])
+
+    expect(read.speakers.find(speaker => speaker.name === 'Pierre DUVAL')?.talks).not.toEqual([1, 2, 3, 34, 53])
   })
 })

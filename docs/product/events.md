@@ -375,7 +375,8 @@ before **Save**, which applies everything at once. A page given as a picture (a 
 as outlines (some PDF printers do so: letter-sized paths where no text is written) is read from its picture instead, in
 the browser: the page is drawn at 300 dpi, turned straight when a scan left it tilted (up to 3°), and its words
 recognised (Tesseract, French), from the instance's own files, so the reading runs on the device and calls no outside
-service. A scan's table borders, long lines in its picture, mark its rows as a PDF's drawn rules do. That read is kept only when it finds more than the
+service. A scan's table borders, lines 300 pt or longer in its picture, mark its rows as a PDF's drawn rules do; a
+narrower table is read without them. That read is kept only when it finds more than the
 text (names, phones, e-mails and talks counted), so a list written as text is read as before; if the recognition fails
 or takes too long, the text read stands. A list read from its picture says so, and an e-mail the recognition doubted is
 marked **Check e-mail**. When nothing can be read, the rows are typed by hand; a drawn part the picture did not read is
