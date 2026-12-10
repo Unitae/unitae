@@ -8784,7 +8784,7 @@
     "programs_workbook_available_title": "Manual de atividades · semana de {date}",
     "programs_workbook_fill": "Preencher com o manual de atividades",
     "programs_workbook_proposed_title": "Proposto pelo manual de atividades · semana de {date}",
-    "programs_workbook_proposed_body": "Nada muda antes de «Validar as alterações». As suas partes mantêm os nomes: o manual de atividades propõe o tema e a duração.",
+    "programs_workbook_proposed_body": "A importação do manual de atividades altera apenas os temas e as durações. Também o ajuda a atualizar a estrutura do planeamento.",
     "programs_workbook_tag_proposed": "Proposto",
     "programs_workbook_tag_added": "Acrescentada",
     "programs_workbook_tag_remove": "A retirar",
@@ -8850,5 +8850,5 @@
     "programs_workbook_error_language": "Este manual de atividades está numa língua que a aplicação ainda não lê. Largue a edição francesa, inglesa ou portuguesa.",
     "programs_workbook_error_no_week": "Não foi possível ler nenhuma semana neste manual de atividades.",
     "programs_workbook_error_upload": "Não foi possível guardar o manual de atividades. Tente de novo.",
-    "programs_workbook_unplaced_hint": "Uma parte sem tipo recebe também este tipo no seu modelo: as próximas reuniões preenchem-se sem perguntar."
+    "programs_workbook_unplaced_hint": "Faça uma escolha. O Unitae memoriza-a e não deverá voltar a perguntar da próxima vez."
 }

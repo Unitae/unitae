@@ -8784,7 +8784,7 @@
     "programs_workbook_available_title": "Cahier · semaine du {date}",
     "programs_workbook_fill": "Remplir avec le cahier",
     "programs_workbook_proposed_title": "Proposé par le cahier · semaine du {date}",
-    "programs_workbook_proposed_body": "Rien n’est changé avant « Valider les changements ». Les noms de vos parties restent : le cahier propose leur sujet et leur durée.",
+    "programs_workbook_proposed_body": "L’import du cahier ne modifie que les sujets et les durées. Il vous aide aussi à mettre à jour la structure du planning.",
     "programs_workbook_tag_proposed": "Proposé",
     "programs_workbook_tag_added": "Ajoutée",
     "programs_workbook_tag_remove": "À retirer",
@@ -8850,5 +8850,5 @@
     "programs_workbook_error_language": "Ce cahier est dans une langue que l’application ne lit pas encore. Déposez l’édition française, anglaise ou portugaise.",
     "programs_workbook_error_no_week": "Aucune semaine n’a pu être lue dans ce cahier.",
     "programs_workbook_error_upload": "Le cahier n’a pas pu être gardé. Réessayez.",
-    "programs_workbook_unplaced_hint": "Une partie sans type reçoit aussi ce type dans son modèle : les prochaines réunions se rempliront sans demander."
+    "programs_workbook_unplaced_hint": "Faites un choix. Unitae le retient et ne devrait pas vous le redemander la prochaine fois."
 }
