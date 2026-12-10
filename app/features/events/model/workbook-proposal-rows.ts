@@ -1,4 +1,4 @@
-// The programme as the workbook's proposal would leave it, row by row, for « Modifier le planning » to draw before
+// The programme as the workbook's proposal would leave it, row by row, for "Edit the schedule" to draw before
 // anything is saved: each part with its change, and the added parts right after the part they follow. Pure.
 
 import type { WorkbookAddedPart, WorkbookItemChange, WorkbookProposalView } from './workbook-planning.type'

@@ -259,7 +259,7 @@ function UnplacedParts({
 }
 
 /**
- * The programme as the workbook proposes it, on « Modifier le planning »: each part with its new subject and duration,
+ * The programme as the workbook proposes it, on "Edit the schedule": each part with its new subject and duration,
  * added parts after the part they copy, removals and type changes marked, questions where the workbook cannot decide.
  * Nothing is saved here: WorkbookValidateBar sends the answers.
  */

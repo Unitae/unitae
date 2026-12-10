@@ -8,7 +8,8 @@ export enum CongregationSettingKey {
   // « Afficher l’assistance sur le programme »: last week's attendance, total only, on the programme's week under way.
   // Off (unset) by default.
   ProgrammeShowsAttendance = 'programme-shows-attendance',
-  // The custom part types mapped to the workbook's slots, as JSON: `{ "gems": 12 }` (events/model/workbook-proposal).
+  // The custom part types mapped to the workbook's slots, as JSON, each by its key: `{ "gems": "<custom type key>" }`
+  // (events/model/workbook-proposal).
   WorkbookSlotChoices = 'workbook.slot-choices',
 }
 

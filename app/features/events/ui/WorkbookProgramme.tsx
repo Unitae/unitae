@@ -17,7 +17,7 @@ interface WorkbookProgrammeProps {
 }
 
 /**
- * The programme on « Modifier le planning » with the workbook: the bar above the usual panel, or, while the
+ * The programme on "Edit the schedule" with the workbook: the bar above the usual panel, or, while the
  * workbook's proposal is open, the proposal and its validate bar in its place (nothing to drag or edit until then).
  * The answers belong to the proposal they were given on: a proposal that changed (its fingerprint) starts unanswered,
  * and the bar keeps its own outcome across that change, so a refused apply still says why.

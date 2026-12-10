@@ -32,7 +32,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import type { Permission } from '~/shared/types/permission'
 import { dayOf, mondayOf } from '~/shared/utils/calendar-day'
 
-// « Modifier le planning » on a midweek programme: what the workbook says of the meeting's week, and the proposal that
+// "Edit the schedule" on a midweek programme: what the workbook says of the meeting's week, and the proposal that
 // would pre-fill the programme with it. Shared by the editor's loader and by the apply, which recomputes the proposal
 // rather than trusting what the page drew.
 
@@ -185,7 +185,7 @@ interface PanelArgs {
 }
 
 /**
- * The workbook panel of « Modifier le planning »: hidden unless the schedule is the programme of a midweek meeting and
+ * The workbook panel of "Edit the schedule": hidden unless the schedule is the programme of a midweek meeting and
  * the reader may fill it; then the state of the meeting's week, or the proposal when it is asked for and available.
  */
 export async function workbookPanelFor(db: TransactionClient, args: PanelArgs): Promise<WorkbookPanelState> {

@@ -165,7 +165,7 @@ function DropZone({ notice }: { notice: string | null }) {
 }
 
 /**
- * What « Modifier le planning » offers about the workbook above a midweek programme: drop the PDF, fill from the kept
+ * What "Edit the schedule" offers about the workbook above a midweek programme: drop the PDF, fill from the kept
  * workbook, say this week could not be read, or say this week has no programme in it. The proposal itself is drawn by
  * WorkbookProposalPanel.
  */

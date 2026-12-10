@@ -27,7 +27,7 @@ import { setSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 
-// « Valider les changements »: the workbook proposal applied to one midweek programme. The proposal is recomputed from
+// "Validate the changes": the workbook proposal applied to one midweek programme. The proposal is recomputed from
 // the database, then checked against the person's decisions; a decision that no longer covers the programme refuses the
 // whole apply, so nothing is half written.
 

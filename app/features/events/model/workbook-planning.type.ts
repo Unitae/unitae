@@ -1,4 +1,4 @@
-// What « Modifier le planning » shows about the workbook for its meeting, and what the person sends back when they
+// What "Edit the schedule" shows about the workbook for its meeting, and what the person sends back when they
 // validate the proposal. The server builds the state from the kept workbook and the proposal engine; the page only
 // draws it. Client-safe.
 
@@ -79,12 +79,12 @@ export type WorkbookPanelState =
   | { status: 'unread' }
   /** A kept issue spans this meeting but has no programme that week (the Memorial week). */
   | { status: 'no-week' }
-  /** A kept workbook covers this meeting: « Remplir avec le cahier ». */
+  /** A kept workbook covers this meeting: "Fill from the workbook". */
   | { status: 'available'; week: WorkbookWeekRef }
-  /** The proposal is open (`?cahier=1`), waiting for « Valider les changements ». */
+  /** The proposal is open (`?cahier=1`), waiting for "Validate the changes". */
   | { status: 'proposed'; proposal: WorkbookProposalView }
 
-/** The query parameter that opens the proposal on « Modifier le planning ». */
+/** The query parameter that opens the proposal on "Edit the schedule". */
 export const WORKBOOK_PROPOSAL_PARAM = 'cahier'
 
 /** The person's answers, posted with intent `apply-workbook`. */

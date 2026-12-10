@@ -47,7 +47,7 @@ export interface ListRights {
    * Whether the reader may change the event's programme (« Gérer », or its template's responsible): what « Modifier le
    * planning », where the workbook is filled, asks. « Attribuer » alone does not.
    */
-  changesProgramme?: boolean
+  changesProgramme: boolean
 }
 
 /**
@@ -123,7 +123,7 @@ export function listRow({
     programme:
       programme == null
         ? null
-        : { filled: programme.workbookFilledAt != null, mayFill: rights.changesProgramme === true },
+        : { filled: programme.workbookFilledAt != null, mayChange: rights.changesProgramme === true },
   })
 
   return {

@@ -96,8 +96,8 @@ export async function responsibleKindIds(
 }
 
 /**
- * Whether the caller may edit the midweek programme schedules: « Gérer », or the responsible of a programme-kind
- * schedule template, through the role it names. What the workbook's pre-fill of programmes asks.
+ * Whether the caller may edit the programme schedules: « Manage », or the responsible of any programme-kind schedule
+ * template, through the role it names (not only a midweek one). Its only caller is the workbook's drop route.
  */
 export async function canEditProgrammeSchedules(
   db: TransactionClient,

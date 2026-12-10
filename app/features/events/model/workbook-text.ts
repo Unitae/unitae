@@ -73,10 +73,6 @@ function letterAt(box: PdfTextBox, x: number): number {
   return Math.min(letters.length - 1, Math.max(0, Math.floor((x - box.x) / share)))
 }
 
-/**
- * The piece an accent belongs to: the one under it (an acute or a grave rides above its letter, a little higher than
- * the line's top), or for a cedilla the piece just before it on the same line.
- */
 /** A cedilla's piece: the one just before it on its line; it is drawn over its c's right half or just past it. */
 function cedillaOwner(accent: PdfTextBox, pieces: Piece[]): { piece: Piece; letter: number } | null {
   const before = pieces
@@ -85,6 +81,10 @@ function cedillaOwner(accent: PdfTextBox, pieces: Piece[]): { piece: Piece; lett
   return before ? { piece: before, letter: letterAt(before.box, accent.x - 0.5) } : null
 }
 
+/**
+ * The piece an accent belongs to: the one under it (an acute or a grave rides above its letter, a little higher than
+ * the line's top), or for a cedilla the piece just before it on the same line.
+ */
 function ownerOf(accent: PdfTextBox, pieces: Piece[]): { piece: Piece; letter: number } | null {
   if (accent.text.trim() === CEDILLA) return cedillaOwner(accent, pieces)
   const centre = accent.x + accent.width / 2

@@ -24,7 +24,7 @@ interface WorkbookValidateBarProps {
 }
 
 /**
- * « Valider les changements » for the workbook's proposal: waits until every question is answered, asks first on a
+ * "Validate the changes" for the workbook's proposal: waits until every question is answered, asks first on a
  * published programme (members see it, removed people are told), and closes the proposal once saved. With nothing to
  * change, validating still marks the programme as filled from the workbook.
  */

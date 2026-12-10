@@ -1,7 +1,9 @@
 // Proposes the changes that turn a midweek programme into one workbook week. Client-safe and pure.
 //
-// Matching never reads names or section strings: it uses the system part types and the programme's order. Items
-// typed with none of our types (chairman, prayer, songs, untyped, other types) are never touched.
+// Matching never reads names or section strings: it uses the system part types, the slots of the custom types the
+// congregation mapped, and the programme's order. An item of another type (chairman, prayer, songs, other types) is
+// never matched. An untyped item, or a custom type with no slot, is only a candidate for a part the person places by
+// hand: the proposal itself never changes it.
 
 import { PartPresetKey } from './part-preset.type'
 import { type WorkbookPart, WorkbookPartKind, WorkbookSection, type WorkbookWeek } from './workbook.type'
