@@ -58,7 +58,16 @@ describe('getTypePanel', () => {
     const panel = await getTypePanel({} as never, 4, 1)
 
     expect(Object.keys(panel?.template ?? {}).sort()).toEqual(
-      ['attendanceKind', 'color', 'durationDays', 'key', 'name', 'responsibleRoleId', 'wholeDays'].sort(),
+      [
+        'attendanceKind',
+        'color',
+        'durationDays',
+        'key',
+        'name',
+        'proposesWorkbook',
+        'responsibleRoleId',
+        'wholeDays',
+      ].sort(),
     )
     expect(panel).toMatchObject({ id: 4, eventCount: 3, builtIn: false })
     expect(panel?.schedules.map(each => each.id)).toEqual([9])

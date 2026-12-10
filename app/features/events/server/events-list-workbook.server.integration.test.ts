@@ -98,6 +98,29 @@ describe('eventsListRows, the workbook link of a midweek programme', () => {
     })
   })
 
+  it('asks to validate the workbook on a midweek type that proposes it, and fills nothing', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })
+      const event = await f.tx.event.findFirstOrThrow({ where: { id: meeting.eventId }, select: { templateId: true } })
+      await f.tx.eventTemplate.updateMany({
+        where: { id: event.templateId ?? -1, congregationId: f.congregationId },
+        data: { proposesWorkbook: true },
+      })
+      const { rows } = await eventsListRows(f.tx, {
+        can: () => true,
+        userId: NOBODY,
+        congregationId: f.congregationId,
+        viewer: { prepares: true },
+        from: FROM,
+        to: TO,
+        now: NOW,
+        timezone: TIMEZONE,
+      })
+      expect(linkOf(rows, meeting.eventId)).toEqual({ scheduleId: meeting.programmeId, state: 'validate' })
+    })
+  })
+
   it('judges each row by its own week, from one read of the kept weeks', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])

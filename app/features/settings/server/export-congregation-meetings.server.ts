@@ -62,6 +62,8 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
             // Its length (2.32).
             wholeDays: true,
             durationDays: true,
+            // Whether a midweek kind proposes its workbook on creation (2.46).
+            proposesWorkbook: true,
           },
         }),
     },

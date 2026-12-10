@@ -15,6 +15,7 @@ const event = (overrides: Partial<ListedEvent> = {}): ListedEvent => ({
   repeated: true,
   midweek: false,
   workbookCovered: false,
+  proposesWorkbook: false,
   ...overrides,
 })
 

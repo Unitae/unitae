@@ -66,6 +66,7 @@ describe('listProgrammes', () => {
       services: { total: 3, filled: 2, flagged: 1 },
       awaitingProgramme: false,
       midweek: false,
+      proposesWorkbook: false,
     })
   })
 

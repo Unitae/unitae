@@ -1,6 +1,6 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data } from 'react-router'
-import { isSystemTemplate, readAudienceField } from '~/features/events'
+import { AttendanceKind, isSystemTemplate, parseAttendanceKind, readAudienceField } from '~/features/events'
 import {
   type AddKindScheduleTemplateRefusal,
   addKindScheduleTemplate,
@@ -75,9 +75,13 @@ export async function handleTemplateAction(
       const reasons = Object.values(reply.error ?? {}).flatMap(each => each ?? [])
       return refused({ ...reply, error: { ...reply.error, '': reasons } })
     }
-    const { name, color, attendanceKind, wholeDays, durationDays } = submission.value
+    const { name, color, attendanceKind, wholeDays, durationDays, proposesWorkbook } = submission.value
     // How a template counts in attendance is the managers' call, like who runs it.
     const counting = actor.isManager ? { attendanceKind } : {}
+    // Whether a midweek type proposes its workbook: only a midweek type takes it (the switch is shown for no other), so
+    // a value sent for another kind, or none sent, leaves it as it is.
+    const midweek = parseAttendanceKind(counting.attendanceKind ?? template.attendanceKind) === AttendanceKind.Midweek
+    const proposes = proposesWorkbook !== undefined && midweek ? proposesWorkbook === 'true' : undefined
     // Its length, the kind's responsible's call too. A kind counted in attendance never lasts several
     // days: the saved result is checked whole, then written in an order the database accepts at each step.
     const duration =
@@ -118,7 +122,13 @@ export async function handleTemplateAction(
         }
         // Opened before attendance may count it; made private only after, so that counting it refuses it.
         if (audience?.restricted === false) await setAudience()
-        await updateTemplate(db, templateId, { name, color, ...counting }, congregationId, actorId)
+        await updateTemplate(
+          db,
+          templateId,
+          { name, color, ...counting, proposesWorkbook: proposes },
+          congregationId,
+          actorId,
+        )
         if (audience?.restricted === true) await setAudience()
         if (!shortens) await setDuration()
       })

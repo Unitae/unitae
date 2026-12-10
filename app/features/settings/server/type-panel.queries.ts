@@ -38,7 +38,7 @@ export async function getTypePanel(db: TransactionClient, templateId: number, co
     .map(each => ({ ...row(each), ...(usesUnnamed && unnamedDuty(each) ? { unavailable: 'unnamed' as const } : {}) }))
   // What the panel reads of the type, and no more: its parts and services are « Modèles de planning »'s.
   const { name, key, color, attendanceKind, responsibleRoleId } = page.template
-  const { wholeDays, durationDays } = page.template
+  const { wholeDays, durationDays, proposesWorkbook } = page.template
   // A stored responsible the list no longer offers (not delegatable, or an archive's) shows as it is, kept on save.
   const offered = responsibleRoleId == null || page.roles.some(role => role.id === responsibleRoleId)
   const stored = offered
@@ -57,6 +57,7 @@ export async function getTypePanel(db: TransactionClient, templateId: number, co
       responsibleRoleId,
       wholeDays,
       durationDays,
+      proposesWorkbook,
     },
     // The roles the type's own responsible may be: those a schedule template may have.
     roles: page.roles,

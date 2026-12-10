@@ -33,6 +33,8 @@ Le cahier reconnaît vos parties à leur type (**Sujet VCM**, **Lecture de la Bi
 
 Sur la liste des programmes, une réunion de semaine dont la semaine est dans un cahier gardé affiche **Remplir avec le cahier** à côté de ses plannings, au survol de sa ligne (toujours visible sur téléphone). Le lien ouvre **Modifier le planning** avec la proposition déjà demandée. Il disparaît dès que le programme est rempli à partir du cahier ; vous pouvez toujours le refaire depuis **Modifier le planning**.
 
+Sur un type de réunion de semaine, le réglage **Proposer le cahier à la création** (Réglages › Types d’évènement) fait afficher **Cahier à valider** sur ses réunions dont la semaine est dans un cahier gardé. Ce lien reste visible, sans rien appliquer avant que vous validiez. Les programmes déjà créés ne changent pas.
+
 ## Valider
 
 **Valider les changements** enregistre le tout, une fois chaque question répondue ; **Annuler le cahier** laisse le planning tel qu’il était. Le programme reste un brouillon : personne n’est prévenu. Sur un programme déjà publié, une fenêtre demande d’abord, et seules les personnes retirées d’une partie sont prévenues.

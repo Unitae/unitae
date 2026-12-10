@@ -1,6 +1,7 @@
 import { type ReactNode, type Ref, useState } from 'react'
 import type { useFetcher } from 'react-router'
 import {
+  AttendanceKind,
   type Audience,
   type AudienceChoices,
   AudienceField,
@@ -15,6 +16,7 @@ import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { RadioGroup, RadioGroupItem } from '~/shared/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
+import { Switch } from '~/shared/ui/switch'
 import { cn } from '~/shared/utils/utils'
 
 const NONE = 'none'
@@ -28,6 +30,8 @@ export interface TemplateInfo {
   /** Its events last whole days, this many by default. */
   wholeDays: boolean
   durationDays: number
+  /** A midweek type proposes its workbook on creation. */
+  proposesWorkbook: boolean
 }
 
 interface TemplateInfoFieldsProps {
@@ -72,6 +76,9 @@ export function TemplateInfoFields({
 }) {
   const [color, setColor] = useState(template.color)
   const [wholeDays, setWholeDays] = useState(template.wholeDays)
+  // The workbook switch is offered on a midweek type only, whichever kind the form picks.
+  const [midweek, setMidweek] = useState(parseAttendanceKind(template.attendanceKind) === AttendanceKind.Midweek)
+  const [proposes, setProposes] = useState(template.proposesWorkbook)
   // A counted type lasts one day, so a single event of it can't be extended either.
   const [counted, setCounted] = useState(parseAttendanceKind(template.attendanceKind) !== 'none')
   // Counted for the averages, its events are for everyone: « Certains seulement » is not offered.
@@ -118,7 +125,24 @@ export function TemplateInfoFields({
             onValueChange={kind => {
               setCounted(kind !== 'none')
               setAveraged(countsInAverages(kind))
+              setMidweek(kind === AttendanceKind.Midweek)
             }}
+          />
+        </div>
+      )}
+      {!builtIn && midweek && (
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Label htmlFor="template-proposes-workbook">{m.settings_template_proposes_workbook()}</Label>
+            <p className="text-faint text-xs">{m.settings_template_proposes_workbook_hint()}</p>
+          </div>
+          {/* Sent as it stands, so an unchecked switch reads as « no », never as « left out ». */}
+          <input type="hidden" name="proposesWorkbook" value={String(proposes)} />
+          <Switch
+            id="template-proposes-workbook"
+            checked={proposes}
+            onCheckedChange={setProposes}
+            disabled={!editable}
           />
         </div>
       )}

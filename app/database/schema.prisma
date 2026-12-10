@@ -1138,6 +1138,9 @@ model EventTemplate {
   // EventTemplate_attendance_one_day_check (a kind lasting several days is never counted).
   wholeDays      Boolean @default(false)
   durationDays   Int     @default(1)
+  // Whether a midweek kind proposes its workbook on creation: a meeting of it whose programme qualifies is offered
+  // « Cahier à valider » in the programmes list. Nothing is applied automatically. Never read on another kind.
+  proposesWorkbook Boolean @default(false)
 
   // The audience its new events and repetitions start with, `restricted` apart from the rows as on an event.
   // Never on a midweek or weekend kind (EventTemplate_restricted_check).

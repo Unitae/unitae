@@ -289,7 +289,16 @@ describe('a meeting type’s side panel', () => {
       context: routeContext([Permission.CanManageProgramTemplates]),
     } as never)) as { type: { template: Record<string, unknown>; eventCount: number; roles: unknown } }
     expect(Object.keys(result.type.template).sort()).toEqual(
-      ['attendanceKind', 'color', 'durationDays', 'key', 'name', 'responsibleRoleId', 'wholeDays'].sort(),
+      [
+        'attendanceKind',
+        'color',
+        'durationDays',
+        'key',
+        'name',
+        'proposesWorkbook',
+        'responsibleRoleId',
+        'wholeDays',
+      ].sort(),
     )
     expect(result.type.eventCount).toBe(3)
     // Who answers for it is the managers' to set: the roles to pick from, and the stored one the list no longer offers.

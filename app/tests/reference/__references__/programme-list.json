@@ -13,6 +13,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -37,6 +38,7 @@
         "color": "#10b981"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -61,6 +63,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -85,6 +88,7 @@
         "color": "#10b981"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -109,6 +113,7 @@
         "color": "#f59e0b"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -133,6 +138,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -157,6 +163,7 @@
         "color": "#10b981"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -181,6 +188,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -205,6 +213,7 @@
         "color": "#10b981"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": true,
       "parts": {
         "total": 0,
@@ -229,6 +238,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -253,6 +263,7 @@
         "color": "#10b981"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -277,6 +288,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -301,6 +313,7 @@
         "color": "#10b981"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -325,6 +338,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,
@@ -349,6 +363,7 @@
         "color": "#10b981"
       },
       "midweek": false,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 5,
@@ -373,6 +388,7 @@
         "color": "#3b82f6"
       },
       "midweek": true,
+      "proposesWorkbook": false,
       "awaitingProgramme": false,
       "parts": {
         "total": 12,

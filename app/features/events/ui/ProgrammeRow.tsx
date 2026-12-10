@@ -110,13 +110,20 @@ function Chips({ programme, date }: { programme: ProgrammeRowData; date: string 
       {programme.workbook != null && (
         <Link
           to={`/programs/events/${programme.id}/schedules/${programme.workbook.scheduleId}/edit?${WORKBOOK_PROPOSAL_PARAM}=1`}
-          aria-label={m.programs_list_workbook_fill_aria({ name: programme.name, date })}
+          aria-label={
+            programme.workbook.state === 'validate'
+              ? m.programs_list_workbook_validate_aria({ name: programme.name, date })
+              : m.programs_list_workbook_fill_aria({ name: programme.name, date })
+          }
           className={cn(
             'relative z-10 inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-border px-2 text-muted-foreground text-xs outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-            ROW_REVEAL,
+            // Asked for by the congregation, so always there; « Remplir avec le cahier » is revealed on hover.
+            programme.workbook.state === 'fill' && ROW_REVEAL,
           )}
         >
-          {m.programs_list_workbook_fill()}
+          {programme.workbook.state === 'validate'
+            ? m.programs_list_workbook_validate()
+            : m.programs_list_workbook_fill()}
         </Link>
       )}
       {programme.canAddSchedule && (

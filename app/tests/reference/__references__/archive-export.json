@@ -146,7 +146,8 @@
       "attendanceKind": "none",
       "responsibleRoleId": null,
       "wholeDays": false,
-      "durationDays": 1
+      "durationDays": 1,
+      "proposesWorkbook": false
     },
     {
       "id": "<id>",
@@ -157,7 +158,8 @@
       "attendanceKind": "separate",
       "responsibleRoleId": null,
       "wholeDays": false,
-      "durationDays": 1
+      "durationDays": 1,
+      "proposesWorkbook": false
     },
     {
       "id": "<id>",
@@ -168,7 +170,8 @@
       "attendanceKind": "midweek",
       "responsibleRoleId": null,
       "wholeDays": false,
-      "durationDays": 1
+      "durationDays": 1,
+      "proposesWorkbook": false
     },
     {
       "id": "<id>",
@@ -179,7 +182,8 @@
       "attendanceKind": "weekend",
       "responsibleRoleId": null,
       "wholeDays": false,
-      "durationDays": 1
+      "durationDays": 1,
+      "proposesWorkbook": false
     }
   ],
   "schedule-templates": [

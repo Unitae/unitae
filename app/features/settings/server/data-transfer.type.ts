@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.45'
+export const ARCHIVE_VERSION = '2.46'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -170,6 +170,8 @@ export const ARCHIVE_VERSION = '2.45'
 // uploader's account). A 2.43 or older archive has none, and the restore keeps none.
 // v2.45 carries `workbookFilledAt` on each schedule (when the workbook's proposal was applied to it). A 2.44 or older
 // archive has none, and the restore leaves every schedule unmarked.
+// v2.46 carries `proposesWorkbook` on each event type. A 2.45 or older archive has none: an existing type keeps its
+// setting, a new one starts without it.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
   '1.0',
   '1.1',
@@ -216,6 +218,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.43',
   '2.44',
   '2.45',
+  '2.46',
 ] as const
 
 export interface ManifestJson {
