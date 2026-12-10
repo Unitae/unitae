@@ -99,7 +99,12 @@ week and the programme as it is, in `model/workbook-proposal.ts`:
   system type of its kind, or a custom type the congregation mapped to that slot;
 - a region that has more parts than items gets copies after its last item (ministry and living), or leaves the extra
   parts unplaced for the person to place (treasures, reading, study); in treasures, ministry and living a region with
-  more items than parts removes the extra items, and the people on them are asked about (kept or removed);
+  more items than parts removes the extra items, and the people on them are asked about (kept or removed); a region with no item at all (a ministry whose parts are all
+  untyped or of a custom type) leaves its parts unplaced, candidates being the untyped and unmapped custom items;
+- a placed part always gives the item its topic and length. One with a slot is remembered: an untyped item takes the
+  part's type (its template part too), a custom one has its slot saved. One with no slot (a ministry discussion, the
+  chairman's talk) changes no type and takes nobody off, and is asked again next time: typed as a talk, the item would
+  be read as a Christian-life talk by the next proposal, which would move that topic onto it and remove the real one;
 - the slots of custom types are the setting `workbook.slot-choices`, each slot mapped to a type by its key;
 - the proposal is a set of changes, each a fill, a retype, an add or a removal, with the people each one takes a part
   from. What the page shows of it is `proposalViewOf` (`model/workbook-planning-view.ts`): names, never ids.
