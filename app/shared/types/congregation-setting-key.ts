@@ -8,6 +8,8 @@ export enum CongregationSettingKey {
   // « Afficher l’assistance sur le programme »: last week's attendance, total only, on the programme's week under way.
   // Off (unset) by default.
   ProgrammeShowsAttendance = 'programme-shows-attendance',
+  // The custom part types mapped to the workbook's slots, as JSON: `{ "gems": 12 }` (events/model/workbook-proposal).
+  WorkbookSlotChoices = 'workbook.slot-choices',
 }
 
 // Scope of the optional HaveIBeenPwned breached-password check. `off` (or unset)

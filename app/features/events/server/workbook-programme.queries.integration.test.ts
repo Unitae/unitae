@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { inWorkbookCongregation, WEEK } from './workbook.test-fixture'
+
+// The slot choices a congregation saved: read back only while they still name a custom type of the congregation. Against
+// the database, each case rolled back. Invented names only.
+
+const { readPresets, readSlotChoices } = await import('./workbook-programme.queries')
+const { CongregationSettingKey } = await import('~/shared/types/congregation-setting-key')
+const { setSetting } = await import('~/shared/domain/settings.server')
+
+describe('readSlotChoices', () => {
+  it('reads the custom types mapped to slots, and drops what no longer names one', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const custom = await f.tx.partPreset.create({
+        data: { key: 'maison-imaginaire', name: 'Discours maison', scope: 'part', congregationId: f.congregationId },
+      })
+      const system = await f.preset('midweek-talk')
+      await setSetting(
+        f.tx,
+        CongregationSettingKey.WorkbookSlotChoices,
+        JSON.stringify({ 'treasures-talk': custom.id, living: system, gems: 987654, study: 'x' }),
+        f.congregationId,
+      )
+      const presets = await readPresets(f.tx, f.congregationId, 'fr')
+      expect(await readSlotChoices(f.tx, f.congregationId, presets)).toEqual({ 'treasures-talk': custom.id })
+    })
+  })
+
+  it('reads nothing from a setting that is not JSON, or none at all', async () => {
+    await inWorkbookCongregation(async f => {
+      const presets = await readPresets(f.tx, f.congregationId, 'fr')
+      expect(await readSlotChoices(f.tx, f.congregationId, presets)).toEqual({})
+      await setSetting(f.tx, CongregationSettingKey.WorkbookSlotChoices, 'pas du JSON', f.congregationId)
+      expect(await readSlotChoices(f.tx, f.congregationId, presets)).toEqual({})
+    })
+  })
+})

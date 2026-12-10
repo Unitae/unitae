@@ -188,6 +188,8 @@ export const AuditAction = {
   SpeakerListUpdated: 'speaker_congregation.list_updated',
   // The midweek workbook kept for its weeks; saving the same issue again replaces it.
   WorkbookSaved: 'workbook.saved',
+  // A validated workbook proposal applied to a midweek programme: its counts, the week and the issue.
+  WorkbookApplied: 'workbook.applied',
   OurSpeakerUpdated: 'our_speaker.updated',
   OurSpeakerListSent: 'our_speaker_list.sent',
   AttendanceRecorded: 'attendance.recorded',

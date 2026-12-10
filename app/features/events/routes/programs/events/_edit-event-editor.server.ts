@@ -19,6 +19,7 @@ import { eventFieldForm } from '~/features/events/server/kind-fields.queries'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { canChangeSchedule } from '~/features/events/server/schedule-changes.server'
 import { canChangeEvent } from '~/features/events/server/schedule-rights.server'
+import { workbookPanelFor } from '~/features/events/server/workbook-planning.server'
 import { activeMemberNames } from '~/features/publishers/index.server'
 import {
   congregationContext,
@@ -48,7 +49,12 @@ const logger = createLogger('event-editor')
  * « Modifier le planning » (`focusId`) edits one schedule's structure, for « Gérer » or its template's
  * responsible: it gets that schedule and its items alone, and the programme's rooms when it is the programme.
  */
-export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' | 'context'>, focusId: number | null) {
+export function loadEditor(
+  { params, context }: Pick<Route.LoaderArgs, 'params' | 'context'>,
+  focusId: number | null,
+  /** The request asks for the workbook's proposal (`?cahier=1`): « Modifier le planning » only. */
+  workbookProposing = false,
+) {
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
 
@@ -62,6 +68,17 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
     const focused = await editedPart(db, can, { userId: currentUser.id, congregationId }, whole, focusId)
     const event = { ...whole, schedules: focused == null ? [] : [focused], ...itemsOf(whole, focused) }
     const isProgramme = focused?.kind === ScheduleKind.Programme
+    const { timezone, locale } = context.get(congregationContext)
+    const workbook = await workbookPanelFor(db, {
+      event: whole,
+      schedule: focused,
+      congregationId,
+      timezone,
+      locale,
+      userId: currentUser.id,
+      can,
+      proposing: workbookProposing,
+    })
     // What its repetition says of it, so the form marks what is its own.
     const origin =
       focused == null
@@ -120,7 +137,9 @@ export function loadEditor({ params, context }: Pick<Route.LoaderArgs, 'params' 
       sectionSuggestions,
       trackSuggestions,
       ...(places == null ? {} : { meetingRooms: { rooms: places.rooms, published: places.published } }),
-      timezone: context.get(congregationContext).timezone,
+      timezone,
+      // The workbook beside the programme, « Modifier le planning » only (hidden otherwise).
+      workbook,
       ...(fieldForm == null ? {} : { fieldForm }),
       ...(inForm == null ? {} : { inForm }),
       ...(origin == null ? {} : { origin }),

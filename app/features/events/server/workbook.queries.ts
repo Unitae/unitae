@@ -19,6 +19,21 @@ export async function findWorkbookWeek(
   return null
 }
 
+/**
+ * Each kept issue with the week starts it holds, newest kept first. Per issue, not merged: whether an issue spans a
+ * meeting's week without holding it (the Memorial week) is judged on that issue alone.
+ */
+export async function listKeptIssueWeekStarts(db: TransactionClient): Promise<{ issue: string; starts: string[] }[]> {
+  const workbooks = await db.workbook.findMany({
+    orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+    select: { issue: true, weeks: true },
+  })
+  return workbooks.map(workbook => ({
+    issue: workbook.issue,
+    starts: (workbook.weeks as unknown as WorkbookWeek[]).map(week => week.start).sort(),
+  }))
+}
+
 /** Every week start the kept workbooks cover, sorted. */
 export async function listWorkbookWeekStarts(db: TransactionClient): Promise<string[]> {
   const workbooks = await db.workbook.findMany({ select: { weeks: true } })
