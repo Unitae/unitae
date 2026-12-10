@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.43'
+export const ARCHIVE_VERSION = '2.44'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -166,6 +166,8 @@ export const ARCHIVE_VERSION = '2.43'
 // swaps }`, its turns in the shapes above (an empty turn as null) and its swap records by Monday. A restore keeps each
 // turn's position, an empty one where a turn did not come back. A 2.42 or older archive has only single values, which
 // come back as « Toujours ».
+// v2.44 carries `workbooks.ndjson`: the midweek workbooks kept for their weeks (one row per issue, its weeks as read, its
+// uploader's account). A 2.43 or older archive has none, and the restore keeps none.
 export const SUPPORTED_ARCHIVE_VERSIONS = [
   '1.0',
   '1.1',
@@ -210,6 +212,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.41',
   '2.42',
   '2.43',
+  '2.44',
 ] as const
 
 export interface ManifestJson {
@@ -285,6 +288,7 @@ export const ENTITY_FILES = [
   'event-audiences',
   'absences',
   'attendance',
+  'workbooks',
   'event-field-values',
   'schedules',
   'schedule-rooms',

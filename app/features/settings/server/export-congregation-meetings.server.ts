@@ -28,6 +28,23 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
         }),
     },
     {
+      // The midweek workbooks kept for their weeks (2.44): one row per issue, its weeks as read, its uploader's account.
+      name: 'workbooks',
+      export: () =>
+        db.workbook.findMany({
+          select: {
+            id: true,
+            issue: true,
+            language: true,
+            weeks: true,
+            uploadedById: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+          orderBy: { id: 'asc' },
+        }),
+    },
+    {
       name: 'programme-templates',
       export: () =>
         db.eventTemplate.findMany({

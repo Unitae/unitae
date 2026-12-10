@@ -5,6 +5,7 @@ const step = (name: string) => vi.fn(async () => calls.push(name))
 
 vi.mock('./import-absences.server', () => ({ importAbsences: step('absences') }))
 vi.mock('./import-attendance.server', () => ({ importAttendance: step('attendance') }))
+vi.mock('./import-workbooks.server', () => ({ importWorkbooks: step('workbooks') }))
 vi.mock('./import-event-templates.server', () => ({ importEventTemplates: step('templates') }))
 vi.mock('./import-template-items.server', () => ({
   importTemplateParts: step('template parts'),
@@ -97,7 +98,7 @@ describe('importMeetings', () => {
         'template services ·',
         'template service roles ·',
         'template responsibles ·',
-        'events archived repetitions audiences absences attendance field values ·',
+        'events archived repetitions audiences absences attendance workbooks field values ·',
         'schedules ·',
         'event parts ·',
         'event part roles ·',

@@ -119,6 +119,7 @@ export { normalizeCongregationName, tidyCongregationName } from './model/speaker
 export { COUNTED_EVENT, COUNTED_KIND, eventShowsSchedules, SHOWN_ON_SCHEDULES, VISIBLE_ITEM } from './model/visibility'
 export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
+export { type WorkbookInput, workbookSchema } from './schemas/workbook.schema'
 export { AttendanceEntryCard } from './ui/AttendanceEntryCard'
 export { AudienceField } from './ui/AudienceField'
 export { dutyHolderTags } from './ui/duty-holder-tags'

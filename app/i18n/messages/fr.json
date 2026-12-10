@@ -7075,6 +7075,7 @@
     "audit_log_action_speaker_congregation_updated": "Assemblée d’orateurs modifiée",
     "audit_log_action_speaker_congregation_deleted": "Assemblée d’orateurs supprimée",
     "audit_log_action_speaker_congregation_list_updated": "Liste d’orateurs mise à jour",
+    "audit_log_action_workbook_saved": "Cahier « Vie chrétienne et ministère » enregistré",
     "audit_log_entity_speaker_congregation": "Assemblée d’orateurs",
     "external_speakers_none_on_list": "Aucun orateur pour l’instant : mettez à jour la liste d’une assemblée, ou ajoutez un orateur.",
     "external_speakers_update_meta": "Mettre à jour la liste de {name}",

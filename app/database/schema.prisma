@@ -150,6 +150,7 @@ model Congregation {
   recurrenceRules                 RecurrenceRule[]
   eventFieldValues                EventFieldValue[]
   eventAudiences                  EventAudience[]
+  workbooks                       Workbook[]
   schedules                       Schedule[]
   templateItems                   TemplateItem[]
   templateItemAllowedRoles        TemplateItemAllowedRole[]
@@ -370,6 +371,7 @@ model UserAccount {
   documentsViewed         BoardDocument[]            @relation("viewedBy")
   boardDocumentViews      BoardDocumentView[]
   documentVersionUploads  BoardDocumentVersion[]     @relation("boardDocumentVersionUploader")
+  workbooksUploaded       Workbook[]
   dynamicDocumentViews    BoardDynamicDocumentView[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
@@ -2003,4 +2005,28 @@ model EventAudience {
   @@index([groupId])
   @@index([roleId])
   @@index([memberId])
+}
+
+// The midweek meeting workbook as read in the browser, kept for its weeks: only the read
+// content, never the PDF. Dropping an issue again replaces it; the newest issue holding a week wins.
+model Workbook {
+  id Int @id @default(autoincrement())
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+
+  // `YYYY-MM`: the issue's first month, as read from the workbook.
+  issue    String
+  language String
+  // The `WorkbookWeek[]` of the read (model/workbook.type.ts), validated on save.
+  weeks    Json
+
+  uploadedBy   UserAccount? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedById Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([congregationId, issue])
+  @@unique([id, congregationId])
 }
