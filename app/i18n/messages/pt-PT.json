@@ -8801,7 +8801,6 @@
     "programs_workbook_no_types": "Nenhuma parte deste planeamento tem um tipo que a apostila conheça. Dê um tipo às suas partes para o preencher.",
     "programs_workbook_cancel": "Descartar a apostila",
     "programs_workbook_validate": "Validar as alterações",
-    "programs_workbook_bar_label": "Proposta da apostila",
     "programs_workbook_pending": [
         {
             "declarations": [

@@ -1,4 +1,3 @@
-import { SaveBar } from '@unitae/ui'
 import { useEffect, useState } from 'react'
 import { Link, useFetcher, useSearchParams } from 'react-router'
 import {
@@ -19,6 +18,7 @@ import {
   AlertDialogTitle,
 } from '~/shared/ui/alert-dialog'
 import { Button } from '~/shared/ui/button'
+import { FormSaveBar } from '~/shared/ui/FormSaveBar'
 import type { WorkbookAnswers } from './WorkbookProposalPanel'
 
 /** The answers as the server takes them: the removals kept, and where each unplaced part goes. */
@@ -62,6 +62,8 @@ export function WorkbookValidateBar({ proposal, answers, pending }: WorkbookVali
     proposalAnswered(proposal, answers.place) && removalsToDecide(proposal).every(id => answers.removals[id] != null)
   const saving = fetcher.state !== 'idle'
   const told = peopleTold(proposal, answers)
+  // Nothing to change and nothing to answer: only « Annuler le cahier » has a use.
+  const nothing = pending === 0 && proposal.unplaced.length === 0
   const label = fetcher.data?.error
     ? fetcher.data.error
     : answered
@@ -91,16 +93,19 @@ export function WorkbookValidateBar({ proposal, answers, pending }: WorkbookVali
 
   return (
     <>
-      <SaveBar aria-label={m.programs_workbook_bar_label()} dirty label={label}>
+      <FormSaveBar changes={null} label={label}>
         <Button asChild variant="ghost">
           <Link to="?" preventScrollReset>
             {m.programs_workbook_cancel()}
           </Link>
         </Button>
-        <Button disabled={!answered || saving} onClick={() => (proposal.published ? setConfirming(true) : submit())}>
+        <Button
+          disabled={!answered || saving || nothing}
+          onClick={() => (proposal.published ? setConfirming(true) : submit())}
+        >
           {m.programs_workbook_validate()}
         </Button>
-      </SaveBar>
+      </FormSaveBar>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>

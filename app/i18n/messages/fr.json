@@ -8801,7 +8801,6 @@
     "programs_workbook_no_types": "Aucune partie de ce planning n’a de type que le cahier connaît. Donnez un type à ses parties pour le remplir.",
     "programs_workbook_cancel": "Annuler le cahier",
     "programs_workbook_validate": "Valider les changements",
-    "programs_workbook_bar_label": "Proposition du cahier",
     "programs_workbook_pending": [
         {
             "declarations": [

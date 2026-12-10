@@ -8801,7 +8801,6 @@
     "programs_workbook_no_types": "None of this schedule’s parts has a type the workbook knows. Give its parts a type to fill it.",
     "programs_workbook_cancel": "Discard the workbook",
     "programs_workbook_validate": "Validate the changes",
-    "programs_workbook_bar_label": "Workbook proposal",
     "programs_workbook_pending": [
         {
             "declarations": [

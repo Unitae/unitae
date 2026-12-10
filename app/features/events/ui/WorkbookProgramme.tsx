@@ -35,6 +35,8 @@ export function WorkbookProgramme({ workbook, parts, presetNames, children }: Wo
           pending={pending}
         />
         <WorkbookValidateBar proposal={proposal} answers={answers} pending={pending} />
+        {/* Room for the bar pinned at the bottom. */}
+        <div aria-hidden="true" className="h-20" />
       </>
     )
   }
