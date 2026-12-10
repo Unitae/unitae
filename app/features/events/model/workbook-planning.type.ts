@@ -59,6 +59,12 @@ export interface WorkbookProposalView {
   unplaced: WorkbookUnplacedPart[]
   /** People who will be told their part is cancelled, published schedules only. */
   notified: string[]
+  /**
+   * What the proposal removes and leaves open, as the server sees it. Posted back with the decisions, so a change made
+   * meanwhile (a new removal) refuses the apply instead of passing as consent. Optional: a client that sends none
+   * is only checked on the unplaced parts and the kept items.
+   */
+  fingerprint?: string
 }
 
 export type WorkbookPanelState =
@@ -84,4 +90,6 @@ export interface WorkbookDecisions {
   keep: number[]
   /** For each unplaced part (by key): the item that receives it, or `null` to leave it out. */
   place: Record<string, number | null>
+  /** The fingerprint of the proposal the person saw (WorkbookProposalView.fingerprint), when the page sends it. */
+  fingerprint?: string
 }

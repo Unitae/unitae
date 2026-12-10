@@ -1,5 +1,6 @@
 import { redirect } from 'react-router'
 import type { ScheduleKind } from '~/features/events/model/schedule.type'
+import { WORKBOOK_PROPOSAL_PARAM } from '~/features/events/model/workbook-planning.type'
 import { EventEditor } from '~/features/events/ui/EventEditor'
 import * as m from '~/i18n/paraglide/messages'
 import { requireParamId } from '~/shared/utils/params.server'
@@ -16,7 +17,8 @@ export const meta: Route.MetaFunction = () => [{ title: m.programs_schedule_edit
  */
 export async function loader(args: Route.LoaderArgs) {
   const scheduleId = requireParamId(args.params.scheduleId, '/programs')
-  const data = await loadEditor(args as never, scheduleId)
+  const proposing = new URL(args.request.url).searchParams.get(WORKBOOK_PROPOSAL_PARAM) === '1'
+  const data = await loadEditor(args as never, scheduleId, proposing)
   const schedule = data.event.schedules.find(candidate => candidate.id === scheduleId)
   if (schedule == null) throw redirect(`/programs/events/${data.event.id}`)
   return { ...data, focus: { id: schedule.id, kind: schedule.kind as ScheduleKind, name: schedule.name } }

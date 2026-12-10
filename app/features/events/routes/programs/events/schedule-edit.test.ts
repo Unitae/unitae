@@ -24,7 +24,12 @@ vi.mock('./edit', () => ({ action: vi.fn() }))
 const { loader } = await import('./schedule-edit')
 const { respond } = await import('~/tests/helpers/route-action')
 
-const load = (scheduleId: string) => loader({ params: { eventId: '40', scheduleId }, context: {} } as never)
+const load = (scheduleId: string) =>
+  loader({
+    params: { eventId: '40', scheduleId },
+    request: new Request(`https://unitae.test/programs/events/40/schedules/${scheduleId}/edit`),
+    context: {},
+  } as never)
 
 beforeEach(() => {
   state.asked = []
