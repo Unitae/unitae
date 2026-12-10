@@ -212,4 +212,54 @@ describe('updateTemplate', () => {
       metadata: { fields: ['name', 'attendanceKind'] },
     })
   })
+
+  it('saves whether a midweek type proposes its workbook, and says so in the audit log', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      key: 'midweek',
+      attendanceKind: 'midweek',
+      proposesWorkbook: false,
+    } as never)
+    vi.mocked(db.eventTemplate.update).mockResolvedValue({ id: 1 } as never)
+
+    await updateTemplate(db, 1, { proposesWorkbook: true }, 1, 9)
+
+    expect(vi.mocked(db.eventTemplate.update).mock.calls[0][0].data).toEqual({ proposesWorkbook: true })
+    expect(auditModule.audit).toHaveBeenCalledWith({
+      action: 'event_template.updated',
+      congregationId: 1,
+      actorId: 9,
+      entityType: 'EventTemplate',
+      entityId: 1,
+      metadata: { fields: ['proposesWorkbook'] },
+    })
+  })
+
+  it('writes nothing for the workbook switch when it already holds that value', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      key: 'midweek',
+      attendanceKind: 'midweek',
+      proposesWorkbook: true,
+    } as never)
+
+    const result = await updateTemplate(db, 1, { proposesWorkbook: true }, 1, 9)
+
+    expect(result).toBeNull()
+    expect(db.eventTemplate.update).not.toHaveBeenCalled()
+  })
+
+  it('leaves the workbook switch as it is when another field is saved', async () => {
+    vi.mocked(db.eventTemplate.findFirst).mockResolvedValue({
+      key: 'midweek',
+      name: 'Réunion',
+      attendanceKind: 'midweek',
+      proposesWorkbook: true,
+    } as never)
+    vi.mocked(db.eventTemplate.update).mockResolvedValue({ id: 1 } as never)
+
+    await updateTemplate(db, 1, { name: 'Réunion du milieu de semaine' }, 1, 9)
+
+    expect(vi.mocked(db.eventTemplate.update).mock.calls[0][0].data).toEqual({
+      name: 'Réunion du milieu de semaine',
+    })
+  })
 })

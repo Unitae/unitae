@@ -11,9 +11,16 @@ const { writes, state } = vi.hoisted(() => ({
 
 vi.mock('~/features/events/index.server', () => {
   return {
-    updateTemplate: vi.fn(async (_db: unknown, id: number, fields: { name?: string; attendanceKind?: string }) => {
-      writes.push(['update', id, fields.name, fields.attendanceKind].filter(Boolean).join(' '))
-    }),
+    updateTemplate: vi.fn(
+      async (
+        _db: unknown,
+        id: number,
+        fields: { name?: string; attendanceKind?: string; proposesWorkbook?: boolean },
+      ) => {
+        const proposes = fields.proposesWorkbook === undefined ? undefined : `proposes=${fields.proposesWorkbook}`
+        writes.push(['update', id, fields.name, fields.attendanceKind, proposes].filter(Boolean).join(' '))
+      },
+    ),
     templateItemBelongsToTemplate: vi.fn(async (_db: unknown, _kind: string, itemId: number) =>
       state.ownParts.has(itemId),
     ),
@@ -168,6 +175,29 @@ describe('handleTemplateAction', () => {
       RESPONSIBLE,
     )
     expect(writes).toEqual(['update 4'])
+  })
+
+  it('saves whether a midweek type proposes its workbook, and leaves it alone on another type', async () => {
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', attendanceKind: 'midweek', proposesWorkbook: 'true' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['update 4 midweek proposes=true'])
+
+    writes.length = 0
+    await handleTemplateAction(
+      dbWith('midweek'),
+      4,
+      form({ intent: 'update-template', attendanceKind: 'weekend', proposesWorkbook: 'true' }),
+      MANAGER,
+    )
+    expect(writes).toEqual(['update 4 weekend'])
+
+    writes.length = 0
+    await handleTemplateAction(dbWith('midweek'), 4, form({ intent: 'update-template', name: 'Semaine' }), MANAGER)
+    expect(writes).toEqual(['update 4 Semaine'])
   })
 
   it('names the type’s own responsible for a manager, « none » for no one, never for anyone else', async () => {

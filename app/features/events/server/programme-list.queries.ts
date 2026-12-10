@@ -31,6 +31,8 @@ export interface ProgrammeListItem {
   awaitingProgramme: boolean
   /** A midweek meeting: the same detection as the planning page (isMidweekEvent). */
   midweek: boolean
+  /** Its type proposes the workbook on creation (EventTemplate.proposesWorkbook). */
+  proposesWorkbook: boolean
 }
 
 function counts(slots: { filled: boolean; hasConflict: boolean }[]): SlotCounts {
@@ -60,7 +62,16 @@ export async function listProgrammes(
       endDate: true,
       allDay: true,
       templateId: true,
-      template: { select: { name: true, color: true, key: true, attendanceKind: true, ...TEMPLATE_PROGRAMME_COUNT } },
+      template: {
+        select: {
+          name: true,
+          color: true,
+          key: true,
+          attendanceKind: true,
+          proposesWorkbook: true,
+          ...TEMPLATE_PROGRAMME_COUNT,
+        },
+      },
       items: {
         where: SCHEDULED_ITEMS,
         select: {
@@ -83,6 +94,7 @@ export async function listProgrammes(
       ...row,
       kind: template && { name: template.name, color: template.color },
       midweek: isMidweekEvent({ template }),
+      proposesWorkbook: template?.proposesWorkbook ?? false,
       awaitingProgramme: isAwaitingProgramme({
         parts: eventParts.length,
         services: eventServiceParts.length,

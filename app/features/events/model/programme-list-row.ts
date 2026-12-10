@@ -17,6 +17,8 @@ export interface ListedEvent {
   midweek: boolean
   /** A kept workbook holds the week of the meeting. */
   workbookCovered: boolean
+  /** Its type proposes the workbook on creation. */
+  proposesWorkbook: boolean
 }
 
 /** One of its schedules with its slots, every one of them: the row decides which the reader sees. */
@@ -117,6 +119,7 @@ export function listRow({
   const workbook = workbookListLinkOf({
     midweek: event.midweek,
     covered: event.workbookCovered,
+    proposesWorkbook: event.proposesWorkbook,
     programme:
       programme == null
         ? null
@@ -132,7 +135,7 @@ export function listRow({
     kind: event.kind,
     repeated: event.repeated,
     schedules: chips,
-    workbook: workbook === 'fill' && programme != null ? { scheduleId: programme.id, state: 'fill' } : null,
+    workbook: workbook !== 'none' && programme != null ? { scheduleId: programme.id, state: workbook } : null,
     canAddSchedule: schedules.length === 0 && mayAddSchedule && !over,
     toPrepare,
     over,

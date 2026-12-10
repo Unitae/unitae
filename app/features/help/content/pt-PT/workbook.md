@@ -33,6 +33,8 @@ O manual reconhece as suas partes pelo tipo e pela ordem, nunca pelo nome. As su
 
 Na lista dos programas, uma reunião do meio de semana cuja semana está num manual de atividades guardado mostra **Preencher com o manual de atividades** junto aos seus planeamentos, ao passar o rato sobre a linha (sempre visível no telemóvel). A ligação abre **Editar o planeamento** com a proposta já pedida. Desaparece assim que o programa for preenchido a partir do manual de atividades; pode sempre voltar a preenchê-lo em **Editar o planeamento**.
 
+Num tipo de evento do meio de semana, a definição **Propor o manual de atividades na criação** (Definições › Tipos de evento) faz aparecer **Manual de atividades a validar** nas suas reuniões cuja semana está num manual de atividades guardado. A ligação fica visível, e nada é aplicado antes de validar. Os programas já criados não mudam.
+
 ## Validar
 
 **Validar as alterações** guarda tudo, depois de respondida cada pergunta; **Descartar o manual de atividades** deixa o planeamento como estava. O programa continua em rascunho: ninguém é avisado. Num programa já publicado, uma janela pergunta primeiro, e só as pessoas retiradas de uma parte são avisadas.

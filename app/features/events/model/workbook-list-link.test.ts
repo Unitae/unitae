@@ -5,6 +5,7 @@ import { workbookListLinkOf } from './workbook-list-link'
 const ready = {
   midweek: true,
   covered: true,
+  proposesWorkbook: false,
   programme: { filled: false, mayFill: true },
 }
 
@@ -31,5 +32,19 @@ describe('workbookListLinkOf', () => {
 
   it('offers nothing to a reader who may not fill the programme', () => {
     expect(workbookListLinkOf({ ...ready, programme: { filled: false, mayFill: false } })).toBe('none')
+  })
+
+  it('asks to validate the workbook, always visible, when the type proposes it', () => {
+    expect(workbookListLinkOf({ ...ready, proposesWorkbook: true })).toBe('validate')
+  })
+
+  it('offers nothing when the type proposes it but the programme is filled', () => {
+    expect(workbookListLinkOf({ ...ready, proposesWorkbook: true, programme: { filled: true, mayFill: true } })).toBe(
+      'none',
+    )
+  })
+
+  it('ignores a proposal on a type that is not midweek', () => {
+    expect(workbookListLinkOf({ ...ready, midweek: false, proposesWorkbook: true })).toBe('none')
   })
 })

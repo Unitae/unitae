@@ -50,6 +50,8 @@ export async function updateTemplate(
     description?: string
     color?: string
     attendanceKind?: AttendanceKind
+    /** A midweek kind proposes its workbook on creation (EventTemplate.proposesWorkbook). */
+    proposesWorkbook?: boolean
   },
   congregationId: number,
   actorId: number,
@@ -65,6 +67,7 @@ export async function updateTemplate(
       description: true,
       color: true,
       attendanceKind: true,
+      proposesWorkbook: true,
     },
   })
   const scoped = existing != null && isSystemTemplate(existing.key) ? { color: data.color } : data

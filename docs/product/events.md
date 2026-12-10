@@ -199,6 +199,10 @@ workbook, for whoever may fill that programme.
 - **From the programmes list**: a midweek meeting whose week a kept workbook covers shows **Fill from the workbook** on
   its row (on hover, always visible on touch), until its programme has been filled from the workbook. It opens **Edit
   the schedule** with the proposal asked for; nothing is applied before validation.
+- **Proposes the workbook on creation**: a switch on a midweek event type (Settings › Event types), for whoever may
+  change the type. Its meetings whose week a kept workbook covers then show **Workbook to validate** on their row,
+  always visible, instead of the hover link. Nothing is applied automatically; the programmes created before the switch
+  do not change.
 
 ## Schedule templates
 

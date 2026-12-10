@@ -68,6 +68,8 @@ export async function importEventTemplates(
     responsibleRoleId?: number | null
     /** From archive 2.32 on: its length. An older archive leaves an existing type's alone. */
     wholeDays?: boolean
+    /** From archive 2.46 on: a midweek type proposes its workbook. An older archive leaves an existing type's alone. */
+    proposesWorkbook?: boolean
     durationDays?: number
   }>(zip, 'programme-templates')
   // Read once, when an archive names a responsible.
@@ -100,6 +102,7 @@ export async function importEventTemplates(
           ...(record.color != null ? { color: record.color } : {}),
           // An archive from before attendance says nothing: the template keeps how it counts here.
           ...(kind != null ? { attendanceKind: kind } : {}),
+          ...(typeof record.proposesWorkbook === 'boolean' ? { proposesWorkbook: record.proposesWorkbook } : {}),
           ...restoredRestriction(kind, existing),
           ...responsible,
           ...length,
@@ -116,6 +119,7 @@ export async function importEventTemplates(
           ...(record.color != null ? { color: record.color } : {}),
           // Same default as the migration gave existing templates.
           attendanceKind: kind ?? defaultAttendanceKind(record.key),
+          proposesWorkbook: record.proposesWorkbook === true,
           ...responsible,
           ...length,
           congregationId,

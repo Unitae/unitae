@@ -44,9 +44,10 @@ export interface ProgrammeRowData {
   awaitingProgramme: boolean
   /**
    * The workbook link on a midweek meeting's row: its programme's planning page, with the proposal asked for. `fill`
-   * offers « Remplir avec le cahier » (on hover); null when no link is offered.
+   * offers « Remplir avec le cahier » (on hover); `validate` offers « Cahier à valider », always visible, when the type
+   * proposes the workbook. Null when no link is offered.
    */
-  workbook: { scheduleId: number; state: 'fill' } | null
+  workbook: { scheduleId: number; state: 'fill' | 'validate' } | null
   /** Change it (date, hours, kind) and open its editor. */
   canEdit: boolean
   /** Delete it: « Gérer », or its kind's own responsible. */

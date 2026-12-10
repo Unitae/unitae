@@ -39,6 +39,8 @@ export const updateTemplateSchema = z.object({
     .min(1, { error: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }) })
     .max(MAX_KIND_DAYS, { error: () => m.settings_template_duration_days({ max: MAX_KIND_DAYS }) })
     .optional(),
+  /** Whether a midweek kind proposes its workbook on creation. Sent only for a midweek kind; left out: unchanged. */
+  proposesWorkbook: z.enum(['true', 'false']).optional(),
 })
 
 const roleIdsField = z.preprocess(
