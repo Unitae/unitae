@@ -1,0 +1,95 @@
+// What « Modifier le planning » shows about the workbook for its meeting, and what the person sends back when they
+// validate the proposal. The server builds the state from the kept workbook and the proposal engine; the page only
+// draws it. Client-safe.
+
+/** The workbook week a meeting falls in. */
+export interface WorkbookWeekRef {
+  /** The week's Monday, `YYYY-MM-DD`. */
+  start: string
+  reading: string
+  /** The issue it comes from, `YYYY-MM`. */
+  issue: string
+}
+
+/** One part of the programme as the proposal changes it. People are display names. */
+export type WorkbookItemChange =
+  | { change: 'fill'; topic: string; durationMin: number; previousDurationMin: number | null }
+  | {
+      change: 'retype'
+      topic: string
+      durationMin: number
+      previousDurationMin: number | null
+      fromTypeName: string | null
+      toTypeName: string
+      /** Removed from the part when the proposal is validated. */
+      people: string[]
+    }
+  | { change: 'remove'; people: string[]; needsDecision: boolean }
+
+/** A part the proposal adds, right after `afterItemId` (or after the previous added part when it is null). */
+export interface WorkbookAddedPart {
+  key: string
+  afterItemId: number | null
+  name: string
+  typeName: string
+  topic: string
+  durationMin: number
+  /** The part it copies its rooms and allowed roles from. */
+  copiedFromName: string
+  roomCount: number
+}
+
+/** A workbook part with nowhere to go: the person picks the part that receives it, or leaves it out. */
+export interface WorkbookUnplacedPart {
+  key: string
+  number: number
+  title: string
+  minutes: number
+  candidates: { itemId: number; name: string }[]
+}
+
+export interface WorkbookProposalView {
+  week: WorkbookWeekRef
+  /** The schedule is published: validating asks first, and removed people are told. */
+  published: boolean
+  /** None of the programme's parts has a type the workbook knows. */
+  noTypedParts: boolean
+  items: Record<number, WorkbookItemChange>
+  added: WorkbookAddedPart[]
+  unplaced: WorkbookUnplacedPart[]
+  /** People who will be told their part is cancelled, published schedules only. */
+  notified: string[]
+  /**
+   * What the proposal removes and leaves open, as the server sees it. Posted back with the decisions, so a change made
+   * meanwhile (a new removal) refuses the apply instead of passing as consent. Optional: a client that sends none
+   * is only checked on the unplaced parts and the kept items.
+   */
+  fingerprint?: string
+}
+
+export type WorkbookPanelState =
+  /** Not a midweek programme, or the reader may not fill it: nothing about the workbook. */
+  | { status: 'hidden' }
+  /** No workbook kept yet: the drop zone. */
+  | { status: 'none' }
+  /** Workbooks are kept but none covers this meeting: the drop zone, saying where the kept ones stop. */
+  | { status: 'not-covered'; lastWeek: string | null }
+  /** A kept issue spans this meeting but has no programme that week (the Memorial week). */
+  | { status: 'no-week' }
+  /** A kept workbook covers this meeting: « Remplir avec le cahier ». */
+  | { status: 'available'; week: WorkbookWeekRef }
+  /** The proposal is open (`?cahier=1`), waiting for « Valider les changements ». */
+  | { status: 'proposed'; proposal: WorkbookProposalView }
+
+/** The query parameter that opens the proposal on « Modifier le planning ». */
+export const WORKBOOK_PROPOSAL_PARAM = 'cahier'
+
+/** The person's answers, posted with intent `apply-workbook`. */
+export interface WorkbookDecisions {
+  /** Items the proposal would remove, with someone assigned, that the person keeps. Others go. */
+  keep: number[]
+  /** For each unplaced part (by key): the item that receives it, or `null` to leave it out. */
+  place: Record<string, number | null>
+  /** The fingerprint of the proposal the person saw (WorkbookProposalView.fingerprint), when the page sends it. */
+  fingerprint?: string
+}

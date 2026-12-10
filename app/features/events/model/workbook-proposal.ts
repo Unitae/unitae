@@ -80,9 +80,11 @@ function classify(item: ProposalItem, choices: WorkbookSlotChoices): ItemSlot | 
   }
 }
 
-// Which slot a workbook part fills, when the congregation can map it to a custom type. Discussions are always
-// midweek talks, so they have no slot.
-function slotOfPart(part: WorkbookPart): WorkbookSlot | null {
+/**
+ * Which slot a workbook part fills, when the congregation can map it to a custom type. Null for the parts no slot
+ * takes (a discussion, a midweek talk outside the treasures and living sections).
+ */
+export function slotOfPart(part: WorkbookPart): WorkbookSlot | null {
   switch (part.kind) {
     case WorkbookPartKind.Gems:
       return 'gems'

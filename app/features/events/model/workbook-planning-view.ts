@@ -1,0 +1,181 @@
+// What « Modifier le planning » draws of a workbook proposal: the engine's changes, named for the page. Pure and
+// client-safe: the server reads the names and the items' facts, this maps them.
+
+import type {
+  WorkbookAddedPart,
+  WorkbookItemChange,
+  WorkbookProposalView,
+  WorkbookUnplacedPart,
+  WorkbookWeekRef,
+} from './workbook-planning.type'
+import type {
+  ProposalItemRef,
+  ProposalPerson,
+  ProposalTypeRef,
+  WorkbookChange,
+  WorkbookProposal,
+} from './workbook-proposal.type'
+
+// An external speaker holds a part without a member: the proposal carries them as a person with the negated id of the
+// speaker, so a part held by one is still « someone » (needsDecision) and is named, but never told by notice.
+export const externalPersonId = (externalSpeakerId: number): number => -externalSpeakerId
+
+export const isExternalPerson = (person: { memberId: number }): boolean => person.memberId < 0
+
+/** What the view needs of an item of the programme as it is today. */
+export interface ViewFacts {
+  id: number
+  name: string
+  durationMin: number | null
+  topic: string
+  /** The name of its type, null when it has none. */
+  typeName: string | null
+  /** The rooms it is held in (rows), for the copies of an added part. */
+  roomCount: number
+}
+
+export interface ProposalViewInput {
+  week: WorkbookWeekRef
+  published: boolean
+  proposal: WorkbookProposal
+  facts: ReadonlyMap<number, ViewFacts>
+  typeName: (type: ProposalTypeRef) => string
+  nameOf: (person: ProposalPerson) => string
+}
+
+/** The item an added part copies its rooms and roles from: the anchor, followed back through chained adds. */
+export function copySourceOf(changes: WorkbookProposal['changes'], ref: ProposalItemRef): number | null {
+  let current: ProposalItemRef = ref
+  for (let guard = 0; guard <= changes.length; guard++) {
+    if ('itemId' in current) return current.itemId
+    const change = changes[current.addIndex]
+    if (change?.kind !== 'add') return null
+    current = change.after
+  }
+  return null
+}
+
+function distinct(names: string[]): string[] {
+  return [...new Set(names)]
+}
+
+/** The names of the people a change takes a part from, the external speakers left out (they are never told). */
+function membersOf(people: ProposalPerson[], nameOf: ProposalViewInput['nameOf']): string[] {
+  return people.filter(person => !isExternalPerson(person)).map(nameOf)
+}
+
+interface Accumulator {
+  items: Record<number, WorkbookItemChange>
+  added: WorkbookAddedPart[]
+  notified: string[]
+}
+
+/** The item entry a fill, a retype or a removal makes; an add goes to `added`. */
+function changeEntry(
+  input: ProposalViewInput,
+  change: WorkbookChange,
+  retypeFill: ReadonlyMap<number, { topic: string; durationMin: number }>,
+  acc: Accumulator,
+  index: number,
+): void {
+  if (change.kind === 'add') {
+    acc.added.push(addedEntry(input, change, index))
+    return
+  }
+  const current = input.facts.get(change.itemId)
+  if (change.kind === 'fill') {
+    acc.items[change.itemId] = {
+      change: 'fill',
+      topic: change.topic,
+      durationMin: change.durationMin,
+      previousDurationMin: current?.durationMin ?? null,
+    }
+    return
+  }
+  if (change.kind === 'retype') {
+    const filled = retypeFill.get(change.itemId)
+    acc.items[change.itemId] = {
+      change: 'retype',
+      // A retyped item whose topic and length already fit has no fill: they are what it holds.
+      topic: filled?.topic ?? current?.topic ?? '',
+      durationMin: filled?.durationMin ?? current?.durationMin ?? 0,
+      previousDurationMin: current?.durationMin ?? null,
+      fromTypeName: current?.typeName ?? null,
+      toTypeName: input.typeName(change.to),
+      people: distinct(change.people.map(input.nameOf)),
+    }
+    acc.notified.push(...membersOf(change.people, input.nameOf))
+    return
+  }
+  acc.items[change.itemId] = {
+    change: 'remove',
+    people: distinct(change.people.map(input.nameOf)),
+    needsDecision: change.needsDecision,
+  }
+  acc.notified.push(...membersOf(change.people, input.nameOf))
+}
+
+/** The part an add makes, named for the page; it copies its rooms and roles from the item it starts from. */
+function addedEntry(input: ProposalViewInput, change: Extract<WorkbookChange, { kind: 'add' }>, index: number) {
+  const source = input.facts.get(copySourceOf(input.proposal.changes, change.after) ?? -1)
+  return {
+    key: `add-${index}`,
+    afterItemId: 'itemId' in change.after ? change.after.itemId : null,
+    name: change.name,
+    typeName: input.typeName(change.type),
+    topic: change.topic,
+    durationMin: change.durationMin,
+    copiedFromName: source?.name ?? '',
+    roomCount: source?.roomCount ?? 0,
+  }
+}
+
+/** The view of a proposal. `facts` are the programme's items as they are now, by id. */
+export function proposalViewOf(input: ProposalViewInput): WorkbookProposalView {
+  const { week, published, proposal } = input
+  // A retyped item's fill is carried by its retype: one entry per item.
+  const retyped = new Set(proposal.changes.flatMap(change => (change.kind === 'retype' ? [change.itemId] : [])))
+  const retypeFill = new Map(
+    proposal.changes.flatMap(change =>
+      change.kind === 'fill' && retyped.has(change.itemId)
+        ? [[change.itemId, { topic: change.topic, durationMin: change.durationMin }] as const]
+        : [],
+    ),
+  )
+  const acc: Accumulator = { items: {}, added: [], notified: [] }
+  proposal.changes.forEach((change, index) => {
+    if (change.kind === 'fill' && retyped.has(change.itemId)) return
+    changeEntry(input, change, retypeFill, acc, index)
+  })
+
+  const unplaced: WorkbookUnplacedPart[] = proposal.unplaced.map(entry => ({
+    key: `part-${entry.part.number}`,
+    number: entry.part.number,
+    title: entry.part.title,
+    minutes: entry.part.minutes,
+    candidates: entry.candidates,
+  }))
+
+  return {
+    week,
+    published,
+    noTypedParts: proposal.noTypedParts,
+    items: acc.items,
+    added: acc.added,
+    unplaced,
+    notified: published ? distinct(acc.notified) : [],
+    fingerprint: fingerprintOf(proposal),
+  }
+}
+
+/**
+ * What the decisions answer for, as a string: the removals awaiting a decision and the unplaced parts, sorted. A change
+ * the person did not see alters it, so the apply refuses instead of reading the new removal as consent.
+ */
+export function fingerprintOf(proposal: WorkbookProposal): string {
+  const removes = proposal.changes
+    .flatMap(change => (change.kind === 'remove' && change.needsDecision ? [change.itemId] : []))
+    .sort((a, b) => a - b)
+  const unplaced = proposal.unplaced.map(entry => `part-${entry.part.number}`).sort()
+  return JSON.stringify({ removes, unplaced })
+}

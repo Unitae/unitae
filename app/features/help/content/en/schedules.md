@@ -6,7 +6,7 @@ summary: Publish each schedule at its own pace, add one, rename it, delete it, c
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
 keywords: schedule, schedules, events list, calendar, week, upcoming, to prepare, past, types, filters, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text
-related: my-parts, absences, external-speakers
+related: my-parts, absences, external-speakers, workbook
 order: 2
 ---
 
@@ -97,7 +97,7 @@ The **…** menu of its block offers:
 
 ## Edit a schedule
 
-**Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page.
+**Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page. A midweek meeting’s program can also be filled there from the Our Christian Life and Ministry—Meeting Workbook, with **Fill from the workbook**.
 
 **Edit the event**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions, and assigns the services of schedules filled in the form.
 

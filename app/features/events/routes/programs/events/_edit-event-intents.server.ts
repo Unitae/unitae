@@ -22,6 +22,7 @@ import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { type FreedPart, setMeetingPartRooms } from '~/features/events/server/meeting-part-rooms.server'
 import * as m from '~/i18n/paraglide/messages'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { handleApplyWorkbook } from './_apply-workbook-intent.server'
 import { handleRevertOwn } from './_revert-own-intent.server'
 import { handleUpdateEvent } from './_update-event-intent.server'
 
@@ -37,6 +38,7 @@ type EditIntent =
   | 'add-service'
   | 'update-service'
   | 'delete-service'
+  | 'apply-workbook'
 
 /**
  * The schedule each intent fills, whose fill and change rights the route checks; an intent filling
@@ -52,6 +54,7 @@ const FILL_INTENT_KINDS: Readonly<Record<EditIntent, readonly ItemKind[]>> = {
   'add-service': ['service'],
   'update-service': ['service'],
   'delete-service': ['service'],
+  'apply-workbook': ['part'],
 }
 
 const isEditIntent = (intent: string): intent is EditIntent => Object.hasOwn(FILL_INTENT_KINDS, intent)
@@ -100,6 +103,7 @@ export function handleEditIntent(
     'add-service': () => handleAddService(formData, db, eventId, congregationId, userId),
     'update-service': () => handleUpdateService(formData, db, congregationId, userId, checks),
     'delete-service': () => handleDeleteService(formData, db, congregationId, checks),
+    'apply-workbook': () => handleApplyWorkbook(formData, db, eventId, congregationId, userId, timezone),
   }
   const name = String(intent)
   return isEditIntent(name) ? handlers[name]() : Promise.resolve(null)

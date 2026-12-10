@@ -57,6 +57,7 @@ const SHIPPED_SLUGS = [
   'territory-card',
   'territory-stats',
   'two-step-verification',
+  'workbook',
 ].sort()
 
 interface ArticleOptions {

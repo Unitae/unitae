@@ -106,6 +106,8 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/schedule-status.server.ts': WRITES,
   'app/features/events/server/schedules.server.ts': WRITES,
   'app/features/events/server/service-assignee.server.ts': WRITES,
+  // The workbook's read of a programme, for « Modifier le planning » (its loader and apply, behind the editor's gate).
+  'app/features/events/server/workbook-programme.queries.ts': ADDRESS,
   'app/features/settings/server/export-audiences.server.ts': ARCHIVE,
   'app/features/settings/server/export-congregation-events.server.ts': ARCHIVE,
   'app/features/settings/server/export-congregation-meetings.server.ts': ARCHIVE,

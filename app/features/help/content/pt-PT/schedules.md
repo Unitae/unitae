@@ -6,7 +6,7 @@ summary: Publicar cada planeamento ao seu ritmo, adicionar um, renomeá-lo, elim
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
 keywords: planeamento, planeamentos, lista de eventos, calendário, semana, próximos, por preparar, passados, tipos, filtros, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre
-related: my-parts, absences, external-speakers
+related: my-parts, absences, external-speakers, workbook
 order: 2
 ---
 
@@ -97,7 +97,7 @@ O menu **…** do seu bloco propõe:
 
 ## Editar um planeamento
 
-**Editar o planeamento**, no seu bloco, abre as partes ou serviços na sua própria página: adicioná-los, alterá-los, reordená-los. Designar as pessoas faz-se na página da reunião.
+**Editar o planeamento**, no seu bloco, abre as partes ou serviços na sua própria página: adicioná-los, alterá-los, reordená-los. Designar as pessoas faz-se na página da reunião. O programa de uma reunião do meio de semana também se preenche aí com o Manual de Atividades Vida e Ministério Cristãos, com **Preencher com o manual de atividades**.
 
 **Editar o evento**, no topo da página, altera o nome, a data, o horário e as respostas às perguntas do seu tipo, e designa os serviços dos planeamentos preenchidos no formulário.
 
