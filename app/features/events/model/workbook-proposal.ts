@@ -20,8 +20,11 @@ import {
   type WorkbookSlotChoices,
 } from './workbook-proposal.type'
 
-/** The system part type each workbook kind is proposed as. */
-export const WORKBOOK_KIND_PRESET: Record<WorkbookPartKind, PartPresetKey> = {
+/**
+ * The system part type each workbook kind is proposed as. `null` for the chairman's talk: no region takes it, so no
+ * proposal ever targets it.
+ */
+export const WORKBOOK_KIND_PRESET: Record<WorkbookPartKind, PartPresetKey | null> = {
   [WorkbookPartKind.Talk]: PartPresetKey.MidweekTalk,
   [WorkbookPartKind.Gems]: PartPresetKey.MidweekTalk,
   [WorkbookPartKind.BibleReading]: PartPresetKey.BibleReading,
@@ -29,6 +32,7 @@ export const WORKBOOK_KIND_PRESET: Record<WorkbookPartKind, PartPresetKey> = {
   [WorkbookPartKind.StudentTalk]: PartPresetKey.SchoolTalk,
   [WorkbookPartKind.Discussion]: PartPresetKey.MidweekTalk,
   [WorkbookPartKind.CongregationBibleStudy]: PartPresetKey.CongregationBibleStudy,
+  [WorkbookPartKind.ChairmanTalk]: null,
 }
 
 // What an item is for matching: a workbook slot (custom mapping, or a school/reading/study system type), or a
@@ -165,7 +169,7 @@ function partGroups(parts: WorkbookPart[]): PartGroups {
         (p.kind === WorkbookPartKind.Talk || p.kind === WorkbookPartKind.Gems),
     ),
     reading: of(p => p.kind === WorkbookPartKind.BibleReading),
-    ministry: of(p => p.section === WorkbookSection.Ministry),
+    ministry: of(p => p.section === WorkbookSection.Ministry && p.kind !== WorkbookPartKind.ChairmanTalk),
     living: of(p => p.section === WorkbookSection.Living && p.kind === WorkbookPartKind.Talk),
     study: of(p => p.kind === WorkbookPartKind.CongregationBibleStudy),
   }

@@ -367,6 +367,49 @@ describe('proposeFromWorkbook', () => {
     expect(applied.filter(i => i.id <= 11).map(i => i.name)).toEqual(items.map(i => i.name))
   })
 
+  it('ignores the chairman talk that opens the ministry: three demonstrations fill three items, nothing else', () => {
+    const items = defaultItems().map(i =>
+      i.id === 6 || i.id === 7 ? item(i.id, i.name, PartPresetKey.SchoolDemonstration) : i,
+    )
+    const rows: Row[] = [
+      ...DEFAULT_ROWS.slice(0, 3),
+      [WorkbookSection.Ministry, WorkbookPartKind.ChairmanTalk, 'Topic K', 2],
+      [WorkbookSection.Ministry, WorkbookPartKind.Demonstration, 'Topic L', 3],
+      [WorkbookSection.Ministry, WorkbookPartKind.Demonstration, 'Topic M', 4],
+      [WorkbookSection.Ministry, WorkbookPartKind.Demonstration, 'Topic N', 5],
+      ...DEFAULT_ROWS.slice(6),
+    ]
+    const proposal = proposeFromWorkbook(items, week(rows), {})
+
+    expect(proposal.changes.map(change => [change.kind, 'itemId' in change ? change.itemId : null])).toEqual([
+      ['fill', 2],
+      ['fill', 3],
+      ['fill', 4],
+      ['fill', 5],
+      ['fill', 6],
+      ['fill', 7],
+      ['fill', 8],
+      ['fill', 9],
+      ['fill', 10],
+    ])
+    expect(proposal.unplaced).toEqual([])
+    expect(proposal.summary).toMatchObject({ retype: 0, add: 0, remove: 0, unplaced: 0 })
+  })
+
+  it('proposes nothing again after the chairman talk is in the week, once applied', () => {
+    const items = defaultItems()
+    const rows: Row[] = [
+      ...DEFAULT_ROWS.slice(0, 3),
+      [WorkbookSection.Ministry, WorkbookPartKind.ChairmanTalk, 'Topic K', 2],
+      ...DEFAULT_ROWS.slice(3),
+    ]
+    const first = proposeFromWorkbook(items, week(rows), {})
+    const second = proposeFromWorkbook(apply(items, first.changes), week(rows), {})
+
+    expect(second.changes).toEqual([])
+    expect(second.unplaced).toEqual([])
+  })
+
   it('proposes nothing once its own proposal has been applied', () => {
     const items = defaultItems()
     const first = proposeFromWorkbook(items, week(), {})

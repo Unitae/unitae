@@ -18,7 +18,9 @@ export type WorkbookSection = (typeof WorkbookSection)[keyof typeof WorkbookSect
  * - `demonstration`: a student part with a householder (Engage la conversation, Entretiens l'intérêt…);
  * - `student-talk`: a student talk in the ministry section (« Discours »);
  * - `discussion`: a ministry part led as a discussion with the audience (« Que diriez-vous ? »);
- * - `congregation-bible-study`: the congregation Bible study.
+ * - `congregation-bible-study`: the congregation Bible study;
+ * - `chairman-talk`: the short part the chairman gives, opening the ministry (« Discours par le président »). It is read
+ *   and kept so the week numbers without a gap, but it is no item of the programme: the proposal never takes it.
  */
 export const WorkbookPartKind = {
   Talk: 'talk',
@@ -28,6 +30,7 @@ export const WorkbookPartKind = {
   StudentTalk: 'student-talk',
   Discussion: 'discussion',
   CongregationBibleStudy: 'congregation-bible-study',
+  ChairmanTalk: 'chairman-talk',
 } as const
 export type WorkbookPartKind = (typeof WorkbookPartKind)[keyof typeof WorkbookPartKind]
 

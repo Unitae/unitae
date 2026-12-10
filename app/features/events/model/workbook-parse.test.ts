@@ -94,7 +94,7 @@ describe('readWorkbook', () => {
 
     expect(
       read.ok && read.workbook.weeks[0]?.parts.filter(part => part.section === 'ministry').map(part => part.kind),
-    ).toEqual(['talk', 'discussion', 'student-talk', 'student-talk'])
+    ).toEqual(['chairman-talk', 'discussion', 'student-talk', 'student-talk'])
   })
 
   it('carries a week on where a later page says so by its days, and a page without heading on the week before', () => {
@@ -219,7 +219,7 @@ describe('readWorkbook in English', () => {
       'treasures:talk:10',
       'treasures:gems:10',
       'treasures:bible-reading:4',
-      'ministry:talk:2',
+      'ministry:chairman-talk:2',
       'ministry:discussion:5',
       'ministry:demonstration:5',
       'ministry:student-talk:5',
@@ -296,7 +296,7 @@ describe('readWorkbook in Portuguese (Portugal)', () => {
       'treasures:talk:10',
       'treasures:gems:10',
       'treasures:bible-reading:4',
-      'ministry:talk:2',
+      'ministry:chairman-talk:2',
       'ministry:discussion:5',
       'ministry:student-talk:5',
       'living:talk:15',
