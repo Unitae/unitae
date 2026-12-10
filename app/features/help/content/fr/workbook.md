@@ -15,7 +15,7 @@ Le cahier **Vie chrétienne et ministère** remplit le programme d’une réunio
 
 Ouvrez **Modifier le planning** sur le programme d’une réunion de semaine. Au-dessus des parties, **Remplir avec le cahier** attend le PDF du cahier de deux mois, tel que téléchargé sur jw.org. Il est lu sur votre appareil ; seul ce qui en est lu est gardé, jamais le PDF. Ses semaines servent ensuite aux autres réunions : elles se remplissent avec **Remplir avec le cahier**, sans le redéposer. Un nouveau cahier ajoute ses semaines.
 
-Seul le cahier en français se lit pour l’instant. Une semaine sans programme dans le cahier, comme celle du Mémorial, laisse le planning tel quel.
+Les éditions française, anglaise et portugaise se lisent. Une semaine sans programme dans le cahier, comme celle du Mémorial, laisse le planning tel quel.
 
 ## Vérifier la proposition
 
