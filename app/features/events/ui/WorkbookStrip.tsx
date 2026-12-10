@@ -2,12 +2,15 @@ import { Callout } from '@unitae/ui'
 import { BookOpen, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
 import type { WorkbookRead } from '~/features/events/model/workbook-parse'
 import { WORKBOOK_PROPOSAL_PARAM, type WorkbookPanelState } from '~/features/events/model/workbook-planning.type'
+import { type SkippedWeek, type WorkbookPost, workbookPostOf } from '~/features/events/model/workbook-post'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { Button } from '~/shared/ui/button'
 import { readWorkbookPdf } from './read-workbook-pdf'
+import { isKnownReadError, type PostFailure, postFailureOf, readFailureOf } from './workbook-drop-errors'
 
 /** A week's Monday (`YYYY-MM-DD`) written out: « 1 septembre ». A day, not an instant: read in UTC. */
 export function weekDay(start: string): string {
@@ -23,7 +26,69 @@ const readError = (read: Extract<WorkbookRead, { ok: false }>) =>
       ? m.programs_workbook_error_no_week()
       : m.programs_workbook_error_not_workbook()
 
-/** The browser reads the dropped PDF, posts what it read, then opens the proposal. */
+const postError = (failure: PostFailure) =>
+  failure === 'connection'
+    ? m.programs_workbook_error_connection()
+    : failure === 'forbidden'
+      ? m.programs_workbook_error_forbidden()
+      : failure === 'refused'
+        ? m.programs_workbook_error_refused()
+        : m.programs_workbook_error_upload()
+
+/** The weeks that could not be read, named by their dates in the page's locale: « 8 et 15 septembre ». */
+function skippedNotice(skipped: SkippedWeek[]): string {
+  const dates = new Intl.ListFormat(getLocale(), { style: 'long', type: 'conjunction' }).format(
+    skipped.map(week => weekDay(week.start)),
+  )
+  return m.programs_workbook_skipped({ count: skipped.length, dates })
+}
+
+// The app has no client error reporter: an unexpected failure stays in the console, for whoever looks into it.
+function reportUnexpected(message: string, failure: unknown) {
+  // biome-ignore lint/suspicious/noConsole: no client error reporter exists, the console is the only trace
+  console.error(message, failure)
+}
+
+function readFailureMessage(failure: unknown): string {
+  if (!isKnownReadError(failure)) reportUnexpected('reading a workbook failed', failure)
+  return readFailureOf(failure) === 'password'
+    ? m.programs_workbook_error_password()
+    : m.programs_workbook_error_not_workbook()
+}
+
+/** Posts the read workbook: the message of why the server refused it, or null when it kept it. */
+async function postWorkbook(body: WorkbookPost['body']): Promise<string | null> {
+  try {
+    const response = await fetch('/programs/workbook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return response.ok ? null : postError(postFailureOf(response.status))
+  } catch (failure) {
+    reportUnexpected('posting a workbook failed', failure)
+    return postError('connection')
+  }
+}
+
+/** Reads the dropped file and keeps what it read. Null when kept (the skipped weeks are said), else why not. */
+async function keepDropped(file: File): Promise<string | null> {
+  let read: WorkbookRead
+  try {
+    read = await readWorkbookPdf(file)
+  } catch (failure) {
+    return readFailureMessage(failure)
+  }
+  if (!read.ok) return readError(read)
+  const post = workbookPostOf(read)
+  if (post.body.weeks.length === 0) return m.programs_workbook_error_no_week()
+  const refusal = await postWorkbook(post.body)
+  if (refusal) return refusal
+  if (post.skipped.length > 0) toast.warning(skippedNotice(post.skipped))
+  return null
+}
+
+/** Reads the dropped PDF, posts what it read, then opens the proposal. Each failure says where it happened. */
 function useWorkbookDrop() {
   const [, setSearchParams] = useSearchParams()
   const [busy, setBusy] = useState(false)
@@ -33,22 +98,13 @@ function useWorkbookDrop() {
     setBusy(true)
     setError(null)
     try {
-      const read = await readWorkbookPdf(file)
-      if (!read.ok) return setError(readError(read))
-      if (read.workbook.weeks.length === 0) return setError(m.programs_workbook_error_no_week())
-      const response = await fetch('/programs/workbook', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(read.workbook),
-      })
-      if (!response.ok) return setError(m.programs_workbook_error_upload())
+      const refusal = await keepDropped(file)
+      if (refusal) return setError(refusal)
       // The page's loader runs again with the param: the kept workbook, then its proposal.
       setSearchParams(params => {
         params.set(WORKBOOK_PROPOSAL_PARAM, '1')
         return params
       })
-    } catch {
-      setError(m.programs_workbook_error_not_workbook())
     } finally {
       setBusy(false)
     }
@@ -56,7 +112,7 @@ function useWorkbookDrop() {
   return { drop, busy, error }
 }
 
-function DropZone({ notCoveredSince }: { notCoveredSince: string | null }) {
+function DropZone({ notice }: { notice: string | null }) {
   const input = useRef<HTMLInputElement>(null)
   const { drop, busy, error } = useWorkbookDrop()
   const pick = (files: FileList | null) => {
@@ -66,9 +122,7 @@ function DropZone({ notCoveredSince }: { notCoveredSince: string | null }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {notCoveredSince && (
-        <Callout tone="neutral">{m.programs_workbook_not_covered({ date: weekDay(notCoveredSince) })}</Callout>
-      )}
+      {notice && <Callout tone="neutral">{notice}</Callout>}
       <label
         className="border-border bg-surface hover:border-brand focus-within:ring-ring flex cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-dashed px-4 py-3 text-sm transition-colors focus-within:ring-2"
         onDragOver={event => event.preventDefault()}
@@ -112,11 +166,17 @@ function DropZone({ notCoveredSince }: { notCoveredSince: string | null }) {
 
 /**
  * What « Modifier le planning » offers about the workbook above a midweek programme: drop the PDF, fill from the kept
- * workbook, or say this week has no programme in it. The proposal itself is drawn by WorkbookProposalPanel.
+ * workbook, say this week could not be read, or say this week has no programme in it. The proposal itself is drawn by
+ * WorkbookProposalPanel.
  */
 export function WorkbookStrip({ state }: { state: WorkbookPanelState }) {
-  if (state.status === 'none') return <DropZone notCoveredSince={null} />
-  if (state.status === 'not-covered') return <DropZone notCoveredSince={state.lastWeek} />
+  if (state.status === 'none') return <DropZone notice={null} />
+  if (state.status === 'not-covered') {
+    return (
+      <DropZone notice={state.lastWeek ? m.programs_workbook_not_covered({ date: weekDay(state.lastWeek) }) : null} />
+    )
+  }
+  if (state.status === 'unread') return <DropZone notice={m.programs_workbook_unread()} />
   if (state.status === 'no-week') return <Callout tone="neutral">{m.programs_workbook_no_week()}</Callout>
   if (state.status !== 'available') return null
   return (

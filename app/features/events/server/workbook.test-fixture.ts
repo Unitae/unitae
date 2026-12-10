@@ -44,7 +44,7 @@ export interface WorkbookFixture {
   /** A member with a linked account (so a notice reaches them): the member's id and the account's. */
   person(firstname: string): Promise<{ memberId: number; accountId: number }>
   /** Keeps a workbook issue holding these weeks. */
-  keepWorkbook(issue: string, weeks: WorkbookWeek[]): Promise<void>
+  keepWorkbook(issue: string, weeks: WorkbookWeek[], unreadWeeks?: string[]): Promise<void>
   /** A midweek meeting with its programme (draft unless `status` says) and its items, in the order given. */
   meeting(args: {
     items: FixtureItem[]
@@ -87,13 +87,14 @@ export async function inWorkbookCongregation(fn: (fixture: WorkbookFixture) => P
           })
           return { memberId: member.id, accountId: account.id }
         },
-        async keepWorkbook(issue, weeks) {
+        async keepWorkbook(issue, weeks, unreadWeeks = []) {
           await tx.workbook.create({
             data: {
               congregationId,
               issue,
               language: 'fr',
               weeks: weeks as unknown as Prisma.InputJsonValue,
+              unreadWeeks,
               uploadedById: actorId,
             },
           })

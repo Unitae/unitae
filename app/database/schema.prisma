@@ -2026,6 +2026,9 @@ model Workbook {
   language String
   // The `WorkbookWeek[]` of the read (model/workbook.type.ts), validated on save.
   weeks    Json
+  // The ISO Mondays (`YYYY-MM-DD`) of the weeks the read could not make out: a meeting in one of them is told the
+  // workbook could not be read for it, rather than that no week covers it. Replaced with `weeks` on each save.
+  unreadWeeks String[] @default([])
 
   uploadedBy   UserAccount? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedById Int?

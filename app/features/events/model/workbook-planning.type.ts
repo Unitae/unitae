@@ -75,6 +75,8 @@ export type WorkbookPanelState =
   | { status: 'none' }
   /** Workbooks are kept but none covers this meeting: the drop zone, saying where the kept ones stop. */
   | { status: 'not-covered'; lastWeek: string | null }
+  /** A kept issue lists this meeting's week as one its read could not make out: the drop zone, for a better read. */
+  | { status: 'unread' }
   /** A kept issue spans this meeting but has no programme that week (the Memorial week). */
   | { status: 'no-week' }
   /** A kept workbook covers this meeting: « Remplir avec le cahier ». */

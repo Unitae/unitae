@@ -8822,6 +8822,24 @@
     ],
     "programs_workbook_answer_first": "Responda às partes assinaladas antes de validar",
     "programs_workbook_nothing": "Nada a alterar: validar marca o programa como preenchido com o manual de atividades",
+    "programs_workbook_unread": "O manual de atividades não pôde ser lido para esta semana: preencha-a à mão.",
+    "programs_workbook_skipped": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Não foi possível ler {count} semana: {dates}. Preencha-a à mão.",
+                "countPlural=*": "Não foi possível ler {count} semanas: {dates}. Preencha-as à mão."
+            }
+        }
+    ],
+    "programs_workbook_error_password": "Este PDF está protegido por palavra-passe: não pode ser lido.",
+    "programs_workbook_error_connection": "O manual de atividades não pôde ser enviado: verifique a ligação e tente novamente.",
+    "programs_workbook_error_forbidden": "Não tem permissão para guardar o manual de atividades.",
+    "programs_workbook_error_refused": "O servidor não pôde ler o manual de atividades.",
     "programs_workbook_confirm_title": "Alterar um programa publicado?",
     "programs_workbook_confirm_body": "Os membros já veem este programa: muda assim que validar.",
     "programs_workbook_confirm_notified": "Serão avisados de que a sua parte foi cancelada: {names}.",

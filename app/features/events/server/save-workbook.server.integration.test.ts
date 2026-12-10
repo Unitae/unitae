@@ -27,10 +27,11 @@ function part(number: number, title: string) {
   return { number, section: 'treasures', title, minutes: 10, kind: 'talk' } as const
 }
 
-function workbookOf(issue: string, starts: string[], title = 'Sujet imaginaire'): Workbook {
+function workbookOf(issue: string, starts: string[], title = 'Sujet imaginaire'): Workbook & { unreadWeeks: string[] } {
   return {
     issue,
     language: 'fr',
+    unreadWeeks: [],
     weeks: starts.map(start => ({
       start,
       reading: 'LIVRE IMAGINAIRE 1-2',
@@ -78,6 +79,21 @@ describe('saveWorkbook', () => {
       const found = await findWorkbookWeek(db, '2031-09-01')
       expect(found?.week.parts[0]?.title).toBe('Titre remplacé')
       expect(await listWorkbookWeekStarts(db)).toEqual(['2031-09-01'])
+    })
+  })
+
+  it('keeps the weeks it could not read, and saving the issue again replaces that list too', async () => {
+    await inCongregation(async (db, congregationId, actorId) => {
+      await saveWorkbook(
+        db,
+        { ...workbookOf('2031-09', ['2031-09-01']), unreadWeeks: ['2031-09-08'] },
+        congregationId,
+        actorId,
+      )
+      expect((await db.workbook.findFirst({ where: { issue: '2031-09' } }))?.unreadWeeks).toEqual(['2031-09-08'])
+
+      await saveWorkbook(db, workbookOf('2031-09', ['2031-09-01']), congregationId, actorId)
+      expect((await db.workbook.findFirst({ where: { issue: '2031-09' } }))?.unreadWeeks).toEqual([])
     })
   })
 })

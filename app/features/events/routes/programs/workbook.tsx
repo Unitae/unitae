@@ -3,7 +3,10 @@ import { workbookSchema } from '~/features/events/schemas/workbook.schema'
 import { saveWorkbook } from '~/features/events/server/save-workbook.server'
 import { canEditProgrammeSchedules } from '~/features/events/server/schedule-rights.server'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import type { Route } from './+types/workbook'
+
+const logger = createLogger('programs-workbook')
 
 // POST /programs/workbook: keeps the midweek workbook the browser read from its PDF, for its weeks. A resource route:
 // no page, the JSON body in, the outcome out. Whoever may edit a midweek programme schedule may post it.
@@ -23,7 +26,11 @@ export async function action({ request, context }: Route.ActionArgs) {
     return refused('body must be JSON', 400)
   }
   const parsed = workbookSchema.safeParse(payload)
-  if (!parsed.success) return refused(parsed.error.issues[0]?.message ?? 'invalid workbook', 400)
+  if (!parsed.success) {
+    const first = parsed.error.issues[0]
+    logger.warn('refused a kept workbook', { field: first?.path.join('.') ?? '', reason: first?.message ?? '' })
+    return refused(first?.message ?? 'invalid workbook', 400)
+  }
 
   return withScopeFromContext(context, async db => {
     const may = await canEditProgrammeSchedules(
