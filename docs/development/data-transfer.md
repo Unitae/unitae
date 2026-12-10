@@ -12,14 +12,16 @@ A `.unitae` archive is a ZIP with three top-level entries:
 | `data/<entity>.ndjson` | One file per entity type, in newline-delimited JSON. Each line is one row. Every file is written, empty when there are no rows (`audit-logs` only with `includeAuditLogs`): a restore tells a newer archive by a file being there |
 | `files/`               | Uploaded user files (board PDFs, territory cards). Only present when the export was created with `includeFiles: true`                                                                                                             |
 
-The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.46`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
+The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.47`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
 
-### Events in the current archive (2.43)
+### Events in the current archive (2.47)
 
 | File | Carries |
 | --- | --- |
 | `events.ndjson` | Each event: name, dates, `allDay`, `format` (`OnSite`, `Hybrid`, `Remote`, or null), its type, `origin`, `createdById`, `recurrenceRuleId`, `occurrenceDay`, `changedOnce`, `schedulesGivenAt`, `contentChangedAt`. No status. |
-| `programme-templates.ndjson` | Each event type: name, colour, `attendanceKind`, `wholeDays`, `durationDays`, `responsibleRoleId`, default times. No weekday, hours or recurrence. |
+| `programme-templates.ndjson` | Each event type: name, colour, `attendanceKind`, `wholeDays`, `durationDays`, `responsibleRoleId`, default times, `proposesWorkbook` (a midweek type proposes its workbook). No weekday, hours or recurrence. |
+| `workbooks.ndjson` | The midweek workbooks kept for their weeks: one row per issue, its weeks as read, `unreadWeeks` (the Mondays the read could not make out), its uploader's account. See [the workbook](./workbook.md). |
+| `setting` rows in `settings.ndjson` | Each congregation setting, the workbook's slot choices (`workbook.slot-choices`, each slot by a custom type's key) among them. |
 | `recurrence-rules.ndjson` | Each type's repetitions, ended ones included: weekday, hours, name, `format`, field values, assignees, validity. No high-water mark. |
 | `event-audiences.ndjson` | Each audience that is not for everyone: groups, roles and people, none left included. |
 | `event-kind-fields.ndjson`, `event-field-values.ndjson` | Custom fields of the types and the answers on each event. |
@@ -40,8 +42,9 @@ archive without it restores the rule given here. Versions 2.28, 2.29 and 2.31 we
 
 | Version | Added | An archive of an older version restores as |
 | --- | --- | --- |
+| 2.47 | `unreadWeeks` on each workbook in `workbooks.ndjson`: the Mondays the read could not make out | Up to 2.46, none: a kept workbook lists no unread week |
 | 2.46 | `proposesWorkbook` on each event type in `programme-templates.ndjson`: a midweek type proposes its workbook on creation | Up to 2.45, no type proposes it: an existing type keeps its setting, a new one starts without it |
-| 2.45 | `workbookFilledAt` on each schedule in `schedules.ndjson`: when the workbook's proposal was applied to the programme | Up to 2.44, no schedule is marked: the programme stays offered « Remplir avec le cahier » until it is filled |
+| 2.45 | `workbookFilledAt` on each schedule in `schedules.ndjson`: when the workbook's proposal was applied to the programme | Up to 2.44, no schedule is marked: the programme stays offered « Fill from the workbook » until it is filled |
 | 2.44 | `workbooks.ndjson`: the midweek workbooks kept for their weeks, one row per issue, its uploader remapped to the imported account | Up to 2.43, none kept |
 | 2.43 | A `fieldValues` answer or an `assignees` duty may be a rotation (`{ turns, from, swaps }`), each turn in the shape above, an empty turn as null | Up to 2.42, single values only; each comes back as a single value under the “Always” option |
 | 2.42 | A repetition's duty given to a publisher group (`{ group }`) or a free text (`{ text }`); a bare member id still means a person | Up to 2.41, persons only |

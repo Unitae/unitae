@@ -1,8 +1,8 @@
 # The midweek meeting workbook
 
-How the app reads the midweek meeting workbook (« Vie chrétienne et ministère », the PDF a congregation downloads every two months) to
-pre-fill its midweek programmes. This page covers the reading; what is filled and how the person validates it is in
-[the product docs](../product/events.md).
+How the app reads the midweek meeting workbook (« Our Christian Life and Ministry—Meeting Workbook », the PDF a
+congregation downloads every two months), keeps what it reads, and pre-fills the midweek programmes from it. What is
+filled and how the person validates it is in [the product docs](../product/events.md).
 
 ## What is kept
 
@@ -41,13 +41,16 @@ PDF ──pdf.js──▶ page layouts ──▶ lines, column by column ──�
   tell a part's kind. Another edition is refused by its code. Adding one is adding its vocabulary there, checked on a
   real issue as below;
 - a week starts at its heading (« 1er-7 SEPTEMBRE JÉRÉMIE 4-5 », « 29 SEPTEMBRE – 5 OCTOBRE … »). A heading with the days
-  alone carries a week on further in the file (its Christian life printed after the next week); a page without a
-  heading carries on the week before it. A page of days (« MARDI 16 SEPTEMBRE », as in the Memorial reading) is not a week;
-- a part is a numbered line in sequence (`N. Title (x min)`, « min. » in some editions), its title possibly wrapped over the next lines (a word cut with a hyphen at the line's end is joined back). Its
-  kind comes from its section and title, and in the ministry section from what follows its length or starts the next
-  line: « Discussion », « Démonstration », « Discours », « Discours par le président » (the chairman's talk);
-- a week that does not read cleanly is left out with the reason, never guessed: a gap in its numbers, its sections
-  out of order or missing, no congregation Bible study at its end, or a first day that is not a Monday.
+  alone opens its week and carries the rest: a week can be carried on further in the file (its Christian life printed
+  after the next week). A page without a heading carries on the week before it. A page of days (« MARDI 16 SEPTEMBRE »,
+  as in the Memorial reading) is not a week;
+- a part is a numbered line in sequence (`N. Title (x min)`, « min. » in some editions), its title possibly wrapped over
+  the next lines (a word cut with a hyphen at the line's end is joined back). Its kind comes from its section and title,
+  and in the ministry section from what follows its length or starts the next line: « Discussion », « Démonstration »,
+  « Discours », « Discours par le président » (the chairman's talk);
+- a week that does not read cleanly is left out with the reason, never guessed: a gap in its numbers, its sections out
+  of order or missing, no congregation Bible study at its end, or a first day that is not a Monday. The reason is one of
+  `WorkbookWeekProblem`, and the browser keeps the skipped weeks (see [Storage](#storage)).
 
 ## Tests and real workbooks
 
@@ -62,27 +65,84 @@ text of the same file.
 ## Storage
 
 The read workbook is kept per congregation, for its weeks: only what `readWorkbook` returns, never the PDF. The table
-is `Workbook` (one row per issue: `issue`, `language`, the `weeks` as read, the uploading account, `updatedAt`), with
-`(congregationId, issue)` unique, so saving an issue again replaces it. The newest issue holding a week is the one a
-meeting's programme takes that week from (`findWorkbookWeek`, `workbook.queries.ts`). No screen lists or deletes kept
+is `Workbook` (one row per issue: `issue`, `language`, the `weeks` as read, `unreadWeeks`, the uploading account,
+`updatedAt`), with `(congregationId, issue)` unique, so saving an issue again replaces it: its weeks and its unread weeks
+both. `unreadWeeks` holds the ISO Mondays (`YYYY-MM-DD`) of the weeks the read skipped (migration
+`20261228110000_workbook_unread_weeks`). The newest issue holding a week is the one a meeting's programme takes that
+week from: the most recently saved one (`findWorkbookWeek`, `workbook.queries.ts`). A week read back from the database
+is checked with the week schema; a row that no longer reads is left out and logged. No screen lists or deletes kept
 workbooks yet.
 
-The browser reads the PDF (`ui/read-workbook-pdf.ts`) and posts the JSON to `POST /programs/workbook`
-(`routes/programs/workbook.tsx`). The body is checked by `schemas/workbook.schema.ts` (issue, language, 1 to 12 weeks, a
-Monday start, 1 to 20 parts a week, the section and kind vocabularies, lengths and sizes). The server answers
-`{ ok, issue, weeks }`, a 400 with the first refused field, or a 403.
+The browser reads the PDF (`ui/read-workbook-pdf.ts`), then prepares what it posts (`model/workbook-post.ts`): each week
+the week schema refuses moves to the skipped weeks, and the skipped weeks that are Mondays are posted as `unreadWeeks`.
+It posts the JSON to `POST /programs/workbook` (`routes/programs/workbook.tsx`). The body is checked by
+`schemas/workbook.schema.ts` (issue, language, 1 to 12 weeks, Monday starts, 1 to 20 parts a week with unique numbers,
+the section and kind vocabularies, lengths and sizes, up to 60 unread weeks). The server answers `{ ok, issue, weeks }`,
+a 400 with the first refused field (logged), or a 403. A drop says where it failed: the PDF is protected, is not a
+workbook, the connection dropped, or the server refused it.
 
-Who may post: whoever may edit a midweek programme schedule, through `canEditProgrammeSchedules`
-(`server/schedule-rights.server.ts`): « Gérer », or the responsible role of a programme-kind schedule template. Nothing
-is applied to a programme by saving: filling the programmes from the kept weeks is a later step.
+Who may post: whoever may change a programme schedule, through `canEditProgrammeSchedules`
+(`server/schedule-rights.server.ts`): « Manage », or the responsible role of any programme-kind schedule template. Saving
+applies nothing: a programme changes only when its proposal is validated.
 
-Export and import carry the table as `workbooks.ndjson` (archive 2.44, see [data transfer](data-transfer.md)); the
-uploader comes back as the imported account, or empty.
+Export and import carry the table as `workbooks.ndjson` (archive 2.44, `unreadWeeks` from 2.47, see
+[data transfer](data-transfer.md)); the uploader comes back as the imported account, or empty.
+
+## The proposal and its apply
+
+`Modifier le planning` on a midweek programme opens the proposal with `?cahier=1` (the strip's « Fill from the workbook »
+and the programmes list's link both do). `planWorkbook` (`server/workbook-planning.server.ts`) computes it from the kept
+week and the programme as it is, in `model/workbook-proposal.ts`:
+
+- the parts are matched by region, in the order of the programme: treasures (the talk and the gems), reading, ministry,
+  living, then the study. Each region pairs its items and its parts in order, and a part gets the item of its slot: the
+  system type of its kind, or a custom type the congregation mapped to that slot;
+- a region that has more parts than items gets copies after its last item (ministry and living), or leaves the extra
+  parts unplaced for the person to place (treasures, reading, study); in treasures, ministry and living a region with
+  more items than parts removes the extra items, and the people on them are asked about (kept or removed);
+- the slots of custom types are the setting `workbook.slot-choices`, each slot mapped to a type by its key;
+- the proposal is a set of changes, each a fill, a retype, an add or a removal, with the people each one takes a part
+  from. What the page shows of it is `proposalViewOf` (`model/workbook-planning-view.ts`): names, never ids.
+
+The person answers each removal (keep or remove) and each unplaced part (the item that receives it, or none). « Validate
+the changes » posts the answers with the proposal's fingerprint (`fingerprintOf`): every change as ids and keys (never
+names, which depend on the locale), and the week's issue. `applyWorkbookProposal` (`server/apply-workbook-proposal.server.ts`):
+
+- takes a per-congregation advisory lock (`1_000_007`) before it reads the programme, so two applies run one after the
+  other;
+- recomputes the proposal and refuses it as `stale` when the fingerprint differs, and as `invalid` when two parts land
+  on one item or a system type the proposal needs is missing; nothing is written in either case;
+- writes the changes in one transaction (`workbook-apply-writes.server.ts`), in the order of the proposal, and orders the
+  programme after the added parts; an order that cannot be written rolls the whole apply back;
+- marks the programme `workbookFilledAt` on every applied outcome, even one with no change, and writes an audit entry.
+
+On a published programme the people a removed or retyped part takes from are told, except external speakers, who never
+are. The bar names them before the apply; a removal the person keeps tells nobody.
+
+## Unread weeks
+
+A meeting week the read could not make out is listed in `unreadWeeks`. `workbookStatusOf` gives it the status `unread`:
+the drop zone stays, with « The workbook could not be read for this week: fill it in by hand. » A readable copy of the
+same week in any kept issue wins over the mark. After a drop, the skipped weeks are said in a notice (« 2 weeks could not
+be read: 8 and 15 September »), dates in the page's locale.
 
 ## The programmes list link
 
-`Schedule.workbookFilledAt` (migration `20261228090000_schedule_workbook_filled_at`) is set by `applyWorkbookProposal` on every applied outcome, through `markWorkbookFilled` (`workbook-apply-writes.server.ts`), even when the proposal changes nothing. Stale or hidden outcomes leave it null.
+`Schedule.workbookFilledAt` (migration `20261228090000_schedule_workbook_filled_at`) is set by `applyWorkbookProposal`
+through `markWorkbookFilled` (`workbook-apply-writes.server.ts`), on every applied outcome. Stale or hidden outcomes leave
+it null.
 
-The programmes list offers « Remplir avec le cahier » (`workbookListLinkOf`, `model/workbook-list-link.ts`) on a midweek meeting's row when: the meeting is midweek (`isMidweekEvent`), its programme schedule is one the reader may fill (`canAssignParts`, the same rule as `canFillSchedule` for parts), a kept workbook covers its week, and `workbookFilledAt` is null. `eventsListRows` reads the covered weeks once (`listWorkbookWeekStarts`) and each row looks its week up in the set, the week read in the congregation's zone (`workbookWeekStartOf`). The link targets the programme's planning page with `?cahier=1`. Archive 2.45 carries `workbookFilledAt` on each schedule.
+The programmes list offers « Fill from the workbook » (`workbookListLinkOf`, `model/workbook-list-link.ts`) on a midweek
+meeting's row when: the meeting is midweek (`isMidweekEvent`), its programme schedule is one the reader may change (the
+same rule as `changeableScheduleIds` in `schedule-changes.server.ts`: « Manage », or the responsible of the schedule's
+template; « Assign » alone does not), a kept workbook covers its week, and `workbookFilledAt` is null. `eventsListRows`
+reads the covered weeks once (`listWorkbookWeekStarts`) and each row looks its week up in the set, the week read in the
+congregation's zone (`workbookWeekStartOf`). The link targets the programme's planning page with `?cahier=1`. Archive
+2.45 carries `workbookFilledAt` on each schedule.
 
-The switch `EventTemplate.proposesWorkbook` (migration `20261228100000_event_template_proposes_workbook`) is written by `updateTemplate` with the type's other fields, so its audit entry names it only when it changed. The settings action takes it only for a midweek kind (`_template-action.server.ts`), and the form sends it only on a midweek type (a hidden input, so an unchecked switch reads as « no »). `workbookListLinkOf` answers `validate` (« Cahier à valider », always visible) instead of `fill` when the type proposes it. Nothing is applied on the switch. Archive 2.46 carries it on each type (`programme-templates.ndjson`).
+The switch `EventTemplate.proposesWorkbook` (migration `20261228100000_event_template_proposes_workbook`) is written by
+`updateTemplate` with the type's other fields, so its audit entry names it only when it changed. The settings action takes
+it only for a midweek kind (`_template-action.server.ts`), and the form sends it only on a midweek type (a hidden input,
+so an unchecked switch reads as « no »). `workbookListLinkOf` answers `validate` (« Workbook to validate », always visible)
+instead of `fill` when the type proposes it. Nothing is applied on the switch. Archive 2.46 carries it on each type
+(`programme-templates.ndjson`).
