@@ -97,7 +97,7 @@ The **…** menu of its block offers:
 
 ## Edit a schedule
 
-**Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page. A midweek meeting’s program can also be filled there from the Life and Ministry Meeting Workbook, with **Fill from the workbook**.
+**Edit the schedule**, in its block, opens its parts or services on their own page: add them, change them, reorder them. Assigning people is done on the meeting’s page. A midweek meeting’s program can also be filled there from the Our Christian Life and Ministry—Meeting Workbook, with **Fill from the workbook**.
 
 **Edit the event**, at the top of the page, changes its name, its date, its times and the answers to its type’s questions, and assigns the services of schedules filled in the form.
 

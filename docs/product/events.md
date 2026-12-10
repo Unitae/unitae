@@ -184,7 +184,7 @@ workbook, for whoever may fill that programme.
 
 - **Drop the workbook** (the two-month PDF from jw.org). It is read in the browser and only the read content is kept
   per congregation, never the PDF. Its weeks then serve every meeting in them: **Fill from the workbook** needs no file.
-  A new workbook adds its weeks. French workbooks only for now. A week without a programme in the workbook (the
+  A new workbook adds its weeks. French, English and Portuguese (Portugal) editions are read. A week without a programme in the workbook (the
   Memorial week) leaves the schedule as it is.
 - **The proposal** replaces the parts on the page until it is validated or discarded. Parts are recognised by their
   system type (Midweek Talk, Bible Reading, School Demonstration, School Talk, Congregation Bible Study) and their order,
