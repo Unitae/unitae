@@ -5,7 +5,7 @@ title: Comment tenir à jour les listes d’orateurs extérieurs ?
 summary: Mettre à jour la liste qu’une assemblée vous envoie, et envoyer la vôtre.
 module: external-speakers
 permission: CanViewExternalSpeakers, CanManageExternalSpeakers
-keywords: orateurs extérieurs, orateur, discours public, liste, PDF, assemblée, responsable des discours, coordinateur, notre liste, envoyer, retirer, plan, numéro de discours
+keywords: scan, scanné, image, orateurs extérieurs, orateur, discours public, liste, PDF, assemblée, responsable des discours, coordinateur, notre liste, envoyer, retirer, plan, numéro de discours
 related:
 order: 1
 ---
@@ -27,9 +27,15 @@ Sur un ordinateur ou une tablette :
 4. Vérifiez les lignes à côté du PDF et corrigez-les au besoin. Un nom déjà connu dans une autre assemblée demande s’il s’agit du même frère : **Oui, il change d’assemblée** ou **Non, un autre frère**. Un nouveau nom qui a le même téléphone ou e-mail qu’un de vos orateurs absents de la liste pose la même question : **Oui, le même frère** garde son historique. Un numéro de discours au-delà de 200 est signalé, à vérifier sur le PDF.
 5. Cliquez sur **Enregistrer la liste du …** Rien n’est enregistré avant : tout s’applique d’un coup, et le PDF reste sur la fiche de l’assemblée.
 
-Un PDF scanné (une image), ou dont une partie est dessinée plutôt qu’écrite (c’est le cas de certaines imprimantes PDF), est lu sur l’image de ses pages : cela prend quelques secondes de plus, et cette lecture se fait sur votre appareil, sans service extérieur. L’écran indique alors que la liste a été lue sur l’image : vérifiez les lignes avec le PDF, en particulier les e-mails marqués **E-mail à vérifier**. Si rien n’a pu être lu, saisissez les lignes à la main, le PDF à côté.
-
 La première liste d’une assemblée ? Cliquez sur **Nouvelle assemblée**, puis sur **Créer et importer sa liste**.
+
+## Une liste scannée ou dessinée
+
+Un PDF scanné (une image), ou dont une partie est dessinée plutôt qu’écrite (c’est le cas de certaines imprimantes PDF), est lu sur l’image de ses pages. Cela prend quelques secondes de plus, et cette lecture se fait sur votre appareil, sans service extérieur. Une page scannée un peu de travers est redressée, et les traits d’un tableau scanné séparent ses orateurs comme dans un PDF.
+
+L’écran indique alors que la liste a été lue sur l’image : vérifiez les lignes avec le PDF, en particulier les e-mails marqués **E-mail à vérifier**, ceux des orateurs comme ceux des contacts. Une page scannée de côté ou à l’envers ne se lit pas. Si rien n’a pu être lu, saisissez les lignes à la main, le PDF à côté.
+
+Pour une lecture sans erreur, demandez plutôt à l’assemblée le PDF enregistré depuis son traitement de texte : son texte se lit tel quel.
 
 ## Retirer un orateur
 

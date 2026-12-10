@@ -5,7 +5,7 @@ title: Como mantenho atualizadas as listas de oradores visitantes?
 summary: Atualize a lista que uma congregação lhe envia e envie a sua.
 module: external-speakers
 permission: CanViewExternalSpeakers, CanManageExternalSpeakers
-keywords: oradores visitantes, oradores de fora, orador, discurso público, lista, PDF, congregação, coordenador do discurso público, coordenador, a nossa lista, enviar, retirar, esboço, número de discurso
+keywords: digitalização, digitalizado, imagem, oradores visitantes, oradores de fora, orador, discurso público, lista, PDF, congregação, coordenador do discurso público, coordenador, a nossa lista, enviar, retirar, esboço, número de discurso
 related:
 order: 1
 ---
@@ -27,9 +27,15 @@ Num computador ou tablet:
 4. Confira as linhas junto ao PDF e corrija-as, se necessário. Se já existir um orador com o mesmo nome noutra congregação, a aplicação pergunta se é o mesmo irmão: **Sim, muda de congregação** ou **Não, é outro irmão**. Um nome novo com o mesmo telefone ou e-mail de um dos seus oradores ausentes da lista faz a mesma pergunta: **Sim, é o mesmo irmão** mantém o histórico. Um número de discurso acima de 200 é assinalado, para conferir no PDF.
 5. Clique em **Guardar a lista de …**. Nada é guardado antes: todas as alterações são aplicadas de uma só vez e o PDF fica no registo da congregação.
 
-Um PDF digitalizado (uma imagem), ou com parte do texto desenhada em vez de escrita (algumas impressoras de PDF fazem-no), é lido a partir da imagem das páginas: demora mais alguns segundos, e esta leitura é feita no seu dispositivo, sem nenhum serviço externo. O ecrã indica então que a lista foi lida a partir da imagem: confira as linhas com o PDF, sobretudo os e-mails marcados **Verificar e-mail**. Se não for possível ler nada, introduza as linhas manualmente, com o PDF ao lado.
-
 É a primeira lista de uma congregação? Clique em **Nova congregação** e depois em **Criar e importar a lista**.
+
+## Uma lista digitalizada ou desenhada
+
+Um PDF digitalizado (uma imagem), ou com parte do texto desenhada em vez de escrita (algumas impressoras de PDF fazem-no), é lido a partir da imagem das páginas. Demora mais alguns segundos, e esta leitura é feita no seu dispositivo, sem nenhum serviço externo. Uma página digitalizada ligeiramente torta é endireitada, e as linhas de uma tabela digitalizada separam os oradores como num PDF.
+
+O ecrã indica então que a lista foi lida a partir da imagem: confira as linhas com o PDF, sobretudo os e-mails marcados **Verificar e-mail**, tanto os dos oradores como os dos contactos. Uma página digitalizada de lado ou ao contrário não pode ser lida. Se não for possível ler nada, introduza as linhas manualmente, com o PDF ao lado.
+
+Para uma leitura sem erros, peça antes à congregação o PDF guardado a partir do seu processador de texto: o texto é lido tal como está.
 
 ## Retirar um orador
 
