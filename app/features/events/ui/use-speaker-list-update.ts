@@ -13,9 +13,7 @@ import {
   unansweredRows,
   withoutRow,
 } from '~/features/events/model/speaker-list-diff'
-import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
-import { extractPdfLayout } from '~/shared/ui/pdf/load-pdfjs'
-import { hasDrawnText } from '~/shared/utils/pdf-layout'
+import { readReceivedList } from './read-received-list'
 
 // The state of the « Mettre à jour la liste » screen: the rows (the current list until a PDF is read), the contacts,
 // the answers to « le même frère ? », the PDF and the list's date — and what saving them would change. Nothing counts
@@ -23,9 +21,13 @@ import { hasDrawnText } from '~/shared/utils/pdf-layout'
 
 export type ReadState =
   | { kind: 'idle' }
-  | { kind: 'reading' }
-  /** `drawn`: part of the PDF is drawn as outlines, so some lines could not be read. */
-  | { kind: 'read'; count: number; drawn: boolean }
+  /** `image`: the pages' picture is being read. */
+  | { kind: 'reading'; image: boolean }
+  /**
+   * `drawn`: part of the PDF is drawn as outlines, so some lines could not be read. `fromImage`: the list was read
+   * from the pages' picture; `doubtful`, the e-mails read there that are worth checking.
+   */
+  | { kind: 'read'; count: number; drawn: boolean; fromImage: boolean; doubtful: string[] }
   | { kind: 'scanned' }
   | { kind: 'error' }
 
@@ -77,11 +79,15 @@ export function useSpeakerListUpdate({
 
   async function importPdf(next: File) {
     setFile(next)
-    setRead({ kind: 'reading' })
+    setRead({ kind: 'reading', image: false })
     setListDate(new Date().toISOString().slice(0, 10))
     try {
-      const pages = await extractPdfLayout(await next.arrayBuffer())
-      const parsed = readSpeakerList(pages)
+      const {
+        list: parsed,
+        drawn,
+        fromImage,
+        doubtful,
+      } = await readReceivedList(next, () => setRead({ kind: 'reading', image: true }))
       if (parsed.speakers.length === 0) {
         setRead({ kind: 'scanned' })
         return
@@ -91,7 +97,7 @@ export function useSpeakerListUpdate({
       const found = CONTACT_KEYS.filter(key => (parsed.contacts[key] ?? '') !== '')
       setContacts(previous => ({ ...previous, ...Object.fromEntries(found.map(key => [key, parsed.contacts[key]])) }))
       setContactsRead(new Set(found))
-      setRead({ kind: 'read', count: parsed.speakers.length, drawn: hasDrawnText(pages) })
+      setRead({ kind: 'read', count: parsed.speakers.length, drawn, fromImage, doubtful })
     } catch {
       setRead({ kind: 'error' })
     }

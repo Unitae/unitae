@@ -7099,7 +7099,9 @@
             }
         }
     ],
-    "external_speakers_update_scanned": "This PDF is an image (a scan or a photo): no line could be read. Correct the list by hand with the PDF beside it; it will be kept on the congregation’s record.",
+    "external_speakers_update_scanned": "No line could be read from this PDF, not even from the image of its pages. Correct the list by hand with the PDF beside it; it will be kept on the congregation’s record.",
+    "external_speakers_update_reading_image": "Reading the image of the pages…",
+    "external_speakers_update_from_image": "This list was read from the image of its pages: check the rows against the PDF, especially the e-mails flagged.",
     "external_speakers_update_drawn": "Part of this PDF is drawn, not written: it could not be read. Check the rows against the PDF.",
     "external_speakers_update_unreadable": "This file does not open as a PDF.",
     "external_speakers_update_list_date": "List of",
@@ -7117,6 +7119,7 @@
     "external_speakers_update_note_missing": "Missing from the new PDF. Remove him from the list? His visits stay in the history.",
     "external_speakers_update_keep": "Keep him",
     "external_speakers_update_tag_no_contact": "No contact",
+    "external_speakers_update_tag_check_email": "Check e-mail",
     "external_speakers_update_tag_returning": "Back",
     "external_speakers_update_tag_elsewhere": "Already known in {congregation}",
     "external_speakers_update_tag_moving": "Comes from {congregation}",

@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { OurBrother, OurSpeakerListPage } from '~/features/events/model/our-speaker.type'
+import { ocrPageLayout, pagesToRecognise } from '~/features/events/model/speaker-list-ocr'
 import { readSpeakerList } from '~/features/events/model/speaker-list-parse'
+import type { OcrWord } from '~/shared/utils/ocr-word'
 import { hasDrawnText, type PdfPageLayout } from '~/shared/utils/pdf-layout'
 import { readPdfLayoutOf } from '~/tests/helpers/pdf-text'
 import { type ExpectedRead, type ReadScore, scoreSpeakerListRead } from '~/tests/helpers/speaker-list-score'
@@ -13,6 +15,8 @@ import { renderOurSpeakerListPdf } from './our-speaker-list-pdf.server'
 // one shows here, and the pinned numbers are updated with it, so every change states what it gains or loses.
 
 const FIXTURES = join(import.meta.dirname, '__fixtures__', 'speaker-lists')
+/** Our own list drawn at 300 dpi and recognised by the engine the browser runs (tesseract.js, French), once. */
+const OCR_OURS = join(import.meta.dirname, '__fixtures__', 'speaker-lists-ocr', 'ours.json')
 
 const SHAPES: Record<string, string> = {
   A: 'a letter, one shaded card per speaker with its talks beside, the two contacts signed at the foot',
@@ -35,6 +39,16 @@ const BASELINE: Record<string, ReadScore> = {
   F: { speakers: 8, right: 8, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
   G: { speakers: 5, right: 5, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
   H: { speakers: 5, right: 3, partial: 1, missed: 1, fake: 1, contacts: 2, contactsRight: 0, contactsFake: 0 },
+  oursRecognised: {
+    speakers: 3,
+    right: 3,
+    partial: 0,
+    missed: 0,
+    fake: 0,
+    contacts: 2,
+    contactsRight: 2,
+    contactsFake: 0,
+  },
   ours: { speakers: 3, right: 3, partial: 0, missed: 0, fake: 0, contacts: 2, contactsRight: 2, contactsFake: 0 },
 }
 
@@ -130,16 +144,34 @@ describe('reading received speakers lists', () => {
     expect(fixtures.filter(fixture => hasDrawnText(fixture.pages)).map(fixture => fixture.shape)).toEqual(['H'])
   })
 
-  it('our own list, as the other congregations receive it', async () => {
+  it('asks for the picture of no list written as text, only of the drawn one', () => {
+    expect(
+      fixtures.filter(fixture => pagesToRecognise(fixture.pages).length > 0).map(fixture => fixture.shape),
+    ).toEqual(['H'])
+  })
+
+  async function ourListPages() {
     const { content } = await renderOurSpeakerListPdf(OUR_LIST, {
       congregationName: 'Saint-Étienne Nord',
       timezone: 'Europe/Paris',
       locale: 'fr',
       now: new Date('2026-11-11T09:00:00Z'),
     })
+    return readPdfLayoutOf(content)
+  }
 
-    const read = readSpeakerList(await readPdfLayoutOf(content))
+  it('our own list, as the other congregations receive it', async () => {
+    const pages = await ourListPages()
 
-    expect(scoreSpeakerListRead(read, OUR_LIST_READ)).toEqual(BASELINE.ours)
+    expect(pagesToRecognise(pages)).toEqual([])
+    expect(scoreSpeakerListRead(readSpeakerList(pages), OUR_LIST_READ)).toEqual(BASELINE.ours)
+  })
+
+  it('our own list read from its picture, as a scan of it would be', async () => {
+    const { words } = JSON.parse(readFileSync(OCR_OURS, 'utf8')) as { words: OcrWord[] }
+    // A scan has neither text nor drawn rules: only the recognised words.
+    const scan = (await ourListPages()).map(page => ocrPageLayout({ ...page, shapes: [] }, words))
+
+    expect(scoreSpeakerListRead(readSpeakerList(scan), OUR_LIST_READ)).toEqual(BASELINE.oursRecognised)
   })
 })

@@ -26,6 +26,8 @@ export interface PdfPageLayout {
   height: number
   boxes: PdfTextBox[]
   shapes: PdfShape[]
+  /** Pictures painted on the page: a page with none and no text is blank, not scanned. */
+  images?: number
 }
 
 type Matrix = [number, number, number, number, number, number]
@@ -56,6 +58,9 @@ export interface PdfOps {
   constructPath: number
   paintFormXObjectBegin: number
   paintFormXObjectEnd: number
+  paintImageXObject?: number
+  paintInlineImageXObject?: number
+  paintImageMaskXObject?: number
 }
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
@@ -92,6 +97,12 @@ function pathBox(ctm: Matrix, box: ArrayLike<number> | undefined, page: PdfShape
 }
 
 /** The paths' boxes, carried from their user space to the page through the transforms in force when drawn. */
+/** The pictures among the page's operators: a scan is one. */
+function imagesOf(operators: { fnArray: number[] }, ops: PdfOps): number {
+  const painters = [ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject]
+  return operators.fnArray.filter(fn => painters.includes(fn)).length
+}
+
 function shapesOf(operators: { fnArray: number[]; argsArray: unknown[] }, ops: PdfOps, page: PdfShape): PdfShape[] {
   const shapes: PdfShape[] = []
   const stack: Matrix[] = []
@@ -149,12 +160,15 @@ export async function readPdfLayout(document: PdfDocumentLike, ops: PdfOps): Pro
         : [],
     )
     let shapes: PdfShape[] = []
+    let images = 0
     try {
-      shapes = shapesOf(await page.getOperatorList(), ops, size)
+      const operators = await page.getOperatorList()
+      shapes = shapesOf(operators, ops, size)
+      images = imagesOf(operators, ops)
     } catch {
       shapes = []
     }
-    pages.push({ width: round(size.width), height: round(size.height), boxes, shapes })
+    pages.push({ width: round(size.width), height: round(size.height), boxes, shapes, images })
   }
   return pages
 }

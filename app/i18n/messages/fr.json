@@ -7099,7 +7099,9 @@
             }
         }
     ],
-    "external_speakers_update_scanned": "Ce PDF est une image (scan ou photo) : aucune ligne n’a pu être lue. Corrigez la liste à la main, le PDF reste affiché à côté ; il sera gardé sur la fiche de l’assemblée.",
+    "external_speakers_update_scanned": "Aucune ligne n’a pu être lue dans ce PDF, même sur l’image de ses pages. Corrigez la liste à la main, le PDF reste affiché à côté ; il sera gardé sur la fiche de l’assemblée.",
+    "external_speakers_update_reading_image": "Lecture de l’image des pages…",
+    "external_speakers_update_from_image": "Cette liste a été lue sur l’image de ses pages : vérifiez les lignes avec le PDF, en particulier les e-mails signalés.",
     "external_speakers_update_drawn": "Une partie de ce PDF est dessinée, pas écrite : elle n’a pas pu être lue. Vérifiez les lignes avec le PDF.",
     "external_speakers_update_unreadable": "Ce fichier ne s’ouvre pas comme un PDF.",
     "external_speakers_update_list_date": "Liste du",
@@ -7117,6 +7119,7 @@
     "external_speakers_update_note_missing": "Absent du nouveau PDF. Le retirer de la liste ? Ses visites restent dans l’historique.",
     "external_speakers_update_keep": "Le garder",
     "external_speakers_update_tag_no_contact": "Sans contact",
+    "external_speakers_update_tag_check_email": "E-mail à vérifier",
     "external_speakers_update_tag_returning": "Revient",
     "external_speakers_update_tag_elsewhere": "Déjà connu à {congregation}",
     "external_speakers_update_tag_moving": "Vient de {congregation}",

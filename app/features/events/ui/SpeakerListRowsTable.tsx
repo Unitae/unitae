@@ -1,6 +1,6 @@
 import { Plus, X } from 'lucide-react'
 import { useState } from 'react'
-import { isAskedMissing } from '~/features/events/model/speaker-list-diff'
+import { isAskedMissing, type ListRow } from '~/features/events/model/speaker-list-diff'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Input } from '~/shared/ui/input'
@@ -24,8 +24,19 @@ function Was({ show, value }: { show: boolean; value: string }) {
   )
 }
 
+/** A row with no phone nor e-mail, and one whose e-mail the engine doubted when it read the PDF's picture. */
+function contactFlags(row: ListRow, doubtful: string[]) {
+  if (row.status === 'retired') return { noContact: false, checkEmail: false }
+  const { phone, phone2, email, email2 } = row.fields
+  return {
+    noContact: [phone, phone2, email, email2].every(value => value.trim() === ''),
+    checkEmail: [email, email2].some(value => doubtful.includes(value)),
+  }
+}
+
 export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState }) {
   const { rows, answers } = state
+  const doubtful = state.read.kind === 'read' ? state.read.doubtful : []
   // Second phones and e-mails show only when there is one, or once asked for: no grid of empty boxes.
   const [opened, setOpened] = useState<Set<string>>(new Set())
   const open = (key: string) => setOpened(previous => new Set(previous).add(key))
@@ -54,11 +65,7 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                 ((row.status === 'elsewhere' || row.status === 'similar') && answers[row.key] == null) ||
                 (row.status === 'retired' && row.keep == null)
               const unusual = row.status === 'retired' ? [] : row.fields.talks.filter(talk => talk > HIGHEST_USUAL_TALK)
-              const noContact =
-                row.status !== 'retired' &&
-                [row.fields.phone, row.fields.phone2, row.fields.email, row.fields.email2].every(
-                  value => value.trim() === '',
-                )
+              const { noContact, checkEmail } = contactFlags(row, doubtful)
               const field = (name: 'name' | 'phone' | 'phone2' | 'email' | 'email2', label: string) => (
                 <Input
                   value={row.fields[name]}
@@ -92,7 +99,13 @@ export function SpeakerListRowsTable({ state }: { state: SpeakerListUpdateState 
                 >
                   <td className={TABLE_CELL}>
                     {field('name', m.external_speakers_field_name())}
-                    <SpeakerListRowNotes row={row} state={state} changed={changed} noContact={noContact} />
+                    <SpeakerListRowNotes
+                      row={row}
+                      state={state}
+                      changed={changed}
+                      noContact={noContact}
+                      checkEmail={checkEmail}
+                    />
                   </td>
                   <td className={TABLE_CELL}>
                     <span className="flex flex-col gap-1">

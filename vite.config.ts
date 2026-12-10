@@ -3,6 +3,10 @@ import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
+// The OCR engine fetches its language data by name (`<langPath>/fra.traineddata.gz`): that file keeps its name, in a
+// folder named after its content so a new version is never served from a stale cache.
+const KEEPS_ITS_NAME = /\.traineddata\.gz$/
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -17,5 +21,15 @@ export default defineConfig({
   ],
   resolve: {
     tsconfigPaths: true,
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        assetFileNames: asset =>
+          asset.names.some(name => KEEPS_ITS_NAME.test(name))
+            ? 'assets/[hash]/[name][extname]'
+            : 'assets/[name]-[hash][extname]',
+      },
+    },
   },
 })

@@ -13,7 +13,9 @@ import { Label } from '~/shared/ui/label'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
 import { cn } from '~/shared/utils/utils'
 import { SpeakerListRowsTable } from './SpeakerListRowsTable'
-import { useSpeakerListUpdate } from './use-speaker-list-update'
+import { type ReadState, type SpeakerListUpdateState, useSpeakerListUpdate } from './use-speaker-list-update'
+
+type ContactState = ReturnType<SpeakerListUpdateState['contactState']>
 
 // « Mettre à jour la liste »: the received PDF is read and compared with the list we have; it stays open beside the
 // rows so each one can be checked; nothing is saved before « Enregistrer », and the save bar only appears once
@@ -41,6 +43,37 @@ const CONTACT_ROWS = [
   { prefix: 'responsible', label: m.external_speakers_responsible },
   { prefix: 'coordinator', label: m.external_speakers_coordinator },
 ] as const
+
+/** Beside the list's date: the PDF being read, then how many speakers it gave. */
+function readProgress(read: ReadState, file: string): string | null {
+  if (read.kind === 'reading')
+    return read.image ? m.external_speakers_update_reading_image() : m.external_speakers_update_reading()
+  return read.kind === 'read' ? m.external_speakers_update_read({ file, count: read.count }) : null
+}
+
+/** What the read could not do: drawn lines, a list read from the picture, nothing read, not a PDF. */
+function ReadNotice({ read }: { read: ReadState }) {
+  if (read.kind === 'read' && read.drawn) return <Callout tone="warning" title={m.external_speakers_update_drawn()} />
+  if (read.kind === 'read' && read.fromImage)
+    return <Callout tone="warning" title={m.external_speakers_update_from_image()} />
+  if (read.kind === 'scanned') return <Callout tone="warning" title={m.external_speakers_update_scanned()} />
+  if (read.kind === 'error') return <Callout tone="danger" title={m.external_speakers_update_unreadable()} />
+  return null
+}
+
+/** A contact's state, or the e-mail to check when the engine doubted it on the PDF's picture. */
+function ContactStateTag({ state, checkEmail }: { state: ContactState; checkEmail: boolean }) {
+  if (checkEmail)
+    return (
+      <Tag className="bg-warning-soft text-warning-text border-transparent">
+        {m.external_speakers_update_tag_check_email()}
+      </Tag>
+    )
+  if (state === 'added') return <Tag tone="brand">{m.external_speakers_update_tag_added()}</Tag>
+  if (state === 'changed') return <Tag>{m.external_speakers_update_tag_changed()}</Tag>
+  if (state === 'unchanged') return <Tag>{m.external_speakers_update_tag_unchanged()}</Tag>
+  return null
+}
 
 export function SpeakerListUpdateScreen({ page }: { page: SpeakerListUpdatePage }) {
   const { congregation, current, elsewhere, timezone } = page
@@ -173,23 +206,17 @@ export function SpeakerListUpdateScreen({ page }: { page: SpeakerListUpdatePage 
                 />
               </div>
               <p className="text-muted-foreground pb-2 text-sm" aria-live="polite">
-                {state.read.kind === 'reading' && m.external_speakers_update_reading()}
-                {state.read.kind === 'read' &&
-                  m.external_speakers_update_read({ file: state.file.name, count: state.read.count })}
+                {readProgress(state.read, state.file.name)}
               </p>
             </div>
           )}
-          {state.read.kind === 'read' && state.read.drawn && (
-            <Callout tone="warning" title={m.external_speakers_update_drawn()} />
-          )}
-          {state.read.kind === 'scanned' && <Callout tone="warning" title={m.external_speakers_update_scanned()} />}
-          {state.read.kind === 'error' && <Callout tone="danger" title={m.external_speakers_update_unreadable()} />}
+          <ReadNotice read={state.read} />
 
           <section
             aria-label={m.external_speakers_update_contacts()}
             className="border-border bg-card rounded-lg border"
           >
-            <div className="text-faint border-border grid grid-cols-[180px_1fr_0.8fr_1.2fr_88px] items-center gap-2 border-b px-3 py-2.5 text-sm font-medium">
+            <div className="text-faint border-border grid grid-cols-[180px_1fr_0.8fr_1.2fr_128px] items-center gap-2 border-b px-3 py-2.5 text-sm font-medium">
               <h2 className="font-medium">{m.external_speakers_update_contacts()}</h2>
               <span>{m.external_speakers_update_col_name()}</span>
               <span>{m.external_speakers_field_phone()}</span>
@@ -199,8 +226,10 @@ export function SpeakerListUpdateScreen({ page }: { page: SpeakerListUpdatePage 
             <div className="flex flex-col gap-2 p-3">
               {CONTACT_ROWS.map(({ prefix, label }) => {
                 const contactState = state.contactState(prefix)
+                const email = state.contacts[`${prefix}Email`]
+                const checkEmail = state.read.kind === 'read' && email !== '' && state.read.doubtful.includes(email)
                 return (
-                  <div key={prefix} className="grid grid-cols-[180px_1fr_0.8fr_1.2fr_88px] items-center gap-2 text-sm">
+                  <div key={prefix} className="grid grid-cols-[180px_1fr_0.8fr_1.2fr_128px] items-center gap-2 text-sm">
                     <span>{label()}</span>
                     {CONTACT_PARTS.map(({ part, name }) => {
                       const key = `${prefix}${part}` as keyof SpeakerCongregationContacts
@@ -215,9 +244,7 @@ export function SpeakerListUpdateScreen({ page }: { page: SpeakerListUpdatePage 
                       )
                     })}
                     <span>
-                      {contactState === 'added' && <Tag tone="brand">{m.external_speakers_update_tag_added()}</Tag>}
-                      {contactState === 'changed' && <Tag>{m.external_speakers_update_tag_changed()}</Tag>}
-                      {contactState === 'unchanged' && <Tag>{m.external_speakers_update_tag_unchanged()}</Tag>}
+                      <ContactStateTag state={contactState} checkEmail={checkEmail} />
                     </span>
                   </div>
                 )

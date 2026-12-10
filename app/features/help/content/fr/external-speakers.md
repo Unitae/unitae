@@ -27,7 +27,7 @@ Sur un ordinateur ou une tablette :
 4. Vérifiez les lignes à côté du PDF et corrigez-les au besoin. Un nom déjà connu dans une autre assemblée demande s’il s’agit du même frère : **Oui, il change d’assemblée** ou **Non, un autre frère**. Un nouveau nom qui a le même téléphone ou e-mail qu’un de vos orateurs absents de la liste pose la même question : **Oui, le même frère** garde son historique. Un numéro de discours au-delà de 200 est signalé, à vérifier sur le PDF.
 5. Cliquez sur **Enregistrer la liste du …** Rien n’est enregistré avant : tout s’applique d’un coup, et le PDF reste sur la fiche de l’assemblée.
 
-Un PDF scanné (une image) ne se lit pas : saisissez alors les lignes à la main. Certains PDF ont une partie dessinée plutôt qu’écrite (c’est le cas de certaines imprimantes PDF) : l’écran le signale, et ces lignes sont à compléter à la main, le PDF à côté.
+Un PDF scanné (une image), ou dont une partie est dessinée plutôt qu’écrite (c’est le cas de certaines imprimantes PDF), est lu sur l’image de ses pages : cela prend quelques secondes de plus, et le PDF ne quitte pas votre appareil. L’écran indique alors que la liste a été lue sur l’image : vérifiez les lignes avec le PDF, en particulier les e-mails marqués **E-mail à vérifier**. Si rien n’a pu être lu, saisissez les lignes à la main, le PDF à côté.
 
 La première liste d’une assemblée ? Cliquez sur **Nouvelle assemblée**, puis sur **Créer et importer sa liste**.
 
