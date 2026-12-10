@@ -243,6 +243,7 @@ function UnplacedParts({
             <SelectItem value={SKIP}>{m.programs_workbook_unplaced_skip()}</SelectItem>
           </SelectContent>
         </Select>
+        <span className="text-faint text-xs">{m.programs_workbook_unplaced_hint()}</span>
       </div>
     )
   })

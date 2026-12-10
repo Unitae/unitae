@@ -19,6 +19,7 @@ function itemHolding(people: Partial<ProgrammeItem>): ProgrammeItem {
     allowExternalSpeaker: false,
     presetId: null,
     presetIsSystem: false,
+    templateItemId: null,
     presetKey: null,
     assigneeId: null,
     assistantId: null,

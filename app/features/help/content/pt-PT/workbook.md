@@ -25,7 +25,7 @@ A apostila mostra o que propõe no lugar das partes:
 - **Acrescentada**: a apostila tem mais uma parte nesta semana. Copia a parte anterior, com as suas salas e funções, e recebe o nome seguinte («4e partie» depois de «3e partie»);
 - **A retirar**: a apostila tem menos uma parte. Se alguém estiver designado, a parte pergunta primeiro: **Retirar a parte** ou **Mantê-la**;
 - **Tipo alterado**: a parte é de outro género nesta semana, por exemplo uma conversa no lugar de uma demonstração. As pessoas designadas são retiradas ao validar;
-- **A colocar**: a apostila não encontra onde pôr uma das suas partes. Escolha a parte que a recebe, ou **Não a preencher**. A escolha fica guardada para as reuniões seguintes.
+- **A colocar**: a apostila não encontra onde pôr uma das suas partes. Escolha a parte que a recebe, ou **Não a preencher**. Uma parte sem tipo recebe também este tipo no seu modelo de planeamento: as reuniões seguintes preenchem-se sem perguntar.
 
 A apostila reconhece as suas partes pelo tipo e pela ordem, nunca pelo nome. As suas outras partes (presidente, cânticos, oração) não mudam, e os cânticos não são preenchidos.
 

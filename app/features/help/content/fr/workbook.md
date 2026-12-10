@@ -25,7 +25,7 @@ Le cahier montre ce qu’il propose à la place des parties :
 - **Ajoutée** : le cahier a une partie de plus cette semaine. Elle copie la partie qui la précède, avec ses salles et ses rôles, et prend le nom suivant (« 4e partie » après « 3e partie ») ;
 - **À retirer** : le cahier a une partie de moins. Si quelqu’un y est prévu, la partie demande d’abord : **Retirer la partie** ou **La garder** ;
 - **Type changé** : la partie n’est plus de la même sorte cette semaine, par exemple une discussion à la place d’un sujet de l’école. Les personnes prévues en sont retirées à la validation ;
-- **À placer** : le cahier ne trouve pas où mettre une de ses parties. Choisissez la partie qui la reçoit, ou **Ne pas la remplir**. Le choix est gardé pour les réunions suivantes.
+- **À placer** : le cahier ne trouve pas où mettre une de ses parties. Choisissez la partie qui la reçoit, ou **Ne pas la remplir**. Une partie sans type reçoit aussi ce type dans son modèle de planning : les réunions suivantes se remplissent sans demander.
 
 Le cahier reconnaît vos parties à leur type (**Sujet VCM**, **Lecture de la Bible**, **Sujet de l’école**, **Discours de l’école**, **Étude biblique de l’assemblée**) et à leur ordre, jamais à leur nom. Vos autres parties (président, cantiques, prière) ne changent pas, et les cantiques ne sont pas remplis.
 

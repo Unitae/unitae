@@ -8824,5 +8824,6 @@
     "programs_workbook_error_not_workbook": "Este PDF não é uma Apostila da Reunião Vida e Ministério. Descarregue a apostila de dois meses em jw.org.",
     "programs_workbook_error_language": "Por agora só se lê a apostila em francês. Largue a edição francesa.",
     "programs_workbook_error_no_week": "Não foi possível ler nenhuma semana nesta apostila.",
-    "programs_workbook_error_upload": "Não foi possível guardar a apostila. Tente de novo."
+    "programs_workbook_error_upload": "Não foi possível guardar a apostila. Tente de novo.",
+    "programs_workbook_unplaced_hint": "Uma parte sem tipo recebe também este tipo no seu modelo: as próximas reuniões preenchem-se sem perguntar."
 }

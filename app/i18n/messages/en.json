@@ -8824,5 +8824,6 @@
     "programs_workbook_error_not_workbook": "This PDF is not a Life and Ministry Meeting Workbook. Download the two-month workbook from jw.org.",
     "programs_workbook_error_language": "Only the French workbook can be read for now. Drop the French edition.",
     "programs_workbook_error_no_week": "No week could be read in this workbook.",
-    "programs_workbook_error_upload": "The workbook could not be kept. Try again."
+    "programs_workbook_error_upload": "The workbook could not be kept. Try again.",
+    "programs_workbook_unplaced_hint": "A part without a type also gets this type in its template: the next meetings will fill without asking."
 }

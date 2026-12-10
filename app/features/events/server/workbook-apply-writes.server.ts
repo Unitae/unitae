@@ -108,6 +108,24 @@ export async function retypeItem(
   }
 }
 
+/**
+ * Gives a template's part the type an untyped part made from it took from the workbook, so the next meetings made from
+ * the template come typed and are placed without asking (the user's choice). A template part that has a type keeps it.
+ */
+export async function typeTemplatePart(ctx: ApplyContext, templateItemId: number | null, preset: PresetRow) {
+  if (templateItemId == null) return 0
+  const { count } = await ctx.db.templateItem.updateMany({
+    where: { id: templateItemId, congregationId: ctx.congregationId, presetId: null },
+    data: {
+      presetId: preset.id,
+      speakerLabel: preset.speakerLabel,
+      readerLabel: preset.readerLabel,
+      allowExternalSpeaker: preset.allowExternalSpeaker,
+    },
+  })
+  return count
+}
+
 /** Removes a part: its holders are told first (the notice reads the item), then it goes with its waiting notices. */
 export async function removeItem(ctx: ApplyContext, item: ProgrammeItem): Promise<void> {
   await tellHolders(ctx, item)

@@ -13,6 +13,7 @@ import {
   fillItem,
   removeItem,
   retypeItem,
+  typeTemplatePart,
 } from '~/features/events/server/workbook-apply-writes.server'
 import { isMidweekEvent, planWorkbook, type WorkbookPlan } from '~/features/events/server/workbook-planning.server'
 import {
@@ -45,6 +46,8 @@ export interface ApplyCounts {
   add: number
   remove: number
   placed: number
+  /** Template parts given the type of a placed part. */
+  templateTyped: number
 }
 
 export interface ApplyArgs {
@@ -180,6 +183,7 @@ async function placeOne(run: Run, part: WorkbookPart, target: number) {
   let saved: { slot: WorkbookSlot; presetId: number } | null = null
   if (item.presetId == null) {
     await retypeItem(run.ctx, item, system, { clearPeople: false })
+    run.counts.templateTyped += await typeTemplatePart(run.ctx, item.templateItemId, system)
   } else if (slot != null) {
     saved = { slot, presetId: item.presetId }
   } else {
@@ -248,7 +252,7 @@ async function writeAll(
     plan,
     decisions,
     items: new Map(plan.items.map(item => [item.id, item])),
-    counts: { fill: 0, retype: 0, add: 0, remove: 0, placed: 0 },
+    counts: { fill: 0, retype: 0, add: 0, remove: 0, placed: 0, templateTyped: 0 },
     addedIds: [],
     removedIds: [],
   }

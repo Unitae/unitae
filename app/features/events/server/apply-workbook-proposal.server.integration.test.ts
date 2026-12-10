@@ -76,7 +76,10 @@ describe('applyWorkbookProposal', () => {
         timezone: TIMEZONE,
         decisions: { keep: [], place: { 'part-2': meeting.itemIds[0] }, fingerprint: plan.view.fingerprint },
       })
-      expect(outcome).toEqual({ outcome: 'applied', counts: { fill: 6, retype: 1, add: 1, remove: 1, placed: 1 } })
+      expect(outcome).toEqual({
+        outcome: 'applied',
+        counts: { fill: 6, retype: 1, add: 1, remove: 1, placed: 1, templateTyped: 0 },
+      })
 
       const after = await f.tx.item.findMany({
         where: { scheduleId: meeting.programmeId },
@@ -218,6 +221,34 @@ describe('applyWorkbookProposal', () => {
           decisions: { keep: [], place: { 'part-2': meeting.itemIds[1] }, fingerprint: plan.view.fingerprint },
         }),
       ).toEqual({ outcome: 'stale' })
+    })
+  })
+
+  it('gives the template’s part the type a placed untyped part takes, so the next meetings are typed', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const { items } = await programmeItems(f)
+      const meeting = await f.meeting({ items, status: 'draft' })
+      const template = await f.tx.scheduleTemplate.create({
+        data: { name: 'Modèle inventé', kind: 'programme', congregationId: f.congregationId },
+      })
+      const templatePart = await f.tx.templateItem.create({
+        data: { name: 'Ancien', scheduleTemplateId: template.id, congregationId: f.congregationId },
+      })
+      await f.tx.item.update({ where: { id: meeting.itemIds[0] }, data: { templateItemId: templatePart.id } })
+      const plan = await planOf(f, meeting.eventId, meeting.programmeId, 'draft')
+      if (plan == null) throw new Error('no plan')
+
+      await applyWorkbookProposal(f.tx, {
+        eventId: meeting.eventId,
+        congregationId: f.congregationId,
+        actorId: f.actorId,
+        timezone: TIMEZONE,
+        decisions: { keep: [], place: { 'part-2': meeting.itemIds[0] }, fingerprint: plan.view.fingerprint },
+      })
+
+      const typed = await f.tx.templateItem.findUnique({ where: { id: templatePart.id }, select: { presetId: true } })
+      expect(typed?.presetId).toBe(await f.preset('midweek-talk'))
     })
   })
 

@@ -192,7 +192,7 @@ workbook, for whoever may fill that programme.
   changes** (assignment history goes by name). A part the workbook adds copies the one before it, with its rooms and
   allowed roles, and takes the next ordinal name (« 4e partie »). A part it drops is removed, asking first when someone
   holds it. A part whose kind changes (a discussion instead of a student demonstration) changes type and loses its
-  assignees. A workbook part with nowhere to go asks which part receives it; the answer is kept for the next meetings.
+  assignees. A workbook part with nowhere to go asks which part receives it. An untyped part chosen takes the type, and so does the template part it was made from (the default template's ministry parts are untyped), so the next meetings are placed without asking; a custom-typed part chosen is remembered for its slot.
   The congregation's other parts (chairman, songs, prayer) never change, and songs are not filled.
 - **Validate the changes** saves it all at once. The programme stays as it was (a draft stays a draft); nobody is told,
   except on a published programme, where validating asks first and the people removed from a part are told.

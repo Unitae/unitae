@@ -73,6 +73,8 @@ export interface ProgrammeItem {
   allowExternalSpeaker: boolean
   presetId: number | null
   presetIsSystem: boolean
+  /** The template's part it was made from, if any. */
+  templateItemId: number | null
   presetKey: string | null
   assigneeId: number | null
   assistantId: number | null
@@ -197,6 +199,7 @@ export async function readProgrammeItems(
       readerLabel: item.readerLabel,
       allowExternalSpeaker: item.allowExternalSpeaker,
       presetId: item.preset?.id ?? null,
+      templateItemId: item.templateItemId,
       presetIsSystem: item.preset?.isSystem ?? false,
       presetKey: item.preset?.isSystem ? item.preset.key : null,
       assigneeId: item.assigneeId,
