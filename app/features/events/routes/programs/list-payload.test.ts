@@ -68,6 +68,10 @@ vi.mock('~/features/events/server/workbook.queries', () => ({
   listKeptIssueWeekStarts: () => Promise.resolve([]),
   listWorkbookWeekStarts: () => Promise.resolve([]),
 }))
+// Which programmes the reader may change, for the workbook link: none here either (its own tests read them).
+vi.mock('~/features/events/server/schedule-changes.server', () => ({
+  changeableScheduleIds: async () => new Set<number>(),
+}))
 vi.mock('~/features/events/server/programme-list.queries', () => ({
   congregationHasProgrammes: (_db: unknown, _congregationId: number, options: { viewer: unknown }) => {
     expect(options.viewer).toBe(reader)

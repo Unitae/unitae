@@ -1,16 +1,10 @@
 // The workbook read from its pages: the issue (from the code printed on its last page, « mwb31.09-F »), then week by
 // week the numbered parts with their section, title, length and kind. A week that does not read cleanly is left out
-// with the reason, never guessed. French workbooks only for now. Pure.
+// with the reason, never guessed. French, English and Portuguese (Portugal) editions: `workbook-languages.ts`. Pure.
 
 import type { PdfPageLayout } from '~/shared/utils/pdf-layout'
-import {
-  type Workbook,
-  WorkbookLanguage,
-  type WorkbookPart,
-  WorkbookPartKind,
-  WorkbookSection,
-  type WorkbookWeek,
-} from './workbook.type'
+import { type Workbook, type WorkbookPart, WorkbookPartKind, WorkbookSection, type WorkbookWeek } from './workbook.type'
+import { WORKBOOK_EDITIONS, type WorkbookHeading, type WorkbookVocabulary } from './workbook-languages'
 import { type WorkbookLine, type WorkbookPageText, workbookPageText } from './workbook-text'
 
 /** Why a week was left out. */
@@ -20,72 +14,22 @@ export type WorkbookRead =
   | { ok: true; workbook: Workbook; skipped: { start: string; problem: WorkbookWeekProblem }[] }
   | { ok: false; problem: 'not-workbook' | 'language' | 'no-week'; language?: string }
 
-/** The code on the workbook's last page: its year, its first month and its language (F: French, E: English…). */
+/** The code on the workbook's last page: its year, its first month and its edition (F: French, E: English, TPO…). */
 const ISSUE_CODE = /\bmwb(\d{2})\.(\d{2})-([A-Z]{1,3})\b/
-const LANGUAGES: Record<string, WorkbookLanguage> = { F: WorkbookLanguage.French }
-
-const MONTHS = new Map<string, number>(
-  [
-    'JANVIER',
-    'FÉVRIER',
-    'MARS',
-    'AVRIL',
-    'MAI',
-    'JUIN',
-    'JUILLET',
-    'AOÛT',
-    'SEPTEMBRE',
-    'OCTOBRE',
-    'NOVEMBRE',
-    'DÉCEMBRE',
-  ].map((name, index) => [name, index + 1]),
-)
-const MONTH = `(${[...MONTHS.keys()].join('|')})`
-// « 1er-7 SEPTEMBRE JÉRÉMIE 4-5 », « 29 SEPTEMBRE – 5 OCTOBRE JÉRÉMIE 9 », and on a page carrying a week on, its days alone.
-const SAME_MONTH = new RegExp(`^(\\d{1,2})(?:er)?\\s*[-–]\\s*\\d{1,2}(?:er)?\\s+${MONTH}(?:\\s+(.+))?$`)
-const TWO_MONTHS = new RegExp(`^(\\d{1,2})(?:er)?\\s+${MONTH}\\s*[-–]\\s*\\d{1,2}(?:er)?\\s+${MONTH}(?:\\s+(.+))?$`)
-
-const SECTIONS: Record<string, WorkbookSection> = {
-  'JOYAUX DE LA PAROLE DE DIEU': WorkbookSection.Treasures,
-  'APPLIQUE-TOI AU MINISTÈRE': WorkbookSection.Ministry,
-  'VIE CHRÉTIENNE': WorkbookSection.Living,
-}
 const SECTION_ORDER: WorkbookSection[] = [WorkbookSection.Treasures, WorkbookSection.Ministry, WorkbookSection.Living]
 
 const NUMBERED = /^(\d{1,2})\.\s+(.+)$/
-const MINUTES = /\((\d{1,3})\s*min\)/
+/** « (10 min) », « (10 min.) ». */
+const MINUTES = /\((\d{1,3})\s*min\.?\)/
 /** A title wraps onto this many more lines at most before its length. */
 const TITLE_LINES = 3
-
-const GEMS = /^Perles spirituelles$/i
-const READING = /^Lecture de la Bible$/i
-const STUDY = /^Étude biblique de l’assemblée$/i
-const STUDENT_TALK = /^Discours$/i
-const DEMONSTRATIONS = /^(Engage la conversation|Entretiens l’intérêt|Fais des disciples|Explique tes croyances)$/i
-const SAYS_DISCUSSION = /^\.?\s*Discussion\b/i
-const SAYS_TALK = /^Discours\b/i
-/** « Discours par le président »: the chairman's own talk, not a student's. */
-const SAYS_CHAIRMAN_TALK = /^Discours par le président\b/i
-const SAYS_DEMONSTRATION = /^Démonstration\b/i
+const WORD_CUT = /\p{Ll}-$/u
+const STARTS_LOWER = /^\p{Ll}/u
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-interface Heading {
-  day: number
-  month: number
-  reading: string
-}
-
-function headingOf(text: string): Heading | null {
-  const two = TWO_MONTHS.exec(text)
-  if (two) return { day: Number(two[1]), month: MONTHS.get(two[2] ?? '') ?? 0, reading: (two[4] ?? '').trim() }
-  const one = SAME_MONTH.exec(text)
-  if (one) return { day: Number(one[1]), month: MONTHS.get(one[2] ?? '') ?? 0, reading: (one[3] ?? '').trim() }
-  return null
-}
-
 /** The heading's first day as a date, in the issue's year (a January issue may start in the December before it). */
-function startOf(heading: Heading, year: number, issueMonth: number): string {
+function startOf(heading: WorkbookHeading, year: number, issueMonth: number): string {
   const shift = heading.month - issueMonth
   const actualYear = shift > 6 ? year - 1 : shift < -6 ? year + 1 : year
   return `${actualYear}-${pad(heading.month)}-${pad(heading.day)}`
@@ -101,25 +45,31 @@ interface Draft {
 }
 
 /** The part's kind, from its section, its title and what the workbook says right after its length. */
-function kindOf(section: WorkbookSection, title: string, after: string, next: string): WorkbookPartKind {
+function kindOf(v: WorkbookVocabulary, section: WorkbookSection, title: string, after: string, next: string) {
   if (section === WorkbookSection.Treasures) {
-    if (GEMS.test(title)) return WorkbookPartKind.Gems
-    if (READING.test(title)) return WorkbookPartKind.BibleReading
+    if (v.gems.test(title)) return WorkbookPartKind.Gems
+    if (v.reading.test(title)) return WorkbookPartKind.BibleReading
     return WorkbookPartKind.Talk
   }
   if (section === WorkbookSection.Living) {
-    return STUDY.test(title) ? WorkbookPartKind.CongregationBibleStudy : WorkbookPartKind.Talk
+    return v.study.test(title) ? WorkbookPartKind.CongregationBibleStudy : WorkbookPartKind.Talk
   }
-  if (STUDENT_TALK.test(title)) return WorkbookPartKind.StudentTalk
-  if (SAYS_DISCUSSION.test(after) || SAYS_DISCUSSION.test(next)) return WorkbookPartKind.Discussion
-  if (SAYS_CHAIRMAN_TALK.test(next)) return WorkbookPartKind.Talk
-  if (SAYS_TALK.test(next)) return WorkbookPartKind.StudentTalk
-  if (SAYS_DEMONSTRATION.test(next) || DEMONSTRATIONS.test(title)) return WorkbookPartKind.Demonstration
+  if (v.studentTalk.test(title)) return WorkbookPartKind.StudentTalk
+  if (v.saysDiscussion.test(after) || v.saysDiscussion.test(next)) return WorkbookPartKind.Discussion
+  if (v.saysChairmanTalk.test(next)) return WorkbookPartKind.Talk
+  if (v.saysTalk.test(next)) return WorkbookPartKind.StudentTalk
+  if (v.saysDemonstration.test(next) || v.demonstrations.test(title)) return WorkbookPartKind.Demonstration
   return WorkbookPartKind.Discussion
 }
 
 /** Reads the numbered part starting at `lines[at]`: its title may wrap over the next lines, up to its length. */
-function readPart(lines: WorkbookLine[], at: number, section: WorkbookSection, expected: number) {
+function readPart(
+  v: WorkbookVocabulary,
+  lines: WorkbookLine[],
+  at: number,
+  section: WorkbookSection,
+  expected: number,
+) {
   const first = lines[at]
   const match = first ? NUMBERED.exec(first.text) : null
   if (first == null || match == null || Number(match[1]) !== expected) return null
@@ -128,7 +78,9 @@ function readPart(lines: WorkbookLine[], at: number, section: WorkbookSection, e
   while (!MINUTES.test(text) && used <= TITLE_LINES) {
     const more = lines[at + used]
     if (more == null || more.x <= first.x) break
-    text = `${text} ${more.text}`
+    // A word cut at the line's end (« arrogân- » + « cia ») is joined back; a space otherwise.
+    text =
+      WORD_CUT.test(text) && STARTS_LOWER.test(more.text) ? `${text.slice(0, -1)}${more.text}` : `${text} ${more.text}`
     used += 1
   }
   const minutes = MINUTES.exec(text)
@@ -141,22 +93,22 @@ function readPart(lines: WorkbookLine[], at: number, section: WorkbookSection, e
     section,
     title,
     minutes: Number(minutes[1]),
-    kind: kindOf(section, title, after, next),
+    kind: kindOf(v, section, title, after, next),
   }
   return { part, used }
 }
 
 /** The lines of one column into the week being read: section headings, then numbered parts in sequence. */
-function readColumn(lines: WorkbookLine[], week: Draft) {
+function readColumn(v: WorkbookVocabulary, lines: WorkbookLine[], week: Draft) {
   for (let at = 0; at < lines.length; ) {
     const text = lines[at]?.text ?? ''
-    const section = SECTIONS[text]
+    const section = v.sections.find(([heading]) => heading.test(text))?.[1]
     if (section) {
       week.section = section
       at += 1
       continue
     }
-    const read = week.section ? readPart(lines, at, week.section, week.parts.length + 1) : null
+    const read = week.section ? readPart(v, lines, at, week.section, week.parts.length + 1) : null
     if (read) {
       week.parts.push(read.part)
       at += read.used
@@ -176,11 +128,11 @@ function problemOf(week: Draft): WorkbookWeekProblem | null {
 }
 
 /** The pages' weeks as read, by their first day: a heading starts or carries on a week, a page without carries on. */
-function draftWeeks(texts: WorkbookPageText[], year: number, issueMonth: number): Draft[] {
+function draftWeeks(v: WorkbookVocabulary, texts: WorkbookPageText[], year: number, issueMonth: number): Draft[] {
   const weeks = new Map<string, Draft>()
   let current: Draft | null = null
   for (const text of texts) {
-    const heading = [...text.left, ...text.right].map(line => headingOf(line.text)).find(found => found != null)
+    const heading = [...text.left, ...text.right].map(line => v.heading(line.text)).find(found => found != null)
     if (heading) {
       const start = startOf(heading, year, issueMonth)
       current = weeks.get(start) ?? { start, reading: heading.reading, parts: [], section: null }
@@ -189,8 +141,8 @@ function draftWeeks(texts: WorkbookPageText[], year: number, issueMonth: number)
       current.section = null
     }
     if (current == null) continue
-    readColumn(text.left, current)
-    readColumn(text.right, current)
+    readColumn(v, text.left, current)
+    readColumn(v, text.right, current)
   }
   return [...weeks.values()].sort((a, b) => a.start.localeCompare(b.start))
 }
@@ -207,18 +159,22 @@ export function readWorkbook(pages: PdfPageLayout[]): WorkbookRead {
     .find(match => match != null)
   if (code == null) return { ok: false, problem: 'not-workbook' }
   const languageCode = code[3] ?? ''
-  const language = LANGUAGES[languageCode]
-  if (language == null) return { ok: false, problem: 'language', language: languageCode }
+  const vocabulary = WORKBOOK_EDITIONS.get(languageCode)
+  if (vocabulary == null) return { ok: false, problem: 'language', language: languageCode }
   const year = 2000 + Number(code[1])
   const issueMonth = Number(code[2])
 
   const read: WorkbookWeek[] = []
   const skipped: { start: string; problem: WorkbookWeekProblem }[] = []
-  for (const week of draftWeeks(texts, year, issueMonth)) {
+  for (const week of draftWeeks(vocabulary, texts, year, issueMonth)) {
     const problem = problemOf(week)
     if (problem) skipped.push({ start: week.start, problem })
     else read.push({ start: week.start, reading: week.reading, parts: week.parts })
   }
   if (read.length === 0 && skipped.length === 0) return { ok: false, problem: 'no-week' }
-  return { ok: true, workbook: { issue: `${year}-${pad(issueMonth)}`, language, weeks: read }, skipped }
+  return {
+    ok: true,
+    workbook: { issue: `${year}-${pad(issueMonth)}`, language: vocabulary.language, weeks: read },
+    skipped,
+  }
 }
