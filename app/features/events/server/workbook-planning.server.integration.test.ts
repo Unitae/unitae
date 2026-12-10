@@ -37,7 +37,7 @@ const oneWeek = (start: string): WorkbookWeek => ({ ...WEEK, start, parts: WEEK.
 describe('workbookPanelFor', () => {
   it('has no workbook to offer when none is kept', async () => {
     await inWorkbookCongregation(async f => {
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }] })
       expect(await panelOf(f, meeting)).toEqual({ status: 'none' })
     })
   })
@@ -45,7 +45,7 @@ describe('workbookPanelFor', () => {
   it('says where the kept workbooks stop when none covers the week', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-02', [oneWeek('2099-02-02'), oneWeek('2099-02-09')])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }] })
       expect(await panelOf(f, meeting)).toEqual({ status: 'not-covered', lastWeek: '2099-02-09' })
     })
   })
@@ -53,7 +53,7 @@ describe('workbookPanelFor', () => {
   it('says the week has no programme when a kept issue spans it without holding it (the Memorial week)', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-02', [oneWeek('2099-02-23'), oneWeek('2099-03-09')])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }] })
       expect(await panelOf(f, meeting)).toEqual({ status: 'no-week' })
     })
   })
@@ -61,7 +61,7 @@ describe('workbookPanelFor', () => {
   it('says the week could not be read when its issue lists it as unread, and keeps the drop zone for a better read', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [], ['2099-03-02'])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }] })
       expect(await panelOf(f, meeting)).toEqual({ status: 'unread' })
     })
   })
@@ -70,7 +70,7 @@ describe('workbookPanelFor', () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-02', [], ['2099-03-02'])
       await f.keepWorkbook('2099-03', [WEEK])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }] })
       expect(await panelOf(f, meeting)).toMatchObject({ status: 'available', week: { issue: '2099-03' } })
     })
   })
@@ -78,7 +78,7 @@ describe('workbookPanelFor', () => {
   it('offers the workbook of the week when a kept issue holds it', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }] })
       expect(await panelOf(f, meeting)).toEqual({
         status: 'available',
         week: { start: '2099-03-02', reading: WEEK.reading, issue: '2099-03' },
@@ -92,7 +92,7 @@ describe('workbookPanelFor', () => {
       const trésors = await f.preset('midweek-talk')
       const meeting = await f.meeting({
         items: [
-          { name: 'Ancien', order: 1 },
+          { name: 'Ancien', order: 1, section: 'Joyaux' },
           { name: 'Trésors', order: 2, presetId: trésors },
         ],
       })
@@ -115,7 +115,10 @@ describe('workbookPanelFor', () => {
   it('is hidden for a meeting that is not midweek', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'weekend' })
+      const meeting = await f.meeting({
+        items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }],
+        attendanceKind: 'weekend',
+      })
       expect(await panelOf(f, meeting)).toEqual({ status: 'hidden' })
     })
   })
@@ -123,7 +126,7 @@ describe('workbookPanelFor', () => {
   it('is hidden for a reader who may not fill the programme', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }] })
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }] })
       expect(await panelOf(f, meeting, { can: nothing })).toEqual({ status: 'hidden' })
     })
   })
@@ -132,7 +135,7 @@ describe('workbookPanelFor', () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
       const meeting = await f.meeting({
-        items: [{ name: 'Ancien', order: 1 }],
+        items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }],
         startDate: new Date('2099-03-02T23:30:00Z'),
       })
       expect(await panelOf(f, meeting)).toMatchObject({ status: 'available', week: { start: '2099-03-02' } })
@@ -145,7 +148,7 @@ describe('workbookPanelFor', () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
       const meeting = await f.meeting({
-        items: [{ name: 'Ancien', order: 1 }],
+        items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }],
         startDate: new Date('2099-03-01T23:30:00Z'),
       })
       expect(await panelOf(f, meeting)).toMatchObject({ status: 'available', week: { start: '2099-03-02' } })

@@ -30,7 +30,7 @@ async function programmeItems(f: WorkbookFixture) {
   const paul = await f.person('Paul')
   const marc = await f.person('Marc')
   const items: FixtureItem[] = [
-    { name: 'Ancien', order: 1 },
+    { name: 'Ancien', order: 1, section: 'Joyaux' },
     { name: 'Trésors', order: 2, presetId: await f.preset('midweek-talk') },
     { name: 'Lecture', order: 3, presetId: await f.preset('bible-reading') },
     { name: 'Démo', order: 4, presetId: await f.preset('school-demonstration') },
@@ -282,7 +282,10 @@ describe('applyWorkbookProposal', () => {
   it('does nothing for a meeting that is not midweek', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
-      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'weekend' })
+      const meeting = await f.meeting({
+        items: [{ name: 'Ancien', order: 1, section: 'Joyaux' }],
+        attendanceKind: 'weekend',
+      })
       const outcome = await applyWorkbookProposal(f.tx, {
         eventId: meeting.eventId,
         congregationId: f.congregationId,

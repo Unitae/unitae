@@ -325,14 +325,14 @@ describe('proposeFromWorkbook', () => {
   it('lists the reading as unplaced, with the congregation own items as candidates, when no reading item exists', () => {
     const items = defaultItems()
       .filter(i => i.id !== 4)
-      .concat([item(12, 'Song', null, { order: 12 }), custom(13, 'Own', 70, { order: 13 })])
+      .concat([item(12, 'Spare', null, { order: 12, section: 'Section' }), custom(13, 'Own', 70, { order: 13 })])
     const proposal = proposeFromWorkbook(items, week(), {})
 
     expect(proposal.unplaced).toEqual([
       {
         part: week().parts[2],
         candidates: [
-          { itemId: 12, name: 'Song' },
+          { itemId: 12, name: 'Spare' },
           { itemId: 13, name: 'Own' },
         ],
       },
@@ -340,10 +340,19 @@ describe('proposeFromWorkbook', () => {
     expect(proposal.changes).toContainEqual({ kind: 'fill', itemId: 2, topic: 'Topic A', durationMin: 10 })
   })
 
+  it('never offers an untyped part outside every section, as a song between sections is: not an assignment', () => {
+    const items = defaultItems()
+      .filter(i => i.id !== 4)
+      .concat([item(12, 'Song', null, { order: 12, section: '' }), item(14, 'Between', null, { order: 14 })])
+    const proposal = proposeFromWorkbook(items, week(), {})
+
+    expect(proposal.unplaced).toEqual([{ part: week().parts[2], candidates: [] }])
+  })
+
   it('places one treasures talk when fewer than two sit before the reading, and lists the gems as unplaced', () => {
     const items = defaultItems()
       .filter(i => i.id !== 3)
-      .concat([item(12, 'Spare', null, { order: 12 })])
+      .concat([item(12, 'Spare', null, { order: 12, section: 'Section' })])
     const proposal = proposeFromWorkbook(items, week(), {})
 
     expect(proposal.unplaced).toEqual([{ part: week().parts[1], candidates: [{ itemId: 12, name: 'Spare' }] }])

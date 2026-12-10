@@ -19,8 +19,8 @@ export interface ProposalPerson {
 }
 
 /**
- * The part of an item the proposal reads. The caller maps its rows to this. `section` is carried for the caller and
- * never used for matching. `presetKey` is set only for a system type; a custom type has `presetKey: null` and its
+ * The part of an item the proposal reads. The caller maps its rows to this. `section` is never used for matching; an
+ * untyped item outside every section is never offered to receive a part (a song is not an assignment). `presetKey` is set only for a system type; a custom type has `presetKey: null` and its
  * `presetId`; an untyped item has both null.
  */
 export interface ProposalItem {

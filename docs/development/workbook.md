@@ -100,6 +100,8 @@ week and the programme as it is, in `model/workbook-proposal.ts`:
 - a region that has more parts than items gets copies after its last item (ministry and living), or leaves the extra
   parts unplaced for the person to place (treasures, reading, study); in treasures, ministry and living a region with
   more items than parts removes the extra items, and the people on them are asked about (kept or removed);
+- an unplaced part's candidates are the unmapped custom items and the untyped items that sit in a section; an
+  untyped item outside every section (a song) is never offered, the workbook filling assignments only;
 - the slots of custom types are the setting `workbook.slot-choices`, each slot mapped to a type by its key;
 - the proposal is a set of changes, each a fill, a retype, an add or a removal, with the people each one takes a part
   from. What the page shows of it is `proposalViewOf` (`model/workbook-planning-view.ts`): names, never ids.

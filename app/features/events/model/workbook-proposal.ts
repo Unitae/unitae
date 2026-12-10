@@ -65,6 +65,15 @@ const ORDINAL_PART_EN = /^(\d+)(st|nd|rd|th)(\s+part)$/i
 const ORDINAL_PART_PT = /^(\d+)(\.ª)(\s+parte)$/i
 const TEENS = new Set([11, 12, 13])
 
+/**
+ * Whether an item with no slot may receive a part the person places. A custom-typed item is an assignment the
+ * congregation made, so it may. An untyped one may only when it sits in a section: one outside every section is a song
+ * or the like, never an assignment the workbook fills (a congregation's own song part is left alone).
+ */
+function mayReceive(item: ProposalItem): boolean {
+  return item.presetId !== null || (item.section ?? '').trim() !== ''
+}
+
 function classify(item: ProposalItem, choices: WorkbookSlotChoices): ItemSlot | null {
   if (item.presetKey === null) {
     if (item.presetId === null) return null
@@ -313,7 +322,7 @@ export function proposeFromWorkbook(
     changes: [],
     unplaced: [],
     candidates: sorted
-      .filter((_, i) => slots[i] === null && sorted[i].presetKey === null)
+      .filter((item, i) => slots[i] === null && item.presetKey === null && mayReceive(item))
       .map(item => ({ itemId: item.id, name: item.name })),
   }
 
