@@ -756,14 +756,11 @@
     {
       "key": "part-<id>",
       "role": "speaker",
-      "partner": {
-        "firstname": "Marc",
-        "lastname": "PETIT"
-      },
-      "name": "Cantique et prière de conclusion",
+      "partner": null,
+      "name": "Étude de La Tour de Garde",
       "topic": null,
-      "speakerLabel": "Frère",
-      "readerLabel": null,
+      "speakerLabel": "Conducteur",
+      "readerLabel": "Lecteur",
       "eventName": "Réunion du week-end",
       "eventStartDate": "2027-03-13T09:00:00.000Z",
       "eventEndDate": "2027-03-13T10:45:00.000Z",

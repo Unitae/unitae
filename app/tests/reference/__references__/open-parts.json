@@ -19,7 +19,7 @@
       "name": "Réunion du week-end",
       "startDate": "2027-03-27T09:00:00.000Z",
       "isDraft": true,
-      "count": 4
+      "count": 5
     },
     {
       "eventId": "<event:midweek-ahead-1>",
@@ -40,7 +40,7 @@
       "name": "Réunion du week-end",
       "startDate": "2027-04-10T08:00:00.000Z",
       "isDraft": true,
-      "count": 4
+      "count": 5
     },
     {
       "eventId": "<event:midweek-ahead-3>",
@@ -54,7 +54,7 @@
       "name": "Réunion du week-end",
       "startDate": "2027-04-17T08:00:00.000Z",
       "isDraft": true,
-      "count": 4
+      "count": 5
     },
     {
       "eventId": "<event:midweek-ahead-4>",
@@ -68,7 +68,7 @@
       "name": "Réunion du week-end",
       "startDate": "2027-04-24T08:00:00.000Z",
       "isDraft": true,
-      "count": 4
+      "count": 5
     },
     {
       "eventId": "<event:midweek-ahead-5>",
@@ -82,7 +82,7 @@
       "name": "Réunion du week-end",
       "startDate": "2027-05-01T08:00:00.000Z",
       "isDraft": true,
-      "count": 4
+      "count": 5
     }
   ],
   "midweekOnly": [

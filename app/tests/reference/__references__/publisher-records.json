@@ -77,8 +77,8 @@
         "eventStartDate": "2027-03-09T18:00:00.000Z"
       },
       {
-        "key": "part-<id>",
-        "partName": "Étude de La Tour de Garde",
+        "key": "service-<id>",
+        "partName": "Audio",
         "eventId": "<event:weekend-1>",
         "eventName": "Réunion du week-end",
         "eventStartDate": "2027-03-13T09:00:00.000Z"
@@ -176,7 +176,7 @@
       },
       {
         "key": "part-<id>",
-        "partName": "Cantique et prière de conclusion",
+        "partName": "Étude de La Tour de Garde",
         "eventId": "<event:weekend-1>",
         "eventName": "Réunion du week-end",
         "eventStartDate": "2027-03-13T09:00:00.000Z"
@@ -216,7 +216,7 @@
       "date": "2027-03-13T09:00:00.000Z"
     },
     "luc": {
-      "partName": "Étude de La Tour de Garde",
+      "partName": "Audio",
       "date": "2027-03-13T09:00:00.000Z"
     },
     "marc": {
@@ -224,11 +224,11 @@
       "date": "2027-03-13T09:00:00.000Z"
     },
     "paul": {
-      "partName": "Cantique et prière",
+      "partName": "Président",
       "date": "2027-03-13T09:00:00.000Z"
     },
     "pierre": {
-      "partName": "Cantique et prière de conclusion",
+      "partName": "Étude de La Tour de Garde",
       "date": "2027-03-13T09:00:00.000Z"
     }
   }

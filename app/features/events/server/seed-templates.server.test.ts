@@ -269,13 +269,15 @@ describe('seedDefaultTemplates', () => {
 
     const parts = itemsOf(db, PROGRAMME_SCHEDULE(11))
     expect(parts.map(p => p.name)).toEqual([
+      'Président',
       'Cantique et prière',
       'Discours public',
       'Étude de La Tour de Garde',
       'Cantique et prière de conclusion',
     ])
-    expect(parts.map(p => p.order)).toEqual([1, 2, 3, 4])
-    expect(parts[1]).toEqual(expect.objectContaining({ presetId: 906, allowExternalSpeaker: true }))
+    expect(parts.map(p => p.order)).toEqual([1, 2, 3, 4, 5])
+    expect(parts[0]).toEqual(expect.objectContaining({ presetId: 904, allowExternalSpeaker: false }))
+    expect(parts[2]).toEqual(expect.objectContaining({ presetId: 906, allowExternalSpeaker: true }))
     expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 11, 1, 'programme', 'Planning DPTG')
   })
 

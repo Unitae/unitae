@@ -799,13 +799,13 @@
       "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-1>"
     },
     {
-      "key": "part-<id>",
-      "role": "speaker",
+      "key": "service-<id>",
+      "role": "service",
       "partner": null,
-      "name": "Étude de La Tour de Garde",
+      "name": "Audio",
       "topic": null,
-      "speakerLabel": "Conducteur",
-      "readerLabel": "Lecteur",
+      "speakerLabel": null,
+      "readerLabel": null,
       "eventName": "Réunion du week-end",
       "eventStartDate": "2027-03-13T09:00:00.000Z",
       "eventEndDate": "2027-03-13T10:45:00.000Z",
