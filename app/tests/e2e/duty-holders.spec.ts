@@ -5,7 +5,7 @@ import { farTuesday, gotoMeeting, openMeeting } from './helpers/programmes'
 // A service given to a text: allowed on the meeting's own schedule, written in the picker, shown on the
 // meeting, and taken back. Nothing is published, so nobody is told; a group is the same path, with its groups listed.
 
-const DUTY = 'Estrade'
+const DUTY = 'Scène'
 const WRITE_RE = /^Écrire un texte/
 
 test.describe('A service given to a group or a text', () => {

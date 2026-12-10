@@ -35,7 +35,7 @@ test.describe('Schedules', () => {
     await gotoMeeting(page, eventId)
     await withdrawAll(page)
     await assign(page, 'Lecture de la Bible', 'Orateur', person)
-    await assign(page, 'Estrade', 'Proclamateur', person)
+    await assign(page, 'Scène', 'Proclamateur', person)
 
     const duties = page.getByRole('region', { name: DUTIES })
     const programme = page.getByRole('region', { name: PROGRAMME })
@@ -56,7 +56,7 @@ test.describe('Schedules', () => {
     await expect(page.getByRole('heading', { level: 1, name: DOCUMENT_TITLE })).toBeVisible()
     // The services alone: the person once, on the stage, and nothing of the draft spiritual schedule.
     await expect(main.getByText(lastname)).toHaveCount(1)
-    await expect(main.getByText('Estrade')).toBeVisible()
+    await expect(main.getByText('Scène')).toBeVisible()
     await expect(main.getByText('Lecture de la Bible')).toHaveCount(0)
 
     await gotoMeeting(page, eventId)
