@@ -42,7 +42,8 @@ const week = z.object({
 
 export const workbookSchema = z.object({
   issue,
-  language: z.enum([WorkbookLanguage.French]),
+  // Every edition the reader knows (`WorkbookLanguage`), so a new one needs no change here.
+  language: z.enum(Object.values(WorkbookLanguage) as [WorkbookLanguage, ...WorkbookLanguage[]]),
   weeks: z.array(week).min(1).max(MAX_WEEKS),
 })
 

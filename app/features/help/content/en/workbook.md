@@ -1,7 +1,7 @@
 ---
 slug: workbook
 title: How do I fill a midweek meeting from the workbook?
-summary: Drop the Life and Ministry Meeting Workbook, check what it proposes, validate.
+summary: Drop the Our Christian Life and Ministry—Meeting Workbook, check what it proposes, validate.
 module: programs
 permission: CanManagePrograms, ScheduleResponsible
 keywords: workbook, life and ministry, pdf, fill, pre-fill, propose, validate, subject, duration, midweek meeting, edit the schedule, added part, removed part, type changed
@@ -9,13 +9,13 @@ related: schedules, schedule-templates
 order: 3
 ---
 
-The **Life and Ministry Meeting Workbook** fills a midweek meeting’s program: each part’s subject and duration. It is done on **Edit the schedule**, one meeting at a time, and nothing changes until you validate.
+The **Our Christian Life and Ministry—Meeting Workbook** fills a midweek meeting’s program: each part’s subject and duration. It is done on **Edit the schedule**, one meeting at a time, and nothing changes until you validate.
 
 ## Drop the workbook
 
 Open **Edit the schedule** on a midweek meeting’s program. Above its parts, **Fill from the workbook** takes the PDF of the two-month workbook, as downloaded from jw.org. It is read on your device; only what is read from it is kept, never the PDF. Its weeks then serve the other meetings: they fill with **Fill from the workbook**, without dropping it again. A new workbook adds its weeks.
 
-Only the French workbook can be read for now. A week with no program in the workbook, such as the Memorial week, leaves the schedule as it is.
+The English, French and Portuguese editions can be read. A week with no program in the workbook, such as the Memorial week, leaves the schedule as it is.
 
 ## Check the proposal
 

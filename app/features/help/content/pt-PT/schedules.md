@@ -97,7 +97,7 @@ O menu **…** do seu bloco propõe:
 
 ## Editar um planeamento
 
-**Editar o planeamento**, no seu bloco, abre as partes ou serviços na sua própria página: adicioná-los, alterá-los, reordená-los. Designar as pessoas faz-se na página da reunião. O programa de uma reunião do meio de semana também se preenche aí com a Apostila da Reunião Vida e Ministério, com **Preencher com a apostila**.
+**Editar o planeamento**, no seu bloco, abre as partes ou serviços na sua própria página: adicioná-los, alterá-los, reordená-los. Designar as pessoas faz-se na página da reunião. O programa de uma reunião do meio de semana também se preenche aí com o Manual de Atividades Vida e Ministério Cristãos, com **Preencher com o manual de atividades**.
 
 **Editar o evento**, no topo da página, altera o nome, a data, o horário e as respostas às perguntas do seu tipo, e designa os serviços dos planeamentos preenchidos no formulário.
 
