@@ -101,7 +101,7 @@ describe('applyWorkbookProposal, a part with no slot placed by hand', () => {
   it('fills an untyped part and leaves it and its template part untyped', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [DISCUSSION_WEEK])
-      const items = await programme(f, { name: 'Ministère', order: 3 })
+      const items = await programme(f, { name: 'Ministère', order: 3, section: 'Ministère' })
       const meeting = await f.meeting({ items, status: 'published' })
       const ministry = meeting.itemIds[2] as number
       const template = await f.tx.scheduleTemplate.create({
@@ -124,7 +124,7 @@ describe('applyWorkbookProposal, a part with no slot placed by hand', () => {
   it('leaves the next proposal for the meeting asking the same question, and moving or removing nothing', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [DISCUSSION_WEEK])
-      const items = await programme(f, { name: 'Ministère', order: 3 })
+      const items = await programme(f, { name: 'Ministère', order: 3, section: 'Ministère' })
       const meeting = await f.meeting({ items, status: 'published' })
       const ministry = meeting.itemIds[2] as number
       await placeDiscussion(f, meeting, ministry)

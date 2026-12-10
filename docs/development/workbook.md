@@ -100,7 +100,8 @@ week and the programme as it is, in `model/workbook-proposal.ts`:
 - a region that has more parts than items gets copies after its last item (ministry and living), or leaves the extra
   parts unplaced for the person to place (treasures, reading, study); in treasures, ministry and living a region with
   more items than parts removes the extra items, and the people on them are asked about (kept or removed); a region with no item at all (a ministry whose parts are all
-  untyped or of a custom type) leaves its parts unplaced, candidates being the untyped and unmapped custom items;
+  untyped or of a custom type) leaves its parts unplaced, candidates being the unmapped custom items and the untyped items that sit in a section (one outside every
+  section, such as a song, is never offered: the workbook fills assignments only);
 - a placed part always gives the item its topic and length. One with a slot is remembered: an untyped item takes the
   part's type (its template part too), a custom one has its slot saved. One with no slot (a ministry discussion, the
   chairman's talk) changes no type and takes nobody off, and is asked again next time: typed as a talk, the item would
