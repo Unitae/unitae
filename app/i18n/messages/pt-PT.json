@@ -8587,8 +8587,8 @@
         }
     ],
     "programs_list_add_schedule_aria": "Adicionar um planeamento a {name}, {date}",
-    "programs_list_workbook_fill": "Preencher com a apostila",
-    "programs_list_workbook_fill_aria": "Preencher {name}, {date} com a apostila",
+    "programs_list_workbook_fill": "Preencher com o manual de atividades",
+    "programs_list_workbook_fill_aria": "Preencher {name}, {date} com o manual de atividades",
     "programs_bulk_publish_button": "Publicar…",
     "programs_bulk_withdraw_button": "Retirar…",
     "programs_bulk_withdraw_body": "Passam a ser vistos só por quem os prepara. Ninguém é avisado.",

@@ -145,7 +145,8 @@ describe('untouched_events', () => {
       ],
       ItemAllowedRole: ['congregationId'],
       ItemRoom: ['congregationId', 'createdAt', 'hasConflict', 'id', 'updatedAt'],
-      Schedule: ['congregationId', 'createdAt', 'eventId', 'id', 'scheduleTemplateId', 'updatedAt'],
+      // workbookFilledAt: written only by a workbook apply, which also writes the items (so it marks the event itself).
+      Schedule: ['congregationId', 'createdAt', 'eventId', 'id', 'scheduleTemplateId', 'updatedAt', 'workbookFilledAt'],
       ScheduleRoom: ['congregationId', 'createdAt', 'id', 'updatedAt'],
     }
     const columns = await testDb.$queryRaw<{ table: string; column: string }[]>`

@@ -31,7 +31,7 @@ O manual reconhece as suas partes pelo tipo e pela ordem, nunca pelo nome. As su
 
 ## Na lista dos programas
 
-Na lista dos programas, uma reunião do meio de semana cuja semana está numa apostila guardada mostra **Preencher com a apostila** junto aos seus planeamentos, ao passar o rato sobre a linha (sempre visível no telemóvel). A ligação abre **Editar o planeamento** com a proposta já pedida. Desaparece assim que o programa for preenchido a partir da apostila; pode sempre voltar a preenchê-lo em **Editar o planeamento**.
+Na lista dos programas, uma reunião do meio de semana cuja semana está num manual de atividades guardado mostra **Preencher com o manual de atividades** junto aos seus planeamentos, ao passar o rato sobre a linha (sempre visível no telemóvel). A ligação abre **Editar o planeamento** com a proposta já pedida. Desaparece assim que o programa for preenchido a partir do manual de atividades; pode sempre voltar a preenchê-lo em **Editar o planeamento**.
 
 ## Validar
 
