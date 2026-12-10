@@ -7,8 +7,10 @@ import {
   type WorkbookSlotChoices,
 } from '~/features/events/model/workbook-proposal.type'
 import { PART_ITEM_ORDER } from '~/features/events/server/item-projection.server'
+import { locales } from '~/i18n/paraglide/runtime'
 import { getSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 import {
   EXTERNAL_SPEAKER_LABEL_SELECT,
@@ -94,9 +96,20 @@ export interface ProgrammeItem {
   roomIds: number[]
 }
 
-/** The part types of the congregation, named in the locale (`en` or `fr`; anything else falls back to the key). */
+const logger = createLogger('workbook-programme')
+
+type MessageLocale = (typeof locales)[number]
+
+function isMessageLocale(value: string): value is MessageLocale {
+  return (locales as readonly string[]).includes(value)
+}
+
+/**
+ * The part types of the congregation, named in the reader's locale (every locale the app ships, Portuguese included).
+ * A locale the app does not ship falls back to the runtime's own, as the type's key does not name it.
+ */
 export async function readPresets(db: TransactionClient, congregationId: number, locale: string): Promise<PresetRow[]> {
-  const messageLocale = locale === 'en' || locale === 'fr' ? locale : undefined
+  const messageLocale = isMessageLocale(locale) ? locale : undefined
   const presets = await db.partPreset.findMany({
     where: { congregationId, scope: PartPresetScope.Part },
     select: {
@@ -128,9 +141,14 @@ export async function readSlotChoices(
   try {
     parsed = JSON.parse(raw)
   } catch {
+    // Kept as the fallback (no slot choice), but said: the setting was written by someone or something else.
+    logger.warn('workbook slot choices are not JSON; no slot is mapped', { congregationId })
     return {}
   }
-  if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+  if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    logger.warn('workbook slot choices are not an object; no slot is mapped', { congregationId })
+    return {}
+  }
   // Stored by the type's key, not its id: a congregation's archive gives its types new ids when imported.
   const custom = new Map(presets.filter(preset => !preset.isSystem).map(preset => [preset.key, preset.id]))
   const choices: WorkbookSlotChoices = {}

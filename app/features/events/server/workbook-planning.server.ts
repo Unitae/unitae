@@ -16,7 +16,11 @@ import type {
   WorkbookSlotChoices,
 } from '~/features/events/model/workbook-proposal.type'
 import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
-import { findWorkbookWeek, listKeptIssueWeekStarts } from '~/features/events/server/workbook.queries'
+import {
+  findWorkbookWeek,
+  isUnreadWorkbookWeek,
+  listKeptIssueWeekStarts,
+} from '~/features/events/server/workbook.queries'
 import {
   type PresetRow,
   type ProgrammeItem,
@@ -135,21 +139,24 @@ export function typeNameOf(presets: readonly PresetRow[], ref: ProposalTypeRef):
 }
 
 /**
- * Whether the meeting's week is covered: `available` when a kept workbook holds it; `no-week` when a kept issue spans
- * dates on both sides of it without holding it (the Memorial week); `not-covered` when workbooks are kept but none
- * covers it, with the last week they hold; `none` when none is kept.
+ * Whether the meeting's week is covered: `available` when a kept workbook holds it, readable (a readable copy beats an
+ * unread one); `unread` when a kept issue lists it as one its read could not make out; `no-week` when a kept issue
+ * spans dates on both sides of it without holding it (the Memorial week); `not-covered` when workbooks are kept but
+ * none covers it, with the last week they hold; `none` when none is kept.
  */
 export async function workbookStatusOf(
   db: TransactionClient,
   start: string,
 ): Promise<
   | { status: 'available'; week: WorkbookWeekRef }
+  | { status: 'unread' }
   | { status: 'no-week' }
   | { status: 'not-covered'; lastWeek: string | null }
   | { status: 'none' }
 > {
   const found = await findWorkbookWeek(db, start)
   if (found != null) return { status: 'available', week: { start, reading: found.week.reading, issue: found.issue } }
+  if (await isUnreadWorkbookWeek(db, start)) return { status: 'unread' }
   const issues = await listKeptIssueWeekStarts(db)
   if (issues.length === 0) return { status: 'none' }
   const spansWithout = issues.some(

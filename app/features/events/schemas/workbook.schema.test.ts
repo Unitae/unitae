@@ -86,6 +86,40 @@ describe('workbookSchema', () => {
   })
 })
 
+describe('workbookSchema, the tightened checks', () => {
+  it('refuses an issue whose month does not exist', () => {
+    expect(refused({ ...workbook, issue: '2031-13' })).toBe(true)
+    expect(refused({ ...workbook, issue: '2031-00' })).toBe(true)
+  })
+
+  it('refuses two parts with the same number in one week', () => {
+    expect(refused({ ...workbook, weeks: [{ ...week, parts: [part, { ...part, title: 'Autre' }] }] })).toBe(true)
+  })
+
+  it('refuses two weeks starting on the same day', () => {
+    expect(refused({ ...workbook, weeks: [week, { ...week, reading: 'AUTRE' }] })).toBe(true)
+  })
+
+  it('takes the weeks it could not read, as dates, and none when they are left out', () => {
+    expect(workbookSchema.parse({ ...workbook, unreadWeeks: ['2031-09-08', '2031-09-15'] }).unreadWeeks).toEqual([
+      '2031-09-08',
+      '2031-09-15',
+    ])
+    expect(workbookSchema.parse(workbook).unreadWeeks).toEqual([])
+  })
+
+  it('refuses unread weeks that are not dates, repeated, or too many to be a workbook', () => {
+    expect(refused({ ...workbook, unreadWeeks: ['8 septembre'] })).toBe(true)
+    expect(refused({ ...workbook, unreadWeeks: ['2031-09-08', '2031-09-08'] })).toBe(true)
+    expect(refused({ ...workbook, unreadWeeks: Array.from({ length: 61 }, (_, i) => day(i * 7)) })).toBe(true)
+  })
+
+  it('refuses a section or a kind the workbook does not know', () => {
+    expect(refused({ ...workbook, weeks: [{ ...week, parts: [{ ...part, section: 'autre' }] }] })).toBe(true)
+    expect(refused({ ...workbook, weeks: [{ ...week, parts: [{ ...part, kind: 'autre' }] }] })).toBe(true)
+  })
+})
+
 /** The Monday of 2031-09-01 plus `offset` days, as `YYYY-MM-DD`. */
 function day(offset: number): string {
   const date = new Date(Date.UTC(2031, 8, 1 + offset))
