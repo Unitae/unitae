@@ -98,6 +98,24 @@ describe('eventsListRows, the workbook link of a midweek programme', () => {
     })
   })
 
+  it('offers nothing to a reader who may only assign: « Modifier le planning » would refuse them', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })
+      const { rows } = await eventsListRows(f.tx, {
+        can: permission => permission === Permission.CanViewPrograms || permission === Permission.CanAssignProgramParts,
+        userId: NOBODY,
+        congregationId: f.congregationId,
+        viewer: { prepares: true },
+        from: FROM,
+        to: TO,
+        now: NOW,
+        timezone: TIMEZONE,
+      })
+      expect(linkOf(rows, meeting.eventId)).toBeNull()
+    })
+  })
+
   it('judges each row by its own week, from one read of the kept weeks', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
