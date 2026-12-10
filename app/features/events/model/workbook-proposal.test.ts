@@ -406,4 +406,75 @@ describe('proposeFromWorkbook', () => {
       expect(second.changes).toEqual([])
     }
   })
+
+  it('removes the last ministry item when the workbook has fewer ministry parts, and asks a decision only if it is held', () => {
+    const rows = DEFAULT_ROWS.filter((_, index) => index !== 5)
+
+    const free = proposeFromWorkbook(defaultItems(), week(rows), {})
+    expect(nonFills(free.changes)).toEqual([{ kind: 'remove', itemId: 7, people: [], needsDecision: false }])
+
+    const held = defaultItems().map(i => (i.id === 7 ? { ...i, people: [{ memberId: 42, roomName: null }] } : i))
+    const withHolder = proposeFromWorkbook(held, week(rows), {})
+    expect(nonFills(withHolder.changes)).toEqual([
+      { kind: 'remove', itemId: 7, people: [{ memberId: 42, roomName: null }], needsDecision: true },
+    ])
+  })
+
+  it('removes an extra treasures talk when the workbook has only one, keeping the gems it has', () => {
+    const rows = DEFAULT_ROWS.filter((_, index) => index !== 1)
+    const proposal = proposeFromWorkbook(defaultItems(), week(rows), {})
+
+    expect(nonFills(proposal.changes)).toEqual([{ kind: 'remove', itemId: 3, people: [], needsDecision: false }])
+    expect(proposal.unplaced).toEqual([])
+  })
+
+  it('adds a living talk after the last living item when the workbook has one more, copying its type', () => {
+    const rows: Row[] = [
+      ...DEFAULT_ROWS.slice(0, 8),
+      [WorkbookSection.Living, WorkbookPartKind.Talk, 'Topic I', 15],
+      DEFAULT_ROWS[8],
+    ]
+    const proposal = proposeFromWorkbook(defaultItems(), week(rows), {})
+
+    expect(nonFills(proposal.changes)).toEqual([
+      {
+        kind: 'add',
+        after: { itemId: 9 },
+        name: 'Living 2',
+        type: { presetKey: PartPresetKey.MidweekTalk, presetId: null },
+        topic: 'Topic I',
+        durationMin: 15,
+      },
+    ])
+  })
+
+  it('copies a custom type that fits the slot onto an added ministry part, not the system type', () => {
+    const items = defaultItems().map(i => (i.id === 7 ? custom(7, '3e partie', 300) : i))
+    const proposal = proposeFromWorkbook(items, week(ministryWithFourth()), { ministry: 300 })
+
+    expect(nonFills(proposal.changes)).toEqual([
+      {
+        kind: 'add',
+        after: { itemId: 7 },
+        name: '4e partie',
+        type: { presetKey: null, presetId: 300 },
+        topic: 'Topic X',
+        durationMin: 4,
+      },
+    ])
+  })
+
+  it('is idempotent with slot choices: a custom type chosen for each slot, added parts included', () => {
+    const items = defaultItems()
+      .map(i => (i.id === 2 ? custom(2, 'Own talk', 200) : i))
+      .map(i => (i.id === 7 ? custom(7, '3e partie', 300) : i))
+    const choices: WorkbookSlotChoices = { 'treasures-talk': 200, ministry: 300 }
+    const first = proposeFromWorkbook(items, week(ministryWithFourth()), choices)
+    const applied = apply(items, first.changes)
+    const second = proposeFromWorkbook(applied, week(ministryWithFourth()), choices)
+
+    expect(first.changes.some(c => c.kind === 'add' && c.type.presetId === 300)).toBe(true)
+    expect(second.changes).toEqual([])
+    expect(second.unplaced).toEqual([])
+  })
 })

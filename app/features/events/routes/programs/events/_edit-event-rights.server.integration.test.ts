@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { Permission } from '~/shared/types/permission'
 
 // Starting a schedule from the editor (an item added to a meeting holding none of its sort) asks what « Ajouter un
 // planning » asks of the schedule template the kind starts that sort from: its first, in the kind's order. A kind
@@ -17,7 +18,8 @@ const testDb = new PrismaClient({
 })
 
 const { seedDefaultTemplates } = await import('~/features/events/server/seed-templates.server')
-const { changesWhatIntentWrites } = await import('./_edit-event-rights.server')
+const { createProgrammeOnDay } = await import('~/features/events/server/programme-creation.server')
+const { changesWhatIntentWrites, writesItems } = await import('./_edit-event-rights.server')
 
 class Rollback extends Error {}
 
@@ -85,6 +87,43 @@ describe('changesWhatIntentWrites, starting a duties schedule', () => {
         expect(await asks(aheadLead)).toBe(true)
         expect(await asks(firstLead)).toBe(false)
         expect(await asks(secondLead)).toBe(false)
+        throw new Rollback()
+      })
+    } catch (error) {
+      if (!(error instanceof Rollback)) throw error
+    }
+  })
+})
+
+describe('writesItems, « Appliquer le cahier » on a midweek programme', () => {
+  it('lets « Gérer » apply the workbook, and refuses someone who may only assign the parts', async () => {
+    try {
+      await testDb.$transaction(async tx => {
+        const stamp = `apply-workbook-${process.pid}-${globalThis.performance.now().toString().replace('.', '')}`
+        const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
+        await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+        const db = tx as unknown as TransactionClient
+        await seedDefaultTemplates(db, congregationId, 'fr')
+        const kind = await tx.eventTemplate.findFirstOrThrow({ where: { key: 'midweek-meeting' } })
+        const userId = (
+          await tx.userAccount.create({ data: { email: `${stamp}@test.com`, password: 'x', congregationId } })
+        ).id
+        const meeting = await createProgrammeOnDay(
+          db,
+          { templateId: kind.id, day: '2027-05-05' },
+          { congregationId, timezone: 'Europe/Paris', actorId: userId },
+        )
+        const applies = (can: (permission: Permission) => boolean) =>
+          writesItems(
+            db,
+            can,
+            { userId, congregationId },
+            { id: meeting.id, templateId: kind.id },
+            { intent: 'apply-workbook', formData: new FormData() },
+            checks,
+          )
+        expect(await applies(permission => permission === Permission.CanManagePrograms)).toBe(true)
+        expect(await applies(permission => permission === Permission.CanAssignProgramParts)).toBe(false)
         throw new Rollback()
       })
     } catch (error) {
