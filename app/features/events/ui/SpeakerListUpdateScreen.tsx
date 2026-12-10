@@ -179,6 +179,9 @@ export function SpeakerListUpdateScreen({ page }: { page: SpeakerListUpdatePage 
               </p>
             </div>
           )}
+          {state.read.kind === 'read' && state.read.drawn && (
+            <Callout tone="warning" title={m.external_speakers_update_drawn()} />
+          )}
           {state.read.kind === 'scanned' && <Callout tone="warning" title={m.external_speakers_update_scanned()} />}
           {state.read.kind === 'error' && <Callout tone="danger" title={m.external_speakers_update_unreadable()} />}
 

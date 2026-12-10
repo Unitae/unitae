@@ -8,9 +8,9 @@ import { cellsOf, cleanName, isHeader, isPersonName, partsOf } from './speaker-l
 type Role = 'responsible' | 'coordinator'
 
 const LEADING_MARKS = /^[^\p{L}]+/u
-/** Checked first: « Coordinateur du programme des discours publics » is the public talk coordinator. */
+/** Checked first: « Coordinateur (du programme des) discours publics » is the public talk coordinator. */
 const RESPONSIBLE =
-  /^(?:(?:responsable|pr[ée]pos[ée]|coordinat\w*)\s+(?:au|du|des|de la)\s+(?:programme\s+(?:des\s+)?)?discours|programmation\s+des\s+discours|public\s+talks?)/i
+  /^(?:(?:responsable|pr[ée]pos[ée]|coordinat\w*)\s+(?:(?:au|du|des|de la)\s+)?(?:programme\s+(?:des\s+)?)?discours|programmation\s+des\s+discours|public\s+talks?)/i
 const COORDINATOR = /^coordinat\w*/i
 const FOLLOWING_LINES = 5
 
@@ -41,6 +41,8 @@ function fill(draft: Draft, cell: string): boolean {
     draft.name = name
     return true
   }
+  // « Rémi DUVAL  •  06 11 22 33 01 »: the name before the phone.
+  if (draft.name === '' && isPersonName(parts.name)) draft.name = parts.name
   if (draft.phone === '') draft.phone = parts.phones[0] ?? ''
   if (draft.email === '') draft.email = parts.emails[0] ?? ''
   return details
@@ -108,7 +110,9 @@ export function readContactBlock(
   fillFromBelow(drafts, lines, at, cells.length, consumed)
   consumed.add(at)
   for (const draft of drafts) {
-    if (draft.name === '' && contacts[`${draft.role}Name`]) continue
+    // A contact without a name (drawn, cut off) changes nothing: its phone or e-mail alone would land on whoever holds
+    // the role today.
+    if (draft.name === '') continue
     contacts[`${draft.role}Name`] = draft.name
     contacts[`${draft.role}Phone`] = draft.phone
     contacts[`${draft.role}Email`] = draft.email
