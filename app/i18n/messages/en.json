@@ -8784,7 +8784,7 @@
     "programs_workbook_available_title": "Workbook · week of {date}",
     "programs_workbook_fill": "Fill from the workbook",
     "programs_workbook_proposed_title": "Proposed by the workbook · week of {date}",
-    "programs_workbook_proposed_body": "Nothing changes before “Validate the changes”. Your parts keep their names: the workbook proposes their subject and duration.",
+    "programs_workbook_proposed_body": "Importing the workbook changes only the subjects and durations. It also helps you update the schedule’s structure.",
     "programs_workbook_tag_proposed": "Proposed",
     "programs_workbook_tag_added": "Added",
     "programs_workbook_tag_remove": "To remove",
@@ -8850,5 +8850,5 @@
     "programs_workbook_error_language": "This workbook is in a language the app cannot read yet. Drop the French, English or Portuguese edition.",
     "programs_workbook_error_no_week": "No week could be read in this workbook.",
     "programs_workbook_error_upload": "The workbook could not be kept. Try again.",
-    "programs_workbook_unplaced_hint": "A part without a type also gets this type in its template: the next meetings will fill without asking."
+    "programs_workbook_unplaced_hint": "Make a choice. Unitae remembers it and shouldn’t ask you again next time."
 }
