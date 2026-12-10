@@ -54,9 +54,14 @@ function kindOf(v: WorkbookVocabulary, section: WorkbookSection, title: string, 
   if (section === WorkbookSection.Living) {
     return v.study.test(title) ? WorkbookPartKind.CongregationBibleStudy : WorkbookPartKind.Talk
   }
+  return ministryKindOf(v, title, after, next)
+}
+
+/** A ministry part's kind. The chairman's part comes first: « Talk by chairman » also starts with « Talk ». */
+function ministryKindOf(v: WorkbookVocabulary, title: string, after: string, next: string) {
+  if (v.saysChairmanTalk.test(after) || v.saysChairmanTalk.test(next)) return WorkbookPartKind.ChairmanTalk
   if (v.studentTalk.test(title)) return WorkbookPartKind.StudentTalk
   if (v.saysDiscussion.test(after) || v.saysDiscussion.test(next)) return WorkbookPartKind.Discussion
-  if (v.saysChairmanTalk.test(next)) return WorkbookPartKind.Talk
   if (v.saysTalk.test(next)) return WorkbookPartKind.StudentTalk
   if (v.saysDemonstration.test(next) || v.demonstrations.test(title)) return WorkbookPartKind.Demonstration
   return WorkbookPartKind.Discussion

@@ -9,7 +9,7 @@ filled and how the person validates it is in [the product docs](../product/event
 `model/workbook.type.ts` is the read workbook: its issue (`2031-09`), its language, and for each week its Monday, its
 Bible reading and its numbered parts, each with its section (`treasures`, `ministry`, `living`), its title, its length
 and a neutral kind (`talk`, `gems`, `bible-reading`, `demonstration`, `student-talk`, `discussion`,
-`congregation-bible-study`). Body text, lessons and songs are not kept.
+`congregation-bible-study`, `chairman-talk`). Body text, lessons and songs are not kept.
 
 ## The reading
 
@@ -47,7 +47,8 @@ PDF ──pdf.js──▶ page layouts ──▶ lines, column by column ──�
 - a part is a numbered line in sequence (`N. Title (x min)`, « min. » in some editions), its title possibly wrapped over
   the next lines (a word cut with a hyphen at the line's end is joined back). Its kind comes from its section and title,
   and in the ministry section from what follows its length or starts the next line: « Discussion », « Démonstration »,
-  « Discours », « Discours par le président » (the chairman's talk);
+  « Discours », « Discours par le président » (the chairman's talk, kind `chairman-talk`, which the proposal never takes:
+  it is a part of the week, not an item of the programme; a read kept before this kind existed still says `talk`);
 - a week that does not read cleanly is left out with the reason, never guessed: a gap in its numbers, its sections out
   of order or missing, no congregation Bible study at its end, or a first day that is not a Monday. The reason is one of
   `WorkbookWeekProblem`, and the browser keeps the skipped weeks (see [Storage](#storage)).
@@ -95,7 +96,7 @@ and the programmes list's link both do). `planWorkbook` (`server/workbook-planni
 week and the programme as it is, in `model/workbook-proposal.ts`:
 
 - the parts are matched by region, in the order of the programme: treasures (the talk and the gems), reading, ministry,
-  living, then the study. Each region pairs its items and its parts in order, and a part gets the item of its slot: the
+  living, then the study. The chairman's talk is in no region: never matched, added, unplaced or counted; Each region pairs its items and its parts in order, and a part gets the item of its slot: the
   system type of its kind, or a custom type the congregation mapped to that slot;
 - a region that has more parts than items gets copies after its last item (ministry and living), or leaves the extra
   parts unplaced for the person to place (treasures, reading, study); in treasures, ministry and living a region with
