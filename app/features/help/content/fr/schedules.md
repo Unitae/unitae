@@ -6,7 +6,7 @@ summary: Publier chaque planning à son rythme, en ajouter un, le renommer, le s
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
 keywords: planning, plannings, liste des évènements, calendrier, semaine, à venir, à préparer, passés, types, filtres, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre
-related: my-parts, absences, external-speakers
+related: my-parts, absences, external-speakers, workbook
 order: 2
 ---
 
@@ -97,7 +97,7 @@ Le menu **…** de son bloc propose :
 
 ## Modifier un planning
 
-**Modifier le planning**, dans son bloc, ouvre ses parties ou ses services sur leur propre page : en ajouter, les modifier, les réordonner. Attribuer les personnes se fait sur la page de la réunion.
+**Modifier le planning**, dans son bloc, ouvre ses parties ou ses services sur leur propre page : en ajouter, les modifier, les réordonner. Attribuer les personnes se fait sur la page de la réunion. Le programme d’une réunion de semaine s’y remplit aussi avec le cahier Vie chrétienne et ministère, avec **Remplir avec le cahier**.
 
 **Modifier l’évènement**, en haut de la page, change son nom, sa date, ses horaires et les réponses aux questions de son type, et attribue les services des plannings remplis dans le formulaire.
 

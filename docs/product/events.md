@@ -177,6 +177,26 @@ many were left alone.
 - **Delete…** deletes the selected events with their schedules and assignments. An event with attendance recorded keeps its
   meeting and its attendance, and loses its programme.
 
+### Filling a midweek programme from the workbook
+
+On **Edit the schedule**, a midweek meeting's programme can be filled from the « Vie chrétienne et ministère »
+workbook, for whoever may fill that programme.
+
+- **Drop the workbook** (the two-month PDF from jw.org). It is read in the browser and only the read content is kept
+  per congregation, never the PDF. Its weeks then serve every meeting in them: **Fill from the workbook** needs no file.
+  A new workbook adds its weeks. French workbooks only for now. A week without a programme in the workbook (the
+  Memorial week) leaves the schedule as it is.
+- **The proposal** replaces the parts on the page until it is validated or discarded. Parts are recognised by their
+  system type (Midweek Talk, Bible Reading, School Demonstration, School Talk, Congregation Bible Study) and their order,
+  never by name or section. A part takes the workbook's title as its **subject** and its duration; its **name never
+  changes** (assignment history goes by name). A part the workbook adds copies the one before it, with its rooms and
+  allowed roles, and takes the next ordinal name (« 4e partie »). A part it drops is removed, asking first when someone
+  holds it. A part whose kind changes (a discussion instead of a student demonstration) changes type and loses its
+  assignees. A workbook part with nowhere to go asks which part receives it; the answer is kept for the next meetings.
+  The congregation's other parts (chairman, songs, prayer) never change, and songs are not filled.
+- **Validate the changes** saves it all at once. The programme stays as it was (a draft stays a draft); nobody is told,
+  except on a published programme, where validating asks first and the people removed from a part are told.
+
 ## Schedule templates
 
 Schedule templates are set up in **Settings › Schedule templates**. A template is the model of one schedule: its name, its
