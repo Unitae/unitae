@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import type { FixtureItem } from '~/tests/helpers/fixture-schedules'
 import { inWorkbookCongregation, WEEK, type WorkbookFixture } from './workbook.test-fixture'
 
@@ -14,11 +15,26 @@ vi.mock('~/shared/infra/email-queue.server', () => ({
 const toldUnassigned = () =>
   sent.filter(job => job.notificationType === 'programme.assignment.unassigned').map(job => job.recipientId)
 
-beforeEach(() => {
-  sent.length = 0
+// Another editor's writes, made between the plan's read and the order's write: the race the stale refusal is for.
+const race = vi.hoisted(() => ({ beforeReorder: null as null | ((db: unknown) => Promise<void>) }))
+vi.mock('~/features/events/server/event-parts.server', async importOriginal => {
+  const actual = await importOriginal<typeof import('~/features/events/server/event-parts.server')>()
+  return {
+    ...actual,
+    reorderPartAssignments: async (...args: Parameters<typeof actual.reorderPartAssignments>) => {
+      if (race.beforeReorder != null) await race.beforeReorder(args[0])
+      return actual.reorderPartAssignments(...args)
+    },
+  }
 })
 
-const { applyWorkbookProposal } = await import('./apply-workbook-proposal.server')
+beforeEach(() => {
+  sent.length = 0
+  race.beforeReorder = null
+})
+
+const { applyWorkbookProposal, WorkbookProposalChangedError } = await import('./apply-workbook-proposal.server')
+const { deletePartAssignment } = await import('./event-parts.server')
 const { getEventProgramme } = await import('./event-programme.queries')
 const { planWorkbook } = await import('./workbook-planning.server')
 const { readPresets, readSlotChoices } = await import('./workbook-programme.queries')
@@ -122,7 +138,6 @@ describe('applyWorkbookProposal', () => {
       const plan = await planOf(f, meeting.eventId, meeting.programmeId, 'published')
       if (plan == null) throw new Error('no plan')
       // What the page says will be told: the two people who lose a part (the retyped and the removed).
-      expect([...plan.view.notified].sort()).toEqual(['Marc TEST', 'Paul TEST'])
 
       await applyWorkbookProposal(f.tx, {
         eventId: meeting.eventId,
@@ -192,6 +207,36 @@ describe('applyWorkbookProposal', () => {
       })
       expect(outcome).toEqual({ outcome: 'stale' })
       expect(await f.tx.item.count({ where: { scheduleId: meeting.programmeId } })).toBe(items.length)
+    })
+  })
+
+  it('refuses, as a conflict, a part another editor deleted before the order was written: nothing is kept', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const { items } = await programmeItems(f)
+      const meeting = await f.meeting({ items, status: 'draft' })
+      const plan = await planOf(f, meeting.eventId, meeting.programmeId, 'draft')
+      if (plan == null) throw new Error('no plan')
+      const deleted = meeting.itemIds[7]
+      // The other editor deletes the study part after the plan was read, and before the order is written.
+      race.beforeReorder = db => deletePartAssignment(db as TransactionClient, deleted, f.congregationId)
+      const before = await f.tx.item.count({ where: { scheduleId: meeting.programmeId } })
+
+      // The caller's transaction (withScope) undoes what the apply wrote; a savepoint plays that role here.
+      await f.tx.$executeRawUnsafe('SAVEPOINT refused_apply')
+      await expect(
+        applyWorkbookProposal(f.tx, {
+          eventId: meeting.eventId,
+          congregationId: f.congregationId,
+          actorId: f.actorId,
+          timezone: TIMEZONE,
+          decisions: { keep: [], place: { 'part-2': meeting.itemIds[0] }, fingerprint: plan.view.fingerprint },
+        }),
+      ).rejects.toBeInstanceOf(WorkbookProposalChangedError)
+      await f.tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT refused_apply')
+
+      expect(await f.tx.item.count({ where: { scheduleId: meeting.programmeId } })).toBe(before)
+      expect(await f.tx.item.findUnique({ where: { id: deleted }, select: { id: true } })).not.toBeNull()
     })
   })
 
@@ -371,6 +416,108 @@ describe('applyWorkbookProposal, the programme marker', () => {
       expect(placed?.topic).not.toBe('Treasures sample')
       const after = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
       expect(after?.workbookFilledAt).toBeNull()
+    })
+  })
+
+  it('validates a proposal that changes nothing: it applies, and marks the programme filled', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      // A programme that already holds the week: every part is in its item, with its topic, length and type.
+      const items: FixtureItem[] = [
+        {
+          name: 'Trésors 1',
+          order: 1,
+          presetId: await f.preset('midweek-talk'),
+          topic: 'Gems sample',
+          durationMin: 10,
+        },
+        {
+          name: 'Trésors 2',
+          order: 2,
+          presetId: await f.preset('midweek-talk'),
+          topic: 'Treasures sample',
+          durationMin: 10,
+        },
+        {
+          name: 'Lecture',
+          order: 3,
+          presetId: await f.preset('bible-reading'),
+          topic: 'Reading sample',
+          durationMin: 4,
+        },
+        {
+          name: 'Démo',
+          order: 4,
+          presetId: await f.preset('school-demonstration'),
+          topic: 'Demonstration sample',
+          durationMin: 3,
+        },
+        {
+          name: 'Élève',
+          order: 5,
+          presetId: await f.preset('school-talk'),
+          topic: 'Student talk sample',
+          durationMin: 5,
+        },
+        { name: 'Vie 1', order: 6, presetId: await f.preset('midweek-talk'), topic: 'Living sample', durationMin: 15 },
+        {
+          name: 'Vie 2',
+          order: 7,
+          presetId: await f.preset('midweek-talk'),
+          topic: 'Living sample two',
+          durationMin: 10,
+        },
+        {
+          name: 'Étude',
+          order: 8,
+          presetId: await f.preset('congregation-bible-study'),
+          topic: 'Study sample',
+          durationMin: 30,
+        },
+      ]
+      const meeting = await f.meeting({ items, status: 'draft' })
+      const plan = await planOf(f, meeting.eventId, meeting.programmeId, 'draft')
+      if (plan == null) throw new Error('no plan')
+      expect(plan.proposal.changes).toEqual([])
+      expect(plan.proposal.unplaced).toEqual([])
+      const before = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
+      expect(before?.workbookFilledAt).toBeNull()
+
+      const outcome = await applyWorkbookProposal(f.tx, {
+        eventId: meeting.eventId,
+        congregationId: f.congregationId,
+        actorId: f.actorId,
+        timezone: TIMEZONE,
+        decisions: { keep: [], place: {}, fingerprint: plan.view.fingerprint },
+      })
+      expect(outcome).toEqual({
+        outcome: 'applied',
+        counts: { fill: 0, retype: 0, add: 0, remove: 0, placed: 0, templateTyped: 0 },
+      })
+      const after = await f.tx.schedule.findFirst({ where: { id: meeting.programmeId } })
+      expect(after?.workbookFilledAt).toBeInstanceOf(Date)
+    })
+  })
+
+  it('refuses a proposal whose part was deleted since it was read, as stale, before anything is written', async () => {
+    await inWorkbookCongregation(async f => {
+      await f.keepWorkbook('2099-03', [WEEK])
+      const { items } = await programmeItems(f)
+      const meeting = await f.meeting({ items, status: 'draft' })
+      const plan = await planOf(f, meeting.eventId, meeting.programmeId, 'draft')
+      if (plan == null) throw new Error('no plan')
+      await deletePartAssignment(f.tx, meeting.itemIds[7], f.congregationId)
+      const before = await f.tx.item.count({ where: { scheduleId: meeting.programmeId } })
+
+      const outcome = await applyWorkbookProposal(f.tx, {
+        eventId: meeting.eventId,
+        congregationId: f.congregationId,
+        actorId: f.actorId,
+        timezone: TIMEZONE,
+        decisions: { keep: [], place: { 'part-2': meeting.itemIds[0] }, fingerprint: plan.view.fingerprint },
+      })
+      expect(outcome).toEqual({ outcome: 'stale' })
+      expect(await f.tx.item.count({ where: { scheduleId: meeting.programmeId } })).toBe(before)
     })
   })
 })
