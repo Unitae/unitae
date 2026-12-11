@@ -166,13 +166,17 @@ function answerText(answer: AudienceEvent['answers'][number]): string[] {
 }
 
 // A title's words, the most telling first: a calendar on a phone cuts it short. One rule for every kind of event, since
-// nothing tells a meeting from a cleaning week: what the person does (a part's subject, otherwise the item's name), the
-// helper's slot as the part names it, then the event, left out after a subject, which says enough on its own.
+// nothing tells a meeting from a cleaning week: what the person does (a part's subject, otherwise the item's name), then
+// the event, left out after a subject, which says enough on its own. A part's helper reads first the slot they hold, as
+// the part names it, then the part, without the event.
 function title(what: { name: string; topic?: string; slot?: string | null; event: Pick<Event, 'name'> }): string {
   const subject = what.topic?.trim() ?? ''
-  return [subject || what.name.trim(), what.slot, subject ? null : what.event.name.trim()]
+  const event = what.event.name.trim()
+  const lead = subject || what.name.trim() || event
+  const words = what.slot ? [what.slot, lead] : [lead, subject ? null : event]
+  return words
     .filter(Boolean)
-    .filter((word, index, words) => words.indexOf(word) === index)
+    .filter((word, index, all) => all.indexOf(word) === index)
     .join(' · ')
 }
 

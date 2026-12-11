@@ -260,7 +260,7 @@ describe('getPersonalAssignments', () => {
       expect(item.description).toBe('Réunion de semaine')
     })
 
-    it('names the helper by what the part calls its second slot: its kind’s, its own, or the default', async () => {
+    it('gives a helper the slot they hold first, as the part names it (its kind’s, its own, or the default), then the part', async () => {
       const helper = { ...part, assigneeId: 99, assistantId: 42 }
       const items = await itemsOf({
         parts: [
@@ -275,9 +275,9 @@ describe('getPersonalAssignments', () => {
         ],
       })
       expect(items.map(item => item.summary)).toEqual([
-        'Étude de La Tour de Garde · Lecteur · Réunion de semaine',
-        'Commencer une conversation · Interlocuteur',
-        'Démonstration · Lecteur · Réunion de semaine',
+        'Lecteur · Étude de La Tour de Garde',
+        'Interlocuteur · Commencer une conversation',
+        'Lecteur · Démonstration',
       ])
     })
 
