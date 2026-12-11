@@ -12,8 +12,8 @@ const sampleItems: PersonalCalendarItem[] = [
   {
     uid: 'programme-part-assignee-10',
     kind: 'programme-part',
-    summary: 'Présentateur — Réunion · Trésors',
-    description: 'Présentateur — Section 1',
+    summary: 'Trésors · Réunion',
+    description: 'Réunion — Section 1',
     start: new Date('2026-04-10T18:00:00Z'),
     end: new Date('2026-04-10T20:00:00Z'),
     allDay: false,

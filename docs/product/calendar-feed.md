@@ -9,6 +9,10 @@ Every member can subscribe to their own programme assignments and absences from 
 - Absences the member has recorded
 - Private events whose audience includes the member
 
+An assignment's title starts with what the member does, since a calendar on a phone cuts titles short. A part reads the name the part gives the slot the member holds, then its subject, or its name when it has none (“Student · Starting a conversation”, “Reader · Watchtower Study”). A prayer has no slot name, and a name that repeats the slot shows once (“Chairman”). A duty shows its name, then the event (“Conductor · Field service meeting”), or the event alone when the member's group holds it (“Cleaning week”), its name and the group then in the notes.
+
+The notes are written to the member, what they need first. For a part: the event and its section, then who they prepare it with (and what the part calls that person's slot), how long it lasts, and the room when the meeting runs several rooms, then the note left on the assignment. For a duty their group holds: the group and the duty's name. Each ends with a short word (“Enjoy preparing!”, “Thanks for your help!”) and a link to the meeting's programme on the board, which calendar apps also show as the event's link. Whatever the assignment does not have is left out.
+
 Only assignments on [published schedules](events.md#schedules) appear in the feed. An assignment on a draft schedule stays invisible until the schedule is published — at which point the calendar app picks it up on its next refresh.
 
 The feed contains all future events plus events from the last three months. Anything older is dropped to keep calendar apps responsive.
