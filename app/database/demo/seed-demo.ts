@@ -236,10 +236,6 @@ async function writeRoles(
   return ids
 }
 
-/**
- * The two meeting templates as the congregation runs them: Thursday evening and Saturday afternoon, a chairman, the
- * eight service roles, and each part restricted to the role whose holders give it.
- */
 /** The demo kinds are never built-in: each holds the schedule template of its sort that its items are filed in. */
 async function demoScheduleTemplate(
   prisma: PrismaClient,
@@ -252,6 +248,10 @@ async function demoScheduleTemplate(
   return id
 }
 
+/**
+ * The two meeting templates as the congregation runs them: Thursday evening and Saturday afternoon, a chairman, the
+ * eight service roles, and each part restricted to the role whose holders give it.
+ */
 async function arrangeTemplates(prisma: PrismaClient, congregationId: number, roleIds: Map<string, number>) {
   await seedDefaultTemplates(prisma, congregationId, 'fr')
   const presets = await prisma.partPreset.findMany({ where: { congregationId }, select: { id: true, key: true } })

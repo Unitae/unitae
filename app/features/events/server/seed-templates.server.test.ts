@@ -233,9 +233,7 @@ describe('seedDefaultTemplates', () => {
     expect(midweekParts.find(p => p.name === 'Lecture de la Bible')?.presetId).toBe(903)
   })
 
-  it('leaves the ministry parts unlinked — their kind changes every week', async () => {
-    // "1re partie" may be a demonstration one week and a talk the next, so the
-    // seed must not guess: a wrong preset sends a confidently wrong message.
+  it('types the three ministry parts as demonstrations, with no external speaker', async () => {
     const db = makeDb()
     db.eventTemplate.findFirst.mockResolvedValue(null as never)
 

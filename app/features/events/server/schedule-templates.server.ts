@@ -50,8 +50,9 @@ export async function createKindScheduleTemplate(
 
 /**
  * The schedule template a new item of the kind's sort is filed in: the type's first of the sort, made when missing
- * (through createKindScheduleTemplate, which takes the name of a new programme template: the type's, unless `scheduleName`
- * is given). Null for a type that holds no schedule templates of its own (a built-in one).
+ * (through createKindScheduleTemplate). `scheduleName` names that template only when it is a programme template being
+ * created here; an existing one keeps its name. Null for a type that holds no schedule templates of its own (a built-in
+ * one).
  */
 export async function ensureKindScheduleTemplate(
   db: TransactionClient,

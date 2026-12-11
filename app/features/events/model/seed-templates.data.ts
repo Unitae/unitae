@@ -14,10 +14,9 @@ interface PartDefinition {
   order: number
   durationMin: number | null
   allowExternalSpeaker: boolean
-  // Which kind of assignment this part is. Left undefined for a part the seed
-  // cannot name: songs are not assignments at all, and they are chosen per event
-  // rather than guessed here. The three ministry parts carry the demonstration
-  // kind by design; a week given a talk instead is changed by hand, per part.
+  // Which kind of assignment this part is: every part the seed makes has one (songs are
+  // not seeded, they are chosen per event). The three ministry parts carry the
+  // demonstration kind by design; a week given a talk instead is changed by hand, per part.
   preset?: PartPresetKey
 }
 
@@ -30,8 +29,8 @@ interface TemplateDefinition {
   name: string
   key: string
   weekDay: number | null
-  /** The name of the programme's schedule template, in the congregation's language (duties carry none). */
-  scheduleName: string
+  /** The name of the programme's schedule template, in the congregation's language (none for a type with no programme parts). */
+  scheduleName: string | null
   /** Whether the type proposes the workbook when a meeting is created (a new congregation's midweek meeting does). */
   proposesWorkbook: boolean
   isRecurring: boolean
@@ -277,7 +276,7 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
       key: EventTemplateKey.Freeform,
       attendanceKind: AttendanceKind.None,
       weekDay: null,
-      scheduleName: '',
+      scheduleName: null,
       proposesWorkbook: false,
       isRecurring: false,
       startTime: '19:00',

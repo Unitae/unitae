@@ -296,8 +296,8 @@ export function generateMeetings(
 }
 
 /**
- * What each template part is, from its preset: the first two midweek talks of the first section are the « Joyaux »
- * and the « Perles », the others the Christian life talks; a part with no preset is a student part, or a song when it
+ * What each template part is, from its preset: the first two midweek talks of the first section are the Treasures talk
+ * and the Spiritual gems, the others the Christian life talks; a part with no preset is a student part, or a song when it
  * has no section.
  */
 export function classifyParts(parts: { preset: string | null; section: string }[]): PartKind[] {

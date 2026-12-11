@@ -341,7 +341,7 @@ export async function buildReferenceCongregation(suffix: string): Promise<Refere
   await fillWeek(congregationId, event('midweek-1'), event('weekend-1'), people(), speakerId)
   await fillWeek(congregationId, event('midweek-2'), event('weekend-2'), people({ pierre: 'hugo' }), null)
   // The midweek workbook (2.47): an issue kept with a week it reads and a week it could not read; the type proposes it,
-  // the second midweek programme is filled from it, and a custom type is mapped to the gems slot. Invented parts.
+  // the second midweek program is marked as filled from it, and a custom type is mapped to the gems slot. Invented parts.
   await withScope(congregationId, async db => {
     await db.workbook.create({
       data: {
