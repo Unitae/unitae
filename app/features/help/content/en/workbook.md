@@ -27,7 +27,7 @@ The workbook shows what it proposes in place of the parts:
 - **Type changed**: the part is of another kind this week, such as a discussion instead of a student demonstration. The people assigned are removed from it on validation;
 - **To place**: the workbook cannot find where one of its parts goes. Choose the part that receives it, or **Leave it out**. The chosen part takes its subject and length. The choice is remembered for the next meetings, except for a part the workbook has no place for, such as a discussion in the ministry section: it changes neither the type nor the people of the chosen part, and the workbook asks again next time. A part with no type outside every section, such as a song, is never offered: the workbook fills assignments only.
 
-The workbook recognises your parts by their type (**Midweek Talk**, **Bible Reading**, **School Demonstration**, **School Talk**, **Congregation Bible Study**) and their order, never by their name. Your other parts (chairman, songs, prayer) do not change, and songs are not filled.
+The workbook recognises your parts by their type (**Talk**, **Bible Reading**, **Demonstration**, **Student talk**, **Congregation Bible Study**) and their order, never by their name. Your other parts (chairman, songs, prayer) do not change, and songs are not filled.
 
 ## From the programmes list
 

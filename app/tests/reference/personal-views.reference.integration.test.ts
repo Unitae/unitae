@@ -222,8 +222,8 @@ describe('what each person reads', () => {
     // gave the week before.
     const midweek = await event('midweek-2')
     const weekend = await event('weekend-2')
-    const reading = midweek.eventParts.find(part => part.order === 4)
-    const sound = midweek.eventServiceParts.find(service => service.name === 'Audio-vidéo')
+    const reading = midweek.eventParts.find(part => part.order === 5)
+    const sound = midweek.eventServiceParts.find(service => service.name === 'Audio')
     const talk = weekend.eventParts.find(part => part.allowExternalSpeaker)
     if (!reading || !sound || !talk) throw new Error('the second week lacks its reading, its sound or its talk')
 

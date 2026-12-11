@@ -1,7 +1,7 @@
 {
   "forReading": {
     "lastAssignedAt": {
-      "pierre": "2027-03-09T18:00:00.000Z"
+      "paul": "2027-03-09T18:00:00.000Z"
     },
     "absences": {
       "hugo": {
@@ -11,28 +11,31 @@
     },
     "elsewhere": {
       "hugo": [
-        "Cantique",
-        "Cantique et prière de conclusion",
-        "Préposés à l’accueil"
-      ],
-      "jean": [
-        "2e partie"
-      ],
-      "luc": [
         "Perles spirituelles",
         "3e partie",
+        "Micro droite",
+        "Préposé à l’accueil"
+      ],
+      "jean": [
+        "1re partie",
         "Étude biblique de l’assemblée",
-        "Audio-vidéo"
+        "Vidéo"
+      ],
+      "luc": [
+        "Joyaux",
+        "2e partie",
+        "Cantique et prière de conclusion",
+        "Audio"
       ],
       "marc": [
         "Cantique et prière de conclusion",
-        "Estrade"
+        "Scène"
       ],
       "paul": [
+        "Président",
         "Cantique et prière",
-        "Discours",
         "1re partie",
-        "Nettoyage"
+        "Micro gauche"
       ]
     },
     "speakers": {
@@ -46,20 +49,24 @@
     "elsewhere": {
       "hugo": [
         "Étude de La Tour de Garde",
-        "Préposés à l’accueil"
+        "Micro droite",
+        "Préposé à l’accueil"
+      ],
+      "jean": [
+        "Vidéo"
       ],
       "luc": [
-        "Cantique",
-        "Audio-vidéo"
+        "Audio"
       ],
       "marc": [
         "Cantique et prière de conclusion",
-        "Estrade"
+        "Scène"
       ],
       "paul": [
+        "Président",
         "Cantique et prière",
         "Cantique et prière de conclusion",
-        "Nettoyage"
+        "Micro gauche"
       ]
     },
     "speakers": {
@@ -81,28 +88,31 @@
     },
     "elsewhere": {
       "hugo": [
-        "Lecture de la Bible",
-        "Cantique",
-        "Cantique et prière de conclusion",
-        "Préposés à l’accueil"
-      ],
-      "jean": [
-        "2e partie"
-      ],
-      "luc": [
         "Perles spirituelles",
         "3e partie",
-        "Étude biblique de l’assemblée"
+        "Micro droite",
+        "Préposé à l’accueil"
+      ],
+      "jean": [
+        "1re partie",
+        "Étude biblique de l’assemblée",
+        "Vidéo"
+      ],
+      "luc": [
+        "Joyaux",
+        "2e partie",
+        "Cantique et prière de conclusion"
       ],
       "marc": [
         "Cantique et prière de conclusion",
-        "Estrade"
+        "Scène"
       ],
       "paul": [
+        "Président",
         "Cantique et prière",
-        "Discours",
+        "Lecture de la Bible",
         "1re partie",
-        "Nettoyage"
+        "Micro gauche"
       ]
     },
     "speakers": {
@@ -160,6 +170,6 @@
     "hasHistory": false,
     "lastAssignedAt": null,
     "anchored": true,
-    "savedMatchesSelection": true
+    "savedMatchesSelection": false
   }
 }

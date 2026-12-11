@@ -276,6 +276,6 @@ describe('the order of services', () => {
       return rows.map(row => `${row.order} ${row.key}`)
     })
 
-    expect(orders).toEqual(['0 sono', '5 stage', '10 welcome', '15 cleaning'])
+    expect(orders).toEqual(['0 sono', '5 video', '10 stage', '15 mic-left', '20 mic-right', '25 welcome'])
   })
 })

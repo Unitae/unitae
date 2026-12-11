@@ -13,7 +13,7 @@
     "eventParts": [
       {
         "id": "<id>",
-        "name": "Cantique et prière",
+        "name": "Président",
         "section": "",
         "track": "",
         "trackOrder": null,
@@ -34,8 +34,8 @@
       },
       {
         "id": "<id>",
-        "name": "Discours",
-        "section": "Perles spirituelles",
+        "name": "Cantique et prière",
+        "section": "",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -55,8 +55,8 @@
       },
       {
         "id": "<id>",
-        "name": "Perles spirituelles",
-        "section": "Perles spirituelles",
+        "name": "Joyaux",
+        "section": "Joyaux de la Parole de Dieu",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -76,8 +76,8 @@
       },
       {
         "id": "<id>",
-        "name": "Lecture de la Bible",
-        "section": "Perles spirituelles",
+        "name": "Perles spirituelles",
+        "section": "Joyaux de la Parole de Dieu",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -97,8 +97,8 @@
       },
       {
         "id": "<id>",
-        "name": "1re partie",
-        "section": "Appliquons-nous au ministère",
+        "name": "Lecture de la Bible",
+        "section": "Joyaux de la Parole de Dieu",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -118,8 +118,8 @@
       },
       {
         "id": "<id>",
-        "name": "2e partie",
-        "section": "Appliquons-nous au ministère",
+        "name": "1re partie",
+        "section": "Applique-toi au ministère",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -139,8 +139,8 @@
       },
       {
         "id": "<id>",
-        "name": "3e partie",
-        "section": "Appliquons-nous au ministère",
+        "name": "2e partie",
+        "section": "Applique-toi au ministère",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -160,8 +160,8 @@
       },
       {
         "id": "<id>",
-        "name": "Cantique",
-        "section": "",
+        "name": "3e partie",
+        "section": "Applique-toi au ministère",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -202,7 +202,7 @@
       },
       {
         "id": "<id>",
-        "name": "2e partie",
+        "name": "Étude biblique de l’assemblée",
         "section": "Vie chrétienne",
         "track": "",
         "trackOrder": null,
@@ -223,8 +223,8 @@
       },
       {
         "id": "<id>",
-        "name": "Étude biblique de l’assemblée",
-        "section": "Vie chrétienne",
+        "name": "Cantique et prière de conclusion",
+        "section": "",
         "track": "",
         "trackOrder": null,
         "durationMin": null,
@@ -238,27 +238,6 @@
           "firstname": "Luc",
           "lastname": "BERNARD"
         },
-        "assistant": null,
-        "externalSpeaker": null,
-        "viewerRole": null
-      },
-      {
-        "id": "<id>",
-        "name": "Cantique et prière de conclusion",
-        "section": "",
-        "track": "",
-        "trackOrder": null,
-        "durationMin": null,
-        "hasConflict": false,
-        "topic": "",
-        "order": 12,
-        "speakerLabel": null,
-        "readerLabel": null,
-        "assignee": {
-          "id": "<id>",
-          "firstname": "Pierre",
-          "lastname": "MOREAU"
-        },
         "assistant": {
           "id": "<id>",
           "firstname": "Marc",
@@ -271,7 +250,7 @@
     "eventServiceParts": [
       {
         "id": "<id>",
-        "name": "Audio-vidéo",
+        "name": "Audio",
         "assignee": {
           "id": "<id>",
           "firstname": "Luc",
@@ -280,7 +259,16 @@
       },
       {
         "id": "<id>",
-        "name": "Estrade",
+        "name": "Vidéo",
+        "assignee": {
+          "id": "<id>",
+          "firstname": "Jean",
+          "lastname": "DURAND"
+        }
+      },
+      {
+        "id": "<id>",
+        "name": "Scène",
         "assignee": {
           "id": "<id>",
           "firstname": "Marc",
@@ -289,20 +277,29 @@
       },
       {
         "id": "<id>",
-        "name": "Préposés à l’accueil",
-        "assignee": {
-          "id": "<id>",
-          "firstname": "Pierre",
-          "lastname": "MOREAU"
-        }
-      },
-      {
-        "id": "<id>",
-        "name": "Nettoyage",
+        "name": "Micro gauche",
         "assignee": {
           "id": "<id>",
           "firstname": "Paul",
           "lastname": "MARTIN"
+        }
+      },
+      {
+        "id": "<id>",
+        "name": "Micro droite",
+        "assignee": {
+          "id": "<id>",
+          "firstname": "Hugo",
+          "lastname": "LEROY"
+        }
+      },
+      {
+        "id": "<id>",
+        "name": "Préposé à l’accueil",
+        "assignee": {
+          "id": "<id>",
+          "firstname": "Pierre",
+          "lastname": "MOREAU"
         }
       }
     ],
@@ -325,7 +322,7 @@
       "eventParts": [
         {
           "id": "<id>",
-          "name": "Cantique et prière",
+          "name": "Président",
           "section": "",
           "track": "",
           "trackOrder": null,
@@ -346,8 +343,8 @@
         },
         {
           "id": "<id>",
-          "name": "Discours",
-          "section": "Perles spirituelles",
+          "name": "Cantique et prière",
+          "section": "",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -367,8 +364,8 @@
         },
         {
           "id": "<id>",
-          "name": "Perles spirituelles",
-          "section": "Perles spirituelles",
+          "name": "Joyaux",
+          "section": "Joyaux de la Parole de Dieu",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -388,8 +385,8 @@
         },
         {
           "id": "<id>",
-          "name": "Lecture de la Bible",
-          "section": "Perles spirituelles",
+          "name": "Perles spirituelles",
+          "section": "Joyaux de la Parole de Dieu",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -409,8 +406,8 @@
         },
         {
           "id": "<id>",
-          "name": "1re partie",
-          "section": "Appliquons-nous au ministère",
+          "name": "Lecture de la Bible",
+          "section": "Joyaux de la Parole de Dieu",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -430,8 +427,8 @@
         },
         {
           "id": "<id>",
-          "name": "2e partie",
-          "section": "Appliquons-nous au ministère",
+          "name": "1re partie",
+          "section": "Applique-toi au ministère",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -451,8 +448,8 @@
         },
         {
           "id": "<id>",
-          "name": "3e partie",
-          "section": "Appliquons-nous au ministère",
+          "name": "2e partie",
+          "section": "Applique-toi au ministère",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -472,8 +469,8 @@
         },
         {
           "id": "<id>",
-          "name": "Cantique",
-          "section": "",
+          "name": "3e partie",
+          "section": "Applique-toi au ministère",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -514,7 +511,7 @@
         },
         {
           "id": "<id>",
-          "name": "2e partie",
+          "name": "Étude biblique de l’assemblée",
           "section": "Vie chrétienne",
           "track": "",
           "trackOrder": null,
@@ -535,8 +532,8 @@
         },
         {
           "id": "<id>",
-          "name": "Étude biblique de l’assemblée",
-          "section": "Vie chrétienne",
+          "name": "Cantique et prière de conclusion",
+          "section": "",
           "track": "",
           "trackOrder": null,
           "durationMin": null,
@@ -550,27 +547,6 @@
             "firstname": "Luc",
             "lastname": "BERNARD"
           },
-          "assistant": null,
-          "externalSpeaker": null,
-          "viewerRole": null
-        },
-        {
-          "id": "<id>",
-          "name": "Cantique et prière de conclusion",
-          "section": "",
-          "track": "",
-          "trackOrder": null,
-          "durationMin": null,
-          "hasConflict": false,
-          "topic": "",
-          "order": 12,
-          "speakerLabel": null,
-          "readerLabel": null,
-          "assignee": {
-            "id": "<id>",
-            "firstname": "Pierre",
-            "lastname": "MOREAU"
-          },
           "assistant": {
             "id": "<id>",
             "firstname": "Marc",
@@ -583,7 +559,7 @@
       "eventServiceParts": [
         {
           "id": "<id>",
-          "name": "Audio-vidéo",
+          "name": "Audio",
           "assignee": {
             "id": "<id>",
             "firstname": "Luc",
@@ -592,7 +568,16 @@
         },
         {
           "id": "<id>",
-          "name": "Estrade",
+          "name": "Vidéo",
+          "assignee": {
+            "id": "<id>",
+            "firstname": "Jean",
+            "lastname": "DURAND"
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "Scène",
           "assignee": {
             "id": "<id>",
             "firstname": "Marc",
@@ -601,20 +586,29 @@
         },
         {
           "id": "<id>",
-          "name": "Préposés à l’accueil",
-          "assignee": {
-            "id": "<id>",
-            "firstname": "Pierre",
-            "lastname": "MOREAU"
-          }
-        },
-        {
-          "id": "<id>",
-          "name": "Nettoyage",
+          "name": "Micro gauche",
           "assignee": {
             "id": "<id>",
             "firstname": "Paul",
             "lastname": "MARTIN"
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "Micro droite",
+          "assignee": {
+            "id": "<id>",
+            "firstname": "Hugo",
+            "lastname": "LEROY"
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "Préposé à l’accueil",
+          "assignee": {
+            "id": "<id>",
+            "firstname": "Pierre",
+            "lastname": "MOREAU"
           }
         }
       ],

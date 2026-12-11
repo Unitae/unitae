@@ -37,6 +37,7 @@ export async function seedDefaultTemplates(db: TransactionClient, congregationId
         key: tpl.key,
         // Its day and hours are its repetition's, below, not the kind's.
         attendanceKind: tpl.attendanceKind,
+        proposesWorkbook: tpl.proposesWorkbook,
         color: tpl.color,
         congregationId,
       },
@@ -49,6 +50,7 @@ export async function seedDefaultTemplates(db: TransactionClient, congregationId
         created.id,
         congregationId,
         ScheduleKind.Programme,
+        tpl.scheduleName,
       )
       if (scheduleTemplateId === null)
         throw new Error(`Seed template ${tpl.key} has no schedule template for its parts`)

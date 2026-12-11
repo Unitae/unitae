@@ -19,6 +19,9 @@ const SEEDED_PRESETS = [
   { id: 901, key: 'prayer' },
   { id: 902, key: 'midweek-talk' },
   { id: 903, key: 'bible-reading' },
+  { id: 904, key: 'chairman' },
+  { id: 905, key: 'school-demonstration' },
+  { id: 906, key: 'public-talk' },
 ]
 // The schedule templates the mocked creator files a kind's items in, by sort: each kind's own.
 const PROGRAMME_SCHEDULE = (templateId: number) => 500 + templateId
@@ -174,19 +177,40 @@ describe('seedDefaultTemplates', () => {
 
     // The midweek template is the first created (id 10).
     const midweekParts = itemsOf(db, PROGRAMME_SCHEDULE(10))
-    expect(midweekParts.length).toBe(12)
-    expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 10, 1, 'programme')
+    expect(midweekParts.map(p => p.name)).toEqual([
+      'Président',
+      'Cantique et prière',
+      'Joyaux',
+      'Perles spirituelles',
+      'Lecture de la Bible',
+      '1re partie',
+      '2e partie',
+      '3e partie',
+      '1re partie',
+      'Étude biblique de l’assemblée',
+      'Cantique et prière de conclusion',
+    ])
+    expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 10, 1, 'programme', 'Planning VCM')
 
     expect(midweekParts[0]).toEqual({
-      name: 'Cantique et prière',
+      name: 'Président',
       section: '',
       order: 1,
-      durationMin: 5,
+      durationMin: null,
       allowExternalSpeaker: false,
-      presetId: 901,
+      presetId: 904,
       congregationId: 1,
       scheduleTemplateId: PROGRAMME_SCHEDULE(10),
     })
+    expect(midweekParts[1]).toEqual(expect.objectContaining({ name: 'Cantique et prière', presetId: 901, order: 2 }))
+    expect(midweekParts[2]).toEqual(
+      expect.objectContaining({
+        name: 'Joyaux',
+        section: 'Joyaux de la Parole de Dieu',
+        durationMin: 10,
+        presetId: 902,
+      }),
+    )
 
     // Every part has name, section, order, durationMin, allowExternalSpeaker, congregationId
     for (const part of midweekParts) {
@@ -217,9 +241,57 @@ describe('seedDefaultTemplates', () => {
 
     await seedDefaultTemplates(asDb(db), 1, 'fr')
 
-    const ministry = itemsOf(db, PROGRAMME_SCHEDULE(10)).filter(p => p.section === 'Appliquons-nous au ministère')
+    const ministry = itemsOf(db, PROGRAMME_SCHEDULE(10)).filter(p => p.section === 'Applique-toi au ministère')
     expect(ministry).toHaveLength(3)
-    expect(ministry.every(p => p.presetId === null)).toBe(true)
+    // Each ministry part is a demonstration, with a householder: the school-demonstration kind.
+    expect(ministry.map(p => p.presetId)).toEqual([905, 905, 905])
+    expect(ministry.every(p => p.allowExternalSpeaker === false)).toBe(true)
+  })
+
+  it('gives the midweek programme one Vie chrétienne part, and no middle song', async () => {
+    const db = makeDb()
+    db.eventTemplate.findFirst.mockResolvedValue(null as never)
+
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
+
+    const parts = itemsOf(db, PROGRAMME_SCHEDULE(10))
+    const christianLife = parts.filter(p => p.section === 'Vie chrétienne')
+    expect(christianLife.map(p => p.name)).toEqual(['1re partie', 'Étude biblique de l’assemblée'])
+    expect(parts.map(p => p.name)).not.toContain('Cantique')
+    expect(parts.map(p => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  })
+
+  it('gives the weekend programme no middle song, and its public talk an external speaker', async () => {
+    const db = makeDb()
+    db.eventTemplate.findFirst.mockResolvedValue(null as never)
+
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
+
+    const parts = itemsOf(db, PROGRAMME_SCHEDULE(11))
+    expect(parts.map(p => p.name)).toEqual([
+      'Président',
+      'Cantique et prière',
+      'Discours public',
+      'Étude de La Tour de Garde',
+      'Cantique et prière de conclusion',
+    ])
+    expect(parts.map(p => p.order)).toEqual([1, 2, 3, 4, 5])
+    expect(parts[0]).toEqual(expect.objectContaining({ presetId: 904, allowExternalSpeaker: false }))
+    expect(parts[2]).toEqual(expect.objectContaining({ presetId: 906, allowExternalSpeaker: true }))
+    expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 11, 1, 'programme', 'Planning DPTG')
+  })
+
+  it('names the memorial programme after the memorial and marks only the midweek meeting as proposing the workbook', async () => {
+    const db = makeDb()
+    db.eventTemplate.findFirst.mockResolvedValue(null as never)
+
+    await seedDefaultTemplates(asDb(db), 1, 'fr')
+
+    expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 12, 1, 'programme', 'Planning Mémorial')
+    const proposes = db.eventTemplate.create.mock.calls.map(
+      ([arg]) => (arg as { data: { proposesWorkbook?: boolean } }).data.proposesWorkbook === true,
+    )
+    expect(proposes).toEqual([true, false, false, false])
   })
 
   it('leaves a part unlinked when its preset is missing rather than mislinking it', async () => {
@@ -244,8 +316,15 @@ describe('seedDefaultTemplates', () => {
     expect(ensureKindScheduleTemplate).toHaveBeenCalledWith(db, 10, 1, 'duty')
     for (const templateId of [10, 11, 12]) {
       const roles = itemsOf(db, DUTY_SCHEDULE(templateId))
-      expect(roles.length).toBe(4)
-      expect(roles.map(r => r.key)).toEqual(['sono', 'stage', 'welcome', 'cleaning'])
+      expect(roles.map(r => r.key)).toEqual(['sono', 'video', 'stage', 'mic-left', 'mic-right', 'welcome'])
+      expect(roles.map(r => r.name)).toEqual([
+        'Audio',
+        'Vidéo',
+        'Scène',
+        'Micro gauche',
+        'Micro droite',
+        'Préposé à l’accueil',
+      ])
     }
   })
 

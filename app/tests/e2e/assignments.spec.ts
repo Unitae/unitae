@@ -34,7 +34,7 @@ test.describe('Assignments', () => {
     const eventId = await openMeeting(page, farTuesday())
     await gotoMeeting(page, eventId)
     await assign(page, 'Lecture de la Bible', 'Orateur', person)
-    await assign(page, 'Estrade', 'Proclamateur', person)
+    await assign(page, 'Scène', 'Proclamateur', person)
 
     // Each schedule publishes on its own; « Tout publier » publishes both, each section then reads « Publié ».
     await page.getByRole('button', { name: 'Tout publier' }).click()

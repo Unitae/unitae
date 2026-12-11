@@ -37,8 +37,8 @@
         "createdAt": "<time>",
         "updatedAt": "<time>",
         "_count": {
-          "parts": 12,
-          "serviceParts": 4
+          "parts": 11,
+          "serviceParts": 6
         }
       },
       "schedules": [
@@ -46,7 +46,7 @@
           "id": "<id>",
           "kind": "programme",
           "status": "draft",
-          "name": "Réunion de semaine",
+          "name": "Planning VCM",
           "key": null,
           "scheduleTemplate": {
             "responsibleRoleId": "<id>"
@@ -69,7 +69,7 @@
           "topic": "",
           "note": "",
           "hasConflict": false,
-          "name": "Cantique et prière",
+          "name": "Président",
           "section": "",
           "track": "",
           "trackOrder": null,
@@ -80,6 +80,79 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-1>",
+          "presetId": "<preset:chairman>",
+          "assigneeId": "<member:paul>",
+          "assistantId": null,
+          "allowExternalSpeaker": false,
+          "externalSpeakerId": null,
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "congregationId": "<id>",
+          "assignee": {
+            "id": "<id>",
+            "congregationId": "<id>",
+            "firstname": "Paul",
+            "lastname": "MARTIN",
+            "firstnameNormalized": "paul",
+            "lastnameNormalized": "martin",
+            "isMale": true,
+            "birthDate": "1980-01-01T00:00:00.000Z",
+            "phone": "",
+            "address": "",
+            "email": "",
+            "dpaCardUpToDate": false,
+            "survivalBackpackReady": false,
+            "isPublisher": true,
+            "baptismDate": "2000-01-01T00:00:00.000Z",
+            "isAnointed": false,
+            "isHelder": true,
+            "isServant": false,
+            "publisherGroupId": null,
+            "arrivedAt": null,
+            "lastPastoralVisitAt": null,
+            "leftAt": null,
+            "inactiveAt": null,
+            "anonymizedAt": null,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          },
+          "assistant": null,
+          "externalSpeaker": null,
+          "preset": {
+            "id": "<id>",
+            "key": "chairman",
+            "name": null,
+            "scope": "part",
+            "hasReaderSlot": false,
+            "speakerLabel": null,
+            "readerLabel": null,
+            "allowExternalSpeaker": false,
+            "allowsGroup": false,
+            "allowsText": false,
+            "shareMessage": null,
+            "printsStudentSlip": false,
+            "isSystem": true,
+            "congregationId": "<id>",
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        },
+        {
+          "id": "<id>",
+          "topic": "Sujet de référence",
+          "note": "",
+          "hasConflict": false,
+          "name": "Cantique et prière",
+          "section": "",
+          "track": "",
+          "trackOrder": null,
+          "order": 2,
+          "durationMin": null,
+          "speakerLabel": null,
+          "readerLabel": null,
+          "eventId": "<event:midweek-2>",
+          "scheduleId": "<id>",
+          "partId": "<templatePart:midweek/part-2>",
           "presetId": "<preset:prayer>",
           "assigneeId": "<member:paul>",
           "assistantId": null,
@@ -139,84 +212,11 @@
         },
         {
           "id": "<id>",
-          "topic": "Sujet de référence",
-          "note": "",
-          "hasConflict": false,
-          "name": "Discours",
-          "section": "Perles spirituelles",
-          "track": "",
-          "trackOrder": null,
-          "order": 2,
-          "durationMin": null,
-          "speakerLabel": null,
-          "readerLabel": null,
-          "eventId": "<event:midweek-2>",
-          "scheduleId": "<id>",
-          "partId": "<templatePart:midweek/part-2>",
-          "presetId": "<preset:midweek-talk>",
-          "assigneeId": "<member:paul>",
-          "assistantId": null,
-          "allowExternalSpeaker": true,
-          "externalSpeakerId": null,
-          "createdAt": "<time>",
-          "updatedAt": "<time>",
-          "congregationId": "<id>",
-          "assignee": {
-            "id": "<id>",
-            "congregationId": "<id>",
-            "firstname": "Paul",
-            "lastname": "MARTIN",
-            "firstnameNormalized": "paul",
-            "lastnameNormalized": "martin",
-            "isMale": true,
-            "birthDate": "1980-01-01T00:00:00.000Z",
-            "phone": "",
-            "address": "",
-            "email": "",
-            "dpaCardUpToDate": false,
-            "survivalBackpackReady": false,
-            "isPublisher": true,
-            "baptismDate": "2000-01-01T00:00:00.000Z",
-            "isAnointed": false,
-            "isHelder": true,
-            "isServant": false,
-            "publisherGroupId": null,
-            "arrivedAt": null,
-            "lastPastoralVisitAt": null,
-            "leftAt": null,
-            "inactiveAt": null,
-            "anonymizedAt": null,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          },
-          "assistant": null,
-          "externalSpeaker": null,
-          "preset": {
-            "id": "<id>",
-            "key": "midweek-talk",
-            "name": null,
-            "scope": "part",
-            "hasReaderSlot": false,
-            "speakerLabel": null,
-            "readerLabel": null,
-            "allowExternalSpeaker": true,
-            "allowsGroup": false,
-            "allowsText": false,
-            "shareMessage": null,
-            "printsStudentSlip": false,
-            "isSystem": true,
-            "congregationId": "<id>",
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          }
-        },
-        {
-          "id": "<id>",
           "topic": "",
           "note": "",
           "hasConflict": false,
-          "name": "Perles spirituelles",
-          "section": "Perles spirituelles",
+          "name": "Joyaux",
+          "section": "Joyaux de la Parole de Dieu",
           "track": "",
           "trackOrder": null,
           "order": 3,
@@ -288,8 +288,8 @@
           "topic": "",
           "note": "",
           "hasConflict": true,
-          "name": "Lecture de la Bible",
-          "section": "Perles spirituelles",
+          "name": "Perles spirituelles",
+          "section": "Joyaux de la Parole de Dieu",
           "track": "",
           "trackOrder": null,
           "order": 4,
@@ -299,7 +299,7 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-4>",
-          "presetId": "<preset:bible-reading>",
+          "presetId": "<preset:midweek-talk>",
           "assigneeId": "<member:hugo>",
           "assistantId": null,
           "allowExternalSpeaker": false,
@@ -339,17 +339,17 @@
           "externalSpeaker": null,
           "preset": {
             "id": "<id>",
-            "key": "bible-reading",
+            "key": "midweek-talk",
             "name": null,
             "scope": "part",
             "hasReaderSlot": false,
             "speakerLabel": null,
             "readerLabel": null,
-            "allowExternalSpeaker": false,
+            "allowExternalSpeaker": true,
             "allowsGroup": false,
             "allowsText": false,
             "shareMessage": null,
-            "printsStudentSlip": true,
+            "printsStudentSlip": false,
             "isSystem": true,
             "congregationId": "<id>",
             "createdAt": "<time>",
@@ -361,8 +361,8 @@
           "topic": "",
           "note": "",
           "hasConflict": false,
-          "name": "1re partie",
-          "section": "Appliquons-nous au ministère",
+          "name": "Lecture de la Bible",
+          "section": "Joyaux de la Parole de Dieu",
           "track": "",
           "trackOrder": null,
           "order": 5,
@@ -372,10 +372,10 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-5>",
-          "presetId": null,
+          "presetId": "<preset:bible-reading>",
           "assigneeId": "<member:paul>",
           "assistantId": null,
-          "allowExternalSpeaker": true,
+          "allowExternalSpeaker": false,
           "externalSpeakerId": null,
           "createdAt": "<time>",
           "updatedAt": "<time>",
@@ -410,15 +410,32 @@
           },
           "assistant": null,
           "externalSpeaker": null,
-          "preset": null
+          "preset": {
+            "id": "<id>",
+            "key": "bible-reading",
+            "name": null,
+            "scope": "part",
+            "hasReaderSlot": false,
+            "speakerLabel": null,
+            "readerLabel": null,
+            "allowExternalSpeaker": false,
+            "allowsGroup": false,
+            "allowsText": false,
+            "shareMessage": null,
+            "printsStudentSlip": true,
+            "isSystem": true,
+            "congregationId": "<id>",
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
         },
         {
           "id": "<id>",
           "topic": "",
           "note": "",
           "hasConflict": false,
-          "name": "2e partie",
-          "section": "Appliquons-nous au ministère",
+          "name": "1re partie",
+          "section": "Applique-toi au ministère",
           "track": "",
           "trackOrder": null,
           "order": 6,
@@ -428,10 +445,10 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-6>",
-          "presetId": null,
+          "presetId": "<preset:school-demonstration>",
           "assigneeId": "<member:jean>",
           "assistantId": null,
-          "allowExternalSpeaker": true,
+          "allowExternalSpeaker": false,
           "externalSpeakerId": null,
           "createdAt": "<time>",
           "updatedAt": "<time>",
@@ -466,15 +483,32 @@
           },
           "assistant": null,
           "externalSpeaker": null,
-          "preset": null
+          "preset": {
+            "id": "<id>",
+            "key": "school-demonstration",
+            "name": null,
+            "scope": "part",
+            "hasReaderSlot": true,
+            "speakerLabel": null,
+            "readerLabel": null,
+            "allowExternalSpeaker": false,
+            "allowsGroup": false,
+            "allowsText": false,
+            "shareMessage": null,
+            "printsStudentSlip": true,
+            "isSystem": true,
+            "congregationId": "<id>",
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
         },
         {
           "id": "<id>",
           "topic": "",
           "note": "",
           "hasConflict": false,
-          "name": "3e partie",
-          "section": "Appliquons-nous au ministère",
+          "name": "2e partie",
+          "section": "Applique-toi au ministère",
           "track": "",
           "trackOrder": null,
           "order": 7,
@@ -484,10 +518,10 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-7>",
-          "presetId": null,
+          "presetId": "<preset:school-demonstration>",
           "assigneeId": "<member:luc>",
           "assistantId": null,
-          "allowExternalSpeaker": true,
+          "allowExternalSpeaker": false,
           "externalSpeakerId": null,
           "createdAt": "<time>",
           "updatedAt": "<time>",
@@ -522,15 +556,32 @@
           },
           "assistant": null,
           "externalSpeaker": null,
-          "preset": null
+          "preset": {
+            "id": "<id>",
+            "key": "school-demonstration",
+            "name": null,
+            "scope": "part",
+            "hasReaderSlot": true,
+            "speakerLabel": null,
+            "readerLabel": null,
+            "allowExternalSpeaker": false,
+            "allowsGroup": false,
+            "allowsText": false,
+            "shareMessage": null,
+            "printsStudentSlip": true,
+            "isSystem": true,
+            "congregationId": "<id>",
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
         },
         {
           "id": "<id>",
           "topic": "",
           "note": "",
           "hasConflict": true,
-          "name": "Cantique",
-          "section": "",
+          "name": "3e partie",
+          "section": "Applique-toi au ministère",
           "track": "",
           "trackOrder": null,
           "order": 8,
@@ -540,7 +591,7 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-8>",
-          "presetId": null,
+          "presetId": "<preset:school-demonstration>",
           "assigneeId": "<member:hugo>",
           "assistantId": null,
           "allowExternalSpeaker": false,
@@ -578,7 +629,24 @@
           },
           "assistant": null,
           "externalSpeaker": null,
-          "preset": null
+          "preset": {
+            "id": "<id>",
+            "key": "school-demonstration",
+            "name": null,
+            "scope": "part",
+            "hasReaderSlot": true,
+            "speakerLabel": null,
+            "readerLabel": null,
+            "allowExternalSpeaker": false,
+            "allowsGroup": false,
+            "allowsText": false,
+            "shareMessage": null,
+            "printsStudentSlip": true,
+            "isSystem": true,
+            "congregationId": "<id>",
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
         },
         {
           "id": "<id>",
@@ -658,7 +726,7 @@
           "topic": "",
           "note": "",
           "hasConflict": false,
-          "name": "2e partie",
+          "name": "Étude biblique de l’assemblée",
           "section": "Vie chrétienne",
           "track": "",
           "trackOrder": null,
@@ -669,10 +737,10 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-10>",
-          "presetId": "<preset:midweek-talk>",
+          "presetId": "<preset:congregation-bible-study>",
           "assigneeId": "<member:jean>",
           "assistantId": null,
-          "allowExternalSpeaker": true,
+          "allowExternalSpeaker": false,
           "externalSpeakerId": null,
           "createdAt": "<time>",
           "updatedAt": "<time>",
@@ -709,13 +777,13 @@
           "externalSpeaker": null,
           "preset": {
             "id": "<id>",
-            "key": "midweek-talk",
+            "key": "congregation-bible-study",
             "name": null,
             "scope": "part",
-            "hasReaderSlot": false,
+            "hasReaderSlot": true,
             "speakerLabel": null,
             "readerLabel": null,
-            "allowExternalSpeaker": true,
+            "allowExternalSpeaker": false,
             "allowsGroup": false,
             "allowsText": false,
             "shareMessage": null,
@@ -731,8 +799,8 @@
           "topic": "",
           "note": "",
           "hasConflict": false,
-          "name": "Étude biblique de l’assemblée",
-          "section": "Vie chrétienne",
+          "name": "Cantique et prière de conclusion",
+          "section": "",
           "track": "",
           "trackOrder": null,
           "order": 11,
@@ -742,9 +810,9 @@
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "partId": "<templatePart:midweek/part-11>",
-          "presetId": "<preset:congregation-bible-study>",
+          "presetId": "<preset:prayer>",
           "assigneeId": "<member:luc>",
-          "assistantId": null,
+          "assistantId": "<member:marc>",
           "allowExternalSpeaker": false,
           "externalSpeakerId": null,
           "createdAt": "<time>",
@@ -769,79 +837,6 @@
             "isAnointed": false,
             "isHelder": false,
             "isServant": true,
-            "publisherGroupId": null,
-            "arrivedAt": null,
-            "lastPastoralVisitAt": null,
-            "leftAt": null,
-            "inactiveAt": null,
-            "anonymizedAt": null,
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          },
-          "assistant": null,
-          "externalSpeaker": null,
-          "preset": {
-            "id": "<id>",
-            "key": "congregation-bible-study",
-            "name": null,
-            "scope": "part",
-            "hasReaderSlot": true,
-            "speakerLabel": null,
-            "readerLabel": null,
-            "allowExternalSpeaker": false,
-            "allowsGroup": false,
-            "allowsText": false,
-            "shareMessage": null,
-            "printsStudentSlip": false,
-            "isSystem": true,
-            "congregationId": "<id>",
-            "createdAt": "<time>",
-            "updatedAt": "<time>"
-          }
-        },
-        {
-          "id": "<id>",
-          "topic": "",
-          "note": "",
-          "hasConflict": true,
-          "name": "Cantique et prière de conclusion",
-          "section": "",
-          "track": "",
-          "trackOrder": null,
-          "order": 12,
-          "durationMin": null,
-          "speakerLabel": null,
-          "readerLabel": null,
-          "eventId": "<event:midweek-2>",
-          "scheduleId": "<id>",
-          "partId": "<templatePart:midweek/part-12>",
-          "presetId": "<preset:prayer>",
-          "assigneeId": "<member:hugo>",
-          "assistantId": "<member:marc>",
-          "allowExternalSpeaker": false,
-          "externalSpeakerId": null,
-          "createdAt": "<time>",
-          "updatedAt": "<time>",
-          "congregationId": "<id>",
-          "assignee": {
-            "id": "<id>",
-            "congregationId": "<id>",
-            "firstname": "Hugo",
-            "lastname": "LEROY",
-            "firstnameNormalized": "hugo",
-            "lastnameNormalized": "leroy",
-            "isMale": true,
-            "birthDate": "1980-01-01T00:00:00.000Z",
-            "phone": "",
-            "address": "",
-            "email": "",
-            "dpaCardUpToDate": false,
-            "survivalBackpackReady": false,
-            "isPublisher": true,
-            "baptismDate": "2000-01-01T00:00:00.000Z",
-            "isAnointed": false,
-            "isHelder": false,
-            "isServant": false,
             "publisherGroupId": null,
             "arrivedAt": null,
             "lastPastoralVisitAt": null,
@@ -905,7 +900,7 @@
           "id": "<id>",
           "note": "",
           "hasConflict": false,
-          "name": "Audio-vidéo",
+          "name": "Audio",
           "order": 0,
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
@@ -948,8 +943,51 @@
           "id": "<id>",
           "note": "",
           "hasConflict": false,
-          "name": "Estrade",
+          "name": "Vidéo",
           "order": 5,
+          "eventId": "<event:midweek-2>",
+          "scheduleId": "<id>",
+          "servicePartId": "<templateServicePart:midweek/service-video>",
+          "presetId": null,
+          "assigneeId": "<member:jean>",
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "congregationId": "<id>",
+          "assignee": {
+            "id": "<id>",
+            "congregationId": "<id>",
+            "firstname": "Jean",
+            "lastname": "DURAND",
+            "firstnameNormalized": "jean",
+            "lastnameNormalized": "durand",
+            "isMale": true,
+            "birthDate": "1980-01-01T00:00:00.000Z",
+            "phone": "",
+            "address": "",
+            "email": "",
+            "dpaCardUpToDate": false,
+            "survivalBackpackReady": false,
+            "isPublisher": true,
+            "baptismDate": "2000-01-01T00:00:00.000Z",
+            "isAnointed": false,
+            "isHelder": true,
+            "isServant": false,
+            "publisherGroupId": null,
+            "arrivedAt": null,
+            "lastPastoralVisitAt": null,
+            "leftAt": null,
+            "inactiveAt": null,
+            "anonymizedAt": null,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        },
+        {
+          "id": "<id>",
+          "note": "",
+          "hasConflict": false,
+          "name": "Scène",
+          "order": 10,
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
           "servicePartId": "<templateServicePart:midweek/service-stage>",
@@ -990,12 +1028,55 @@
         {
           "id": "<id>",
           "note": "",
-          "hasConflict": true,
-          "name": "Préposés à l’accueil",
-          "order": 10,
+          "hasConflict": false,
+          "name": "Micro gauche",
+          "order": 15,
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
-          "servicePartId": "<templateServicePart:midweek/service-welcome>",
+          "servicePartId": "<templateServicePart:midweek/service-mic-left>",
+          "presetId": null,
+          "assigneeId": "<member:paul>",
+          "createdAt": "<time>",
+          "updatedAt": "<time>",
+          "congregationId": "<id>",
+          "assignee": {
+            "id": "<id>",
+            "congregationId": "<id>",
+            "firstname": "Paul",
+            "lastname": "MARTIN",
+            "firstnameNormalized": "paul",
+            "lastnameNormalized": "martin",
+            "isMale": true,
+            "birthDate": "1980-01-01T00:00:00.000Z",
+            "phone": "",
+            "address": "",
+            "email": "",
+            "dpaCardUpToDate": false,
+            "survivalBackpackReady": false,
+            "isPublisher": true,
+            "baptismDate": "2000-01-01T00:00:00.000Z",
+            "isAnointed": false,
+            "isHelder": true,
+            "isServant": false,
+            "publisherGroupId": null,
+            "arrivedAt": null,
+            "lastPastoralVisitAt": null,
+            "leftAt": null,
+            "inactiveAt": null,
+            "anonymizedAt": null,
+            "createdAt": "<time>",
+            "updatedAt": "<time>"
+          }
+        },
+        {
+          "id": "<id>",
+          "note": "",
+          "hasConflict": true,
+          "name": "Micro droite",
+          "order": 20,
+          "eventId": "<event:midweek-2>",
+          "scheduleId": "<id>",
+          "servicePartId": "<templateServicePart:midweek/service-mic-right>",
           "presetId": null,
           "assigneeId": "<member:hugo>",
           "createdAt": "<time>",
@@ -1033,24 +1114,24 @@
         {
           "id": "<id>",
           "note": "",
-          "hasConflict": false,
-          "name": "Nettoyage",
-          "order": 15,
+          "hasConflict": true,
+          "name": "Préposé à l’accueil",
+          "order": 25,
           "eventId": "<event:midweek-2>",
           "scheduleId": "<id>",
-          "servicePartId": "<templateServicePart:midweek/service-cleaning>",
+          "servicePartId": "<templateServicePart:midweek/service-welcome>",
           "presetId": null,
-          "assigneeId": "<member:paul>",
+          "assigneeId": "<member:hugo>",
           "createdAt": "<time>",
           "updatedAt": "<time>",
           "congregationId": "<id>",
           "assignee": {
             "id": "<id>",
             "congregationId": "<id>",
-            "firstname": "Paul",
-            "lastname": "MARTIN",
-            "firstnameNormalized": "paul",
-            "lastnameNormalized": "martin",
+            "firstname": "Hugo",
+            "lastname": "LEROY",
+            "firstnameNormalized": "hugo",
+            "lastnameNormalized": "leroy",
             "isMale": true,
             "birthDate": "1980-01-01T00:00:00.000Z",
             "phone": "",
@@ -1061,7 +1142,7 @@
             "isPublisher": true,
             "baptismDate": "2000-01-01T00:00:00.000Z",
             "isAnointed": false,
-            "isHelder": true,
+            "isHelder": false,
             "isServant": false,
             "publisherGroupId": null,
             "arrivedAt": null,
@@ -1099,14 +1180,15 @@
         "8 clear",
         "9 clear",
         "10 clear",
-        "11 clear",
-        "12 clear"
+        "11 clear"
       ],
       "services": [
-        "Audio-vidéo clear",
-        "Estrade clear",
-        "Préposés à l’accueil clear",
-        "Nettoyage clear"
+        "Audio clear",
+        "Vidéo clear",
+        "Scène clear",
+        "Micro gauche clear",
+        "Micro droite clear",
+        "Préposé à l’accueil clear"
       ]
     },
     "notices": []
@@ -1115,7 +1197,7 @@
     "step": "publish the second midweek meeting",
     "result": {
       "status": "released",
-      "notified": 17
+      "notified": 18
     },
     "notices": [
       {
@@ -1127,7 +1209,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Cantique et prière",
+          "assignmentName": "Président",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1141,7 +1223,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "2e partie",
+          "assignmentName": "Étude biblique de l’assemblée",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1155,7 +1237,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Étude biblique de l’assemblée",
+          "assignmentName": "Cantique et prière de conclusion",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1163,7 +1245,7 @@
       {
         "type": "programme.assignment.assigned",
         "status": "pending",
-        "entity": "midweek-2/part-12",
+        "entity": "midweek-2/part-11",
         "recipient": "marc",
         "payload": {
           "eventId": "<event:midweek-2>",
@@ -1177,27 +1259,13 @@
       {
         "type": "programme.assignment.assigned",
         "status": "pending",
-        "entity": "midweek-2/part-12",
-        "recipient": "pierre",
-        "payload": {
-          "eventId": "<event:midweek-2>",
-          "eventName": "Réunion de semaine",
-          "eventDate": "mardi 16 mars",
-          "assignmentName": "Cantique et prière de conclusion",
-          "role": "speaker",
-          "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
-        }
-      },
-      {
-        "type": "programme.assignment.assigned",
-        "status": "pending",
         "entity": "midweek-2/part-2",
         "recipient": "paul",
         "payload": {
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Discours",
+          "assignmentName": "Cantique et prière",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1211,7 +1279,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Perles spirituelles",
+          "assignmentName": "Joyaux",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1225,7 +1293,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Lecture de la Bible",
+          "assignmentName": "Perles spirituelles",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1239,7 +1307,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "1re partie",
+          "assignmentName": "Lecture de la Bible",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1253,7 +1321,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "2e partie",
+          "assignmentName": "1re partie",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1267,7 +1335,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "3e partie",
+          "assignmentName": "2e partie",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1281,7 +1349,7 @@
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Cantique",
+          "assignmentName": "3e partie",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1303,13 +1371,13 @@
       {
         "type": "programme.assignment.assigned",
         "status": "pending",
-        "entity": "midweek-2/service-Audio-vidéo",
+        "entity": "midweek-2/service-Audio",
         "recipient": "luc",
         "payload": {
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Audio-vidéo",
+          "assignmentName": "Audio",
           "role": "servant",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1317,13 +1385,13 @@
       {
         "type": "programme.assignment.assigned",
         "status": "pending",
-        "entity": "midweek-2/service-Estrade",
-        "recipient": "marc",
+        "entity": "midweek-2/service-Micro droite",
+        "recipient": "luc",
         "payload": {
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Estrade",
+          "assignmentName": "Micro droite",
           "role": "servant",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1331,13 +1399,13 @@
       {
         "type": "programme.assignment.assigned",
         "status": "pending",
-        "entity": "midweek-2/service-Nettoyage",
+        "entity": "midweek-2/service-Micro gauche",
         "recipient": "paul",
         "payload": {
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Nettoyage",
+          "assignmentName": "Micro gauche",
           "role": "servant",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1345,13 +1413,41 @@
       {
         "type": "programme.assignment.assigned",
         "status": "pending",
-        "entity": "midweek-2/service-Préposés à l’accueil",
+        "entity": "midweek-2/service-Préposé à l’accueil",
         "recipient": "luc",
         "payload": {
           "eventId": "<event:midweek-2>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 16 mars",
-          "assignmentName": "Préposés à l’accueil",
+          "assignmentName": "Préposé à l’accueil",
+          "role": "servant",
+          "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
+        }
+      },
+      {
+        "type": "programme.assignment.assigned",
+        "status": "pending",
+        "entity": "midweek-2/service-Scène",
+        "recipient": "marc",
+        "payload": {
+          "eventId": "<event:midweek-2>",
+          "eventName": "Réunion de semaine",
+          "eventDate": "mardi 16 mars",
+          "assignmentName": "Scène",
+          "role": "servant",
+          "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
+        }
+      },
+      {
+        "type": "programme.assignment.assigned",
+        "status": "pending",
+        "entity": "midweek-2/service-Vidéo",
+        "recipient": "jean",
+        "payload": {
+          "eventId": "<event:midweek-2>",
+          "eventName": "Réunion de semaine",
+          "eventDate": "mardi 16 mars",
+          "assignmentName": "Vidéo",
           "role": "servant",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-2>"
         }
@@ -1381,13 +1477,13 @@
       {
         "type": "programme.assignment.assigned",
         "status": "pending",
-        "entity": "weekend-1/service-Audio-vidéo",
+        "entity": "weekend-1/service-Audio",
         "recipient": "marc",
         "payload": {
           "eventId": "<event:weekend-1>",
           "eventName": "Réunion du week-end",
           "eventDate": "samedi 13 mars",
-          "assignmentName": "Audio-vidéo",
+          "assignmentName": "Audio",
           "role": "servant",
           "link": "/board/dynamic/<document:weekend-services>/viewer?eventId=<event:weekend-1>"
         }
@@ -1400,7 +1496,7 @@
           "eventId": "<event:weekend-1>",
           "eventName": "Réunion du week-end",
           "eventDate": "samedi 13 mars",
-          "assignmentName": "Audio-vidéo",
+          "assignmentName": "Audio",
           "role": "servant",
           "link": "/board/dynamic/<document:weekend-services>/viewer?eventId=<event:weekend-1>"
         }
@@ -1421,7 +1517,7 @@
           "eventId": "<event:midweek-1>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 9 mars",
-          "assignmentName": "Cantique et prière",
+          "assignmentName": "Président",
           "role": "speaker",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-1>"
         }
@@ -1437,7 +1533,7 @@
       {
         "type": "programme.assignment.unassigned",
         "status": "sent at once",
-        "recipient": "pierre",
+        "recipient": "luc",
         "payload": {
           "eventId": "<event:midweek-1>",
           "eventName": "Réunion de semaine",
@@ -1476,7 +1572,7 @@
           "eventId": "<event:midweek-1>",
           "eventName": "Réunion de semaine",
           "eventDate": "mardi 9 mars",
-          "assignmentName": "Estrade",
+          "assignmentName": "Scène",
           "role": "servant",
           "link": "/board/dynamic/<document:midweek-parts>/viewer?eventId=<event:midweek-1>"
         }
@@ -1504,14 +1600,15 @@
         "8 conflict",
         "9 clear",
         "10 clear",
-        "11 clear",
-        "12 conflict"
+        "11 clear"
       ],
       "services": [
-        "Audio-vidéo clear",
-        "Estrade clear",
-        "Préposés à l’accueil clear",
-        "Nettoyage clear"
+        "Audio clear",
+        "Vidéo clear",
+        "Scène clear",
+        "Micro gauche clear",
+        "Micro droite clear",
+        "Préposé à l’accueil clear"
       ]
     },
     "notices": []
@@ -1522,7 +1619,7 @@
       "dashboardConflict": {
         "kind": "part",
         "id": "<id>",
-        "name": "Lecture de la Bible",
+        "name": "Perles spirituelles",
         "eventStartDate": "2027-03-16T18:00:00.000Z"
       },
       "myAbsences": [
@@ -1533,17 +1630,12 @@
           "conflicts": [
             {
               "eventDate": "2027-03-16T18:00:00.000Z",
-              "assignmentName": "Lecture de la Bible",
+              "assignmentName": "Perles spirituelles",
               "responsibleName": "Jean DURAND, Paul MARTIN"
             },
             {
               "eventDate": "2027-03-16T18:00:00.000Z",
-              "assignmentName": "Cantique",
-              "responsibleName": "Jean DURAND, Paul MARTIN"
-            },
-            {
-              "eventDate": "2027-03-16T18:00:00.000Z",
-              "assignmentName": "Cantique et prière de conclusion",
+              "assignmentName": "3e partie",
               "responsibleName": "Jean DURAND, Paul MARTIN"
             }
           ]
@@ -1552,35 +1644,28 @@
       "conflictsInRange": [
         {
           "eventDate": "2027-03-16T18:00:00.000Z",
-          "assignmentName": "Lecture de la Bible",
+          "assignmentName": "Perles spirituelles",
           "responsibleName": "Jean DURAND, Paul MARTIN"
         },
         {
           "eventDate": "2027-03-16T18:00:00.000Z",
-          "assignmentName": "Cantique",
-          "responsibleName": "Jean DURAND, Paul MARTIN"
-        },
-        {
-          "eventDate": "2027-03-16T18:00:00.000Z",
-          "assignmentName": "Cantique et prière de conclusion",
+          "assignmentName": "3e partie",
           "responsibleName": "Jean DURAND, Paul MARTIN"
         }
       ],
       "responsibleConflictsOfPaul": {
-        "count": 2,
+        "count": 1,
         "absenteeNames": [
-          "Marc PETIT",
           "Pierre MOREAU"
         ],
-        "totalAbsenteesCount": 2
+        "totalAbsenteesCount": 1
       },
       "responsibleConflictsOfAManager": {
-        "count": 2,
+        "count": 1,
         "absenteeNames": [
-          "Marc PETIT",
           "Pierre MOREAU"
         ],
-        "totalAbsenteesCount": 2
+        "totalAbsenteesCount": 1
       }
     },
     "notices": []
@@ -1599,14 +1684,15 @@
         "8 clear",
         "9 clear",
         "10 clear",
-        "11 clear",
-        "12 clear"
+        "11 clear"
       ],
       "services": [
-        "Audio-vidéo clear",
-        "Estrade clear",
-        "Préposés à l’accueil clear",
-        "Nettoyage clear"
+        "Audio clear",
+        "Vidéo clear",
+        "Scène clear",
+        "Micro gauche clear",
+        "Micro droite clear",
+        "Préposé à l’accueil clear"
       ]
     },
     "notices": []
@@ -1643,8 +1729,7 @@
       "programme.assignment.assigned midweek-2/part-1 → cancelled",
       "programme.assignment.assigned midweek-2/part-10 → cancelled",
       "programme.assignment.assigned midweek-2/part-11 → cancelled",
-      "programme.assignment.assigned midweek-2/part-12 → cancelled",
-      "programme.assignment.assigned midweek-2/part-12 → cancelled",
+      "programme.assignment.assigned midweek-2/part-11 → cancelled",
       "programme.assignment.assigned midweek-2/part-2 → cancelled",
       "programme.assignment.assigned midweek-2/part-3 → cancelled",
       "programme.assignment.assigned midweek-2/part-4 → cancelled",
@@ -1653,11 +1738,13 @@
       "programme.assignment.assigned midweek-2/part-7 → cancelled",
       "programme.assignment.assigned midweek-2/part-8 → cancelled",
       "programme.assignment.assigned midweek-2/part-9 → cancelled",
-      "programme.assignment.assigned midweek-2/service-Audio-vidéo → cancelled",
-      "programme.assignment.assigned midweek-2/service-Estrade → cancelled",
-      "programme.assignment.assigned midweek-2/service-Nettoyage → cancelled",
-      "programme.assignment.assigned midweek-2/service-Préposés à l’accueil → cancelled",
-      "programme.assignment.assigned weekend-1/service-Audio-vidéo → pending"
+      "programme.assignment.assigned midweek-2/service-Audio → cancelled",
+      "programme.assignment.assigned midweek-2/service-Micro droite → cancelled",
+      "programme.assignment.assigned midweek-2/service-Micro gauche → cancelled",
+      "programme.assignment.assigned midweek-2/service-Préposé à l’accueil → cancelled",
+      "programme.assignment.assigned midweek-2/service-Scène → cancelled",
+      "programme.assignment.assigned midweek-2/service-Vidéo → cancelled",
+      "programme.assignment.assigned weekend-1/service-Audio → pending"
     ],
     "notices": []
   },
@@ -1695,8 +1782,7 @@
       "programme.assignment.assigned midweek-2/part-1 → cancelled",
       "programme.assignment.assigned midweek-2/part-10 → cancelled",
       "programme.assignment.assigned midweek-2/part-11 → cancelled",
-      "programme.assignment.assigned midweek-2/part-12 → cancelled",
-      "programme.assignment.assigned midweek-2/part-12 → cancelled",
+      "programme.assignment.assigned midweek-2/part-11 → cancelled",
       "programme.assignment.assigned midweek-2/part-2 → cancelled",
       "programme.assignment.assigned midweek-2/part-3 → cancelled",
       "programme.assignment.assigned midweek-2/part-4 → cancelled",
@@ -1705,11 +1791,13 @@
       "programme.assignment.assigned midweek-2/part-7 → cancelled",
       "programme.assignment.assigned midweek-2/part-8 → cancelled",
       "programme.assignment.assigned midweek-2/part-9 → cancelled",
-      "programme.assignment.assigned midweek-2/service-Audio-vidéo → cancelled",
-      "programme.assignment.assigned midweek-2/service-Estrade → cancelled",
-      "programme.assignment.assigned midweek-2/service-Nettoyage → cancelled",
-      "programme.assignment.assigned midweek-2/service-Préposés à l’accueil → cancelled",
-      "programme.assignment.assigned weekend-1/service-Audio-vidéo → pending"
+      "programme.assignment.assigned midweek-2/service-Audio → cancelled",
+      "programme.assignment.assigned midweek-2/service-Micro droite → cancelled",
+      "programme.assignment.assigned midweek-2/service-Micro gauche → cancelled",
+      "programme.assignment.assigned midweek-2/service-Préposé à l’accueil → cancelled",
+      "programme.assignment.assigned midweek-2/service-Scène → cancelled",
+      "programme.assignment.assigned midweek-2/service-Vidéo → cancelled",
+      "programme.assignment.assigned weekend-1/service-Audio → pending"
     ],
     "notices": []
   }

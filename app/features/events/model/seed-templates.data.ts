@@ -14,11 +14,10 @@ interface PartDefinition {
   order: number
   durationMin: number | null
   allowExternalSpeaker: boolean
-  // Which kind of assignment this part is. Left undefined where the seed
-  // genuinely cannot know: the three ministry parts ("1re partie"…) are a
-  // different kind every week, and songs are not assignments at all. Those are
-  // chosen per event rather than guessed here — a wrong preset would send a
-  // confidently wrong message.
+  // Which kind of assignment this part is. Left undefined for a part the seed
+  // cannot name: songs are not assignments at all, and they are chosen per event
+  // rather than guessed here. The three ministry parts carry the demonstration
+  // kind by design; a week given a talk instead is changed by hand, per part.
   preset?: PartPresetKey
 }
 
@@ -31,6 +30,10 @@ interface TemplateDefinition {
   name: string
   key: string
   weekDay: number | null
+  /** The name of the programme's schedule template, in the congregation's language (duties carry none). */
+  scheduleName: string
+  /** Whether the type proposes the workbook when a meeting is created (a new congregation's midweek meeting does). */
+  proposesWorkbook: boolean
   isRecurring: boolean
   attendanceKind: AttendanceKind
   startTime: string
@@ -42,10 +45,12 @@ interface TemplateDefinition {
 
 function getSharedServiceParts(locale: Locale): ServicePartDefinition[] {
   return [
-    { name: m.seed_service_sound({}, { locale }), key: 'sono' },
+    { name: m.seed_service_audio({}, { locale }), key: 'sono' },
+    { name: m.seed_service_video({}, { locale }), key: 'video' },
     { name: m.seed_service_stage({}, { locale }), key: 'stage' },
+    { name: m.seed_service_left_microphone({}, { locale }), key: 'mic-left' },
+    { name: m.seed_service_right_microphone({}, { locale }), key: 'mic-right' },
     { name: m.seed_service_reception({}, { locale }), key: 'welcome' },
-    { name: m.seed_service_cleaning({}, { locale }), key: 'cleaning' },
   ]
 }
 
@@ -59,65 +64,77 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
       key: EventTemplateKey.MidweekMeeting,
       attendanceKind: AttendanceKind.Midweek,
       weekDay: 2, // Tuesday
+      scheduleName: m.seed_schedule_midweek({}, { locale }),
+      proposesWorkbook: true,
       isRecurring: true,
       startTime: '19:00',
       endTime: '20:45',
       color: '#3b82f6',
       parts: [
         {
+          name: m.seed_part_chairman({}, { locale }),
+          preset: PartPresetKey.Chairman,
+          section: '',
+          order: 1,
+          durationMin: null,
+          allowExternalSpeaker: false,
+        },
+        {
           name: m.seed_part_song_and_prayer({}, { locale }),
           preset: PartPresetKey.Prayer,
           section: '',
-          order: 1,
+          order: 2,
           durationMin: 5,
           allowExternalSpeaker: false,
         },
         {
-          name: m.seed_part_discourse({}, { locale }),
+          name: m.seed_part_treasures({}, { locale }),
           preset: PartPresetKey.MidweekTalk,
-          section: m.seed_section_spiritual_gems({}, { locale }),
-          order: 2,
+          section: m.seed_section_treasures({}, { locale }),
+          order: 3,
           durationMin: 10,
-          allowExternalSpeaker: true,
+          allowExternalSpeaker: false,
         },
         {
           name: m.seed_part_search_spiritual_pearls({}, { locale }),
           preset: PartPresetKey.MidweekTalk,
-          section: m.seed_section_spiritual_gems({}, { locale }),
-          order: 3,
+          section: m.seed_section_treasures({}, { locale }),
+          order: 4,
           durationMin: 10,
           allowExternalSpeaker: false,
         },
         {
           name: m.seed_part_bible_reading({}, { locale }),
           preset: PartPresetKey.BibleReading,
-          section: m.seed_section_spiritual_gems({}, { locale }),
-          order: 4,
+          section: m.seed_section_treasures({}, { locale }),
+          order: 5,
           durationMin: 4,
           allowExternalSpeaker: false,
         },
         {
           name: m.seed_part_first_part({}, { locale }),
-          section: m.seed_section_ministry({}, { locale }),
-          order: 5,
-          durationMin: null,
-          allowExternalSpeaker: true,
-        },
-        {
-          name: m.seed_part_second_part({}, { locale }),
+          preset: PartPresetKey.SchoolDemonstration,
           section: m.seed_section_ministry({}, { locale }),
           order: 6,
           durationMin: null,
-          allowExternalSpeaker: true,
+          allowExternalSpeaker: false,
         },
         {
-          name: m.seed_part_third_part({}, { locale }),
+          name: m.seed_part_second_part({}, { locale }),
+          preset: PartPresetKey.SchoolDemonstration,
           section: m.seed_section_ministry({}, { locale }),
           order: 7,
           durationMin: null,
-          allowExternalSpeaker: true,
+          allowExternalSpeaker: false,
         },
-        { name: m.seed_part_song({}, { locale }), section: '', order: 8, durationMin: 5, allowExternalSpeaker: false },
+        {
+          name: m.seed_part_third_part({}, { locale }),
+          preset: PartPresetKey.SchoolDemonstration,
+          section: m.seed_section_ministry({}, { locale }),
+          order: 8,
+          durationMin: null,
+          allowExternalSpeaker: false,
+        },
         {
           name: m.seed_part_first_part({}, { locale }),
           preset: PartPresetKey.MidweekTalk,
@@ -127,18 +144,10 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
           allowExternalSpeaker: true,
         },
         {
-          name: m.seed_part_second_part({}, { locale }),
-          preset: PartPresetKey.MidweekTalk,
-          section: m.seed_section_christian_life({}, { locale }),
-          order: 10,
-          durationMin: null,
-          allowExternalSpeaker: true,
-        },
-        {
           name: m.seed_part_congregation_bible_study({}, { locale }),
           preset: PartPresetKey.CongregationBibleStudy,
           section: m.seed_section_christian_life({}, { locale }),
-          order: 11,
+          order: 10,
           durationMin: 30,
           allowExternalSpeaker: false,
         },
@@ -146,7 +155,7 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
           name: m.seed_part_song_and_closing_prayer({}, { locale }),
           preset: PartPresetKey.Prayer,
           section: '',
-          order: 12,
+          order: 11,
           durationMin: 5,
           allowExternalSpeaker: false,
         },
@@ -158,16 +167,26 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
       key: EventTemplateKey.WeekendMeeting,
       attendanceKind: AttendanceKind.Weekend,
       weekDay: 6, // Saturday
+      scheduleName: m.seed_schedule_weekend({}, { locale }),
+      proposesWorkbook: false,
       isRecurring: true,
       startTime: '10:00',
       endTime: '11:45',
       color: '#10b981',
       parts: [
         {
+          name: m.seed_part_chairman({}, { locale }),
+          preset: PartPresetKey.Chairman,
+          section: '',
+          order: 1,
+          durationMin: null,
+          allowExternalSpeaker: false,
+        },
+        {
           name: m.seed_part_song_and_prayer({}, { locale }),
           preset: PartPresetKey.Prayer,
           section: '',
-          order: 1,
+          order: 2,
           durationMin: 5,
           allowExternalSpeaker: false,
         },
@@ -175,11 +194,10 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
           name: m.seed_part_public_discourse({}, { locale }),
           preset: PartPresetKey.PublicTalk,
           section: '',
-          order: 2,
+          order: 3,
           durationMin: 30,
           allowExternalSpeaker: true,
         },
-        { name: m.seed_part_song({}, { locale }), section: '', order: 3, durationMin: 5, allowExternalSpeaker: false },
         {
           name: m.seed_part_watchtower_study({}, { locale }),
           preset: PartPresetKey.WatchtowerStudy,
@@ -204,6 +222,8 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
       key: EventTemplateKey.Memorial,
       attendanceKind: AttendanceKind.Separate,
       weekDay: null,
+      scheduleName: m.seed_schedule_memorial({}, { locale }),
+      proposesWorkbook: false,
       isRecurring: false,
       startTime: '19:00',
       endTime: '20:30',
@@ -219,6 +239,7 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
         },
         {
           name: m.seed_part_memorial_discourse({}, { locale }),
+          preset: PartPresetKey.PublicTalk,
           section: '',
           order: 2,
           durationMin: 45,
@@ -256,6 +277,8 @@ export function getDefaultTemplates(locale: Locale): TemplateDefinition[] {
       key: EventTemplateKey.Freeform,
       attendanceKind: AttendanceKind.None,
       weekDay: null,
+      scheduleName: '',
+      proposesWorkbook: false,
       isRecurring: false,
       startTime: '19:00',
       endTime: '21:00',

@@ -27,7 +27,7 @@ O manual de atividades mostra o que propõe no lugar das partes:
 - **Tipo alterado**: a parte é de outro género nesta semana, por exemplo um discurso com participação da assistência no lugar de uma demonstração. As pessoas designadas são retiradas ao validar;
 - **A colocar**: o manual não encontra onde pôr uma das suas partes. Escolha a parte que a recebe, ou **Não a preencher**. A parte escolhida recebe o tema e a duração. A escolha fica memorizada para as reuniões seguintes, exceto para uma parte que o manual de atividades não arruma em lado nenhum, como um discurso com participação da assistência na secção do ministério: não muda o tipo nem as pessoas da parte escolhida, e o manual de atividades volta a perguntar da próxima vez. Uma parte sem tipo fora de todas as secções, como um cântico, nunca é proposta: o manual de atividades só preenche designações.
 
-O manual reconhece as suas partes pelo tipo e pela ordem, nunca pelo nome. Os tipos são **Discurso da reunião de semana**, **Leitura da Bíblia**, **Demonstração da escola**, **Discurso da escola** e **Estudo Bíblico de Congregação**. As suas outras partes (presidente, cânticos, oração) não mudam, e os cânticos não são preenchidos.
+O manual reconhece as suas partes pelo tipo e pela ordem, nunca pelo nome. Os tipos são **Discurso**, **Leitura da Bíblia**, **Demonstração**, **Discurso de estudante** e **Estudo Bíblico de Congregação**. As suas outras partes (presidente, cânticos, oração) não mudam, e os cânticos não são preenchidos.
 
 ## Na lista dos programas
 
