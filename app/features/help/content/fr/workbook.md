@@ -21,7 +21,7 @@ Les éditions anglaise, française et portugaise (du Portugal) peuvent être lue
 
 Le cahier montre ce qu’il propose à la place des parties :
 
-- **Proposée** : la partie prend le titre du cahier comme sujet, et sa durée. Son nom ne change pas ;
+- **Proposé** : la partie prend le titre du cahier comme sujet, et sa durée. Son nom ne change pas ;
 - **Ajoutée** : le cahier a une partie de plus cette semaine. Elle copie la partie précédente, avec ses salles et ses rôles, et prend le nom suivant (« 4e partie » après « 3e partie ») ;
 - **À retirer** : le cahier a une partie de moins. Si quelqu’un est attribué, la partie demande d’abord : **Retirer la partie** ou **La garder** ;
 - **Type changé** : la partie est d’un autre genre cette semaine, par exemple une discussion au lieu d’une démonstration d’élève. Les personnes attribuées en sont retirées à la validation ;
