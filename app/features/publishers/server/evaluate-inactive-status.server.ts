@@ -1,7 +1,7 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { MemberId } from '~/shared/types/branded'
-import { wasInactiveDuring } from '../model/inactive'
 import * as memberAggregate from './member.aggregate'
+import { reviewInactivityAfterPreaching } from './member-inactivity.aggregate'
 
 const INACTIVE_STREAK_THRESHOLD = 6
 
@@ -44,10 +44,13 @@ interface ActivityRow {
  *      itself still displays as irregular (they filed a missed report that
  *      month); the badge flips starting the following month.
  *
- * Clear rule: only fires when a report from the inactive month or later says
- * they preached (isPublisher=true, whatever the hours: publishers report none)
- * via create/update. An older one, entered while catching up, does not. Deletions
- * never clear — see the inline comment on the trigger semantics.
+ * Review rule: a report saying they preached (isPublisher=true, whatever the
+ * hours: publishers report none), via create/update, on someone inactive is
+ * handed to reviewInactivityAfterPreaching: inactivity means six months in a row
+ * without preaching, so one in those six months or since moves it to the 7th
+ * month after their latest such report, or lifts it when that month is still to
+ * come. An older report changes nothing. Deletions never clear — see the inline
+ * comment on the trigger semantics.
  *
  * No-ops when the member has left or isn't a publisher (those states already
  * exclude them from the relevant surfaces).
@@ -79,12 +82,19 @@ export async function evaluateInactiveStatus(
   if (member == null) return
   if (member.leftAt != null || !member.isPublisher) return
 
-  if (member.inactiveAt != null && preachedWhileInactive(params.triggeringActivity, member.inactiveAt)) {
-    await clearInactive(db, params)
-    return
-  }
-
   if (member.inactiveAt != null) {
+    const report = params.triggeringActivity
+    if (isPreachedReport(report)) {
+      await reviewInactivityAfterPreaching(
+        db,
+        params.publisherId as MemberId,
+        params.congregationId,
+        params.actorId,
+        member.inactiveAt,
+        report,
+        params.trigger,
+      )
+    }
     return
   }
 
@@ -100,14 +110,11 @@ export async function evaluateInactiveStatus(
   await setInactive(db, params, streakOnset)
 }
 
-// Publishers report whether they preached, not hours: only pioneers count them, so the hours cannot be the sign. A
-// report from before the month someone became inactive (one entered while catching up) says nothing of the months
-// since, so only one from that month on lifts the inactivity.
-function preachedWhileInactive(
+// Publishers report whether they preached, not hours: only pioneers count them, so the hours cannot be the sign.
+function isPreachedReport(
   activity: EvaluateInactiveStatusParams['triggeringActivity'],
-  inactiveAt: Date,
-): boolean {
-  return activity?.isPublisher === true && wasInactiveDuring(inactiveAt, activity.year, activity.month)
+): activity is NonNullable<EvaluateInactiveStatusParams['triggeringActivity']> {
+  return activity?.isPublisher === true
 }
 
 function isMissedPreachReport(activity: { isPublisher: boolean; hours: number | null }): boolean {
@@ -194,16 +201,5 @@ async function setInactive(db: TransactionClient, params: EvaluateInactiveStatus
     'inactive',
     params.trigger,
     at,
-  )
-}
-
-async function clearInactive(db: TransactionClient, params: EvaluateInactiveStatusParams) {
-  await memberAggregate.setLifecycle(
-    db,
-    params.publisherId as MemberId,
-    params.congregationId,
-    params.actorId,
-    'active',
-    params.trigger,
   )
 }

@@ -4,7 +4,13 @@ export interface CalendarMonth {
   month: number
 }
 
-export type InactiveMonthRefusal = 'invalid' | 'future' | 'not-after-baptism' | 'before-birth'
+/**
+ * Inactivity always means six months in a row without preaching, whether the reports show it (the automatic rule) or
+ * the secretary records it without entering them. Inactive from a month, someone did not preach in the six before it.
+ */
+export const INACTIVITY_MONTHS = 6
+
+export type InactiveMonthRefusal = 'invalid' | 'future' | 'too-soon-after-baptism' | 'before-birth'
 
 /** The dates of a person that bound the month they became inactive. */
 export interface LifeDates {
@@ -12,8 +18,18 @@ export interface LifeDates {
   baptismDate: Date | null
 }
 
-function compareMonths(a: CalendarMonth, b: CalendarMonth): number {
+export function compareMonths(a: CalendarMonth, b: CalendarMonth): number {
   return a.year !== b.year ? a.year - b.year : a.month - b.month
+}
+
+export function addMonths({ year, month }: CalendarMonth, count: number): CalendarMonth {
+  const index = year * 12 + month + count
+  return { year: Math.floor(index / 12), month: ((index % 12) + 12) % 12 }
+}
+
+/** The earliest month someone can be inactive from, after a month they were active in (preached, were baptized). */
+export function earliestInactiveAfter(active: CalendarMonth): CalendarMonth {
+  return addMonths(active, INACTIVITY_MONTHS + 1)
 }
 
 /** The month of a birth or baptism date, stored as the day at midnight UTC as the publisher form saves it. */
@@ -24,8 +40,9 @@ export function monthOfDay(day: Date): CalendarMonth {
 /**
  * Why `since` cannot be the month someone became inactive, the congregation being in `current`, or null when it can.
  * Any month before the current one is allowed (a congregation arriving in Unitae records inactivity years old), but
- * someone inactive cannot be baptized: the month of their baptism was an active one, so inactivity starts after it.
- * Without a baptism date, it cannot start before their birth.
+ * someone is active in the month of their baptism, so inactivity starts on the 7th month after it at the earliest.
+ * Without a baptism date, it cannot start before their birth. The reports where they preached bound it the same way
+ * (markInactiveSince checks them).
  */
 export function inactiveMonthRefusal(
   since: CalendarMonth,
@@ -36,7 +53,9 @@ export function inactiveMonthRefusal(
     return 'invalid'
   }
   if (compareMonths(since, current) > 0) return 'future'
-  if (baptismDate && compareMonths(since, monthOfDay(baptismDate)) <= 0) return 'not-after-baptism'
+  if (baptismDate && compareMonths(since, earliestInactiveAfter(monthOfDay(baptismDate))) < 0) {
+    return 'too-soon-after-baptism'
+  }
   if (birthDate && compareMonths(since, monthOfDay(birthDate)) < 0) return 'before-birth'
   return null
 }

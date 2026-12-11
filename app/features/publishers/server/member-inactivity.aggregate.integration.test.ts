@@ -34,7 +34,8 @@ const { ConflictError, ValidationError } = await import('~/shared/errors/app-err
 // The refusals name the month: the baptism's, and the latest report where they preached.
 const DECEMBER_2018_RE = /décembre 2018/
 const APRIL_2026_RE = /avril 2026/
-const MARCH_2026_RE = /mars 2026/
+const JULY_2019_RE = /juillet 2019/
+const NOVEMBER_2026_RE = /novembre 2026/
 
 const ts = Date.now()
 let congId: number
@@ -172,22 +173,24 @@ describe('markInactiveSince', () => {
     expect(await inactiveAtOf(member.id)).not.toBeNull()
   })
 
-  // Someone inactive cannot be baptized: the month of the baptism was an active one.
-  it('refuses the month of the baptism, saying when it was, and accepts the month after', async () => {
+  // Someone is active in the month of their baptism, and inactivity means six months in a row without preaching.
+  it('refuses a month less than seven months after the baptism, naming both, and accepts the 7th', async () => {
     const { member } = await publisher({ baptismDate: new Date('2018-12-05T00:00:00Z') })
 
-    const refusal = mark(member.id, { year: 2018, month: 11 })
+    const refusal = mark(member.id, { year: 2019, month: 5 })
 
     await expect(refusal).rejects.toBeInstanceOf(ValidationError)
     await expect(refusal).rejects.toThrow(DECEMBER_2018_RE)
+    await expect(refusal).rejects.toThrow(JULY_2019_RE)
     expect(await inactiveAtOf(member.id)).toBeNull()
 
-    await mark(member.id, { year: 2019, month: 0 })
+    await mark(member.id, { year: 2019, month: 6 })
     expect(await inactiveAtOf(member.id)).not.toBeNull()
   })
 
-  it('refuses while a report says they preached in that month or after, naming the latest one', async () => {
+  it('refuses while a report says they preached in the six months before or since, naming the latest one', async () => {
     const { member } = await publisher()
+    await report(member.id, 2025, 6, true)
     await report(member.id, 2026, 0, true)
     await report(member.id, 2026, 3, true)
     await report(member.id, 2026, 6, false)
@@ -196,19 +199,25 @@ describe('markInactiveSince', () => {
 
     await expect(refusal).rejects.toBeInstanceOf(ConflictError)
     await expect(refusal).rejects.toThrow(APRIL_2026_RE)
+    await expect(refusal).rejects.toThrow(NOVEMBER_2026_RE)
     expect(await inactiveAtOf(member.id)).toBeNull()
   })
 
-  it('refuses the very month of a report where they preached, and accepts the month after', async () => {
+  it('refuses up to six months after a report where they preached, and accepts the 7th, across a year', async () => {
     const { member } = await publisher()
-    await report(member.id, 2026, 1, true)
-    await report(member.id, 2026, 2, true)
+    await report(member.id, 2025, 8, true)
 
-    await expect(mark(member.id, { year: 2026, month: 2 })).rejects.toThrow(MARCH_2026_RE)
+    for (const since of [
+      { year: 2025, month: 8 },
+      { year: 2026, month: 2 },
+    ]) {
+      await expect(mark(member.id, since)).rejects.toBeInstanceOf(ConflictError)
+    }
     expect(await inactiveAtOf(member.id)).toBeNull()
 
     await mark(member.id, { year: 2026, month: 3 })
-    expect(await inactiveAtOf(member.id)).not.toBeNull()
+    const inactiveAt = await inactiveAtOf(member.id)
+    expect(inactiveAt && monthOfInactivity(inactiveAt)).toEqual({ year: 2026, month: 3 })
   })
 
   it('refuses a correction to a month before a report where they preached, keeping the month they had', async () => {
@@ -229,16 +238,6 @@ describe('markInactiveSince', () => {
 
     expect(await inactiveAtOf(member.id)).toEqual(was)
     expect(auditMock).not.toHaveBeenCalled()
-  })
-
-  it('accepts a month after the last report where they preached', async () => {
-    const { member } = await publisher()
-    await report(member.id, 2025, 11, true)
-    await report(member.id, 2026, 0, false)
-
-    await mark(member.id, { year: 2026, month: 0 })
-
-    expect(await inactiveAtOf(member.id)).not.toBeNull()
   })
 
   it('refuses someone who left, was anonymised, or is not a publisher', async () => {

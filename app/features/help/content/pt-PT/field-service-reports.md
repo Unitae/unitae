@@ -43,4 +43,4 @@ Um relatório entregue pode ser corrigido a qualquer momento, seja qual for o m�
 
 Com o direito de editar a atividade registada, o secretário também pode conceder a um pioneiro **Horas de crédito**: contam para o requisito do pioneiro, e o registo S-21 indica-as no início das observações do mês, nunca nas horas. Com o mesmo direito, também pode **Eliminar** um relatório: o mês volta a “Sem relatório” e o relatório sai do registo S-21.
 
-Após seis relatórios seguidos em que não pregou, um publicador passa a inativo. Essa situação termina com o relatório seguinte em que tenha pregado, de um mês em que está registado como inativo: um relatório mais antigo não muda nada.
+Após seis relatórios seguidos em que não pregou, um publicador passa a inativo. Um relatório em que pregou, de um mês desses seis meses ou posterior, muda a inatividade para o sétimo mês depois desse relatório, ou termina-a se esse mês ainda não chegou, como acontece com um relatório recente. Um relatório mais antigo não muda nada.
