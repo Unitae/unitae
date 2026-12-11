@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, login } from './helpers/auth'
 import { farTuesday, openMeeting } from './helpers/programmes'
 
-// « Valider les changements » on a midweek programme: the proposal opened with `?cahier=1` closes once validated.
+// "Validate the changes" on a midweek program: the proposal opened with `?cahier=1` closes once validated.
 // The workbook is invented here and posted as the browser would post a read PDF; no real workbook is involved.
 
 const VALIDATE_RE = /^Valider les changements$/
@@ -60,9 +60,10 @@ test.describe('Workbook proposal on a midweek programme', () => {
 
     const validate = page.getByRole('button', { name: VALIDATE_RE })
     await expect(validate).toBeVisible()
-    test.skip(await validate.isDisabled(), 'the default programme needs answers the fixture does not set up')
+    await expect(validate).toBeEnabled()
     await validate.click()
 
     await expect(page).not.toHaveURL(CAHIER_PARAM_RE)
+    await expect(page.getByText('Programme rempli avec le cahier.').first()).toBeVisible()
   })
 })

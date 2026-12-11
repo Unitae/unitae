@@ -1,12 +1,16 @@
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
-import type { WorkbookPart } from '~/features/events/model/workbook.type'
 import type { WorkbookDecisions } from '~/features/events/model/workbook-planning.type'
 import { copySourceOf } from '~/features/events/model/workbook-planning-view'
 import { slotOfPart, WORKBOOK_KIND_PRESET } from '~/features/events/model/workbook-proposal'
-import type { ProposalTypeRef, WorkbookSlot } from '~/features/events/model/workbook-proposal.type'
+import type {
+  ProposalTypeRef,
+  ProposedWorkbookPart,
+  WorkbookSlot,
+} from '~/features/events/model/workbook-proposal.type'
 import { reorderPartAssignments } from '~/features/events/server/event-parts.server'
 import { getEventProgramme } from '~/features/events/server/event-programme.queries'
 import { localeOf } from '~/features/events/server/publication-notices.server'
+import { coverage, presetOf, resolvable } from '~/features/events/server/workbook-apply-checks'
 import {
   type ApplyContext,
   addItem,
@@ -24,6 +28,7 @@ import {
 } from '~/features/events/server/workbook-programme.queries'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { setSetting } from '~/shared/domain/settings.server'
+import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 
@@ -41,8 +46,21 @@ export type ApplyOutcome =
   /** The decisions cannot be applied as they are: two parts on one item, or a system type the proposal needs is missing. */
   | { outcome: 'invalid' }
 
-/** The advisory lock of the workbook applies, per congregation (the other locks of the events feature are 1_000_000 to 1_000_006). */
+/**
+ * The programme changed between the plan's read and the order's write (a part was deleted or moved meanwhile). Thrown
+ * inside the apply's transaction, so the caller's transaction rolls back what was written; the caller answers it as a
+ * stale proposal (the route catches it outside its transaction).
+ */
+export class WorkbookProposalChangedError extends ConflictError {
+  constructor() {
+    super('the programme changed while its workbook proposal was applied')
+  }
+}
+
+/** The advisory lock of the workbook applies, per congregation. */
 const WORKBOOK_APPLY_LOCK = 1_000_007
+/** The lock a reorder of a programme's parts takes (`reorderPartAssignments`), per congregation. */
+const PART_ORDER_LOCK = 1_000_003
 
 export interface ApplyCounts {
   fill: number
@@ -60,52 +78,6 @@ export interface ApplyArgs {
   actorId: number
   timezone: string
   decisions: WorkbookDecisions
-}
-
-/** Whether the decisions answer the proposal as it is now. */
-function coverage(plan: WorkbookPlan, decisions: WorkbookDecisions): 'ok' | 'stale' | 'invalid' {
-  if (decisions.fingerprint !== plan.view.fingerprint) return 'stale'
-  const removes = new Set(plan.proposal.changes.flatMap(change => (change.kind === 'remove' ? [change.itemId] : [])))
-  if (decisions.keep.some(id => !removes.has(id))) return 'stale'
-
-  const unplaced = new Map(plan.proposal.unplaced.map(entry => [`part-${entry.part.number}`, entry]))
-  if ([...unplaced.keys()].some(key => !(key in decisions.place))) return 'stale'
-  const receiving = new Set<number>()
-  for (const [key, target] of Object.entries(decisions.place)) {
-    const entry = unplaced.get(key)
-    if (entry == null) return 'stale'
-    if (target == null) continue
-    if (!entry.candidates.some(candidate => candidate.itemId === target)) return 'stale'
-    if (receiving.has(target)) return 'invalid'
-    receiving.add(target)
-  }
-  return 'ok'
-}
-
-/** The part type a reference names, when the congregation has it (a system type by its key, a custom one by its id). */
-function presetOf(presets: readonly PresetRow[], ref: ProposalTypeRef): PresetRow | undefined {
-  return ref.presetKey != null
-    ? presets.find(preset => preset.isSystem && preset.key === ref.presetKey)
-    : presets.find(preset => preset.id === ref.presetId)
-}
-
-/**
- * Every type and anchor the proposal names exists, before anything is written: the types of the changes and the system
- * types the unplaced parts would take.
- */
-function resolvable(plan: WorkbookPlan): boolean {
-  const items = new Set(plan.items.map(item => item.id))
-  const changes = plan.proposal.changes
-  for (const change of changes) {
-    if (change.kind === 'retype' && presetOf(plan.presets, change.to) == null) return false
-    if (change.kind === 'add') {
-      const root = copySourceOf(changes, change.after)
-      if (root == null || !items.has(root) || presetOf(plan.presets, change.type) == null) return false
-    }
-  }
-  return plan.proposal.unplaced.every(
-    entry => presetOf(plan.presets, { presetKey: WORKBOOK_KIND_PRESET[entry.part.kind], presetId: null }) != null,
-  )
 }
 
 /** What one apply writes with: the planned state, the decisions and the context of the writes. */
@@ -179,11 +151,11 @@ async function applyAdds(run: Run): Promise<void> {
 /**
  * One part the person placed on an item; the item always takes its topic and length. A part with a slot is remembered:
  * an untyped item takes the part's type (its template part too), a custom one keeps its type and its slot is saved
- * (returned). A part with no slot of its own (a ministry discussion, the chairman's talk) changes no type and takes
- * nobody off: typed as a talk, the item would be read as a Christian-life talk by the next proposal, which would then
- * move a topic onto it and remove the real one. Such a part is asked again on the next proposal.
+ * (returned). A part with no slot of its own (a ministry discussion) changes no type and takes nobody off: typed as a
+ * talk, the item would be read as a Christian-life talk by the next proposal, which would then move a topic onto it
+ * and remove the real one. Such a part is asked again on the next proposal.
  */
-async function placeOne(run: Run, part: WorkbookPart, target: number) {
+async function placeOne(run: Run, part: ProposedWorkbookPart, target: number) {
   const item = itemOf(run, target)
   const slot = slotOfPart(part)
   let saved: { slot: WorkbookSlot; presetId: number } | null = null
@@ -222,7 +194,10 @@ async function applyPlacements(run: Run): Promise<void> {
   }
 }
 
-/** The programme's order: as it stands, without the parts removed, each added part after its anchor. */
+/**
+ * The programme's order: as it stands, without the parts removed, each added part after its anchor. An anchor or the
+ * reorder refused because the programme changed since the plan was read: the apply is refused (nothing is kept).
+ */
 async function applyOrder(run: Run): Promise<void> {
   if (run.addedIds.length === 0 && run.removedIds.length === 0) return
   const order = run.plan.items.filter(item => !run.removedIds.includes(item.id)).map(item => item.id)
@@ -230,12 +205,11 @@ async function applyOrder(run: Run): Promise<void> {
     if (change.kind !== 'add') continue
     const anchor = 'itemId' in change.after ? change.after.itemId : run.addedIds[change.after.addIndex]
     const at = order.indexOf(anchor)
-    // Thrown rather than returned: the whole apply rolls back with it, so nothing half written stays.
-    if (at < 0) throw new Error('workbook apply: anchor of an added part is not in the programme')
+    if (at < 0) throw new WorkbookProposalChangedError()
     order.splice(at + 1, 0, run.addedIds[index])
   }
   const reordered = await reorderPartAssignments(run.db, run.ctx.congregationId, run.ctx.event.id, order)
-  if (!reordered) throw new Error('workbook apply: the programme order was refused')
+  if (!reordered) throw new WorkbookProposalChangedError()
 }
 
 /** Writes the proposal with the decisions, in the caller's transaction, then audits it. */
@@ -286,13 +260,15 @@ async function writeAll(
 
 /**
  * Applies the workbook proposal of the event's midweek programme with the person's decisions. Recomputed here: what the
- * page showed is not trusted, and a stale decision refuses the apply instead of being read as consent.
+ * page showed is not trusted, and a stale decision refuses the apply instead of being read as consent. Throws
+ * WorkbookProposalChangedError when the programme changes under the apply: the caller's transaction then rolls back.
  */
 export async function applyWorkbookProposal(db: TransactionClient, args: ApplyArgs): Promise<ApplyOutcome> {
   const { eventId, congregationId, timezone, decisions } = args
-  // Two applies (or an apply and a reorder) of one congregation run one after the other: the plan is read under the
-  // lock, so the second one sees what the first wrote and refuses a stale proposal.
+  // Applies of one congregation run one after the other, and so do reorders of its parts: the plan is read under both
+  // locks, so a reorder made meanwhile waits for this apply, and the next apply sees what this one wrote.
   await db.$executeRawUnsafe('SELECT pg_advisory_xact_lock($1, $2)', WORKBOOK_APPLY_LOCK, congregationId)
+  await db.$executeRawUnsafe('SELECT pg_advisory_xact_lock($1, $2)', PART_ORDER_LOCK, congregationId)
   const event = await getEventProgramme(db, eventId, congregationId)
   if (event == null || !isMidweekEvent(event)) return { outcome: 'hidden' }
   const schedule = event.schedules.find(each => each.kind === ScheduleKind.Programme)

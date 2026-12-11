@@ -1,5 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
-import type { Workbook } from '~/features/events/model/workbook.type'
+import type { WorkbookInput } from '~/features/events/schemas/workbook.schema'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -9,7 +9,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
  */
 export async function saveWorkbook(
   db: TransactionClient,
-  workbook: Workbook & { unreadWeeks: string[] },
+  workbook: WorkbookInput,
   congregationId: number,
   actorId: number,
 ): Promise<{ issue: string; weeks: number; unreadWeeks: number }> {

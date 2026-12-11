@@ -17,8 +17,8 @@ const NOW = new Date('2099-02-01T12:00:00Z')
 const NOBODY = -1
 
 /**
- * An account that answers for the midweek programme schedule through a role of its own, and holds no « Gérer » or
- * « Attribuer »: the programme's responsible, as Réglages names one.
+ * An account that answers for the midweek program schedule through a role of its own, and holds no Manage or
+ * Assign: the program's responsible, as Settings names one.
  */
 async function programmeResponsibleAccount(f: WorkbookFixture, programmeId: number): Promise<number> {
   const kind = await f.tx.eventTemplate.findFirstOrThrow({
@@ -172,7 +172,7 @@ describe('eventsListRows, the workbook link of a midweek programme', () => {
     })
   })
 
-  it('offers the fill link to the responsible of the programme schedule, who holds no « Gérer »', async () => {
+  it('offers the fill link to the responsible of the program schedule, who holds no Manage', async () => {
     await inWorkbookCongregation(async f => {
       await f.keepWorkbook('2099-03', [WEEK])
       const meeting = await f.meeting({ items: [{ name: 'Ancien', order: 1 }], attendanceKind: 'midweek' })

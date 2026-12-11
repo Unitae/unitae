@@ -405,6 +405,25 @@ describe('proposeFromWorkbook', () => {
     expect(proposal.summary).toMatchObject({ retype: 0, add: 0, remove: 0, unplaced: 0 })
   })
 
+  it('reads a ministry talk kept before the chairman kind existed as the chairman talk: it is ignored the same way', () => {
+    const items = defaultItems().map(i =>
+      i.id === 6 || i.id === 7 ? item(i.id, i.name, PartPresetKey.SchoolDemonstration) : i,
+    )
+    const withChairman = (kind: WorkbookPartKind) =>
+      week([
+        ...DEFAULT_ROWS.slice(0, 3),
+        [WorkbookSection.Ministry, kind, 'Topic K', 2],
+        [WorkbookSection.Ministry, WorkbookPartKind.Demonstration, 'Topic L', 3],
+        [WorkbookSection.Ministry, WorkbookPartKind.Demonstration, 'Topic M', 4],
+        [WorkbookSection.Ministry, WorkbookPartKind.Demonstration, 'Topic N', 5],
+        ...DEFAULT_ROWS.slice(6),
+      ])
+
+    expect(proposeFromWorkbook(items, withChairman(WorkbookPartKind.Talk), {})).toEqual(
+      proposeFromWorkbook(items, withChairman(WorkbookPartKind.ChairmanTalk), {}),
+    )
+  })
+
   it('proposes nothing again after the chairman talk is in the week, once applied', () => {
     const items = defaultItems()
     const rows: Row[] = [

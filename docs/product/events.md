@@ -16,7 +16,7 @@ Unitae calls them **events** in general. Some events are not meetings, so the wo
 | **Schedule** | One block of an event's content: the spiritual programme, or a duty schedule (for instance a rota of tasks). Each schedule is a draft or published on its own. |
 | **Schedule template** | The model of a schedule: its name, whether it holds a programme or duties, the parts or duties it starts with, and its person in charge. One template can serve several event types. |
 
-Every new congregation starts with the usual types (midweek meeting, weekend meeting, Memorial). The midweek meeting proposes the workbook when it is created. Its programme starts with the chairman, the prayers, the Treasures talk, Spiritual Gems, the Bible reading, three ministry demonstrations, the Christian life talk and the congregation Bible study; the weekend programme with the chairman, the public talk, the Watchtower study and the prayers. The duties are Audio, Video, Stage, the two microphones and the attendant. Other types are added in Settings, as the congregation needs them.
+Every new congregation starts with the usual types (midweek meeting, weekend meeting, Memorial). The midweek meeting type proposes the workbook, so its meetings propose it when created. Its program starts with the chairman, the prayers, the Treasures talk, Spiritual Gems, the Bible reading, three ministry demonstrations, the Christian life talk and the congregation Bible study; the weekend program with the chairman, the public talk, the Watchtower study and the prayers. The duties are Audio, Video, Stage, the two microphones and the attendant. Other types are added in Settings, as the congregation needs them.
 
 ## Event types
 
@@ -181,20 +181,28 @@ many were left alone.
 On **Edit the schedule**, a midweek meeting's programme can be filled from the « Vie chrétienne et ministère »
 workbook, for whoever may fill that programme.
 
-- **Drop the workbook** (the two-month PDF from jw.org). It is read in the browser and only the read content is kept
-  per congregation, never the PDF. Its weeks then serve every meeting in them: **Fill from the workbook** needs no file.
-  A new workbook adds its weeks. French, English and Portuguese (Portugal) editions are read. A week without a programme in the workbook (the
-  Memorial week) leaves the schedule as it is.
+- **Drop the workbook** (the two-month « Our Christian Life and Ministry—Meeting Workbook » PDF from jw.org). It is read
+  in the browser and only the read content is kept per congregation, never the PDF. Its weeks then serve every meeting
+  in them: **Fill from the workbook** needs no file. A new workbook adds its weeks. French, English and Portuguese
+  (Portugal) editions are read. A week without a program in the workbook (the Memorial week) leaves the schedule as it
+  is. A week the reader could not make out is named after the drop, and its meetings say so until a better copy is
+  dropped or the week is filled by hand.
 - **The proposal** replaces the parts on the page until it is validated or discarded. Parts are recognised by their
-  system type (Midweek Talk, Bible Reading, School Demonstration, School Talk, Congregation Bible Study) and their order,
-  never by name or section. A part takes the workbook's title as its **subject** and its duration; its **name never
-  changes** (assignment history goes by name). A part the workbook adds copies the one before it, with its rooms and
-  allowed roles, and takes the next ordinal name (« 4e partie »). A part it drops is removed, asking first when someone
-  holds it. A part whose kind changes (a discussion instead of a student demonstration) changes type and loses its
-  assignees. A workbook part with nowhere to go asks which part receives it. An untyped part chosen takes the type, and so does the template part it was made from (the default template's ministry parts are demonstrations), so the next meetings are placed without asking; a custom-typed part chosen is remembered for its slot.
-  The congregation's other parts (chairman, songs, prayer) never change, and songs are not filled.
-- **Validate the changes** saves it all at once. The programme stays as it was (a draft stays a draft); nobody is told,
-  except on a published programme, where validating asks first and the people removed from a part are told.
+  system type (Talk, Bible Reading, Demonstration, Student talk, Congregation Bible Study) and their order, never by
+  name. A section only decides which untyped parts may receive a placed part. A part takes the workbook's title as its
+  **subject** and its duration; its **name never changes** (assignment history goes by name). A part the workbook adds
+  copies the one before it, with its rooms and allowed roles, and takes the next ordinal name (« 4e partie »). A part it
+  drops is removed, asking first when someone holds it. A part whose kind changes (a discussion instead of a student
+  demonstration) changes type and loses its assignees. A workbook part with nowhere to go asks which part receives it.
+  The part chosen takes the workbook's subject and length. A part with a slot types an untyped part chosen, and the
+  template part it was made from (the default template's ministry parts are demonstrations), so the next meetings are
+  placed without asking; a custom-typed part chosen has its slot saved. A part with no slot (a ministry discussion)
+  changes neither type nor people, and is asked again next time.
+  The congregation's other parts (chairman, songs, prayer) never change, and songs are not filled: an untyped part
+  outside every section, such as a song, is never offered.
+- **Validate the changes** saves it all at once. The program stays as it was (a draft stays a draft); nobody is told,
+  except on a published program, where validating asks first and the people removed from a part are told. A proposal
+  that changes nothing is validated at once: it only marks the program as filled from the workbook.
 - **From the programmes list**: a midweek meeting whose week a kept workbook covers shows **Fill from the workbook** on
   its row (on hover, always visible on touch), until its programme has been filled from the workbook. It opens **Edit
   the schedule** with the proposal asked for; nothing is applied before validation.

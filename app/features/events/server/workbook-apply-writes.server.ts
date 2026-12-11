@@ -65,7 +65,7 @@ async function cancelOnDraft(ctx: ApplyContext, itemIds: number[]): Promise<void
 }
 
 /**
- * Marks the programme as filled from the workbook: the programmes list stops offering the workbook link for it.
+ * Marks the program as filled from the workbook: the programs list stops offering the workbook link for it.
  * Written on every applied proposal, even one with no change, so a programme that already matched is marked too.
  */
 export async function markWorkbookFilled(db: TransactionClient, congregationId: number, scheduleId: number) {

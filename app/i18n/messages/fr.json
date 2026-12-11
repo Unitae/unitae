@@ -8852,6 +8852,7 @@
     "programs_workbook_confirm_back": "Revenir au planning",
     "programs_workbook_confirm": "Valider",
     "programs_workbook_error_not_workbook": "Ce PDF n’est pas un cahier Vie chrétienne et ministère. Téléchargez le cahier de deux mois sur jw.org.",
+    "programs_workbook_error_read_failed": "Le cahier n’a pas pu être lu ici : rechargez la page et réessayez.",
     "programs_workbook_error_language": "Ce cahier est dans une langue que l’application ne lit pas encore. Déposez l’édition française, anglaise ou portugaise.",
     "programs_workbook_error_no_week": "Aucune semaine n’a pu être lue dans ce cahier.",
     "programs_workbook_error_upload": "Le cahier n’a pas pu être gardé. Réessayez.",

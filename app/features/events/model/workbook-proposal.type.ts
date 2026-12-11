@@ -3,6 +3,12 @@
 import type { PartPresetKey } from './part-preset.type'
 import type { WorkbookPart } from './workbook.type'
 
+/** The kinds a proposal places: every kind but the chairman's talk, which no region takes, so no proposal targets it. */
+export type ProposedPartKind = Exclude<WorkbookPart['kind'], 'chairman-talk'>
+
+/** A workbook part a proposal can place: its kind is one a region takes. */
+export type ProposedWorkbookPart = WorkbookPart & { kind: ProposedPartKind }
+
 /**
  * The places of the workbook a congregation can map to one of its own part types. A mapped custom type counts as
  * that slot's type when matching, and receives the slot's workbook parts.
@@ -19,9 +25,10 @@ export interface ProposalPerson {
 }
 
 /**
- * The part of an item the proposal reads. The caller maps its rows to this. `section` is never used for matching; an
- * untyped item outside every section is never offered to receive a part (a song is not an assignment). `presetKey` is set only for a system type; a custom type has `presetKey: null` and its
- * `presetId`; an untyped item has both null.
+ * The part of an item the proposal reads. The caller maps its rows to this. `section` is never used for matching: it only
+ * decides whether an untyped item may receive a part the person places (one outside every section, such as a song, may
+ * not: the workbook fills assignments only). `presetKey` is set only for a system type; a custom type has `presetKey:
+ * null` and its `presetId`; an untyped item has both null.
  */
 export interface ProposalItem {
   id: number
@@ -68,7 +75,7 @@ export interface UnplacedCandidate {
 }
 
 export interface UnplacedPart {
-  part: WorkbookPart
+  part: ProposedWorkbookPart
   candidates: UnplacedCandidate[]
 }
 

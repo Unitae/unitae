@@ -27,7 +27,7 @@ The archive version is a constant at the top of `app/features/settings/server/da
 | `event-kind-fields.ndjson`, `event-field-values.ndjson` | Custom fields of the types and the answers on each event. |
 | `kind-schedule-templates.ndjson` | Which schedule templates each type suggests, in order, and `inForm`. |
 | `schedule-templates.ndjson` | Each schedule template: name or catalogue key, kind, responsible role. |
-| `schedules.ndjson` | Each event's schedules with their own status. |
+| `schedules.ndjson` | Each event's schedules with their own status, and `workbookFilledAt` (2.45) when the workbook's proposal was applied to the program. |
 | `schedule-template-rooms.ndjson`, `schedule-rooms.ndjson` | The rooms of the templates and of each event's schedule. |
 | `programme-template-parts.ndjson`, `programme-template-service-roles.ndjson` | The template items: parts and duties, ordered by position then id, each with its schedule template's id. No `templateId`. |
 | `programme-part-assignments.ndjson`, `programme-service-role-assignments.ndjson` | The items of the events, with their holders (person, group or text) and their schedule. |

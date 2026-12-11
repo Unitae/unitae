@@ -67,7 +67,6 @@ function membersOf(people: ProposalPerson[], nameOf: ProposalViewInput['nameOf']
 interface Accumulator {
   items: Record<number, WorkbookItemChange>
   added: WorkbookAddedPart[]
-  notified: string[]
 }
 
 /** The item entry a fill, a retype or a removal makes; an add goes to `added`. */
@@ -105,7 +104,6 @@ function changeEntry(
       people: distinct(change.people.map(input.nameOf)),
       told: distinct(membersOf(change.people, input.nameOf)),
     }
-    acc.notified.push(...membersOf(change.people, input.nameOf))
     return
   }
   acc.items[change.itemId] = {
@@ -114,7 +112,6 @@ function changeEntry(
     needsDecision: change.needsDecision,
     told: distinct(membersOf(change.people, input.nameOf)),
   }
-  acc.notified.push(...membersOf(change.people, input.nameOf))
 }
 
 /** The part an add makes, named for the page; it copies its rooms and roles from the item it starts from. */
@@ -144,7 +141,7 @@ export function proposalViewOf(input: ProposalViewInput): WorkbookProposalView {
         : [],
     ),
   )
-  const acc: Accumulator = { items: {}, added: [], notified: [] }
+  const acc: Accumulator = { items: {}, added: [] }
   proposal.changes.forEach((change, index) => {
     if (change.kind === 'fill' && retyped.has(change.itemId)) return
     changeEntry(input, change, retypeFill, acc, index)
@@ -165,7 +162,6 @@ export function proposalViewOf(input: ProposalViewInput): WorkbookProposalView {
     items: acc.items,
     added: acc.added,
     unplaced,
-    notified: published ? distinct(acc.notified) : [],
     fingerprint: fingerprintOf(proposal, week.issue),
   }
 }

@@ -50,7 +50,7 @@ export async function seedDefaultTemplates(db: TransactionClient, congregationId
         created.id,
         congregationId,
         ScheduleKind.Programme,
-        tpl.scheduleName,
+        tpl.scheduleName ?? undefined,
       )
       if (scheduleTemplateId === null)
         throw new Error(`Seed template ${tpl.key} has no schedule template for its parts`)

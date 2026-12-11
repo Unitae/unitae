@@ -147,13 +147,7 @@ export function typeNameOf(presets: readonly PresetRow[], ref: ProposalTypeRef):
 export async function workbookStatusOf(
   db: TransactionClient,
   start: string,
-): Promise<
-  | { status: 'available'; week: WorkbookWeekRef }
-  | { status: 'unread' }
-  | { status: 'no-week' }
-  | { status: 'not-covered'; lastWeek: string | null }
-  | { status: 'none' }
-> {
+): Promise<Extract<WorkbookPanelState, { status: 'available' | 'unread' | 'no-week' | 'not-covered' | 'none' }>> {
   const found = await findWorkbookWeek(db, start)
   if (found != null) return { status: 'available', week: { start, reading: found.week.reading, issue: found.issue } }
   if (await isUnreadWorkbookWeek(db, start)) return { status: 'unread' }

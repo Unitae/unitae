@@ -1,6 +1,6 @@
 // What the browser posts of a read workbook, and the weeks it leaves out on the way. Client-safe.
 
-import { workbookWeekSchema } from '~/features/events/schemas/workbook.schema'
+import { type WorkbookInput, workbookWeekSchema } from '~/features/events/schemas/workbook.schema'
 import type { WorkbookWeek } from './workbook.type'
 import type { WorkbookRead, WorkbookWeekProblem } from './workbook-parse'
 
@@ -11,7 +11,7 @@ export interface SkippedWeek {
 }
 
 export interface WorkbookPost {
-  body: { issue: string; language: string; weeks: WorkbookWeek[]; unreadWeeks: string[] }
+  body: WorkbookInput
   /** Every week not posted: the read's own skipped weeks, and the ones the week schema refuses. */
   skipped: SkippedWeek[]
 }

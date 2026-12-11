@@ -1,5 +1,6 @@
 import { data, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
+import { WorkbookProposalChangedError } from '~/features/events/server/apply-workbook-proposal.server'
 import { resolveEventItem } from '~/features/events/server/events-auth.server'
 import type { ItemKind } from '~/features/events/server/item-projection.server'
 import { notifyFreedRooms } from '~/features/events/server/notify-assignment.server'
@@ -46,7 +47,22 @@ async function workbookApplyResponse(
   return data({ ok: true, message: result?.message ?? null }, { headers })
 }
 
-export async function action({ request, params, context }: Route.ActionArgs) {
+export async function action(args: Route.ActionArgs) {
+  try {
+    return await editIntent(args)
+  } catch (error) {
+    // Caught here, outside the transaction, never inside it: a caught error inside would let the request commit what
+    // it wrote. The programme changed under the workbook apply, so its writes were rolled back: the bar says so.
+    if (error instanceof WorkbookProposalChangedError) {
+      const session = await getSession(args.request.headers.get('Cookie'))
+      return workbookApplyResponse(session, { message: null, failure: m.programs_edit_workbook_stale() })
+    }
+    throw error
+  }
+}
+
+async function editIntent(args: Route.ActionArgs) {
+  const { request, params, context } = args
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
   const session = await getSession(request.headers.get('Cookie'))

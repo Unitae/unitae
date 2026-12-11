@@ -16,10 +16,10 @@ export interface WorkbookListLinkFacts {
 }
 
 /**
- * The link on a row, when all hold: a midweek meeting, a programme schedule the reader may fill, a kept workbook
- * covering its week, and a programme not yet filled from the workbook (its marker is null). Then "Workbook to validate"
- * when its type proposes the workbook, "Fill from the workbook" otherwise. Nothing is applied by either: the
- * proposal is only asked for.
+ * The link on a row, when all hold: a midweek meeting, a program schedule the reader may change (Manage, or its
+ * template's responsible; Assign alone does not), a kept workbook covering its week, and a program not yet filled from
+ * the workbook (its marker is null). Then "Workbook to validate" when its type proposes the workbook, "Fill from the
+ * workbook" otherwise. Nothing is applied by either: the proposal is only asked for.
  */
 export function workbookListLinkOf(facts: WorkbookListLinkFacts): WorkbookListLink {
   const { midweek, covered, proposesWorkbook, programme } = facts

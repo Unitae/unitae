@@ -121,9 +121,7 @@ export function listRow({
     covered: event.workbookCovered,
     proposesWorkbook: event.proposesWorkbook,
     programme:
-      programme == null
-        ? null
-        : { filled: programme.workbookFilledAt != null, mayChange: rights.changesProgramme === true },
+      programme == null ? null : { filled: programme.workbookFilledAt != null, mayChange: rights.changesProgramme },
   })
 
   return {

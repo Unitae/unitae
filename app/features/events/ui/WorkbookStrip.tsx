@@ -51,9 +51,21 @@ function reportUnexpected(message: string, failure: unknown) {
 
 function readFailureMessage(failure: unknown): string {
   if (!isKnownReadError(failure)) reportUnexpected('reading a workbook failed', failure)
-  return readFailureOf(failure) === 'password'
-    ? m.programs_workbook_error_password()
-    : m.programs_workbook_error_not_workbook()
+  const reason = readFailureOf(failure)
+  if (reason === 'password') return m.programs_workbook_error_password()
+  return reason === 'not-workbook' ? m.programs_workbook_error_not_workbook() : m.programs_workbook_error_read_failed()
+}
+
+/** Why the server answered no: its status, and on a refused field the message it sent, to the console. */
+async function failureOf(response: Response): Promise<PostFailure> {
+  // A redirect (to the sign-in page, when the session ended) is not followed: the browser shows it as opaque.
+  if (response.type === 'opaqueredirect') return 'forbidden'
+  const failure = postFailureOf(response.status)
+  if (failure === 'refused') {
+    const body: unknown = await response.json().catch(() => null)
+    reportUnexpected('the server refused a kept workbook', body)
+  }
+  return failure
 }
 
 /** Posts the read workbook: the message of why the server refused it, or null when it kept it. */
@@ -63,8 +75,9 @@ async function postWorkbook(body: WorkbookPost['body']): Promise<string | null> 
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      redirect: 'manual',
     })
-    return response.ok ? null : postError(postFailureOf(response.status))
+    return response.ok ? null : postError(await failureOf(response))
   } catch (failure) {
     reportUnexpected('posting a workbook failed', failure)
     return postError('connection')
