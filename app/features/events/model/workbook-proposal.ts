@@ -11,6 +11,8 @@ import {
   type ProposalItem,
   type ProposalItemRef,
   type ProposalTypeRef,
+  type ProposedPartKind,
+  type ProposedWorkbookPart,
   type UnplacedPart,
   WORKBOOK_SLOTS,
   type WorkbookChange,
@@ -21,10 +23,10 @@ import {
 } from './workbook-proposal.type'
 
 /**
- * The system part type each workbook kind is proposed as. `null` for the chairman's talk: no region takes it, so no
- * proposal ever targets it.
+ * The system part type each kind a proposal places is proposed as. The chairman's talk has no entry: no region takes
+ * it, so it can never be typed by a proposal.
  */
-export const WORKBOOK_KIND_PRESET: Record<WorkbookPartKind, PartPresetKey | null> = {
+export const WORKBOOK_KIND_PRESET: Record<ProposedPartKind, PartPresetKey> = {
   [WorkbookPartKind.Talk]: PartPresetKey.MidweekTalk,
   [WorkbookPartKind.Gems]: PartPresetKey.MidweekTalk,
   [WorkbookPartKind.BibleReading]: PartPresetKey.BibleReading,
@@ -32,7 +34,11 @@ export const WORKBOOK_KIND_PRESET: Record<WorkbookPartKind, PartPresetKey | null
   [WorkbookPartKind.StudentTalk]: PartPresetKey.SchoolTalk,
   [WorkbookPartKind.Discussion]: PartPresetKey.MidweekTalk,
   [WorkbookPartKind.CongregationBibleStudy]: PartPresetKey.CongregationBibleStudy,
-  [WorkbookPartKind.ChairmanTalk]: null,
+}
+
+/** Whether a part is one a proposal places: every kind but the chairman's talk, which is no item of the programme. */
+function isProposedPart(part: WorkbookPart): part is ProposedWorkbookPart {
+  return part.kind !== WorkbookPartKind.ChairmanTalk
 }
 
 // What an item is for matching: a workbook slot (custom mapping, or a school/reading/study system type), or a
@@ -40,11 +46,11 @@ export const WORKBOOK_KIND_PRESET: Record<WorkbookPartKind, PartPresetKey | null
 type ItemSlot = WorkbookSlot | 'talk'
 
 interface PartGroups {
-  treasures: WorkbookPart[]
-  reading: WorkbookPart[]
-  ministry: WorkbookPart[]
-  living: WorkbookPart[]
-  study: WorkbookPart[]
+  treasures: ProposedWorkbookPart[]
+  reading: ProposedWorkbookPart[]
+  ministry: ProposedWorkbookPart[]
+  living: ProposedWorkbookPart[]
+  study: ProposedWorkbookPart[]
 }
 
 interface Regions {
@@ -117,13 +123,14 @@ export function slotOfPart(part: WorkbookPart): WorkbookSlot | null {
       if (part.section === WorkbookSection.Treasures) return 'treasures-talk'
       if (part.section === WorkbookSection.Living) return 'living'
       return null
-    default:
+    case WorkbookPartKind.Discussion:
+    case WorkbookPartKind.ChairmanTalk:
       return null
   }
 }
 
 /** The system type a workbook part is proposed as, when an item has to change type or be added. */
-function targetFor(part: WorkbookPart): ProposalTypeRef {
+function targetFor(part: ProposedWorkbookPart): ProposalTypeRef {
   return { presetKey: WORKBOOK_KIND_PRESET[part.kind], presetId: null }
 }
 
@@ -138,7 +145,7 @@ function typeOf(item: ProposalItem): ProposalTypeRef {
  * Whether an item's type already fits the part: the part's system type, or the custom type the congregation chose for
  * its slot. A fitting item keeps its type: a choice never retypes the congregation's system-typed parts.
  */
-function fits(item: ProposalItem, part: WorkbookPart, choices: WorkbookSlotChoices): boolean {
+function fits(item: ProposalItem, part: ProposedWorkbookPart, choices: WorkbookSlotChoices): boolean {
   if (item.presetKey === WORKBOOK_KIND_PRESET[part.kind]) return true
   const slot = slotOfPart(part)
   return slot != null && item.presetId != null && choices[slot] === item.presetId
@@ -169,8 +176,8 @@ export function nextOrdinalName(name: string): string | null {
 }
 
 function partGroups(parts: WorkbookPart[]): PartGroups {
-  const sorted = [...parts].sort((a, b) => a.number - b.number)
-  const of = (keep: (part: WorkbookPart) => boolean) => sorted.filter(keep)
+  const sorted = parts.filter(isProposedPart).sort((a, b) => a.number - b.number)
+  const of = (keep: (part: ProposedWorkbookPart) => boolean) => sorted.filter(keep)
   return {
     treasures: of(
       p =>
@@ -178,7 +185,8 @@ function partGroups(parts: WorkbookPart[]): PartGroups {
         (p.kind === WorkbookPartKind.Talk || p.kind === WorkbookPartKind.Gems),
     ),
     reading: of(p => p.kind === WorkbookPartKind.BibleReading),
-    ministry: of(p => p.section === WorkbookSection.Ministry && p.kind !== WorkbookPartKind.ChairmanTalk),
+    // A talk in the ministry is the chairman's, kept before its kind existed: no region takes it either.
+    ministry: of(p => p.section === WorkbookSection.Ministry && p.kind !== WorkbookPartKind.Talk),
     living: of(p => p.section === WorkbookSection.Living && p.kind === WorkbookPartKind.Talk),
     study: of(p => p.kind === WorkbookPartKind.CongregationBibleStudy),
   }
@@ -225,7 +233,7 @@ function locateRegions(slots: Array<ItemSlot | null>, groups: PartGroups): Regio
   }
 }
 
-function matchItem(ctx: Context, item: ProposalItem, part: WorkbookPart): void {
+function matchItem(ctx: Context, item: ProposalItem, part: ProposedWorkbookPart): void {
   if (!fits(item, part, ctx.choices)) {
     ctx.changes.push({
       kind: 'retype',
@@ -241,7 +249,7 @@ function matchItem(ctx: Context, item: ProposalItem, part: WorkbookPart): void {
 }
 
 /** The workbook's extra parts as copies of the region's last item, each after the one before. */
-function addCopies(ctx: Context, last: ProposalItem, extraParts: WorkbookPart[]): void {
+function addCopies(ctx: Context, last: ProposalItem, extraParts: ProposedWorkbookPart[]): void {
   let after: ProposalItemRef = { itemId: last.id }
   let copiedName = last.name
   for (const part of extraParts) {
@@ -263,7 +271,7 @@ function addCopies(ctx: Context, last: ProposalItem, extraParts: WorkbookPart[])
 function placeRegion(
   ctx: Context,
   regionIndexes: number[],
-  parts: WorkbookPart[],
+  parts: ProposedWorkbookPart[],
   options: { allowAdd: boolean; removeExtra: boolean },
 ): void {
   const region = regionIndexes.map(i => ctx.sorted[i])
