@@ -8852,6 +8852,7 @@
     "programs_workbook_confirm_back": "Voltar ao planeamento",
     "programs_workbook_confirm": "Validar",
     "programs_workbook_error_not_workbook": "Este PDF não é um Manual de Atividades Vida e Ministério Cristãos. Descarregue o manual de dois meses em jw.org.",
+    "programs_workbook_error_read_failed": "Não foi possível ler o manual de atividades aqui: recarregue a página e tente de novo.",
     "programs_workbook_error_language": "Este manual de atividades está numa língua que a aplicação ainda não lê. Largue a edição francesa, inglesa ou portuguesa.",
     "programs_workbook_error_no_week": "Não foi possível ler nenhuma semana neste manual de atividades.",
     "programs_workbook_error_upload": "Não foi possível guardar o manual de atividades. Tente de novo.",

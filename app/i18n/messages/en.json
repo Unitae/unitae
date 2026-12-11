@@ -8852,6 +8852,7 @@
     "programs_workbook_confirm_back": "Back to the schedule",
     "programs_workbook_confirm": "Validate",
     "programs_workbook_error_not_workbook": "This PDF is not an Our Christian Life and Ministry—Meeting Workbook. Download the two-month workbook from jw.org.",
+    "programs_workbook_error_read_failed": "The workbook could not be read here: reload the page and try again.",
     "programs_workbook_error_language": "This workbook is in a language the app cannot read yet. Drop the French, English or Portuguese edition.",
     "programs_workbook_error_no_week": "No week could be read in this workbook.",
     "programs_workbook_error_upload": "The workbook could not be kept. Try again.",
