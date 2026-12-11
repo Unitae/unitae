@@ -67,7 +67,6 @@ describe('proposalViewOf', () => {
       needsDecision: true,
       told: ['Personne 4'],
     })
-    expect(result.notified).toEqual(['Personne 3', 'Personne 4'])
     expect(result.published).toBe(true)
   })
 
@@ -85,9 +84,12 @@ describe('proposalViewOf', () => {
       noTypedParts: false,
       summary,
     }
-    expect(view(proposal, false).notified).toEqual([])
-    expect(view(proposal, true).notified).toEqual([])
-    expect(view(proposal, false).items[12]).toMatchObject({ change: 'remove', people: ['Orateur imaginaire'] })
+    expect(view(proposal, false).items[12]).toMatchObject({
+      change: 'remove',
+      people: ['Orateur imaginaire'],
+      told: [],
+    })
+    expect(view(proposal, true).items[12]).toMatchObject({ change: 'remove', people: ['Orateur imaginaire'], told: [] })
   })
 
   it('keys an added part by its change index and names the part it copies, following chained adds', () => {

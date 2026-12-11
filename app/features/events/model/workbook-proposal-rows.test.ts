@@ -20,7 +20,6 @@ const view = (over: Partial<WorkbookProposalView> = {}): WorkbookProposalView =>
   items: {},
   added: [],
   unplaced: [],
-  notified: [],
   fingerprint: 'fp',
   ...over,
 })

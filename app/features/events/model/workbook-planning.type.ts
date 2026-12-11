@@ -59,8 +59,6 @@ export interface WorkbookProposalView {
   items: Record<number, WorkbookItemChange>
   added: WorkbookAddedPart[]
   unplaced: WorkbookUnplacedPart[]
-  /** People who will be told their part is cancelled, published schedules only. */
-  notified: string[]
   /**
    * What the proposal changes, as the server sees it (ids and keys, see `fingerprintOf`). Posted back with the
    * decisions, so a change made meanwhile refuses the apply instead of passing as consent.
