@@ -244,7 +244,7 @@ Three kinds are built from events rather than from the program. Each is made fro
 
 ### Unread detection
 
-A document is **new** when nobody has opened it yet and it was added within the last 48 hours. It is **updated** when it has changed since the reader last opened it: a PDF's file was replaced, or a live document's data changed (a publisher added to a group, a program assignment updated). A document the reader has not opened reads as unread, with a dot beside its title and its title in bold. Opening it clears the unread mark.
+A document is **new** when nobody has opened it yet and it was added within the last 48 hours. It is **updated** when it has changed since the reader last opened it: a PDF's file was replaced, or what a live document shows changed (a publisher added to a group, a program assignment updated). Only what the document shows counts: the field service groups sheet changes when a group is edited, or when someone it lists (its overseer, its assistant, its active publishers) is renamed, joins or leaves it, or becomes or stops being an active publisher. It does not change when a phone number or another detail of a record is edited. A document the reader has not opened reads as unread, with a dot beside its title and its title in bold. Opening it clears the unread mark.
 
 The badge on a card says why it is there: **New** for a document the reader has not yet opened, **Updated** for one that changed since they last opened it. On a phone the badge is replaced by a “New” prefix in the card's text line.
 

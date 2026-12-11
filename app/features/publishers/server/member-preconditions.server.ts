@@ -2,6 +2,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
+import { GROUP_LISTING_SELECT, type GroupListing } from './group-listing.server'
 import { MEMBER_IDENTITY_SELECT, type MemberIdentityFlags } from './member-identity'
 
 // Precondition / lookup helpers shared by member.aggregate.ts. Extracted into a companion file to
@@ -11,11 +12,22 @@ export async function _loadMemberIdentity(
   db: TransactionClient,
   memberId: number,
   congregationId: number,
-): Promise<MemberIdentityFlags> {
+): Promise<MemberIdentityFlags & GroupListing> {
   const member = await db.member.findFirst({
     where: { id: memberId, congregationId },
-    select: MEMBER_IDENTITY_SELECT,
+    select: { ...MEMBER_IDENTITY_SELECT, ...GROUP_LISTING_SELECT },
   })
+  if (!member) throw new NotFoundError('Member')
+  return member
+}
+
+/** What a group lists of a member, to tell after an edit whether the groups listing them changed. */
+export async function _loadGroupListing(
+  db: TransactionClient,
+  memberId: number,
+  congregationId: number,
+): Promise<GroupListing> {
+  const member = await db.member.findFirst({ where: { id: memberId, congregationId }, select: GROUP_LISTING_SELECT })
   if (!member) throw new NotFoundError('Member')
   return member
 }

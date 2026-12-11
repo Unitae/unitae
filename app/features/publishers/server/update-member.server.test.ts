@@ -17,6 +17,8 @@ const mockDb = {
   // update so `haveIdentityFlagsChanged` can decide whether sync must fire.
   member: { findFirst: mockMemberFindFirst, update: mockMemberUpdate },
   userAccount: { findFirst: mockAccountFindFirst, update: mockAccountUpdate },
+  // A change to what a group lists of the person touches their groups.
+  publisherGroup: { updateMany: vi.fn() },
 }
 
 const { updateMember } = await import('./update-member.server')
