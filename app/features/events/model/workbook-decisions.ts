@@ -20,6 +20,16 @@ export function decisionsOf(answers: WorkbookAnswers, fingerprint: string): Work
 }
 
 /**
+ * Whether « Validate the changes » asks first: only on a published programme the proposal changes. A proposal that
+ * changes nothing is validated straight away (it only marks the programme as filled).
+ */
+export function confirmsBeforeValidating(proposal: WorkbookProposalView): boolean {
+  const changesNothing =
+    Object.keys(proposal.items).length === 0 && proposal.added.length === 0 && proposal.unplaced.length === 0
+  return proposal.published && !changesNothing
+}
+
+/**
  * Who will be told their part is cancelled or changed: on a published programme, the members of the parts that go or
  * change type. External speakers are never told; a removal the person keeps tells nobody.
  */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decisionsOf, peopleTold, type WorkbookAnswers } from './workbook-decisions'
+import { confirmsBeforeValidating, decisionsOf, peopleTold, type WorkbookAnswers } from './workbook-decisions'
 import type { WorkbookProposalView } from './workbook-planning.type'
 
 const week = { start: '2031-09-01', reading: 'Genesis 1', issue: '2031-09' }
@@ -12,7 +12,6 @@ function viewOf(overrides: Partial<WorkbookProposalView>): WorkbookProposalView 
     items: {},
     added: [],
     unplaced: [],
-    notified: [],
     fingerprint: 'fp',
     ...overrides,
   }
@@ -69,5 +68,23 @@ describe('peopleTold', () => {
     })
     const answers: WorkbookAnswers = { removals: { 2: 'remove', 3: 'keep' }, place: {} }
     expect(peopleTold(proposal, answers).sort()).toEqual(['Ben', 'Cleo'])
+  })
+})
+
+describe('confirmsBeforeValidating', () => {
+  const fill = { change: 'fill' as const, topic: 'Topic', durationMin: 10 }
+  const unplaced = { key: 'part-2', number: 2, title: 'Invented', minutes: 5, candidates: [] }
+
+  it('submits straight away on a published programme whose proposal changes nothing', () => {
+    expect(confirmsBeforeValidating(viewOf({ published: true }))).toBe(false)
+  })
+
+  it('asks first on a published programme the proposal changes', () => {
+    expect(confirmsBeforeValidating(viewOf({ published: true, items: { 2: fill } }))).toBe(true)
+    expect(confirmsBeforeValidating(viewOf({ published: true, unplaced: [unplaced] }))).toBe(true)
+  })
+
+  it('never asks on a draft', () => {
+    expect(confirmsBeforeValidating(viewOf({ published: false, items: { 2: fill } }))).toBe(false)
   })
 })

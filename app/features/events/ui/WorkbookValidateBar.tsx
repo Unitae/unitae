@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useFetcher, useSearchParams } from 'react-router'
-import { decisionsOf, peopleTold, type WorkbookAnswers } from '~/features/events/model/workbook-decisions'
+import {
+  confirmsBeforeValidating,
+  decisionsOf,
+  peopleTold,
+  type WorkbookAnswers,
+} from '~/features/events/model/workbook-decisions'
 import { WORKBOOK_PROPOSAL_PARAM, type WorkbookProposalView } from '~/features/events/model/workbook-planning.type'
 import { proposalAnswered, removalsToDecide } from '~/features/events/model/workbook-proposal-rows'
 import * as m from '~/i18n/paraglide/messages'
@@ -75,7 +80,10 @@ export function WorkbookValidateBar({ proposal, answers, pending }: WorkbookVali
             {m.programs_workbook_cancel()}
           </Link>
         </Button>
-        <Button disabled={!answered || saving} onClick={() => (proposal.published ? setConfirming(true) : submit())}>
+        <Button
+          disabled={!answered || saving}
+          onClick={() => (confirmsBeforeValidating(proposal) ? setConfirming(true) : submit())}
+        >
           {m.programs_workbook_validate()}
         </Button>
       </FormSaveBar>
