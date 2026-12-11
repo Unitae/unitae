@@ -289,7 +289,8 @@ export async function anonymize(
   if (!member) throw new NotFoundError('Member')
   if (member.anonymizedAt) return
   await _ensureMemberIsNotGroupResponsible(db, memberId)
-  // Before the scrub: the group they are in and the one they assist (the deputy link is cleared below) stop listing them.
+  // Before the scrub, which clears their group and the deputy link: the groups that list them, their own and the one
+  // they assist.
   await touchGroupsListing(db, congregationId, memberId, [member.publisherGroupId])
 
   await db.member.update({

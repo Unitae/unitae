@@ -16,7 +16,7 @@ describe('changesGroupListing', () => {
     expect(changesGroupListing(listed, { ...listed })).toBe(false)
   })
 
-  // The group lists whether someone is inactive, not since when (#865 lets that date be corrected).
+  // The group lists whether someone has left or is inactive, not since when (#865 lets that date be corrected).
   it('sees no change when only the date someone left or became inactive moves', () => {
     const away = { ...listed, leftAt: new Date('2026-03-01T12:00:00Z'), inactiveAt: new Date('2026-02-01T12:00:00Z') }
 

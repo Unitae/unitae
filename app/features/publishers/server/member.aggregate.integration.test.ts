@@ -640,7 +640,7 @@ describe('memberAggregate — the groups listing a person', () => {
         congregationId: congId,
       },
     })
-    // Set last: the writes above stamp the group, and every test starts from a group untouched since PAST.
+    // Set last: creating the group stamped it, and every test starts from a group untouched since PAST.
     await testDb.publisherGroup.update({ where: { id: group.id }, data: { updatedAt: PAST } })
     return { member, group, overseer }
   }
@@ -655,19 +655,42 @@ describe('memberAggregate — the groups listing a person', () => {
     groupId,
   })
 
-  it('leaves the group untouched when an edit changes nothing it lists', async () => {
-    const { member, group } = await grouped()
+  type Listed = { member: { id: number; firstname: string; lastname: string }; group: { id: number } }
 
-    await withScope(congId, tx =>
-      memberAggregate.updateIdentity(tx, member.id, congId, 1, { ...form(member, group.id), phone: '06 00 00 00 00' }),
-    )
-    await withScope(congId, tx => memberAggregate.setLastPastoralVisit(tx, member.id, congId, new Date(), 1))
-    await withScope(congId, tx => memberAggregate.togglePublisher(tx, member.id as MemberId, congId, true, 1))
-    await withScope(congId, tx =>
-      memberAggregate.updateAccountName(tx, member.id, congId, 1, member.firstname, member.lastname),
-    )
+  it.each<[string, (listed: Listed) => (tx: Tx) => Promise<unknown>]>([
+    [
+      'a new phone number on the record',
+      ({ member, group }) =>
+        tx =>
+          memberAggregate.updateIdentity(tx, member.id, congId, 1, {
+            ...form(member, group.id),
+            phone: '06 00 00 00 00',
+          }),
+    ],
+    [
+      'a pastoral visit',
+      ({ member }) =>
+        tx =>
+          memberAggregate.setLastPastoralVisit(tx, member.id, congId, new Date(), 1),
+    ],
+    [
+      'the publisher status they already have',
+      ({ member }) =>
+        tx =>
+          memberAggregate.togglePublisher(tx, member.id as MemberId, congId, true, 1),
+    ],
+    [
+      'the name they already have, from the login',
+      ({ member }) =>
+        tx =>
+          memberAggregate.updateAccountName(tx, member.id, congId, 1, member.firstname, member.lastname),
+    ],
+  ])('leaves the group untouched for %s', async (_what, edit) => {
+    const listed = await grouped()
 
-    expect(await groupStampOf(group.id)).toEqual(PAST)
+    await withScope(congId, edit(listed))
+
+    expect(await groupStampOf(listed.group.id)).toEqual(PAST)
   })
 
   it('touches the group for a new name, from the record or from the login', async () => {
@@ -739,6 +762,41 @@ describe('memberAggregate — the groups listing a person', () => {
         actorId: 1,
       }),
     )
+
+    expect(await groupStampOf(group.id)).not.toEqual(PAST)
+  })
+
+  it('touches a group a login is linked into as a new person', async () => {
+    const { group } = await grouped()
+
+    await withScope(congId, tx =>
+      memberAggregate.createDirect(tx, congId, 1, {
+        firstname: `Linked-${ts}`,
+        lastname: 'Listing',
+        isMale: true,
+        birthDate: null,
+        baptismDate: null,
+        isPublisher: true,
+        isHelder: false,
+        isServant: false,
+        isAnointed: false,
+        publisherGroupId: group.id,
+        phone: '',
+        address: '',
+      }),
+    )
+
+    expect(await groupStampOf(group.id)).not.toEqual(PAST)
+  })
+
+  it('touches the group a renamed assistant helps, whatever group he is filed in', async () => {
+    const { group, member } = await grouped()
+    const elsewhere = await newGroup()
+    await testDb.publisherGroup.update({ where: { id: group.id }, data: { deputyId: member.id } })
+    await testDb.member.update({ where: { id: member.id }, data: { publisherGroupId: elsewhere.group.id } })
+    await testDb.publisherGroup.update({ where: { id: group.id }, data: { updatedAt: PAST } })
+
+    await withScope(congId, tx => memberAggregate.updateAccountName(tx, member.id, congId, 1, 'Renamed', 'Help'))
 
     expect(await groupStampOf(group.id)).not.toEqual(PAST)
   })

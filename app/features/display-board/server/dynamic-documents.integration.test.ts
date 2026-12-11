@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { PublisherType } from '~/shared/types/publisher-type'
 
@@ -141,6 +141,12 @@ afterAll(async () => {
 })
 
 const { getDynamicPreview, getContentVersion, markDynamicDocumentViewed } = await import('./dynamic-documents.server')
+// The audit trail is fire-and-forget: kept out of the database so the congregation can be removed after the suite.
+vi.mock('~/shared/domain/audit.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/shared/domain/audit.server')>()),
+  audit: vi.fn(),
+}))
+const { memberAggregate } = await import('~/features/publishers/index.server')
 
 // --- getDynamicPreview ---
 
@@ -179,6 +185,60 @@ describe('getDynamicPreview (integration)', () => {
 })
 
 // --- getContentVersion ---
+
+// #449: the groups sheet read « Mis à jour » for every reader whenever a grouped member's record was edited, a phone
+// number included. Through the aggregate's real writes and the real version query.
+describe('getContentVersion — the groups sheet follows what it shows', () => {
+  const PAST = new Date('2026-01-01T00:00:00Z')
+  const version = () =>
+    withScope(congregationId, tx => getContentVersion(tx, 'publisher-groups', null, congregationId, { prepares: true }))
+
+  it('stays the same after a phone number is edited, and moves when a name is', async () => {
+    const group = await testDb.publisherGroup.findFirstOrThrow({ where: { name: `Group A ${ts}`, congregationId } })
+    const claire = await testDb.member.create({
+      data: {
+        firstname: 'Claire',
+        lastname: 'Petit',
+        isPublisher: true,
+        isMale: false,
+        publisherGroupId: group.id,
+        congregationId,
+      },
+    })
+    await testDb.publisherGroup.updateMany({ where: { congregationId }, data: { updatedAt: PAST } })
+    const form = {
+      firstname: 'Claire',
+      lastname: 'Petit',
+      gender: 'female',
+      birthDate: null,
+      baptismDate: null,
+      isHelder: false,
+      isServant: false,
+      isAnointed: false,
+      groupId: group.id,
+      phone: '',
+      address: '',
+      email: '',
+    }
+    const before = await version()
+
+    await withScope(congregationId, tx =>
+      memberAggregate.updateIdentity(tx, claire.id, congregationId, aliceAccountIdInner, {
+        ...form,
+        phone: '06 12 34 56 78',
+      }),
+    )
+    expect(await version()).toEqual(before)
+
+    await withScope(congregationId, tx =>
+      memberAggregate.updateIdentity(tx, claire.id, congregationId, aliceAccountIdInner, {
+        ...form,
+        lastname: 'Petit-Renaud',
+      }),
+    )
+    expect((await version())?.getTime()).toBeGreaterThan(before?.getTime() ?? 0)
+  })
+})
 
 describe('getContentVersion (integration)', () => {
   it('returns a date for publisher-groups when groups exist', async () => {

@@ -5,9 +5,8 @@ import { arrivalOnReturn } from '../model/arrival'
 // its file-size budget, like member-identity.ts.
 export type LifecycleState = 'left' | 'returned' | 'active' | 'inactive'
 
-export const LIFECYCLE_MUTATION: Record<
-  LifecycleState,
-  { field: 'leftAt' | 'inactiveAt'; setNull: boolean; action: AuditAction; syncsRoles: boolean }
+export const LIFECYCLE_MUTATION: Readonly<
+  Record<LifecycleState, { field: 'leftAt' | 'inactiveAt'; setNull: boolean; action: AuditAction; syncsRoles: boolean }>
 > = {
   left: { field: 'leftAt', setNull: false, action: AuditAction.MemberLeft, syncsRoles: true },
   returned: { field: 'leftAt', setNull: true, action: AuditAction.MemberReturned, syncsRoles: true },

@@ -140,9 +140,9 @@ describe('getDynamicPreview', () => {
 // --- getContentVersion ---
 
 describe('getContentVersion', () => {
-  // A change to what a group lists of a person touches the group (member.aggregate): a member's own edit, a phone
-  // number say, is no change to the sheet (#449).
-  it('returns the latest change to a group for publisher-groups, whatever its members last had edited', async () => {
+  // A change to what a group lists of a person touches the group (touchGroupsListing in publishers, called by
+  // member.aggregate): a member's own edit, a phone number say, is no change to the sheet (#449).
+  it('returns the latest change to a group for publisher-groups, ignoring a later member edit', async () => {
     const groupDate = new Date('2026-04-10')
     mockDb.publisherGroup.findFirst.mockResolvedValue({ updatedAt: groupDate })
     mockDb.member.findFirst.mockResolvedValue({ updatedAt: new Date('2026-04-15') })

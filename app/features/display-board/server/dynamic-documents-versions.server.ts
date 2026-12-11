@@ -45,8 +45,9 @@ export async function getContentVersion(
     return config == null ? null : weekAgendaVersion(db, congregationId, config, new Date(), viewer)
   }
 
-  // A change to what a group lists of a person (a name, joining or leaving, being one of its publishers) touches the
-  // group, so the groups alone say when the sheet changed: a member's own `updatedAt` also moves with a phone number.
+  // A member edit that changes what a group lists of the person (a name, joining or leaving, being one of its active
+  // publishers) touches the group (touchGroupsListing, in the publishers feature), so the groups say when the sheet
+  // changed: a member's own `updatedAt` also moves with a phone number. Deleting a group moves no remaining one.
   if (dynamicType === DynamicType.PublisherGroups) {
     const group = await db.publisherGroup.findFirst({
       where: { congregationId },
