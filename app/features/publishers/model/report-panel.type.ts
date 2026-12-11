@@ -30,4 +30,6 @@ export interface ReportPanelMonth {
 export interface ReportPanelData extends ReportPanelMonth {
   canGrantCredit: boolean
   canDelete: boolean
+  /** May give an auxiliary month without an enrolment its goal, which records the month as a one-month enrolment. */
+  canSetAuxiliaryGoal: boolean
 }

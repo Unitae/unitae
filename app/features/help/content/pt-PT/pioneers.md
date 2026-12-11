@@ -19,7 +19,7 @@ Com o direito de editar os publicadores:
 1. Abra o registo do publicador, a partir de **Congregação › Publicadores**.
 2. Na secção **Serviço de pioneiro**, clique em **Registar**.
 3. Escolha o **Serviço**:
-   - **Pioneiro auxiliar**, por um mês: este mês ou o seguinte, com o requisito da congregação ou o requisito reduzido de 15 horas;
+   - **Pioneiro auxiliar**, por um mês: este mês, o seguinte ou **Outro mês**, por exemplo um mês passado que está a pôr em dia, com o requisito da congregação para esse mês ou o requisito reduzido de 15 horas;
    - **Pioneiro regular**, **Pioneiro especial** ou **Missionário**, a partir de um **Primeiro mês**, sem data de fim: deixe **Requisito mensal** vazio para seguir o requisito da congregação, ou indique o do próprio pioneiro.
 4. Clique em **Registar**.
 

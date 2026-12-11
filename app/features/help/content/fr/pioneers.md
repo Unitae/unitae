@@ -19,7 +19,7 @@ Avec le droit de modifier les proclamateurs :
 1. Ouvrez la fiche du proclamateur, depuis **Assemblée › Proclamateurs**.
 2. Dans la section **Service de pionnier**, cliquez sur **Inscrire**.
 3. Choisissez le **Service** :
-   - **Pionnier auxiliaire**, pour un mois : le mois en cours ou le suivant, à l’objectif de l’assemblée ou à l’objectif réduit de 15 h ;
+   - **Pionnier auxiliaire**, pour un mois : le mois en cours, le suivant ou un **Autre mois**, par exemple un mois passé que vous rattrapez, à l’objectif de l’assemblée pour ce mois ou à l’objectif réduit de 15 h ;
    - **Pionnier permanent**, **Pionnier spécial** ou **Missionnaire**, à partir d’un **Premier mois**, sans date de fin : laissez **Objectif mensuel** vide pour suivre l’objectif de l’assemblée, ou indiquez celui du pionnier.
 4. Cliquez sur **Inscrire**.
 

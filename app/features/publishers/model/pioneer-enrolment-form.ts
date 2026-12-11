@@ -2,7 +2,7 @@
 
 import { PublisherType } from '~/shared/types/publisher-type'
 import type { EnrolmentPeriod } from './pioneer-enrolment'
-import type { MonthRef } from './pioneer-pace'
+import { type MonthRef, toServiceYear } from './pioneer-pace'
 
 /**
  * The service a pioneer enrolment records, as the enrolment dialogs offer it. Auxiliary service has two shapes under
@@ -70,6 +70,17 @@ export function enrolmentYears(now: Date, baptismDate: Date | null): number[] {
 }
 
 export const REDUCED_AUXILIARY_GOAL = 15
+
+/** The congregation's auxiliary rate per service year it set one for, and the standard rate for the others. */
+export interface AuxiliaryRates {
+  byServiceYear: Record<number, number>
+  standard: number
+}
+
+/** The congregation's auxiliary rate for a month: the one of the service year it falls in. */
+export function auxiliaryRateFor(rates: AuxiliaryRates, { month, year }: MonthRef): number {
+  return rates.byServiceYear[toServiceYear(month, year)] ?? rates.standard
+}
 
 // The goals a monthly-auxiliary enrolment can be created at: the congregation's configured auxiliary
 // rate for the target month's service year, plus the reduced one — deduped (a congregation may have

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { PublisherType } from '~/shared/types/publisher-type'
 import {
   auxiliaryGoalOptions,
+  auxiliaryRateFor,
   enrolmentModeOf,
   enrolmentMonthOptions,
   enrolmentTypeOf,
@@ -92,5 +93,16 @@ describe('enrolmentYears', () => {
 
   it('keeps the two years before now for someone baptized lately', () => {
     expect(enrolmentYears(now, new Date('2026-03-01T00:00:00Z'))).toEqual([2024, 2025, 2026, 2027, 2028])
+  })
+})
+
+describe('auxiliaryRateFor', () => {
+  const rates = { byServiceYear: { 2024: 15 }, standard: 30 }
+
+  it('reads the rate of the service year the month falls in', () => {
+    // September 2024 opens service year 2024; August 2024 closes 2023.
+    expect(auxiliaryRateFor(rates, { month: 8, year: 2024 })).toBe(15)
+    expect(auxiliaryRateFor(rates, { month: 7, year: 2025 })).toBe(15)
+    expect(auxiliaryRateFor(rates, { month: 7, year: 2024 })).toBe(30)
   })
 })

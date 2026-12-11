@@ -204,6 +204,7 @@ const EMPTY_OPTIONS = {
   months: [],
   years: [],
   rates: { 'monthly-aux': 0, 'permanent-aux': 0, permanent: 0, special: 0, missionary: 0 },
+  auxiliaryRates: { byServiceYear: {}, standard: 0 },
   hidePermanentAuxiliary: true,
 }
 

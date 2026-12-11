@@ -14,9 +14,20 @@ interface StoredReport {
   creditHours: number | null
 }
 
-const { reports, enrolments } = vi.hoisted(() => ({
+interface StoredStint {
+  memberId: number
+  type: string
+  startMonth: number
+  startYear: number
+  endMonth?: number
+  endYear?: number
+  monthlyGoal?: number
+}
+
+const { reports, enrolments, stints } = vi.hoisted(() => ({
   reports: new Map<number, StoredReport>(),
   enrolments: new Map<number, { type: string; goal: number }>(),
+  stints: [] as StoredStint[],
 }))
 
 const PUBLISHERS = new Map([
@@ -65,6 +76,14 @@ vi.mock('~/features/publishers/server/publisher-activity-mutations.server', () =
   deletePublisherActivity: vi.fn((_db: unknown, id: number) => reports.delete(id)),
 }))
 
+vi.mock('~/features/publishers/server/pioneer-enrolment.workflow', () => ({
+  enrolPioneer: vi.fn(
+    (_db: unknown, memberId: number, _c: number, _a: number, params: Omit<StoredStint, 'memberId'>) => {
+      stints.push({ memberId, ...params })
+    },
+  ),
+}))
+
 const { formRequest, routeContext } = await import('~/tests/helpers/route-action')
 const { Permission } = await import('~/shared/types/permission')
 const route = await import('./report')
@@ -75,6 +94,8 @@ type Caller = Parameters<typeof routeContext>
 const OVERSEER: Caller = [[], { member: { id: 3, publisherGroupId: 9, responsibleFor: { id: 9 }, deputyFor: null } }]
 const SECRETARY: Caller = [[Permission.CanViewActivity, Permission.CanRecordActivity, Permission.CanCorrectActivity]]
 const RECORDER: Caller = [[Permission.CanViewActivity, Permission.CanRecordActivity]]
+// The secretary who also manages publishers, and so their pioneer enrolments.
+const MANAGER: Caller = [[...SECRETARY[0], Permission.CanManagePublishers]]
 
 /** A route result as status and body: `data` wraps both, a plain object is a 200. */
 async function settle(run: () => unknown) {
@@ -117,6 +138,7 @@ const reportOf = (publisherId: number) => [...reports.values()].find(r => r.publ
 beforeEach(() => {
   reports.clear()
   enrolments.clear()
+  stints.length = 0
 })
 
 describe('the report panel for a group overseer', () => {
@@ -210,5 +232,60 @@ describe('the type a report records', () => {
   it('records an auxiliary month taken without an enrolment', async () => {
     await submit(SECRETARY, { publisherId: '42', type: 'PionnierAuxiliaires', hours: '31' })
     expect(reportOf(42)?.type).toBe('PionnierAuxiliaires')
+  })
+})
+
+describe('the goal of an auxiliary month taken without an enrolment', () => {
+  it('lets a publisher manager choose it: the month is recorded as a one-month enrolment at that goal', async () => {
+    expect((await open(42, MANAGER)).body.canSetAuxiliaryGoal).toBe(true)
+
+    await submit(MANAGER, { publisherId: '42', type: 'PionnierAuxiliaires', hours: '15', monthlyGoal: '15' })
+
+    expect(reportOf(42)?.type).toBe('PionnierAuxiliaires')
+    expect(stints).toEqual([
+      {
+        memberId: 42,
+        type: 'PionnierAuxiliaires',
+        startMonth: 9,
+        startYear: 2026,
+        endMonth: 9,
+        endYear: 2026,
+        monthlyGoal: 15,
+      },
+    ])
+  })
+
+  it('also records the enrolment when an auxiliary report already filed without one is changed', async () => {
+    reports.set(1, {
+      id: 1,
+      publisherId: 42,
+      month: 9,
+      year: 2026,
+      type: 'PionnierAuxiliaires',
+      hours: 12,
+      creditHours: null,
+    })
+
+    await submit(MANAGER, { publisherId: '42', type: 'PionnierAuxiliaires', hours: '15', monthlyGoal: '15' })
+
+    expect(stints).toHaveLength(1)
+    expect(stints[0]?.monthlyGoal).toBe(15)
+  })
+
+  it('records nothing more when the month is a publisher month or already has its enrolment', async () => {
+    await submit(MANAGER, { publisherId: '42', type: 'Normal', hours: '0', preached: 'on', monthlyGoal: '15' })
+    enrolments.set(41, { type: 'PionnierAuxiliaires', goal: 30 })
+    await submit(MANAGER, { publisherId: '41', type: 'PionnierAuxiliaires', hours: '30', monthlyGoal: '15' })
+
+    expect(stints).toEqual([])
+  })
+
+  it('leaves the choice to publisher managers: anyone else files the month at the congregation rate', async () => {
+    expect((await open(42, SECRETARY)).body.canSetAuxiliaryGoal).toBe(false)
+
+    await submit(SECRETARY, { publisherId: '42', type: 'PionnierAuxiliaires', hours: '15', monthlyGoal: '15' })
+
+    expect(reportOf(42)?.type).toBe('PionnierAuxiliaires')
+    expect(stints).toEqual([])
   })
 })

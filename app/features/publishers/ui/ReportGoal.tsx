@@ -9,8 +9,11 @@ interface ReportGoalProps {
   hours: number
   /** The credit counted with the hours; 0 when there is none or the reader may not see it. */
   credit: number
-  /** Where the goal comes from: the month's enrolment, or the congregation's rate for the service chosen. */
-  source: 'enrolment' | 'rate'
+  /**
+   * Where the goal comes from: the month's enrolment, the congregation's rate for the service chosen, or the goal chosen
+   * just above, which saving records as the month's enrolment.
+   */
+  source: 'enrolment' | 'rate' | 'choice'
   /** The service in lower case, for « Taux de l'assemblée pour un pionnier auxiliaire ». */
   serviceName: string
 }
@@ -39,7 +42,9 @@ export function ReportGoal({ monthName, goal, hours, credit, source, serviceName
           ? m.report_panel_goal_with_credit({ hours, credit })
           : source === 'enrolment'
             ? m.report_panel_goal_from_enrolment()
-            : m.report_panel_goal_from_rate({ service: serviceName })}
+            : source === 'choice'
+              ? m.report_panel_goal_from_choice({ month: monthName })
+              : m.report_panel_goal_from_rate({ service: serviceName })}
       </span>
     </div>
   )

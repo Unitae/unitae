@@ -7,7 +7,7 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 
-const { listPioneerGoalsForYear, resolvePioneerGoal } = await import('./pioneer-goals.queries')
+const { listAuxiliaryRates, listPioneerGoalsForYear, resolvePioneerGoal } = await import('./pioneer-goals.queries')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 beforeEach(() => {
@@ -72,5 +72,17 @@ describe('listPioneerGoalsForYear', () => {
 
     expect(result).toHaveLength(4)
     expect(result.every(g => g.override === null && g.effectiveRate === g.defaultRate)).toBe(true)
+  })
+})
+
+describe('listAuxiliaryRates', () => {
+  it('gives the auxiliary rate the congregation set per service year, and the standard one for the others', async () => {
+    vi.mocked(db.pioneerGoal.findMany).mockResolvedValue([{ serviceYear: 2024, monthlyHours: 15 }] as never)
+
+    expect(await listAuxiliaryRates(db)).toEqual({ byServiceYear: { 2024: 15 }, standard: 30 })
+    expect(db.pioneerGoal.findMany).toHaveBeenCalledWith({
+      where: { type: PublisherType.PionnierAuxiliaires },
+      select: { serviceYear: true, monthlyHours: true },
+    })
   })
 })

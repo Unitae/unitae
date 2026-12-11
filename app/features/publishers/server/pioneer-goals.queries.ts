@@ -1,5 +1,7 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
-import type { PublisherType } from '~/shared/types/publisher-type'
+import { PublisherType } from '~/shared/types/publisher-type'
+
+import type { AuxiliaryRates } from '../model/pioneer-enrolment-form'
 
 import { PIONEER_TYPES, resolveDefaultGoal } from '../model/pioneer-goals.constants'
 
@@ -33,4 +35,16 @@ export async function listPioneerGoalsForYear(db: TransactionClient, serviceYear
     const override = overrides.get(type) ?? null
     return { type, defaultRate, override, effectiveRate: override ?? defaultRate }
   })
+}
+
+/** The congregation's auxiliary rate for every service year at once: a one-month auxiliary can be enrolled in any month. */
+export async function listAuxiliaryRates(db: TransactionClient): Promise<AuxiliaryRates> {
+  const rows = await db.pioneerGoal.findMany({
+    where: { type: PublisherType.PionnierAuxiliaires },
+    select: { serviceYear: true, monthlyHours: true },
+  })
+  return {
+    byServiceYear: Object.fromEntries(rows.map(row => [row.serviceYear, row.monthlyHours])),
+    standard: resolveDefaultGoal(PublisherType.PionnierAuxiliaires),
+  }
 }

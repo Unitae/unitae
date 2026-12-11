@@ -24,7 +24,7 @@ Le responsable et l’adjoint d’un groupe saisissent les rapports de leur grou
 3. Remplissez-le :
    - pour un proclamateur, laissez **A prêché ce mois** activé s’il a prêché, et indiquez ses **Cours bibliques** ;
    - pour un pionnier, indiquez ses **Heures** et ses **Cours bibliques** : l’objectif du mois s’affiche dessous ;
-   - un proclamateur sans inscription de pionnier qui a pris le service ce mois-là : choisissez **Pionnier auxiliaire** sous **Service de pionnier en …**
+   - un proclamateur sans inscription de pionnier qui a pris le service ce mois-là : choisissez **Pionnier auxiliaire** sous **Service de pionnier en …**. Avec le droit de gérer les proclamateurs, choisissez aussi son objectif, celui de l’assemblée ou 15 h : l’enregistrement l’inscrit comme pionnier auxiliaire pour ce mois
 4. Cliquez sur **Enregistrer**, ou sur **Enregistrer et suivant** pour passer au prochain proclamateur sans rapport.
 
 Les points de la colonne **6 derniers mois** ouvrent le rapport de leur mois : un rapport oublié se saisit encore, un rapport rendu se corrige.

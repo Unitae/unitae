@@ -24,7 +24,7 @@ A group’s overseer and assistant enter their group’s reports, with no other 
 3. Fill it in:
    - for a publisher, leave **Preached this month** on if they preached, and give their **Bible studies**;
    - for a pioneer, give their **Hours** and **Bible studies**: the month’s goal shows below;
-   - a publisher with no pioneer enrolment who took up the service that month: choose **Auxiliary pioneer** under **Pioneer service in …**
+   - a publisher with no pioneer enrolment who took up the service that month: choose **Auxiliary pioneer** under **Pioneer service in …**. With the right to manage publishers, also choose their goal, the congregation’s or 15 hours: saving enrols them as an auxiliary pioneer for that month
 4. Click **Save**, or **Save and next** to move on to the next publisher with no report.
 
 The dots in the **Last 6 months** column open their month’s report: a forgotten report can still be entered, and a filed one corrected.
