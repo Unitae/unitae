@@ -219,7 +219,9 @@ describe('applyWorkbookProposal', () => {
       if (plan == null) throw new Error('no plan')
       const deleted = meeting.itemIds[7]
       // The other editor deletes the study part after the plan was read, and before the order is written.
-      race.beforeReorder = db => deletePartAssignment(db as TransactionClient, deleted, f.congregationId)
+      race.beforeReorder = async db => {
+        await deletePartAssignment(db as TransactionClient, deleted, f.congregationId)
+      }
       const before = await f.tx.item.count({ where: { scheduleId: meeting.programmeId } })
 
       // The caller's transaction (withScope) undoes what the apply wrote; a savepoint plays that role here.

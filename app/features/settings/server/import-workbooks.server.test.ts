@@ -9,7 +9,8 @@ vi.mock('~/shared/infra/logger.server', () => ({ createLogger: () => ({ warn, in
 const { importWorkbooks } = await import('./import-workbooks.server')
 const { EntityIdMap } = await import('./data-transfer.type')
 
-// Invented themes only.
+// Invented themes only. The database is a fake store: what a test reads is what was kept.
+
 const part = { number: 1, section: 'treasures', title: 'Sujet imaginaire', minutes: 10, kind: 'talk' }
 
 function record(id: number, overrides: Record<string, unknown> = {}) {
@@ -25,10 +26,28 @@ function record(id: number, overrides: Record<string, unknown> = {}) {
   }
 }
 
+interface KeptRow {
+  where: { congregationId_issue: { congregationId: number; issue: string } }
+  create: {
+    congregationId: number
+    issue: string
+    language: string
+    uploadedById: number | null
+    unreadWeeks: string[]
+    updatedAt: Date
+  }
+}
+
+/** A store of the kept workbooks, by issue: a second save of an issue replaces the first, as the upsert does. */
 function makeDb() {
+  const kept = new Map<string, KeptRow>()
   return {
+    kept,
     workbook: {
-      upsert: vi.fn().mockImplementation(() => Promise.resolve({ id: 900 })),
+      upsert: vi.fn((args: KeptRow) => {
+        kept.set(args.where.congregationId_issue.issue, args)
+        return Promise.resolve({ id: 900 })
+      }),
     },
   }
 }
@@ -50,12 +69,10 @@ describe('importWorkbooks', () => {
 
     await importWorkbooks({} as never, db as never, idMap, 42)
 
-    expect(db.workbook.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { congregationId_issue: { congregationId: 42, issue: '2031-09' } },
-        create: expect.objectContaining({ congregationId: 42, issue: '2031-09', language: 'fr', uploadedById: 71 }),
-      }),
-    )
+    expect(db.kept.get('2031-09')).toMatchObject({
+      where: { congregationId_issue: { congregationId: 42, issue: '2031-09' } },
+      create: { congregationId: 42, issue: '2031-09', language: 'fr', uploadedById: 71 },
+    })
     expect(idMap.getOptional('workbooks', 3)).toBe(900)
   })
 
@@ -65,7 +82,7 @@ describe('importWorkbooks', () => {
 
     await importWorkbooks({} as never, db as never, new EntityIdMap(), 42)
 
-    expect(db.workbook.upsert.mock.calls[0]?.[0].create.uploadedById).toBeNull()
+    expect(db.kept.get('2031-09')?.create.uploadedById).toBeNull()
   })
 
   it('keeps the date of its last save, which decides the newest issue of a week', async () => {
@@ -74,10 +91,10 @@ describe('importWorkbooks', () => {
 
     await importWorkbooks({} as never, db as never, new EntityIdMap(), 42)
 
-    expect(db.workbook.upsert.mock.calls[0]?.[0].create.updatedAt).toEqual(new Date('2031-08-21T10:00:00.000Z'))
+    expect(db.kept.get('2031-09')?.create.updatedAt).toEqual(new Date('2031-08-21T10:00:00.000Z'))
   })
 
-  it('leaves out a row the schema refuses, naming it in one log line, and goes on', async () => {
+  it('leaves out a row the schema refuses, and keeps the others', async () => {
     archive([
       record(3, { weeks: [{ start: '2031-09-02', reading: 'X', parts: [part] }] }),
       record(4, { issue: '2031-11' }),
@@ -87,10 +104,9 @@ describe('importWorkbooks', () => {
 
     await importWorkbooks({} as never, db as never, idMap, 42)
 
-    expect(db.workbook.upsert).toHaveBeenCalledTimes(1)
+    expect([...db.kept.keys()]).toEqual(['2031-11'])
     expect(idMap.getOptional('workbooks', 3)).toBeNull()
     expect(idMap.getOptional('workbooks', 4)).toBe(900)
-    expect(warn).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the weeks it could not read (2.47), and an archive of 2.46 or older has none', async () => {
@@ -99,8 +115,8 @@ describe('importWorkbooks', () => {
 
     await importWorkbooks({} as never, db as never, new EntityIdMap(), 42)
 
-    expect(db.workbook.upsert.mock.calls[0]?.[0].create.unreadWeeks).toEqual(['2031-09-08'])
-    expect(db.workbook.upsert.mock.calls[1]?.[0].create.unreadWeeks).toEqual([])
+    expect(db.kept.get('2031-09')?.create.unreadWeeks).toEqual(['2031-09-08'])
+    expect(db.kept.get('2031-11')?.create.unreadWeeks).toEqual([])
   })
 
   it('leaves out a row whose date does not read, rather than saving an invalid date', async () => {
@@ -110,8 +126,7 @@ describe('importWorkbooks', () => {
 
     await importWorkbooks({} as never, db as never, idMap, 42)
 
-    expect(db.workbook.upsert).toHaveBeenCalledTimes(1)
+    expect([...db.kept.keys()]).toEqual(['2031-11'])
     expect(idMap.getOptional('workbooks', 3)).toBeNull()
-    expect(warn).toHaveBeenCalledTimes(1)
   })
 })

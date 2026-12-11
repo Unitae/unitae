@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // is a fake that records what it keeps, and the rule is switched per case: nothing here reaches a database.
 
 const { kept, state } = vi.hoisted(() => ({
-  kept: [] as { issue: string; weeks: number }[],
+  kept: [] as { issue: string; weeks: number; unreadWeeks: string[] }[],
   state: { mayEdit: true },
 }))
 
@@ -17,8 +17,8 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canEditProgrammeSchedules: vi.fn(() => Promise.resolve(state.mayEdit)),
 }))
 vi.mock('~/features/events/server/save-workbook.server', () => ({
-  saveWorkbook: vi.fn((_db: unknown, workbook: { issue: string; weeks: unknown[] }) => {
-    kept.push({ issue: workbook.issue, weeks: workbook.weeks.length })
+  saveWorkbook: vi.fn((_db: unknown, workbook: { issue: string; weeks: unknown[]; unreadWeeks: string[] }) => {
+    kept.push({ issue: workbook.issue, weeks: workbook.weeks.length, unreadWeeks: workbook.unreadWeeks })
     return Promise.resolve({ issue: workbook.issue, weeks: workbook.weeks.length })
   }),
 }))
@@ -63,10 +63,16 @@ describe('POST /programs/workbook', () => {
     const { status, result } = await run(post(JSON.stringify(VALID)))
     expect(status).toBe(200)
     expect(result).toEqual({ ok: true, issue: '2099-03', weeks: 1 })
-    expect(kept).toEqual([{ issue: '2099-03', weeks: 1 }])
+    expect(kept).toEqual([{ issue: '2099-03', weeks: 1, unreadWeeks: [] }])
   })
 
-  it('refuses a reader who may not edit the programme, and keeps nothing', async () => {
+  it('keeps the weeks the read could not make out with the workbook, so their meetings can say so', async () => {
+    const { status } = await run(post(JSON.stringify({ ...VALID, unreadWeeks: ['2099-03-09'] })))
+    expect(status).toBe(200)
+    expect(kept).toEqual([{ issue: '2099-03', weeks: 1, unreadWeeks: ['2099-03-09'] }])
+  })
+
+  it('refuses a reader who may not edit the program, and keeps nothing', async () => {
     state.mayEdit = false
     const { status } = await run(post(JSON.stringify(VALID)), [Permission.CanViewPrograms])
     expect(status).toBe(403)

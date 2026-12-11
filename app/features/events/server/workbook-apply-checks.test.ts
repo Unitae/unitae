@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PartPresetKey } from '~/features/events/model/part-preset.type'
 import { WorkbookPartKind, WorkbookSection } from '~/features/events/model/workbook.type'
+import type { ProposedPartKind, ProposedWorkbookPart } from '~/features/events/model/workbook-proposal.type'
 import { resolvable } from './workbook-apply-checks'
 import type { PresetRow } from './workbook-programme.queries'
 
@@ -20,7 +21,10 @@ function preset(key: PartPresetKey): PresetRow {
   }
 }
 
-function unplaced(kind: WorkbookPartKind, section: WorkbookSection) {
+function unplaced(
+  kind: ProposedPartKind,
+  section: WorkbookSection,
+): { part: ProposedWorkbookPart; candidates: never[] } {
   return {
     part: { number: 1, section, title: 'Invented part', minutes: 5, kind },
     candidates: [],
@@ -28,7 +32,13 @@ function unplaced(kind: WorkbookPartKind, section: WorkbookSection) {
 }
 
 function planOf(presets: PresetRow[], parts: ReturnType<typeof unplaced>[]) {
-  return { items: [], presets, proposal: { changes: [], unplaced: parts } }
+  const proposal = {
+    changes: [],
+    unplaced: parts,
+    noTypedParts: false,
+    summary: { fill: 0, retype: 0, add: 0, remove: 0, unplaced: parts.length },
+  }
+  return { items: [], presets, proposal }
 }
 
 describe('resolvable', () => {

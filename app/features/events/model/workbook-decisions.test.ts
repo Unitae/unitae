@@ -72,7 +72,7 @@ describe('peopleTold', () => {
 })
 
 describe('confirmsBeforeValidating', () => {
-  const fill = { change: 'fill' as const, topic: 'Topic', durationMin: 10 }
+  const fill = { change: 'fill' as const, topic: 'Topic', durationMin: 10, previousDurationMin: null }
   const unplaced = { key: 'part-2', number: 2, title: 'Invented', minutes: 5, candidates: [] }
 
   it('submits straight away on a published programme whose proposal changes nothing', () => {
