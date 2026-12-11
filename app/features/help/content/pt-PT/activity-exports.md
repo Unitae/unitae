@@ -25,7 +25,7 @@ Com o direito de ver a atividade, num computador ou tablet:
 
 ![A janela de exportação da atividade: o formato e o período](capture:activity-export)
 
-O ficheiro ZIP só inclui os publicadores com pelo menos um relatório no ano. O crédito de horas concedido aos pioneiros não aparece em nenhuma exportação.
+O ficheiro ZIP só inclui os publicadores com pelo menos um relatório no ano. O crédito de horas concedido a um pioneiro nunca conta nas horas: o registo S-21 indica-o no início das observações do mês, e nem o S-1 nem o resumo o mostram.
 
 ## O relatório do mês para a filial (S-1)
 

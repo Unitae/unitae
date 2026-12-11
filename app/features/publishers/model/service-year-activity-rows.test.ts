@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as m from '~/i18n/paraglide/messages'
 import { PublisherType } from '~/shared/types/publisher-type'
 import { buildServiceYearActivityRows } from './service-year-activity-rows'
 
@@ -12,6 +13,7 @@ function report(month: number, year: number, hours: number) {
     type: PublisherType.Normal,
     isPublisher: true,
     notes: '',
+    creditHours: null as number | null,
   }
 }
 
@@ -63,7 +65,34 @@ describe('buildServiceYearActivityRows', () => {
       isPublisher: false,
       studies: null,
       type: PublisherType.Normal,
-      notes: null,
+      remarks: null,
     })
+  })
+
+  it('starts the remarks with the credit of hours, before the report’s own notes', () => {
+    const activities = [{ ...report(8, 2024, 40), creditHours: 15, notes: 'Pioneer school' }]
+
+    const [september] = buildServiceYearActivityRows(activities, 2024)
+
+    expect(september.remarks).toBe(`${m.activity_pdf_credit({ hours: 15 })}\nPioneer school`)
+  })
+
+  it('prints the credit alone when the report has no notes', () => {
+    const [september] = buildServiceYearActivityRows([{ ...report(8, 2024, 40), creditHours: 6 }], 2024)
+
+    expect(september.remarks).toBe(m.activity_pdf_credit({ hours: 6 }))
+  })
+
+  it('keeps the notes as they are without a credit, and a filed report without either prints nothing', () => {
+    const rows = buildServiceYearActivityRows(
+      [
+        { ...report(8, 2024, 40), notes: 'Ill this month' },
+        { ...report(9, 2024, 30), creditHours: 0 },
+      ],
+      2024,
+    )
+
+    expect(rows[0].remarks).toBe('Ill this month')
+    expect(rows[1].remarks).toBe('')
   })
 })
