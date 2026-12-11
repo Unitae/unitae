@@ -61,7 +61,8 @@ export async function action(args: Route.ActionArgs) {
   }
 }
 
-async function editIntent({ request, params, context }: Route.ActionArgs) {
+async function editIntent(args: Route.ActionArgs) {
+  const { request, params, context } = args
   const permissions = context.get(permissionsContext)
   const currentUser = context.get(currentAccountContext)
   const session = await getSession(request.headers.get('Cookie'))
