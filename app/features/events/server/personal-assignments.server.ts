@@ -1,5 +1,7 @@
 import type { Absence, Event, Item } from '~/database/generated/client'
 import { DUTY_HELD_FOR, DUTY_HOLDER_SELECT } from '~/features/events/model/duty-holder'
+import { partReaderLabel } from '~/features/events/model/part-labels'
+import { partPresetReaderLabel } from '~/features/events/model/part-preset-defaults'
 import { heldBy } from '~/features/events/model/part-rooms'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
 import { absencesOf } from '~/features/events/server/absences.queries'
@@ -35,8 +37,13 @@ export type PersonalCalendarItem = {
 /** A day as a « date » question stores it. */
 const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/
 
-type PartWithEvent = Pick<Item, 'id' | 'name' | 'section' | 'topic' | 'note' | 'assistantId' | 'updatedAt'> & {
+type PartWithEvent = Pick<
+  Item,
+  'id' | 'name' | 'section' | 'topic' | 'note' | 'assistantId' | 'readerLabel' | 'updatedAt'
+> & {
   event: Event
+  /** Its kind, which names its second slot when it has one. */
+  preset: { key: string; readerLabel: string | null } | null
 }
 /** `group`: the reader's, when the duty is the group's. */
 type ServicePartWithEvent = Pick<Item, 'id' | 'name' | 'note' | 'updatedAt'> & { event: Event; group: string | null }
@@ -72,7 +79,7 @@ export async function getPersonalAssignments(
             ...PART_HELD_BY(memberId),
             event: { startDate: { gte: since } },
           },
-          include: { ...ITEM_ROOMS, event: true },
+          include: { ...ITEM_ROOMS, event: true, preset: { select: { key: true, readerLabel: true } } },
           // In the programme's order: two parts at the same time list as the programme lists them, not as the plan
           // happens to return them.
           orderBy: PART_ITEMS_BY_DATE,
@@ -158,19 +165,34 @@ function answerText(answer: AudienceEvent['answers'][number]): string[] {
       ]
 }
 
+// A title's words, the most telling first: a calendar on a phone cuts it short. One rule for every kind of event, since
+// nothing tells a meeting from a cleaning week: what the person does (a part's subject, otherwise the item's name), the
+// helper's slot as the part names it, then the event, left out after a subject, which says enough on its own.
+function title(what: { name: string; topic?: string; slot?: string | null; event: Pick<Event, 'name'> }): string {
+  const subject = what.topic?.trim() ?? ''
+  return [subject || what.name.trim(), what.slot, subject ? null : what.event.name.trim()]
+    .filter(Boolean)
+    .filter((word, index, words) => words.indexOf(word) === index)
+    .join(' · ')
+}
+
 function partAssignmentToItem(assignment: PartWithEvent, userId: number, when: EventSpan): PersonalCalendarItem {
   const isAssistant = assignment.assistantId === userId
-  const role = isAssistant ? m.calendar_feed_role_reader() : m.calendar_feed_role_speaker()
-  const summaryParts = [assignment.event.name, assignment.name].filter(Boolean)
+  // The kind names the slot when the part has one, even blank (as everywhere a part is read); its own label otherwise.
+  const slot = isAssistant
+    ? partReaderLabel({
+        speakerLabel: null,
+        readerLabel: assignment.preset ? partPresetReaderLabel(assignment.preset) : assignment.readerLabel,
+      })
+    : null
 
-  const descriptionLines = [m.calendar_feed_part_description({ role, section: assignment.section || '—' })]
-  if (assignment.topic) descriptionLines.push(m.calendar_feed_part_topic({ topic: assignment.topic }))
+  const descriptionLines = [[assignment.event.name, assignment.section].filter(Boolean).join(' — ')]
   if (assignment.note) descriptionLines.push(m.calendar_feed_part_note({ note: assignment.note }))
 
   return {
     uid: `programme-part-${isAssistant ? 'assistant' : 'assignee'}-${assignment.id}`,
     kind: isAssistant ? 'programme-part-assistant' : 'programme-part',
-    summary: `${role} — ${summaryParts.join(' · ')}`,
+    summary: title({ ...assignment, slot }),
     description: descriptionLines.join('\n'),
     ...when(assignment.event),
     updatedAt: assignment.updatedAt,
@@ -178,10 +200,7 @@ function partAssignmentToItem(assignment: PartWithEvent, userId: number, when: E
 }
 
 function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: EventSpan): PersonalCalendarItem {
-  const role = m.calendar_feed_role_service()
-  const summaryParts = [assignment.event.name, assignment.name].filter(Boolean)
-
-  const descriptionLines = [m.calendar_feed_part_description({ role, section: assignment.name || '—' })]
+  const descriptionLines: string[] = []
   if (assignment.group != null)
     descriptionLines.push(m.assignment_your_group({ group: formatGroupName(assignment.group) }))
   if (assignment.note) descriptionLines.push(m.calendar_feed_part_note({ note: assignment.note }))
@@ -189,7 +208,7 @@ function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: Eve
   return {
     uid: `programme-service-role-${assignment.id}`,
     kind: 'programme-service-role',
-    summary: `${role} — ${summaryParts.join(' · ')}`,
+    summary: title(assignment),
     description: descriptionLines.join('\n'),
     ...when(assignment.event),
     updatedAt: assignment.updatedAt,

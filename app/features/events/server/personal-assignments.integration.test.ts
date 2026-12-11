@@ -182,7 +182,8 @@ describe('getPersonalAssignments', () => {
     expect(dayOff?.allDay).toBe(true)
 
     const part = items.find(i => i.kind === 'programme-part')
-    expect(part?.summary).toContain('Trésors')
+    // A part with a subject is called by its subject.
+    expect(part?.summary).toBe('Sujet test')
   })
 
   it('does not leak assignments from another congregation under RLS', async () => {

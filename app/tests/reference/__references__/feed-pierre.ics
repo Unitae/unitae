@@ -10,8 +10,8 @@ SEQUENCE:1804064400
 DTSTAMP:20270303T090000Z
 DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
-SUMMARY:Présentateur — Réunion de semaine · 3e partie
-DESCRIPTION:Présentateur — Applique-toi au ministère
+SUMMARY:3e partie · Réunion de semaine
+DESCRIPTION:Réunion de semaine — Applique-toi au ministère
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -20,8 +20,8 @@ SEQUENCE:1804064400
 DTSTAMP:20270303T090000Z
 DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
-SUMMARY:Présentateur — Réunion de semaine · Perles spirituelles
-DESCRIPTION:Présentateur — Joyaux de la Parole de Dieu
+SUMMARY:Perles spirituelles · Réunion de semaine
+DESCRIPTION:Réunion de semaine — Joyaux de la Parole de Dieu
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -30,8 +30,7 @@ SEQUENCE:1804064400
 DTSTAMP:20270303T090000Z
 DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
-SUMMARY:Service — Réunion de semaine · Préposé à l’accueil
-DESCRIPTION:Service — Préposé à l’accueil
+SUMMARY:Préposé à l’accueil · Réunion de semaine
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -40,9 +39,8 @@ SEQUENCE:1804064400
 DTSTAMP:20270303T090000Z
 DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
-SUMMARY:Présentateur — Réunion du week-end · Étude de La Tour de Gar
- de
-DESCRIPTION:Présentateur — —
+SUMMARY:Étude de La Tour de Garde · Réunion du week-end
+DESCRIPTION:Réunion du week-end
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -51,8 +49,7 @@ SEQUENCE:1804064400
 DTSTAMP:20270303T090000Z
 DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
-SUMMARY:Service — Réunion du week-end · Préposé à l’accueil
-DESCRIPTION:Service — Préposé à l’accueil
+SUMMARY:Préposé à l’accueil · Réunion du week-end
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 END:VCALENDAR

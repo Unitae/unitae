@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { PartPresetKey } from '~/features/events/model/part-preset.type'
 import { withItemMock } from '~/tests/helpers/item-mock'
 import { getPersonalAssignments } from './personal-assignments.server'
 
@@ -219,5 +220,100 @@ describe('getPersonalAssignments', () => {
     const items = await getPersonalAssignments(db, 42, 7, since)
     expect(items).toHaveLength(3)
     expect(items.map(i => i.kind).sort()).toEqual(['day-off', 'programme-part', 'programme-service-role'])
+  })
+
+  // One rule for every kind of event, the most telling words first: a calendar on a phone cuts the title short.
+  describe('titles', () => {
+    const meeting = {
+      name: 'Réunion de semaine',
+      startDate: new Date('2026-04-10T17:30:00Z'),
+      endDate: new Date('2026-04-10T19:15:00Z'),
+    }
+    const part = {
+      assigneeId: 42,
+      assistantId: null,
+      section: '',
+      topic: '',
+      note: '',
+      speakerLabel: null,
+      readerLabel: null,
+      preset: null,
+      updatedAt: new Date(),
+      event: meeting,
+    }
+
+    function itemsOf(rows: Parameters<typeof makeDb>[0]) {
+      return getPersonalAssignments(makeDb(rows), 42, 7, since)
+    }
+
+    it('gives a part with a subject its subject alone, the meeting and the section in the notes', async () => {
+      const [item] = await itemsOf({
+        parts: [{ ...part, id: 1, name: '1re partie', section: 'Vie chrétienne', topic: 'Besoins de l’assemblée' }],
+      })
+      expect(item.summary).toBe('Besoins de l’assemblée')
+      expect(item.description).toBe('Réunion de semaine — Vie chrétienne')
+    })
+
+    it('gives a part without a subject its name, then its event', async () => {
+      const [item] = await itemsOf({ parts: [{ ...part, id: 1, name: 'Président' }] })
+      expect(item.summary).toBe('Président · Réunion de semaine')
+      expect(item.description).toBe('Réunion de semaine')
+    })
+
+    it('names the helper by what the part calls its second slot: its kind’s, its own, or the default', async () => {
+      const helper = { ...part, assigneeId: 99, assistantId: 42 }
+      const items = await itemsOf({
+        parts: [
+          {
+            ...helper,
+            id: 1,
+            name: 'Étude de La Tour de Garde',
+            preset: { key: PartPresetKey.WatchtowerStudy, speakerLabel: null, readerLabel: null },
+          },
+          { ...helper, id: 2, name: '2e partie', topic: 'Commencer une conversation', readerLabel: 'Interlocuteur' },
+          { ...helper, id: 3, name: 'Démonstration' },
+        ],
+      })
+      expect(items.map(item => item.summary)).toEqual([
+        'Étude de La Tour de Garde · Lecteur · Réunion de semaine',
+        'Commencer une conversation · Interlocuteur',
+        'Démonstration · Lecteur · Réunion de semaine',
+      ])
+    })
+
+    it('gives a duty its name, then its event, whatever the event', async () => {
+      const duty = { note: '', updatedAt: new Date() }
+      const items = await itemsOf({
+        serviceParts: [
+          { ...duty, id: 1, assigneeId: 42, name: 'Sono (audio)', event: { ...meeting, name: 'Réunion du week-end' } },
+          {
+            ...duty,
+            id: 2,
+            assigneeId: 42,
+            name: 'Conducteur',
+            event: { ...meeting, name: 'Réunion pour la prédication' },
+          },
+          {
+            ...duty,
+            id: 3,
+            assigneeId: null,
+            assigneeGroup: { name: 'Nord' },
+            name: 'Groupe chargé',
+            event: { ...meeting, name: 'Semaine de nettoyage', allDay: true },
+          },
+        ],
+      })
+      expect(items.map(item => item.summary)).toEqual([
+        'Sono (audio) · Réunion du week-end',
+        'Conducteur · Réunion pour la prédication',
+        'Groupe chargé · Semaine de nettoyage',
+      ])
+      expect(items[2].description).toBe('Votre groupe (NORD)')
+    })
+
+    it('gives an item without a name its event’s name, once', async () => {
+      const [item] = await itemsOf({ parts: [{ ...part, id: 1, name: '' }] })
+      expect(item.summary).toBe('Réunion de semaine')
+    })
   })
 })
