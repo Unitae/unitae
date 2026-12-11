@@ -1,9 +1,10 @@
-import { SegmentedControl, SidePanel } from '@unitae/ui'
+import { SidePanel } from '@unitae/ui'
 import { type ReactNode, type Ref, useState } from 'react'
 import { useFetcher } from 'react-router'
 
 import {
   auxiliaryGoalOptions,
+  auxiliaryRateFor,
   ENROLMENT_MODES,
   type EnrolmentMode,
 } from '~/features/publishers/model/pioneer-enrolment-form'
@@ -17,7 +18,8 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { cn } from '~/shared/utils/utils'
 
 import { formErrorsOf } from './enrolment-form-errors'
-import { monthLabel, serviceLabel, shortMonthLabel } from './enrolment-labels'
+import { monthLabel, serviceLabel } from './enrolment-labels'
+import { MonthlyAuxiliaryChoice } from './MonthlyAuxiliaryChoice'
 import { type MonthRef, MonthYearField } from './MonthYearField'
 import { ConfirmDialog } from './RecordDialogs'
 
@@ -161,8 +163,8 @@ function useEnrolmentForm(options: EnrolmentOptions, enrolment?: RecordEnrolment
       : null,
   )
   const [goal, setGoal] = useState(enrolment?.monthlyGoal != null ? String(enrolment.monthlyGoal) : '')
-  const offered = options.months.find(option => option.month === start.month && option.year === start.year)
-  const goalChoices = auxiliaryGoalOptions(offered?.auxiliaryGoal ?? firstMonth.auxiliaryGoal)
+  // The congregation's rate of the month's service year, past months included, and the reduced one.
+  const goalChoices = auxiliaryGoalOptions(auxiliaryRateFor(options.auxiliaryRates, start))
   return { mode, setMode, start, setStart, end, setEnd, goal, setGoal, goalChoices, monthly: mode === 'monthly-aux' }
 }
 
@@ -217,7 +219,14 @@ function EnrolmentFields({ form, options, enrolment }: EnrolmentFieldsProps) {
       </fieldset>
 
       {creating && monthly ? (
-        <MonthlyChoice options={options} form={form} goal={goal} />
+        <MonthlyAuxiliaryChoice
+          options={options}
+          start={form.start}
+          onStart={form.setStart}
+          goal={goal}
+          goalChoices={form.goalChoices}
+          onGoal={form.setGoal}
+        />
       ) : (
         <div className="grid gap-3">
           <MonthYearField
@@ -262,45 +271,6 @@ function EnrolmentFields({ form, options, enrolment }: EnrolmentFieldsProps) {
         </div>
       )}
     </>
-  )
-}
-
-/** A one-month auxiliary: this month or the next, at the congregation's rate or the reduced one. */
-function MonthlyChoice({ options, form, goal }: { options: EnrolmentOptions; form: EnrolmentForm; goal: string }) {
-  const key = (ref: MonthRef) => `${ref.year}-${ref.month}`
-  return (
-    <div className="grid gap-3">
-      <input type="hidden" name="startMonth" value={form.start.month} />
-      <input type="hidden" name="startYear" value={form.start.year} />
-      <input type="hidden" name="monthlyGoal" value={goal} />
-      <div className="flex flex-col gap-2">
-        <span className="font-medium text-sm">{m.publishers_record_enrol_month()}</span>
-        <SegmentedControl
-          aria-label={m.publishers_record_enrol_month()}
-          options={options.months.map(option => ({
-            value: key(option),
-            label: shortMonthLabel(option.month, option.year),
-          }))}
-          value={key(form.start)}
-          onValueChange={value => {
-            const option = options.months.find(candidate => key(candidate) === value)
-            if (option) form.setStart({ month: option.month, year: option.year })
-          }}
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <span className="font-medium text-sm">{m.publishers_record_enrol_goal_short()}</span>
-        <SegmentedControl
-          aria-label={m.publishers_record_enrol_goal_short()}
-          options={form.goalChoices.map(hours => ({
-            value: String(hours),
-            label: m.publishers_record_hours({ count: hours }),
-          }))}
-          value={goal}
-          onValueChange={form.setGoal}
-        />
-      </div>
-    </div>
   )
 }
 

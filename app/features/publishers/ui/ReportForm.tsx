@@ -5,6 +5,7 @@ import { type Ref, useState } from 'react'
 import type { FetcherWithComponents } from 'react-router'
 
 import { reportTypeForMonth } from '~/features/publishers/model/activity-report-type'
+import { auxiliaryGoalOptions } from '~/features/publishers/model/pioneer-enrolment-form'
 import type { ReportPanelData } from '~/features/publishers/model/report-panel.type'
 import { reportActionSchema } from '~/features/publishers/schemas/activity.schema'
 import * as m from '~/i18n/paraglide/messages'
@@ -53,7 +54,7 @@ export function ReportForm({ data, fetcher, formId, formRef, className }: Report
 
   const type = reportTypeForMonth(enrolment, chosen)
   const countsHours = publisherTypeReportsHours(type)
-  const goal = enrolment?.goal ?? data.rates[type] ?? 0
+  const { goal, source, picker } = useReportGoal(data, type)
   const monthName = formatMonth(data.month, data.year)
   // Group overseers never see the credit, so their count is the hours alone.
   const countedCredit = data.canGrantCredit ? Number(credit) || 0 : 0
@@ -89,13 +90,15 @@ export function ReportForm({ data, fetcher, formId, formRef, className }: Report
         monthName={monthName}
       />
 
+      {picker && <GoalField {...picker} monthName={monthName} />}
+
       {countsHours && (
         <ReportGoal
           monthName={monthName}
           goal={goal}
           hours={Number(hours) || 0}
           credit={countedCredit}
-          source={enrolment != null ? 'enrolment' : 'rate'}
+          source={source}
           serviceName={serviceLabel(type).toLocaleLowerCase(getLocale())}
         />
       )}
@@ -184,6 +187,46 @@ function ServiceField({ enrolment, recorded, chosen, onChoose, monthName }: Serv
         className="w-full"
       />
       <span className={helpClass}>{m.report_panel_service_help({ month: monthName })}</span>
+    </div>
+  )
+}
+
+/**
+ * The month's goal and where it comes from: its enrolment, else the congregation's rate for the service chosen. An
+ * auxiliary month without an enrolment lets a publisher manager pick it instead, the congregation's rate or the reduced
+ * one, and saving records the month as a one-month enrolment at it.
+ */
+function useReportGoal(data: ReportPanelData, type: PublisherType) {
+  const choices = auxiliaryGoalOptions(data.rates[PublisherType.PionnierAuxiliaires] ?? 0)
+  const [value, setValue] = useState(String(choices[0] ?? ''))
+  if (data.enrolment != null) return { goal: data.enrolment.goal, source: 'enrolment' as const, picker: null }
+  if (type === PublisherType.PionnierAuxiliaires && data.canSetAuxiliaryGoal) {
+    return { goal: Number(value), source: 'choice' as const, picker: { choices, value, onChange: setValue } }
+  }
+  return { goal: data.rates[type] ?? 0, source: 'rate' as const, picker: null }
+}
+
+interface GoalFieldProps {
+  choices: number[]
+  value: string
+  onChange: (value: string) => void
+  monthName: string
+}
+
+/** The goal of an auxiliary month taken without an enrolment: the congregation's rate or the reduced one. */
+function GoalField({ choices, value, onChange, monthName }: GoalFieldProps) {
+  const label = m.report_panel_goal_label({ month: monthName })
+  return (
+    <div className={fieldClass}>
+      <input type="hidden" name="monthlyGoal" value={value} />
+      <span className="font-medium text-sm">{label}</span>
+      <SegmentedControl
+        aria-label={label}
+        value={value}
+        onValueChange={onChange}
+        options={choices.map(hours => ({ value: String(hours), label: m.publishers_record_hours({ count: hours }) }))}
+        className="w-full"
+      />
     </div>
   )
 }

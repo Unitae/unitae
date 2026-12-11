@@ -57,6 +57,10 @@ The **continuous auxiliary pioneer** option only appears when your congregation 
 
 The classic auxiliary form: enrol a publisher for a **single month** with a **personal hour goal** (typically 15 or 30 h). A publisher signs up at the start of the month and their report lands at the end. A monthly enrolment does **not** change the publisher's standing type. It applies to that one month only, and you can remove it if it was added by mistake. It's always available, whatever the continuous auxiliary setting.
 
+The month is this month, the next, or **Another month**: a past month can be enrolled too, for example while catching up on past reports. The goal offered is the congregation's auxiliary rate for that month's service year, or the reduced 15 h.
+
+A past month can also be enrolled from its report. When a publisher manager files or changes a report as **Auxiliary pioneer** for a month with no enrolment, the report panel asks for the goal (the congregation's rate or 15 h), and saving records the one-month enrolment with the report. Without the right to manage publishers, the report is filed at the congregation's rate and no enrolment is created. Once the enrolment exists, it decides the month's type and goal; correct or delete it from the record.
+
 ### Goals, and seeing who's enrolled
 
 Each pioneer type has a **default monthly hour goal** (regular ~50 h, auxiliary 30 h, special and missionary ~100 h), set congregation-wide under [Settings → Publishers](settings.md#publishers). A monthly auxiliary enrolment can override it with a **per-person** goal (15 vs 30 h).

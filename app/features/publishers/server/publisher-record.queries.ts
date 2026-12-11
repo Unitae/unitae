@@ -13,7 +13,7 @@ import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 import { PublisherType } from '~/shared/types/publisher-type'
 import { zonedNow } from '~/shared/utils/zoned-now'
 
-import { listPioneerGoalsForYear } from './pioneer-goals.queries'
+import { listAuxiliaryRates, listPioneerGoalsForYear } from './pioneer-goals.queries'
 
 const PERSON_NAME = { select: { id: true, firstname: true, lastname: true } } as const
 
@@ -112,6 +112,7 @@ export async function getEnrolmentOptions(
     where: { id: publisherId, congregationId },
     select: { baptismDate: true },
   })
+  const auxiliaryRates = await listAuxiliaryRates(db)
   const permanentAuxiliary = await getBoolSetting(
     db,
     CongregationSettingKey.PermanentAuxiliaryPioneerProfileActivated,
@@ -128,6 +129,7 @@ export async function getEnrolmentOptions(
       (typeof ENROLMENT_MODES)[number],
       number
     >,
+    auxiliaryRates,
     hidePermanentAuxiliary: !permanentAuxiliary,
   }
 }

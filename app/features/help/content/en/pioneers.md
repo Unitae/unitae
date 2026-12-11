@@ -19,7 +19,7 @@ With the right to edit publishers:
 1. Open the publisher’s record, from **Congregation › Publishers**.
 2. In the **Pioneer service** section, click **Enrol**.
 3. Choose the **Service**:
-   - **Auxiliary pioneer**, for one month: this month or the next, at the congregation’s goal or the reduced 15-hour goal;
+   - **Auxiliary pioneer**, for one month: this month, the next, or **Another month**, such as a past month you are catching up on, at the congregation’s goal for that month or the reduced 15-hour goal;
    - **Regular pioneer**, **Special pioneer** or **Missionary**, from a **First month**, with no end date: leave **Monthly goal** empty to follow the congregation’s goal, or give the pioneer’s own.
 4. Click **Enrol**.
 

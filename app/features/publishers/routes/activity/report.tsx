@@ -9,6 +9,7 @@ import {
   reportActionSchema,
   reportQuerySchema,
 } from '~/features/publishers/schemas/activity.schema'
+import { enrolPioneer } from '~/features/publishers/server/pioneer-enrolment.workflow'
 import {
   createPublisherActivity,
   deletePublisherActivity,
@@ -18,6 +19,7 @@ import { getReportPanelData } from '~/features/publishers/server/report-panel.qu
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { Permission } from '~/shared/types/permission'
 import { PublisherType } from '~/shared/types/publisher-type'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 
@@ -60,6 +62,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       report: panel.report && { ...panel.report, creditHours: access.canGrantCredit ? panel.report.creditHours : null },
       canGrantCredit: access.canGrantCredit,
       canDelete: access.canDelete && panel.report != null,
+      canSetAuxiliaryGoal: permissions.has(Permission.CanManagePublishers),
     }
   })
 }
@@ -99,6 +102,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         panel,
         input,
         canGrantCredit: access.canGrantCredit,
+        canEnrol: permissions.has(Permission.CanManagePublishers),
         congregationId,
         actorId: currentUser.id,
       }),
@@ -110,6 +114,8 @@ interface SaveReportInput {
   panel: ReportPanelMonth
   input: Extract<ReportActionInput, { intent: 'save' }>
   canGrantCredit: boolean
+  /** May enrol pioneers: an auxiliary month taken without an enrolment is then recorded as one, at its goal. */
+  canEnrol: boolean
   congregationId: number
   actorId: number
 }
@@ -117,7 +123,7 @@ interface SaveReportInput {
 /** Files the month's report or changes the filed one, and says so in the words of the flash message. */
 async function saveReport(
   db: TransactionClient,
-  { panel, input, canGrantCredit, congregationId, actorId }: SaveReportInput,
+  { panel, input, canGrantCredit, canEnrol, congregationId, actorId }: SaveReportInput,
 ) {
   const name = formatPersonName(panel.publisher)
   // The enrolment covering the month decides the type, whatever was submitted; without one, the panel's choice.
@@ -133,6 +139,18 @@ async function saveReport(
   // right to grant it, the credit is left out entirely: a server-side gate, not just a hidden field.
   const credit = type === PublisherType.Normal ? null : (input.creditHours ?? null)
   const creditField = canGrantCredit ? { creditHours: credit } : {}
+  // The goal lives on an enrolment: an auxiliary month without one becomes a one-month enrolment at the chosen goal, so
+  // the report, the pace and the pioneers list read the same goal. Without the right to enrol, the congregation's rate.
+  if (canEnrol && panel.enrolment == null && type === PublisherType.PionnierAuxiliaires && input.monthlyGoal != null) {
+    await enrolPioneer(db, panel.publisher.id, congregationId, actorId, {
+      type,
+      startMonth: input.month,
+      startYear: input.year,
+      endMonth: input.month,
+      endYear: input.year,
+      monthlyGoal: input.monthlyGoal,
+    })
+  }
 
   if (panel.report == null) {
     await createPublisherActivity(db, {

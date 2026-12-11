@@ -4,6 +4,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { getEnrolmentOptions, getPublisherRecord, getRecordReportMonths } from './publisher-record.queries'
 
 vi.mock('./pioneer-goals.queries', () => ({
+  listAuxiliaryRates: vi.fn(() => ({ byServiceYear: { 2023: 15 }, standard: 30 })),
   listPioneerGoalsForYear: vi.fn((_db: unknown, serviceYear: number) => [
     { type: 'PionnierAuxiliaires', effectiveRate: serviceYear === 2027 ? 25 : 30 },
     { type: 'PionnierPermanant', effectiveRate: 50 },
@@ -112,6 +113,8 @@ describe('getEnrolmentOptions', () => {
     expect([options.years[0], options.years.at(-1)]).toEqual([1977, 2029])
 
     expect(options.hidePermanentAuxiliary).toBe(true)
+    // Any month can be enrolled for one month: each service year's auxiliary rate travels with the options.
+    expect(options.auxiliaryRates).toEqual({ byServiceYear: { 2023: 15 }, standard: 30 })
   })
 })
 

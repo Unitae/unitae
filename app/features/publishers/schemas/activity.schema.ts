@@ -61,6 +61,11 @@ export const reportActionSchema = z.discriminatedUnion('intent', [
       .optional()
       .transform(v => v === 'on'),
     creditHours: z.preprocess(v => (v === '' || v == null ? undefined : v), z.coerce.number().min(0).optional()),
+    // An auxiliary month taken without an enrolment: its goal, which records the month as a one-month enrolment.
+    monthlyGoal: z.preprocess(
+      v => (v === '' || v == null ? undefined : v),
+      z.coerce.number().int().positive().max(200).optional(),
+    ),
   }),
   z.object({ intent: z.literal('delete'), ...reportMonth }),
 ])
