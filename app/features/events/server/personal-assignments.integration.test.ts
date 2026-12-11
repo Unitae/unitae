@@ -182,8 +182,8 @@ describe('getPersonalAssignments', () => {
     expect(dayOff?.allDay).toBe(true)
 
     const part = items.find(i => i.kind === 'programme-part')
-    // A part with a subject is called by its subject.
-    expect(part?.summary).toBe('Sujet test')
+    // A part reads the slot the person holds (the default here: the part has no kind), then its subject.
+    expect(part?.summary).toBe('Orateur · Sujet test')
   })
 
   it('does not leak assignments from another congregation under RLS', async () => {

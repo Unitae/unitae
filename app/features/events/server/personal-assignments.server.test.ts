@@ -241,35 +241,87 @@ describe('getPersonalAssignments', () => {
       updatedAt: new Date(),
       event: meeting,
     }
+    const kind = (key: PartPresetKey) => ({ key, speakerLabel: null, readerLabel: null })
 
     function itemsOf(rows: Parameters<typeof makeDb>[0]) {
       return getPersonalAssignments(makeDb(rows), 42, 7, since)
     }
 
-    it('gives a part with a subject its subject alone, the meeting and the section in the notes', async () => {
+    it('gives a part the slot the person holds, then its subject, the meeting and the section in the notes', async () => {
       const [item] = await itemsOf({
-        parts: [{ ...part, id: 1, name: '1re partie', section: 'Vie chrétienne', topic: 'Besoins de l’assemblée' }],
+        parts: [
+          {
+            ...part,
+            id: 1,
+            name: '1re partie',
+            section: 'Vie chrétienne',
+            topic: 'Besoins de l’assemblée',
+            preset: kind(PartPresetKey.MidweekTalk),
+          },
+        ],
       })
-      expect(item.summary).toBe('Besoins de l’assemblée')
+      expect(item.summary).toBe('Orateur · Besoins de l’assemblée')
       expect(item.description).toBe('Réunion de semaine — Vie chrétienne')
     })
 
-    it('gives a part without a subject its name, then its event', async () => {
-      const [item] = await itemsOf({ parts: [{ ...part, id: 1, name: 'Président' }] })
-      expect(item.summary).toBe('Président · Réunion de semaine')
-      expect(item.description).toBe('Réunion de semaine')
-    })
-
-    it('gives a helper the slot they hold first, as the part names it (its kind’s, its own, or the default), then the part', async () => {
-      const helper = { ...part, assigneeId: 99, assistantId: 42 }
+    it('names a student a student, so a school talk never reads as a public talk', async () => {
       const items = await itemsOf({
         parts: [
           {
-            ...helper,
+            ...part,
             id: 1,
-            name: 'Étude de La Tour de Garde',
-            preset: { key: PartPresetKey.WatchtowerStudy, speakerLabel: null, readerLabel: null },
+            name: '1re partie',
+            topic: 'Commencer une conversation',
+            preset: kind(PartPresetKey.SchoolDemonstration),
           },
+          { ...part, id: 2, name: '3e partie', topic: 'Discours', preset: kind(PartPresetKey.SchoolTalk) },
+          { ...part, id: 3, name: 'Discours public', topic: 'Un sujet', preset: kind(PartPresetKey.PublicTalk) },
+        ],
+      })
+      expect(items.map(item => item.summary)).toEqual([
+        'Élève · Commencer une conversation',
+        'Élève · Discours',
+        'Orateur · Un sujet',
+      ])
+    })
+
+    it('gives a part without a subject its name after the slot, once when they are the same', async () => {
+      const items = await itemsOf({
+        parts: [
+          { ...part, id: 1, name: 'Lecture de la Bible', preset: kind(PartPresetKey.BibleReading) },
+          { ...part, id: 2, name: 'Président', preset: kind(PartPresetKey.Chairman) },
+          { ...part, id: 3, name: 'Étude de La Tour de Garde', preset: kind(PartPresetKey.WatchtowerStudy) },
+        ],
+      })
+      expect(items.map(item => item.summary)).toEqual([
+        'Lecteur · Lecture de la Bible',
+        'Président',
+        'Conducteur · Étude de La Tour de Garde',
+      ])
+    })
+
+    it('gives a prayer its name alone: its slot names no role', async () => {
+      const [item] = await itemsOf({
+        parts: [{ ...part, id: 1, name: 'Cantique et prière', preset: kind(PartPresetKey.Prayer) }],
+      })
+      expect(item.summary).toBe('Cantique et prière')
+    })
+
+    it('names the slot of a part without a kind by its own label, or the default', async () => {
+      const items = await itemsOf({
+        parts: [
+          { ...part, id: 1, name: 'Annonces', speakerLabel: 'Ancien' },
+          { ...part, id: 2, name: '2e partie' },
+        ],
+      })
+      expect(items.map(item => item.summary)).toEqual(['Ancien · Annonces', 'Orateur · 2e partie'])
+    })
+
+    it('gives a helper the slot they hold as the part names it (its kind’s, its own, or the default), then the part', async () => {
+      const helper = { ...part, assigneeId: 99, assistantId: 42 }
+      const items = await itemsOf({
+        parts: [
+          { ...helper, id: 1, name: 'Étude de La Tour de Garde', preset: kind(PartPresetKey.WatchtowerStudy) },
           { ...helper, id: 2, name: '2e partie', topic: 'Commencer une conversation', readerLabel: 'Interlocuteur' },
           { ...helper, id: 3, name: 'Démonstration' },
         ],
@@ -311,9 +363,12 @@ describe('getPersonalAssignments', () => {
       expect(items[2].description).toBe('Votre groupe (NORD)')
     })
 
-    it('gives an item without a name its event’s name, once', async () => {
-      const [item] = await itemsOf({ parts: [{ ...part, id: 1, name: '' }] })
-      expect(item.summary).toBe('Réunion de semaine')
+    it('gives an item without a name its event’s name', async () => {
+      const items = await itemsOf({
+        parts: [{ ...part, id: 1, name: '', preset: kind(PartPresetKey.Prayer) }],
+        serviceParts: [{ id: 2, assigneeId: 42, name: '', note: '', updatedAt: new Date(), event: meeting }],
+      })
+      expect(items.map(item => item.summary)).toEqual(['Réunion de semaine', 'Réunion de semaine'])
     })
   })
 })

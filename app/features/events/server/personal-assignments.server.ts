@@ -1,7 +1,8 @@
 import type { Absence, Event, Item } from '~/database/generated/client'
 import { DUTY_HELD_FOR, DUTY_HOLDER_SELECT } from '~/features/events/model/duty-holder'
-import { partReaderLabel } from '~/features/events/model/part-labels'
-import { partPresetReaderLabel } from '~/features/events/model/part-preset-defaults'
+import { partReaderLabel, partSpeakerLabel } from '~/features/events/model/part-labels'
+import { PartPresetKey } from '~/features/events/model/part-preset.type'
+import { partPresetReaderLabel, partPresetSpeakerLabel } from '~/features/events/model/part-preset-defaults'
 import { heldBy } from '~/features/events/model/part-rooms'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
 import { absencesOf } from '~/features/events/server/absences.queries'
@@ -39,11 +40,11 @@ const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 type PartWithEvent = Pick<
   Item,
-  'id' | 'name' | 'section' | 'topic' | 'note' | 'assistantId' | 'readerLabel' | 'updatedAt'
+  'id' | 'name' | 'section' | 'topic' | 'note' | 'assistantId' | 'speakerLabel' | 'readerLabel' | 'updatedAt'
 > & {
   event: Event
-  /** Its kind, which names its second slot when it has one. */
-  preset: { key: string; readerLabel: string | null } | null
+  /** Its kind, which names its slots when it has one. */
+  preset: { key: string; speakerLabel: string | null; readerLabel: string | null } | null
 }
 /** `group`: the reader's, when the duty is the group's. */
 type ServicePartWithEvent = Pick<Item, 'id' | 'name' | 'note' | 'updatedAt'> & { event: Event; group: string | null }
@@ -79,7 +80,11 @@ export async function getPersonalAssignments(
             ...PART_HELD_BY(memberId),
             event: { startDate: { gte: since } },
           },
-          include: { ...ITEM_ROOMS, event: true, preset: { select: { key: true, readerLabel: true } } },
+          include: {
+            ...ITEM_ROOMS,
+            event: true,
+            preset: { select: { key: true, speakerLabel: true, readerLabel: true } },
+          },
           // In the programme's order: two parts at the same time list as the programme lists them, not as the plan
           // happens to return them.
           orderBy: PART_ITEMS_BY_DATE,
@@ -166,37 +171,46 @@ function answerText(answer: AudienceEvent['answers'][number]): string[] {
 }
 
 // A title's words, the most telling first: a calendar on a phone cuts it short. One rule for every kind of event, since
-// nothing tells a meeting from a cleaning week: what the person does (a part's subject, otherwise the item's name), then
-// the event, left out after a subject, which says enough on its own. A part's helper reads first the slot they hold, as
-// the part names it, then the part, without the event.
-function title(what: { name: string; topic?: string; slot?: string | null; event: Pick<Event, 'name'> }): string {
-  const subject = what.topic?.trim() ?? ''
-  const event = what.event.name.trim()
-  const lead = subject || what.name.trim() || event
-  const words = what.slot ? [what.slot, lead] : [lead, subject ? null : event]
+// nothing tells a meeting from a cleaning week. A part: the slot the person holds, as the part names it, then what it is
+// (its subject, otherwise its name); the day says which meeting. A duty: its name, then the event.
+function title(words: (string | null | undefined)[]): string {
   return words
+    .map(word => word?.trim())
     .filter(Boolean)
     .filter((word, index, all) => all.indexOf(word) === index)
     .join(' · ')
 }
 
+/**
+ * What the part calls the slot the person holds: its kind's name when it has a kind (even blank, as everywhere a part is
+ * read), its own otherwise, the default when neither names it. None for a prayer: its « Frère » is no role.
+ */
+function slotName(part: PartWithEvent, isAssistant: boolean): string | null {
+  if (isAssistant) {
+    return partReaderLabel({
+      speakerLabel: null,
+      readerLabel: part.preset ? partPresetReaderLabel(part.preset) : part.readerLabel,
+    })
+  }
+  if (part.preset?.key === PartPresetKey.Prayer) return null
+  return partSpeakerLabel({
+    speakerLabel: part.preset ? partPresetSpeakerLabel(part.preset) : part.speakerLabel,
+    readerLabel: null,
+  })
+}
+
 function partAssignmentToItem(assignment: PartWithEvent, userId: number, when: EventSpan): PersonalCalendarItem {
   const isAssistant = assignment.assistantId === userId
-  // The kind names the slot when the part has one, even blank (as everywhere a part is read); its own label otherwise.
-  const slot = isAssistant
-    ? partReaderLabel({
-        speakerLabel: null,
-        readerLabel: assignment.preset ? partPresetReaderLabel(assignment.preset) : assignment.readerLabel,
-      })
-    : null
-
   const descriptionLines = [[assignment.event.name, assignment.section].filter(Boolean).join(' — ')]
   if (assignment.note) descriptionLines.push(m.calendar_feed_part_note({ note: assignment.note }))
 
   return {
     uid: `programme-part-${isAssistant ? 'assistant' : 'assignee'}-${assignment.id}`,
     kind: isAssistant ? 'programme-part-assistant' : 'programme-part',
-    summary: title({ ...assignment, slot }),
+    summary: title([
+      slotName(assignment, isAssistant),
+      assignment.topic.trim() || assignment.name.trim() || assignment.event.name,
+    ]),
     description: descriptionLines.join('\n'),
     ...when(assignment.event),
     updatedAt: assignment.updatedAt,
@@ -212,7 +226,7 @@ function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: Eve
   return {
     uid: `programme-service-role-${assignment.id}`,
     kind: 'programme-service-role',
-    summary: title(assignment),
+    summary: title([assignment.name, assignment.event.name]),
     description: descriptionLines.join('\n'),
     ...when(assignment.event),
     updatedAt: assignment.updatedAt,

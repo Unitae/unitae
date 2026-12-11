@@ -28,16 +28,16 @@ const BUILT_IN_NAMES: Record<string, MessageFn> = {
 }
 
 // What each slot is called, per kind. Without these a seeded kind would fall
-// back to the generic "Orateur"/"Lecteur", losing the distinctions that make
-// the labels worth having — a Watchtower study has a Conducteur, a school
-// demonstration a Proclamateur and an Interlocuteur.
+// back to the generic speaker and reader, losing the distinctions that make
+// the labels worth having — a Watchtower study has a conductor and a reader, a
+// school part a student (and, for a demonstration, a householder).
 const BUILT_IN_SPEAKER_LABELS: Record<string, MessageFn> = {
   [PartPresetKey.Prayer]: m.seed_preset_label_brother,
   [PartPresetKey.Chairman]: m.seed_preset_label_chairman,
   [PartPresetKey.MidweekTalk]: m.seed_preset_label_speaker,
   [PartPresetKey.BibleReading]: m.seed_preset_label_reader,
-  [PartPresetKey.SchoolDemonstration]: m.seed_preset_label_publisher,
-  [PartPresetKey.SchoolTalk]: m.seed_preset_label_speaker,
+  [PartPresetKey.SchoolDemonstration]: m.seed_preset_label_student,
+  [PartPresetKey.SchoolTalk]: m.seed_preset_label_student,
   [PartPresetKey.PublicTalk]: m.seed_preset_label_speaker,
   [PartPresetKey.WatchtowerStudy]: m.seed_preset_label_conductor,
   [PartPresetKey.CongregationBibleStudy]: m.seed_preset_label_conductor,
