@@ -1,6 +1,7 @@
 import { findUserByCalendarFeedToken, touchCalendarFeedToken } from '~/features/authentication/index.server'
 import { buildPersonalCalendarIcs } from '~/features/events/server/build-personal-calendar.server'
 import { getPersonalAssignments } from '~/features/events/server/personal-assignments.server'
+import { resolveCongregation } from '~/shared/domain/congregation.server'
 import { withScope } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
 import { formatPersonName, resolveAccountName } from '~/shared/utils/format-person-name'
@@ -25,9 +26,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   since.setMonth(since.getMonth() - HORIZON_MONTHS)
 
   const displayName = formatPersonName(resolveAccountName(resolved.user), '')
+  // Its own address (a custom domain or its subdomain): each assignment links to its programme there.
+  const { baseUrl } = await resolveCongregation(resolved.user.congregationId)
 
   const ics = await withScope(resolved.user.congregationId, async (db, congregationId) => {
-    const items = await getPersonalAssignments(db, resolved.user.id, congregationId, since)
+    const items = await getPersonalAssignments(db, resolved.user.id, congregationId, since, { baseUrl })
     return buildPersonalCalendarIcs({
       items,
       userLabel: displayName || resolved.user.email,

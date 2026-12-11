@@ -11,7 +11,10 @@ DTSTAMP:20270303T090000Z
 DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Cantique et prière de conclusion
-DESCRIPTION:Réunion de semaine
+DESCRIPTION:Réunion de semaine\nVous préparez cette partie avec Marc PET
+ IT (Lecteur).\n\nBonne préparation !\nTout le programme : https://referen
+ ce.test/board/dynamic/3/viewer?eventId=1
+URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -21,7 +24,10 @@ DTSTAMP:20270303T090000Z
 DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Orateur · Joyaux
-DESCRIPTION:Réunion de semaine — Joyaux de la Parole de Dieu
+DESCRIPTION:Réunion de semaine — Joyaux de la Parole de Dieu\n\nBonne p
+ réparation !\nTout le programme : https://reference.test/board/dynamic/3/
+ viewer?eventId=1
+URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -31,7 +37,10 @@ DTSTAMP:20270303T090000Z
 DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Élève · 2e partie
-DESCRIPTION:Réunion de semaine — Applique-toi au ministère
+DESCRIPTION:Réunion de semaine — Applique-toi au ministère\n\nBonne pr
+ éparation !\nTout le programme : https://reference.test/board/dynamic/3/v
+ iewer?eventId=1
+URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -41,6 +50,9 @@ DTSTAMP:20270303T090000Z
 DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Audio · Réunion de semaine
+DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
+ .test/board/dynamic/3/viewer?eventId=1
+URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -50,6 +62,9 @@ DTSTAMP:20270303T090000Z
 DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
 SUMMARY:Audio · Réunion du week-end
+DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
+ .test/board/dynamic/4/viewer?eventId=4
+URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 END:VCALENDAR

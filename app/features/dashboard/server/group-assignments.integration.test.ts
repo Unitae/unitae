@@ -71,13 +71,13 @@ describe('a duty a group holds', () => {
     const duties = await dutiesOf()
     const theirs = {
       home: ['Confluence (Groupe Nord)'],
-      feed: ['Témoignage public / Confluence\nVotre groupe (GROUPE NORD)'],
+      feed: ['Témoignage public / Votre groupe (GROUPE NORD) s’en charge : Confluence.\n\nMerci à vous tous !'],
     }
     expect(duties).toEqual({
       overseer: theirs,
       assistant: theirs,
       member: theirs,
-      person: { home: ['Gare'], feed: ['Gare · Témoignage public / '] },
+      person: { home: ['Gare'], feed: ['Gare · Témoignage public / Merci pour votre aide !'] },
     })
   })
 

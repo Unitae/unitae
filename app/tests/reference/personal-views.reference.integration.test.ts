@@ -131,7 +131,11 @@ describe('what each person reads', () => {
 
   it.each(PEOPLE_WITH_ACCOUNTS)('the calendar feed of %s', async person => {
     const since = new Date('2026-12-03T09:00:00Z')
-    const items = await scoped(db => getPersonalAssignments(db, fixture.account(person), fixture.congregationId, since))
+    const items = await scoped(db =>
+      getPersonalAssignments(db, fixture.account(person), fixture.congregationId, since, {
+        baseUrl: 'https://reference.test',
+      }),
+    )
 
     // The items come in no defined order, which calendars ignore: by start, kind and title here.
     const order = (item: (typeof items)[number]) => `${item.start.toISOString()} ${item.kind} ${item.summary}`

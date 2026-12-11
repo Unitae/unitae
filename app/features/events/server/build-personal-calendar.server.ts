@@ -22,6 +22,8 @@ export function buildPersonalCalendarIcs({ items, userLabel, uidDomain }: BuildP
       id: `${item.uid}@${uidDomain}`,
       summary: item.summary,
       description: item.description || undefined,
+      // Calendars show it as the event's link (a button in most of them).
+      url: item.link ?? undefined,
       start: item.start,
       end: item.end,
       allDay: item.allDay,

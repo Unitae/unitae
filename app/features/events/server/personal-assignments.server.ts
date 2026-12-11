@@ -1,8 +1,13 @@
-import type { Absence, Event, Item } from '~/database/generated/client'
+import type { Absence, Event } from '~/database/generated/client'
+import { programmeLinkResolver } from '~/features/display-board/index.server'
+import {
+  dutyText,
+  type PartWithEvent,
+  partText,
+  type ServicePartWithEvent,
+} from '~/features/events/model/calendar-feed-text'
 import { DUTY_HELD_FOR, DUTY_HOLDER_SELECT } from '~/features/events/model/duty-holder'
-import { partReaderLabel, partSpeakerLabel } from '~/features/events/model/part-labels'
-import { PartPresetKey } from '~/features/events/model/part-preset.type'
-import { partPresetReaderLabel, partPresetSpeakerLabel } from '~/features/events/model/part-preset-defaults'
+import { roomLabel } from '~/features/events/model/part-places'
 import { heldBy } from '~/features/events/model/part-rooms'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
 import { absencesOf } from '~/features/events/server/absences.queries'
@@ -20,7 +25,6 @@ import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatDateForInput, formatEventDate } from '~/shared/utils/event-time'
-import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 import { sanitizeText } from '~/shared/utils/sanitize-text'
 
@@ -33,21 +37,23 @@ export type PersonalCalendarItem = {
   end: Date
   allDay: boolean
   updatedAt: Date
+  /** The programme it sits in, as a full address: assignments only, when the reader passed a base address. */
+  link?: string
 }
 
 /** A day as a « date » question stores it. */
 const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/
 
-type PartWithEvent = Pick<
-  Item,
-  'id' | 'name' | 'section' | 'topic' | 'note' | 'assistantId' | 'speakerLabel' | 'readerLabel' | 'updatedAt'
-> & {
-  event: Event
-  /** Its kind, which names its slots when it has one. */
-  preset: { key: string; speakerLabel: string | null; readerLabel: string | null } | null
+const PERSON = { select: { firstname: true, lastname: true, anonymizedAt: true } } as const
+const EXTERNAL_SPEAKER = { select: { name: true } } as const
+
+/** The programme an assignment sits in, as a full address: none when the reader passed no base address. */
+type ProgrammeLink = (event: Pick<Event, 'id' | 'templateId'>) => Promise<string | null>
+
+export type PersonalAssignmentsOptions = {
+  /** The congregation's address (CongregationInfo.baseUrl): each assignment then links to its programme. */
+  baseUrl?: string
 }
-/** `group`: the reader's, when the duty is the group's. */
-type ServicePartWithEvent = Pick<Item, 'id' | 'name' | 'note' | 'updatedAt'> & { event: Event; group: string | null }
 
 /**
  * A person's assignments, days off and the private events they are in the audience of. `userId` is a UserAccount id. Event parts and service roles are member-bound (assigneeId/assistantId), and so are
@@ -58,6 +64,7 @@ export async function getPersonalAssignments(
   userId: number,
   congregationId: number,
   since: Date,
+  options: PersonalAssignmentsOptions = {},
 ): Promise<PersonalCalendarItem[]> {
   const account = await db.userAccount.findUnique({
     where: { id_congregationId: { id: userId, congregationId } },
@@ -81,7 +88,18 @@ export async function getPersonalAssignments(
             event: { startDate: { gte: since } },
           },
           include: {
-            ...ITEM_ROOMS,
+            // The people of each room, to name who the person does the part with.
+            rooms: {
+              select: {
+                ...ITEM_ROOMS.rooms.select,
+                assignee: PERSON,
+                assistant: PERSON,
+                externalSpeaker: EXTERNAL_SPEAKER,
+              },
+            },
+            assignee: PERSON,
+            assistant: PERSON,
+            externalSpeaker: EXTERNAL_SPEAKER,
             event: true,
             preset: { select: { key: true, speakerLabel: true, readerLabel: true } },
           },
@@ -109,14 +127,46 @@ export async function getPersonalAssignments(
   })
   const audienceEvents = await ownAudienceEvents(db, { id: userId, memberId, congregationId }, since)
 
-  return [
-    ...parts.map(p => partAssignmentToItem(asEventPart(heldBy(p, memberId ?? userId)), memberId ?? userId, when)),
-    ...serviceParts.map(s =>
-      servicePartAssignmentToItem({ ...asEventServicePart(s), group: s.assigneeGroup?.name ?? null }, when),
-    ),
-    ...daysOff.map(dayOffToItem),
-    ...audienceEvents.map(event => audienceEventToItem(event, when)),
-  ]
+  const link = programmeLinks(db, congregationId, options.baseUrl)
+  const who = memberId ?? userId
+  const items: PersonalCalendarItem[] = []
+  // One event after the other: the transaction runs one query at a time.
+  for (const p of parts) {
+    const part = { ...asEventPart(heldBy(p, who)), room: heldRoom(p.rooms, who) }
+    const programme = await link(part.event)
+    items.push({ ...partAssignmentToItem(part, who, when, programme), ...(programme && { link: programme }) })
+  }
+  for (const s of serviceParts) {
+    const duty = { ...asEventServicePart(s), group: s.assigneeGroup?.name ?? null }
+    const programme = await link(duty.event)
+    items.push({ ...servicePartAssignmentToItem(duty, when, programme), ...(programme && { link: programme }) })
+  }
+  return [...items, ...daysOff.map(dayOffToItem), ...audienceEvents.map(event => audienceEventToItem(event, when))]
+}
+
+/** Each event's programme on the board, read once per event: its assignments share it. */
+function programmeLinks(db: TransactionClient, congregationId: number, baseUrl: string | undefined): ProgrammeLink {
+  if (baseUrl == null) return () => Promise.resolve(null)
+  const resolve = programmeLinkResolver(db, congregationId)
+  const byEvent = new Map<number, Promise<string>>()
+  return event => {
+    let path = byEvent.get(event.id)
+    if (path == null) {
+      path = resolve({ id: event.id, templateId: event.templateId })
+      byEvent.set(event.id, path)
+    }
+    return path.then(found => `${baseUrl}${found}`)
+  }
+}
+
+/** The room that holds the person, named as the page names it, when the part runs in several rooms. */
+function heldRoom(
+  rows: { assigneeId: number | null; assistantId: number | null; room: { name: string | null; key: string | null } }[],
+  who: number,
+): string | null {
+  if (rows.length < 2) return null
+  const row = rows.find(each => each.assigneeId === who || each.assistantId === who)
+  return row == null ? null : roomLabel({ name: row.room.name, isMain: row.room.key === 'main' })
 }
 
 /** The private events of the reader's audiences, read as anyone whatever their rights: their own, not every one. */
@@ -170,70 +220,31 @@ function answerText(answer: AudienceEvent['answers'][number]): string[] {
       ]
 }
 
-// A title's words, the most telling first: a calendar on a phone cuts it short. One rule for every kind of event, since
-// nothing tells a meeting from a cleaning week. A part: the slot the person holds, as the part names it, then what it is
-// (its subject, otherwise its name); the day says which meeting. A duty: its name, then the event; the event alone when
-// the reader's group holds it.
-function title(words: (string | null | undefined)[]): string {
-  return words
-    .map(word => word?.trim())
-    .filter(Boolean)
-    .filter((word, index, all) => all.indexOf(word) === index)
-    .join(' · ')
-}
-
-/**
- * What the part calls the slot the person holds: its kind's name when it has a kind (even blank, as everywhere a part is
- * read), its own otherwise, the default when neither names it. None for a prayer: its « Frère » is no role.
- */
-function slotName(part: PartWithEvent, isAssistant: boolean): string | null {
-  if (isAssistant) {
-    return partReaderLabel({
-      speakerLabel: null,
-      readerLabel: part.preset ? partPresetReaderLabel(part.preset) : part.readerLabel,
-    })
-  }
-  if (part.preset?.key === PartPresetKey.Prayer) return null
-  return partSpeakerLabel({
-    speakerLabel: part.preset ? partPresetSpeakerLabel(part.preset) : part.speakerLabel,
-    readerLabel: null,
-  })
-}
-
-function partAssignmentToItem(assignment: PartWithEvent, userId: number, when: EventSpan): PersonalCalendarItem {
+function partAssignmentToItem(
+  assignment: PartWithEvent,
+  userId: number,
+  when: EventSpan,
+  link: string | null,
+): PersonalCalendarItem {
   const isAssistant = assignment.assistantId === userId
-  const descriptionLines = [[assignment.event.name, assignment.section].filter(Boolean).join(' — ')]
-  if (assignment.note) descriptionLines.push(m.calendar_feed_part_note({ note: assignment.note }))
-
   return {
     uid: `programme-part-${isAssistant ? 'assistant' : 'assignee'}-${assignment.id}`,
     kind: isAssistant ? 'programme-part-assistant' : 'programme-part',
-    summary: title([
-      slotName(assignment, isAssistant),
-      assignment.topic.trim() || assignment.name.trim() || assignment.event.name,
-    ]),
-    description: descriptionLines.join('\n'),
+    ...partText(assignment, isAssistant, link),
     ...when(assignment.event),
     updatedAt: assignment.updatedAt,
   }
 }
 
-function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: EventSpan): PersonalCalendarItem {
-  // A duty the reader's group holds is the group's event: the event alone, the duty's name (a place, « Groupe chargé »)
-  // with the group in the notes.
-  const byGroup = assignment.group != null
-  const descriptionLines: string[] = []
-  if (byGroup) {
-    if (assignment.name.trim()) descriptionLines.push(assignment.name.trim())
-    descriptionLines.push(m.assignment_your_group({ group: formatGroupName(assignment.group ?? '') }))
-  }
-  if (assignment.note) descriptionLines.push(m.calendar_feed_part_note({ note: assignment.note }))
-
+function servicePartAssignmentToItem(
+  assignment: ServicePartWithEvent,
+  when: EventSpan,
+  link: string | null,
+): PersonalCalendarItem {
   return {
     uid: `programme-service-role-${assignment.id}`,
     kind: 'programme-service-role',
-    summary: byGroup ? title([assignment.event.name]) : title([assignment.name, assignment.event.name]),
-    description: descriptionLines.join('\n'),
+    ...dutyText(assignment, link),
     ...when(assignment.event),
     updatedAt: assignment.updatedAt,
   }
