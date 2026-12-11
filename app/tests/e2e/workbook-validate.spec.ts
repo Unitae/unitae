@@ -64,6 +64,6 @@ test.describe('Workbook proposal on a midweek programme', () => {
     await validate.click()
 
     await expect(page).not.toHaveURL(CAHIER_PARAM_RE)
-    await expect(page.getByText('Treasures sample').first()).toBeVisible()
+    await expect(page.getByText('Programme rempli avec le cahier.').first()).toBeVisible()
   })
 })
