@@ -39,6 +39,8 @@ const mockDb = {
   publisherActivity: {
     findMany: vi.fn<(...args: unknown[]) => Promise<MockActivityRow[]>>(),
   },
+  // Becoming inactive or active again touches the person's groups.
+  publisherGroup: { updateMany: vi.fn() },
 }
 
 function missed(year: number, month: number): MockActivityRow {
@@ -63,7 +65,11 @@ function newestFirst(rows: MockActivityRow[]): MockActivityRow[] {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  mockDb.member.update.mockResolvedValue(undefined)
+  // The updated row: setLifecycle compares it with the row before to tell whether the person's groups changed.
+  mockDb.member.update.mockImplementation(async (args: unknown) => ({
+    id: publisherId,
+    ...(args as { data: object }).data,
+  }))
   // setLifecycle precondition — return the member so the transition proceeds
   mockDb.member.findFirst.mockResolvedValue({ id: publisherId, inactiveAt: null })
 })

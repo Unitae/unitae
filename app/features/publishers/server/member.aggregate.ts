@@ -7,15 +7,21 @@ import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { MemberId } from '~/shared/types/branded'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
-import { arrivalOnReturn } from '../model/arrival'
 import { purgeEmergencyContacts } from './emergency-info.aggregate'
+import { touchGroupOfNewMember, touchGroupsListing, touchGroupsOnListingChange } from './group-listing.server'
 import {
   type CreateDirectParams,
   haveIdentityFlagsChanged,
   type MemberFormFields,
   memberDataFromForm,
 } from './member-identity'
-import { _checkGroupMove, _ensureMemberIsNotGroupResponsible, _loadMemberIdentity } from './member-preconditions.server'
+import { arrivalUpdate, LIFECYCLE_MUTATION, type LifecycleState } from './member-lifecycle'
+import {
+  _checkGroupMove,
+  _ensureMemberIsNotGroupResponsible,
+  _loadGroupListing,
+  _loadMemberIdentity,
+} from './member-preconditions.server'
 
 export type { CreateDirectParams }
 
@@ -33,6 +39,7 @@ export async function createMember(db: TransactionClient, congregation: Congrega
   const member = await db.member.create({
     data: { ...memberDataFromForm(params), isPublisher: true, congregationId: params.congregationId },
   })
+  await touchGroupOfNewMember(db, params.congregationId, member)
 
   await syncBuiltInRoleAssignments(db, member.id, params.congregationId, params.actorId)
 
@@ -61,6 +68,7 @@ export async function createDirect(
       congregationId,
     },
   })
+  await touchGroupOfNewMember(db, congregationId, member)
   await syncBuiltInRoleAssignments(db, member.id, congregationId, actorId)
   return member
 }
@@ -90,6 +98,7 @@ export async function updateIdentity(
     where: { id_congregationId: { id, congregationId } },
     data,
   })
+  await touchGroupsOnListingChange(db, congregationId, id, before, member)
 
   if (haveIdentityFlagsChanged(before, member)) {
     await syncBuiltInRoleAssignments(db, id, congregationId, actorId)
@@ -113,17 +122,14 @@ export async function togglePublisher(
   isPublisher: boolean,
   actorId: number,
 ) {
-  const existing = await db.member.findFirst({
-    where: { id: memberId, congregationId },
-    select: { id: true },
-  })
-  if (!existing) throw new NotFoundError('Member')
+  const existing = await _loadGroupListing(db, memberId, congregationId)
 
   const member = await db.member.update({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
     where: { id_congregationId: { id: memberId, congregationId } },
     data: { isPublisher },
   })
+  await touchGroupsOnListingChange(db, congregationId, memberId, existing, member)
 
   await syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)
 
@@ -137,24 +143,6 @@ export async function togglePublisher(
   })
 
   return member
-}
-
-export type LifecycleState = 'left' | 'returned' | 'active' | 'inactive'
-
-const LIFECYCLE_MUTATION: Record<
-  LifecycleState,
-  { field: 'leftAt' | 'inactiveAt'; setNull: boolean; action: AuditAction; syncsRoles: boolean }
-> = {
-  left: { field: 'leftAt', setNull: false, action: AuditAction.MemberLeft, syncsRoles: true },
-  returned: { field: 'leftAt', setNull: true, action: AuditAction.MemberReturned, syncsRoles: true },
-  inactive: { field: 'inactiveAt', setNull: false, action: AuditAction.PublisherInactivated, syncsRoles: false },
-  active: { field: 'inactiveAt', setNull: true, action: AuditAction.PublisherReactivated, syncsRoles: false },
-}
-
-// Back after more than a year away: welcomed like a new arrival, from the return date.
-function arrivalUpdate(state: LifecycleState, leftAt: Date | null, at: Date | undefined) {
-  const arrivedAt = state === 'returned' ? arrivalOnReturn(leftAt, at ?? new Date()) : null
-  return arrivedAt ? { arrivedAt } : {}
 }
 
 export async function setLifecycle(
@@ -184,6 +172,7 @@ export async function setLifecycle(
     where: { id_congregationId: { id: memberId, congregationId } },
     data: { [spec.field]: spec.setNull ? null : (at ?? new Date()), ...arrivalUpdate(state, current.leftAt, at) },
   })
+  await touchGroupsOnListingChange(db, congregationId, memberId, current, updated)
 
   if (spec.syncsRoles) await syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)
 
@@ -214,6 +203,7 @@ export async function updateAccountName(
   firstname: string,
   lastname: string,
 ) {
+  const before = await _loadGroupListing(db, memberId, congregationId)
   const member = await db.member.update({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
     where: { id_congregationId: { id: memberId, congregationId } },
@@ -224,6 +214,7 @@ export async function updateAccountName(
       lastnameNormalized: stripDiacritics(lastname),
     },
   })
+  await touchGroupsOnListingChange(db, congregationId, memberId, before, member)
 
   await syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)
 
@@ -250,6 +241,7 @@ export async function setGroup(
     where: { id_congregationId: { id: memberId, congregationId } },
     data: { publisherGroupId: groupId },
   })
+  await touchGroupsListing(db, congregationId, memberId, [member.publisherGroupId, groupId])
 
   audit({
     action: AuditAction.PublisherGroupMembershipChanged,
@@ -292,11 +284,13 @@ export async function anonymize(
 ): Promise<void> {
   const member = await db.member.findFirst({
     where: { id: memberId, congregationId },
-    select: { id: true, anonymizedAt: true, leftAt: true },
+    select: { id: true, anonymizedAt: true, leftAt: true, publisherGroupId: true },
   })
   if (!member) throw new NotFoundError('Member')
   if (member.anonymizedAt) return
   await _ensureMemberIsNotGroupResponsible(db, memberId)
+  // Before the scrub: the group they are in and the one they assist (the deputy link is cleared below) stop listing them.
+  await touchGroupsListing(db, congregationId, memberId, [member.publisherGroupId])
 
   await db.member.update({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming

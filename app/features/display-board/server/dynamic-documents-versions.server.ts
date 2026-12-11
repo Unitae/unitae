@@ -45,21 +45,15 @@ export async function getContentVersion(
     return config == null ? null : weekAgendaVersion(db, congregationId, config, new Date(), viewer)
   }
 
+  // A change to what a group lists of a person (a name, joining or leaving, being one of its publishers) touches the
+  // group, so the groups alone say when the sheet changed: a member's own `updatedAt` also moves with a phone number.
   if (dynamicType === DynamicType.PublisherGroups) {
-    const [group, memberUser] = await Promise.all([
-      db.publisherGroup.findFirst({
-        where: { congregationId },
-        orderBy: { updatedAt: 'desc' },
-        select: { updatedAt: true },
-      }),
-      db.member.findFirst({
-        where: { congregationId, publisherGroupId: { not: null } },
-        orderBy: { updatedAt: 'desc' },
-        select: { updatedAt: true },
-      }),
-    ])
-
-    return maxDate(group?.updatedAt, memberUser?.updatedAt)
+    const group = await db.publisherGroup.findFirst({
+      where: { congregationId },
+      orderBy: { updatedAt: 'desc' },
+      select: { updatedAt: true },
+    })
+    return group?.updatedAt ?? null
   }
 
   if (dynamicType === DynamicType.Pioneers) {

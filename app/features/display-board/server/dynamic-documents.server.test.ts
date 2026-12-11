@@ -140,20 +140,20 @@ describe('getDynamicPreview', () => {
 // --- getContentVersion ---
 
 describe('getContentVersion', () => {
-  it('returns latest date for publisher-groups from group or member', async () => {
+  // A change to what a group lists of a person touches the group (member.aggregate): a member's own edit, a phone
+  // number say, is no change to the sheet (#449).
+  it('returns the latest change to a group for publisher-groups, whatever its members last had edited', async () => {
     const groupDate = new Date('2026-04-10')
-    const memberDate = new Date('2026-04-15')
     mockDb.publisherGroup.findFirst.mockResolvedValue({ updatedAt: groupDate })
-    mockDb.member.findFirst.mockResolvedValue({ updatedAt: memberDate })
+    mockDb.member.findFirst.mockResolvedValue({ updatedAt: new Date('2026-04-15') })
 
     const result = await getContentVersion(mockDb as never, 'publisher-groups', null, 10, { prepares: true })
 
-    expect(result).toEqual(memberDate)
+    expect(result).toEqual(groupDate)
   })
 
   it('returns null for publisher-groups when no data exists', async () => {
     mockDb.publisherGroup.findFirst.mockResolvedValue(null)
-    mockDb.member.findFirst.mockResolvedValue(null)
 
     const result = await getContentVersion(mockDb as never, 'publisher-groups', null, 10, { prepares: true })
 

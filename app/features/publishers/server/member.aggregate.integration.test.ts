@@ -608,3 +608,149 @@ describe('pastoral dates — integration', () => {
     ).rejects.toBeInstanceOf(NotFoundError)
   })
 })
+
+// A group lists its people's names and which of them are its publishers: a change to either is a change to the group,
+// whose `updatedAt` the board's groups sheet reads to tell its readers (#449). A phone number or a visit is not one.
+describe('memberAggregate — the groups listing a person', () => {
+  const PAST = new Date('2026-01-01T00:00:00Z')
+  let n = 0
+
+  async function newGroup() {
+    n += 1
+    const overseer = await testDb.member.create({
+      data: { firstname: `Lead-${n}-${ts}`, lastname: 'Listing', isPublisher: true, congregationId: congId },
+    })
+    const group = await testDb.publisherGroup.create({
+      data: { name: `Listing-${n}-${ts}`, adress: '', responsibleId: overseer.id, congregationId: congId },
+    })
+    await testDb.member.update({ where: { id: overseer.id }, data: { publisherGroupId: group.id } })
+    return { group, overseer }
+  }
+
+  async function grouped() {
+    const { group, overseer } = await newGroup()
+    n += 1
+    const member = await testDb.member.create({
+      data: {
+        firstname: `Listed-${n}-${ts}`,
+        lastname: 'Listing',
+        isPublisher: true,
+        isMale: true,
+        publisherGroupId: group.id,
+        congregationId: congId,
+      },
+    })
+    // Set last: the writes above stamp the group, and every test starts from a group untouched since PAST.
+    await testDb.publisherGroup.update({ where: { id: group.id }, data: { updatedAt: PAST } })
+    return { member, group, overseer }
+  }
+
+  const groupStampOf = async (id: number) =>
+    (await testDb.publisherGroup.findUniqueOrThrow({ where: { id } })).updatedAt
+  const form = (member: { firstname: string; lastname: string }, groupId: number | null) => ({
+    ...baseFormParams,
+    firstname: member.firstname,
+    lastname: member.lastname,
+    baptismDate: null,
+    groupId,
+  })
+
+  it('leaves the group untouched when an edit changes nothing it lists', async () => {
+    const { member, group } = await grouped()
+
+    await withScope(congId, tx =>
+      memberAggregate.updateIdentity(tx, member.id, congId, 1, { ...form(member, group.id), phone: '06 00 00 00 00' }),
+    )
+    await withScope(congId, tx => memberAggregate.setLastPastoralVisit(tx, member.id, congId, new Date(), 1))
+    await withScope(congId, tx => memberAggregate.togglePublisher(tx, member.id as MemberId, congId, true, 1))
+    await withScope(congId, tx =>
+      memberAggregate.updateAccountName(tx, member.id, congId, 1, member.firstname, member.lastname),
+    )
+
+    expect(await groupStampOf(group.id)).toEqual(PAST)
+  })
+
+  it('touches the group for a new name, from the record or from the login', async () => {
+    const fromRecord = await grouped()
+    const fromLogin = await grouped()
+
+    await withScope(congId, tx =>
+      memberAggregate.updateIdentity(tx, fromRecord.member.id, congId, 1, {
+        ...form(fromRecord.member, fromRecord.group.id),
+        lastname: 'Renamed',
+      }),
+    )
+    await withScope(congId, tx =>
+      memberAggregate.updateAccountName(tx, fromLogin.member.id, congId, 1, 'Renamed', fromLogin.member.lastname),
+    )
+
+    expect(await groupStampOf(fromRecord.group.id)).not.toEqual(PAST)
+    expect(await groupStampOf(fromLogin.group.id)).not.toEqual(PAST)
+  })
+
+  it.each<[string, (id: MemberId) => (tx: Tx) => Promise<unknown>]>([
+    [
+      'stops being a publisher',
+      (id: MemberId) => (tx: Tx) => memberAggregate.togglePublisher(tx, id, congId, false, 1),
+    ],
+    ['becomes inactive', (id: MemberId) => (tx: Tx) => memberAggregate.setLifecycle(tx, id, congId, 1, 'inactive')],
+    ['leaves the congregation', (id: MemberId) => (tx: Tx) => memberAggregate.setLifecycle(tx, id, congId, 1, 'left')],
+    ['is anonymised', (id: MemberId) => (tx: Tx) => memberAggregate.anonymize(tx, id, congId, 1)],
+  ])('touches the group when a person %s', async (_what, change) => {
+    const { member, group } = await grouped()
+
+    await withScope(congId, change(member.id as MemberId))
+
+    expect(await groupStampOf(group.id)).not.toEqual(PAST)
+  })
+
+  it('touches the group again when an inactive person is active again', async () => {
+    const { member, group } = await grouped()
+    await withScope(congId, tx => memberAggregate.setLifecycle(tx, member.id as MemberId, congId, 1, 'inactive'))
+    await testDb.publisherGroup.update({ where: { id: group.id }, data: { updatedAt: PAST } })
+
+    await withScope(congId, tx => memberAggregate.setLifecycle(tx, member.id as MemberId, congId, 1, 'active'))
+
+    expect(await groupStampOf(group.id)).not.toEqual(PAST)
+  })
+
+  it('touches both groups of a move, and the group left from the record form', async () => {
+    const moved = await grouped()
+    const other = await grouped()
+    const leaving = await grouped()
+
+    await withScope(congId, tx => memberAggregate.setGroup(tx, moved.member.id, congId, other.group.id, 1))
+    await withScope(congId, tx =>
+      memberAggregate.updateIdentity(tx, leaving.member.id, congId, 1, form(leaving.member, null)),
+    )
+
+    expect(await groupStampOf(moved.group.id)).not.toEqual(PAST)
+    expect(await groupStampOf(other.group.id)).not.toEqual(PAST)
+    expect(await groupStampOf(leaving.group.id)).not.toEqual(PAST)
+  })
+
+  it("touches a new person's group", async () => {
+    const { group } = await grouped()
+
+    await withScope(congId, tx =>
+      memberAggregate.createMember(tx, congregationInfo as never, {
+        ...form({ firstname: `New-${ts}`, lastname: 'Listing' }, group.id),
+        congregationId: congId,
+        actorId: 1,
+      }),
+    )
+
+    expect(await groupStampOf(group.id)).not.toEqual(PAST)
+  })
+
+  it('touches the group a renamed overseer leads, whatever group he is filed in', async () => {
+    const { group, overseer } = await grouped()
+    const elsewhere = await newGroup()
+    await testDb.member.update({ where: { id: overseer.id }, data: { publisherGroupId: elsewhere.group.id } })
+    await testDb.publisherGroup.update({ where: { id: group.id }, data: { updatedAt: PAST } })
+
+    await withScope(congId, tx => memberAggregate.updateAccountName(tx, overseer.id, congId, 1, 'Renamed', 'Lead'))
+
+    expect(await groupStampOf(group.id)).not.toEqual(PAST)
+  })
+})
