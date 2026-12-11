@@ -2,7 +2,7 @@ import { type RouterContext, redirect } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
-import { NotFoundError } from '~/shared/errors/app-error.server'
+import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { MemberId } from '~/shared/types/branded'
 import { Permission } from '~/shared/types/permission'
@@ -28,7 +28,8 @@ interface LifecycleActionConfig<T> {
   // flag). Surfaces an error flash instead of success.
   assertSuccess?: (result: T) => boolean
   // Why the submitted form cannot be applied (e.g. a departure dated in the future): flashed as the
-  // error instead of running the service.
+  // error instead of running the service. A service may also refuse by throwing a ConflictError or a
+  // ValidationError before it writes anything: its message is flashed the same way.
   refusal?: string | null
 }
 
@@ -90,17 +91,22 @@ async function outcome<T>(
 ): Promise<['success' | 'error', string]> {
   if (!found) return ['error', config.errorMessage(name)]
   if (refusal) return ['error', refusal]
-  return (await runService(run, config.assertSuccess))
-    ? ['success', config.successMessage(name)]
-    : ['error', config.errorMessage(name)]
+  const ran = await runService(run, config.assertSuccess)
+  if (typeof ran === 'string') return ['error', ran]
+  return ran ? ['success', config.successMessage(name)] : ['error', config.errorMessage(name)]
 }
 
-/** Runs the lifecycle service: whether it produced the state it was asked for. A missing member reads as a failure. */
-async function runService<T>(run: () => Promise<T>, assertSuccess?: (result: T) => boolean): Promise<boolean> {
+/**
+ * Runs the lifecycle service: whether it produced the state it was asked for, or why it refused to. A missing member
+ * reads as a failure. A refusal (a conflict, a value that does not hold) is thrown before the service writes anything,
+ * and its message is the one to show.
+ */
+async function runService<T>(run: () => Promise<T>, assertSuccess?: (result: T) => boolean): Promise<boolean | string> {
   try {
     const result = await run()
     return assertSuccess == null || assertSuccess(result)
   } catch (error) {
+    if (error instanceof ConflictError || error instanceof ValidationError) return error.message
     if (!(error instanceof NotFoundError)) throw error
     return false
   }

@@ -3,6 +3,7 @@
 export { type BranchReport, getBranchReport } from './server/branch-report.queries'
 export { getGroups } from './server/groups.server'
 export * as memberAggregate from './server/member.aggregate'
+export { markInactiveSince } from './server/member-inactivity.aggregate'
 export { activeMemberNames, activeMembers, memberProfile } from './server/member-reads.queries'
 export { getPioneerActivitySummary } from './server/pioneer-activity.queries'
 export * as pioneerEnrolmentAggregate from './server/pioneer-enrolment.aggregate'

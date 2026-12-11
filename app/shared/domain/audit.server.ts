@@ -152,6 +152,7 @@ export const AuditAction = {
   MemberLeft: 'member.left',
   MemberReturned: 'member.returned',
   PublisherInactivated: 'publisher.inactivated',
+  PublisherInactiveMonthChanged: 'publisher.inactive_month_changed',
   PublisherReactivated: 'publisher.reactivated',
 
   // Account / Member linking
