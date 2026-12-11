@@ -12,9 +12,10 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Lecteur · Lecture de la Bible
 DESCRIPTION:Réunion de semaine — Joyaux de la Parole de Dieu\n\nBonne p
- réparation !\nTout le programme : https://reference.test/board/dynamic/3/
- viewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+ réparation !\nTout le programme : https://reference.test/board/dynamic/<i
+ d>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -25,9 +26,10 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Orateur · 1re partie
 DESCRIPTION:Réunion de semaine — Vie chrétienne\n\nBonne préparation 
- !\nTout le programme : https://reference.test/board/dynamic/3/viewer?event
- Id=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+ !\nTout le programme : https://reference.test/board/dynamic/<id>/viewer?ev
+ entId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -38,8 +40,9 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Président
 DESCRIPTION:Réunion de semaine\n\nBonne préparation !\nTout le programme
-  : https://reference.test/board/dynamic/3/viewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+  : https://reference.test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -50,8 +53,9 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Sujet de référence
 DESCRIPTION:Réunion de semaine\n\nBonne préparation !\nTout le programme
-  : https://reference.test/board/dynamic/3/viewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+  : https://reference.test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -62,8 +66,9 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Micro gauche · Réunion de semaine
 DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
- .test/board/dynamic/3/viewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+ .test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -75,8 +80,9 @@ DTEND:20270313T104500Z
 SUMMARY:Cantique et prière de conclusion
 DESCRIPTION:Réunion du week-end\nVous préparez cette partie avec Marc PE
  TIT (Lecteur).\n\nBonne préparation !\nTout le programme : https://refere
- nce.test/board/dynamic/4/viewer?eventId=4
-URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
+ nce.test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -87,8 +93,9 @@ DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
 SUMMARY:Président
 DESCRIPTION:Réunion du week-end\n\nBonne préparation !\nTout le programm
- e : https://reference.test/board/dynamic/4/viewer?eventId=4
-URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
+ e : https://reference.test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -99,8 +106,9 @@ DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
 SUMMARY:Sujet de référence
 DESCRIPTION:Réunion du week-end\n\nBonne préparation !\nTout le programm
- e : https://reference.test/board/dynamic/4/viewer?eventId=4
-URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
+ e : https://reference.test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -111,8 +119,9 @@ DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
 SUMMARY:Micro gauche · Réunion du week-end
 DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
- .test/board/dynamic/4/viewer?eventId=4
-URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
+ .test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 END:VCALENDAR

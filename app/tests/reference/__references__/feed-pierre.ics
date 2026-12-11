@@ -12,9 +12,10 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Orateur · Perles spirituelles
 DESCRIPTION:Réunion de semaine — Joyaux de la Parole de Dieu\n\nBonne p
- réparation !\nTout le programme : https://reference.test/board/dynamic/3/
- viewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+ réparation !\nTout le programme : https://reference.test/board/dynamic/<i
+ d>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -25,9 +26,10 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Élève · 3e partie
 DESCRIPTION:Réunion de semaine — Applique-toi au ministère\n\nBonne pr
- éparation !\nTout le programme : https://reference.test/board/dynamic/3/v
- iewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+ éparation !\nTout le programme : https://reference.test/board/dynamic/<id
+ >/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -38,8 +40,9 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Préposé à l’accueil · Réunion de semaine
 DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
- .test/board/dynamic/3/viewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+ .test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -50,8 +53,9 @@ DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
 SUMMARY:Conducteur · Étude de La Tour de Garde
 DESCRIPTION:Réunion du week-end\n\nBonne préparation !\nTout le programm
- e : https://reference.test/board/dynamic/4/viewer?eventId=4
-URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
+ e : https://reference.test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -62,8 +66,9 @@ DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
 SUMMARY:Préposé à l’accueil · Réunion du week-end
 DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
- .test/board/dynamic/4/viewer?eventId=4
-URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
+ .test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 END:VCALENDAR

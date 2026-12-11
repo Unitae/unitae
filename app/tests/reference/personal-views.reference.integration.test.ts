@@ -62,6 +62,8 @@ const PEOPLE_WITH_ACCOUNTS = ['paul', 'jean', 'luc', 'marc', 'pierre', 'hugo', '
 const IN_TWO_MONTHS = new Date('2027-05-03T09:00:00Z')
 /** The id at the end of a calendar item's UID: the rest of it says what the item is, and calendars key on it. */
 const UID_ID = /^(UID:[a-z-]+-)\d+/gm
+const PROGRAMME_IDS = /\/board\/dynamic\/\d+\/viewer\?eventId=\d+/g
+const PROGRAMME_MASK = '/board/dynamic/<id>/viewer?eventId=<id>'
 
 type Db = Parameters<Parameters<typeof withScope>[1]>[0]
 
@@ -139,7 +141,13 @@ describe('what each person reads', () => {
 
     // The items come in no defined order, which calendars ignore: by start, kind and title here.
     const order = (item: (typeof items)[number]) => `${item.start.toISOString()} ${item.kind} ${item.summary}`
-    const sorted = [...items].sort((a, b) => compareText(order(a), order(b)))
+    // A programme's address carries ids, which differ from database to database: masked before the lines are folded.
+    const masked = items.map(item => ({
+      ...item,
+      description: item.description.replace(PROGRAMME_IDS, PROGRAMME_MASK),
+      link: item.link?.replace(PROGRAMME_IDS, PROGRAMME_MASK),
+    }))
+    const sorted = [...masked].sort((a, b) => compareText(order(a), order(b)))
     const ics = buildPersonalCalendarIcs({ items: sorted, userLabel: person, uidDomain: 'reference.test' })
 
     await expect(ics.replace(UID_ID, '$1<id>')).toMatchFileSnapshot(`./__references__/feed-${person}.ics`)

@@ -12,8 +12,9 @@ DTSTART:20270309T180000Z
 DTEND:20270309T194500Z
 SUMMARY:Micro droite · Réunion de semaine
 DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
- .test/board/dynamic/3/viewer?eventId=1
-URL;VALUE=URI:https://reference.test/board/dynamic/3/viewer?eventId=1
+ .test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
@@ -24,8 +25,9 @@ DTSTART:20270313T090000Z
 DTEND:20270313T104500Z
 SUMMARY:Micro droite · Réunion du week-end
 DESCRIPTION:Merci pour votre aide !\nTout le programme : https://reference
- .test/board/dynamic/4/viewer?eventId=4
-URL;VALUE=URI:https://reference.test/board/dynamic/4/viewer?eventId=4
+ .test/board/dynamic/<id>/viewer?eventId=<id>
+URL;VALUE=URI:https://reference.test/board/dynamic/<id>/viewer?eventId=<id
+ >
 LAST-MODIFIED:20270303T090000Z
 END:VEVENT
 BEGIN:VEVENT
