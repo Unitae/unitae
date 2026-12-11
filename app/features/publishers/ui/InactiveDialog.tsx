@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Form } from 'react-router'
 
-import { type CalendarMonth, monthOfInactivity } from '~/features/publishers/model/inactive-month'
+import type { CalendarMonth } from '~/features/publishers/model/inactive-month'
 import type { PublisherRecord } from '~/features/publishers/server/publisher-record.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -37,7 +37,7 @@ function yearsFor(record: PublisherRecord, current: CalendarMonth): number[] {
 export function InactiveDialog({ open, onClose, record, action, today }: InactiveDialogProps) {
   const current = { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }
   const correction = record.inactiveAt != null
-  const [since, setSince] = useState<CalendarMonth>(record.inactiveAt ? monthOfInactivity(record.inactiveAt) : current)
+  const [since, setSince] = useState<CalendarMonth>(record.inactiveSince ?? current)
   return (
     <Dialog open={open} onOpenChange={next => !next && onClose()}>
       <DialogContent>

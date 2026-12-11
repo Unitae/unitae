@@ -28,20 +28,24 @@ interface LifecycleActionConfig<T> {
   // flag). Surfaces an error flash instead of success.
   assertSuccess?: (result: T) => boolean
   // Why the submitted form cannot be applied (e.g. a departure dated in the future): flashed as the
-  // error instead of running the service. A service may also refuse by throwing a ConflictError or a
-  // ValidationError before it writes anything: its message is flashed the same way.
+  // error instead of running the service.
   refusal?: string | null
+  // The service refuses by throwing a ConflictError or a ValidationError, whose message is flashed. Only
+  // for a service that throws them before it writes anything: the error is caught inside the
+  // transaction, which then commits whatever was already written.
+  refusesByThrowing?: boolean
 }
 
 /**
- * Shared shell for the four Member lifecycle action routes
- * (mark-as-left, mark-as-returned, make-publisher, make-student). All share:
+ * Shared shell for the Member lifecycle action routes (mark-as-left, mark-as-returned,
+ * mark-as-active, mark-as-inactive, make-publisher, make-student). All share:
  *
  *  1. Gate on `Permission.CanManagePublisherLifecycle`.
  *  2. Parse `:publisherId` as a `MemberId` brand.
  *  3. Self-X guard — the actor can't change their own publisher status.
  *  4. Look up the Member to compose a "{firstname lastname}" flash message.
- *  5. Run the service, catching `NotFoundError` to flash instead of 500.
+ *  5. Run the service, catching `NotFoundError` (and, for a service that refuses by throwing, its
+ *     refusal) to flash instead of 500.
  *  6. Redirect to the previous page (or the publisher view).
  */
 export function runLifecycleAction<T>(config: LifecycleActionConfig<T>): Promise<Response> {
@@ -91,23 +95,26 @@ async function outcome<T>(
 ): Promise<['success' | 'error', string]> {
   if (!found) return ['error', config.errorMessage(name)]
   if (refusal) return ['error', refusal]
-  const ran = await runService(run, config.assertSuccess)
-  if (typeof ran === 'string') return ['error', ran]
-  return ran ? ['success', config.successMessage(name)] : ['error', config.errorMessage(name)]
+  const ran = await runService(run, config)
+  if (ran.kind === 'refused') return ['error', ran.message]
+  return ran.kind === 'done' ? ['success', config.successMessage(name)] : ['error', config.errorMessage(name)]
 }
 
+type ServiceOutcome = { kind: 'done' } | { kind: 'failed' } | { kind: 'refused'; message: string }
+
 /**
- * Runs the lifecycle service: whether it produced the state it was asked for, or why it refused to. A missing member
- * reads as a failure. A refusal (a conflict, a value that does not hold) is thrown before the service writes anything,
- * and its message is the one to show.
+ * Runs the lifecycle service: whether it produced the state it was asked for, failed to (a missing member, a
+ * post-condition not met), or, for a service that refuses by throwing, why it refused.
  */
-async function runService<T>(run: () => Promise<T>, assertSuccess?: (result: T) => boolean): Promise<boolean | string> {
+async function runService<T>(run: () => Promise<T>, config: LifecycleActionConfig<T>): Promise<ServiceOutcome> {
   try {
     const result = await run()
-    return assertSuccess == null || assertSuccess(result)
+    return config.assertSuccess == null || config.assertSuccess(result) ? { kind: 'done' } : { kind: 'failed' }
   } catch (error) {
-    if (error instanceof ConflictError || error instanceof ValidationError) return error.message
+    if (config.refusesByThrowing && (error instanceof ConflictError || error instanceof ValidationError)) {
+      return { kind: 'refused', message: error.message }
+    }
     if (!(error instanceof NotFoundError)) throw error
-    return false
+    return { kind: 'failed' }
   }
 }

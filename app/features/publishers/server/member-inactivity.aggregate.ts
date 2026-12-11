@@ -10,17 +10,15 @@ import {
   type InactiveMonthRefusal,
   inactiveMonthRefusal,
   inactiveSinceDate,
+  type LifeDates,
+  monthOfDay,
   monthOfInactivity,
 } from '../model/inactive-month'
 import { GROUP_LISTING_SELECT, touchGroupsOnListingChange } from './group-listing.server'
 
-// A Member write of its own, beside member.aggregate.ts, which is at its file-size budget.
+// Inactivity's own Member write, apart from member.aggregate.ts.
 
-function monthOfDay(day: Date): CalendarMonth {
-  return { year: day.getUTCFullYear(), month: day.getUTCMonth() }
-}
-
-const REFUSAL: Record<InactiveMonthRefusal, (dates: { baptismDate: Date | null }) => string> = {
+const REFUSAL: Record<InactiveMonthRefusal, (dates: LifeDates) => string> = {
   invalid: () => m.publishers_form_error_date(),
   future: () => m.publishers_inactive_error_future(),
   'not-after-baptism': ({ baptismDate }) =>
@@ -39,11 +37,11 @@ function monthLabel({ year, month }: CalendarMonth): string {
 
 /**
  * Marks a publisher inactive from `since`, a month up to `current` (the congregation's), or corrects the month of
- * someone already inactive. Refused, with a message saying why: someone who left or is not a publisher, a month
- * still to come, not after their baptism or before their birth, and a month at or before a report saying they
- * preached, since they cannot
- * have been inactive then. That report has to be removed first. The automatic rule (evaluateInactiveStatus) keeps
- * marking and clearing inactivity from the reports on its own.
+ * someone already inactive; a correction to the month they already have changes nothing. Refused before anything is
+ * written, with a message saying why: someone who left, was anonymised or is not a publisher, a month still to come,
+ * one not after their baptism or before their birth, and one at or before a report saying they preached, since they
+ * cannot have been inactive then. The automatic rule (evaluateInactiveStatus) keeps marking and clearing inactivity
+ * from the reports on its own.
  */
 export async function markInactiveSince(
   db: TransactionClient,
@@ -52,7 +50,7 @@ export async function markInactiveSince(
   actorId: number,
   since: CalendarMonth,
   current: CalendarMonth,
-) {
+): Promise<void> {
   const before = await db.member.findFirst({
     where: { id: memberId, congregationId },
     select: { ...GROUP_LISTING_SELECT, birthDate: true, baptismDate: true },
@@ -61,6 +59,8 @@ export async function markInactiveSince(
   if (before.leftAt != null || before.anonymizedAt != null || !before.isPublisher) {
     throw new ConflictError(m.publishers_inactive_error_not_publisher())
   }
+  const was = before.inactiveAt ? monthOfInactivity(before.inactiveAt) : null
+  if (was && was.year === since.year && was.month === since.month) return
   const refused = inactiveMonthRefusal(since, current, before)
   if (refused) throw new ValidationError('since', REFUSAL[refused](before))
 
@@ -88,15 +88,11 @@ export async function markInactiveSince(
   await touchGroupsOnListingChange(db, congregationId, memberId, before, after)
 
   audit({
-    action: before.inactiveAt ? AuditAction.PublisherInactiveMonthChanged : AuditAction.PublisherInactivated,
+    action: was ? AuditAction.PublisherInactiveMonthChanged : AuditAction.PublisherInactivated,
     congregationId,
     actorId,
     entityType: 'Member',
     entityId: memberId,
-    metadata: before.inactiveAt
-      ? { from: monthKey(monthOfInactivity(before.inactiveAt)), since: monthKey(since) }
-      : { trigger: 'manual', since: monthKey(since) },
+    metadata: was ? { from: monthKey(was), since: monthKey(since) } : { trigger: 'manual', since: monthKey(since) },
   })
-
-  return after
 }

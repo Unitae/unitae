@@ -68,6 +68,18 @@ describe('getPublisherRecord', () => {
     })
   })
 
+  // The month inactivity starts is read on the server, as the S-1 reads it: a browser in another zone would read some
+  // stored instants (midnight on the 1st, from the automatic rule) as the month before.
+  it('gives the month someone became inactive as the S-1 counts it, and none when they are active', async () => {
+    const automatic = { ...ROW, inactiveAt: new Date(2024, 2, 1) } as unknown as typeof ROW
+
+    expect((await getPublisherRecord(fakeDb(automatic).db, 12, 1, { withLogin: false }))?.inactiveSince).toEqual({
+      year: 2024,
+      month: 2,
+    })
+    expect((await getPublisherRecord(fakeDb(ROW).db, 12, 1, { withLogin: false }))?.inactiveSince).toBeNull()
+  })
+
   it('leaves the login out for everyone else', async () => {
     const { db, findFirst } = fakeDb(ROW)
     const record = await getPublisherRecord(db, 12, 1, { withLogin: false })

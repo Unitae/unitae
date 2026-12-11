@@ -31,8 +31,10 @@ const { monthOfInactivity } = await import('../model/inactive-month')
 const { wasInactiveDuring } = await import('../model/inactive')
 const { ConflictError, ValidationError } = await import('~/shared/errors/app-error.server')
 
-const YEAR_2018_RE = /2018/
-const YEAR_2026_RE = /2026/
+// The refusals name the month: the baptism's, and the latest report where they preached.
+const DECEMBER_2018_RE = /décembre 2018/
+const APRIL_2026_RE = /avril 2026/
+const MARCH_2026_RE = /mars 2026/
 
 const ts = Date.now()
 let congId: number
@@ -62,7 +64,14 @@ afterAll(async () => {
 })
 
 async function publisher(
-  data: { birthDate?: Date; baptismDate?: Date; inactiveAt?: Date; leftAt?: Date; isPublisher?: boolean } = {},
+  data: {
+    birthDate?: Date
+    baptismDate?: Date
+    inactiveAt?: Date
+    leftAt?: Date
+    anonymizedAt?: Date
+    isPublisher?: boolean
+  } = {},
 ) {
   n += 1
   const overseer = await testDb.member.create({
@@ -80,6 +89,7 @@ async function publisher(
       baptismDate: data.baptismDate ?? null,
       inactiveAt: data.inactiveAt ?? null,
       leftAt: data.leftAt ?? null,
+      anonymizedAt: data.anonymizedAt ?? null,
       publisherGroupId: group.id,
       congregationId: congId,
     },
@@ -169,7 +179,7 @@ describe('markInactiveSince', () => {
     const refusal = mark(member.id, { year: 2018, month: 11 })
 
     await expect(refusal).rejects.toBeInstanceOf(ValidationError)
-    await expect(refusal).rejects.toThrow(YEAR_2018_RE)
+    await expect(refusal).rejects.toThrow(DECEMBER_2018_RE)
     expect(await inactiveAtOf(member.id)).toBeNull()
 
     await mark(member.id, { year: 2019, month: 0 })
@@ -185,8 +195,40 @@ describe('markInactiveSince', () => {
     const refusal = mark(member.id, { year: 2025, month: 11 })
 
     await expect(refusal).rejects.toBeInstanceOf(ConflictError)
-    await expect(refusal).rejects.toThrow(YEAR_2026_RE)
+    await expect(refusal).rejects.toThrow(APRIL_2026_RE)
     expect(await inactiveAtOf(member.id)).toBeNull()
+  })
+
+  it('refuses the very month of a report where they preached, and accepts the month after', async () => {
+    const { member } = await publisher()
+    await report(member.id, 2026, 1, true)
+    await report(member.id, 2026, 2, true)
+
+    await expect(mark(member.id, { year: 2026, month: 2 })).rejects.toThrow(MARCH_2026_RE)
+    expect(await inactiveAtOf(member.id)).toBeNull()
+
+    await mark(member.id, { year: 2026, month: 3 })
+    expect(await inactiveAtOf(member.id)).not.toBeNull()
+  })
+
+  it('refuses a correction to a month before a report where they preached, keeping the month they had', async () => {
+    const was = new Date(2026, 10, 1, 12)
+    const { member } = await publisher({ inactiveAt: was })
+    await report(member.id, 2026, 2, true)
+
+    await expect(mark(member.id, { year: 2026, month: 0 })).rejects.toBeInstanceOf(ConflictError)
+
+    expect(await inactiveAtOf(member.id)).toEqual(was)
+  })
+
+  it('changes nothing, and records nothing, for a correction to the month they already have', async () => {
+    const was = new Date(2026, 10, 1, 12)
+    const { member } = await publisher({ inactiveAt: was })
+
+    await mark(member.id, { year: 2026, month: 10 })
+
+    expect(await inactiveAtOf(member.id)).toEqual(was)
+    expect(auditMock).not.toHaveBeenCalled()
   })
 
   it('accepts a month after the last report where they preached', async () => {
@@ -199,11 +241,13 @@ describe('markInactiveSince', () => {
     expect(await inactiveAtOf(member.id)).not.toBeNull()
   })
 
-  it('refuses someone who left, or who is not a publisher', async () => {
+  it('refuses someone who left, was anonymised, or is not a publisher', async () => {
     const left = await publisher({ leftAt: new Date('2026-03-01T00:00:00Z') })
+    const anonymised = await publisher({ anonymizedAt: new Date('2026-03-01T00:00:00Z') })
     const student = await publisher({ isPublisher: false })
 
-    await expect(mark(left.member.id, { year: 2026, month: 0 })).rejects.toBeInstanceOf(ConflictError)
-    await expect(mark(student.member.id, { year: 2026, month: 0 })).rejects.toBeInstanceOf(ConflictError)
+    for (const { member } of [left, anonymised, student]) {
+      await expect(mark(member.id, { year: 2026, month: 0 })).rejects.toBeInstanceOf(ConflictError)
+    }
   })
 })

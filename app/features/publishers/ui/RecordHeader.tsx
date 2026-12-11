@@ -68,7 +68,6 @@ export function RecordStatusNote({ record, timeZone, anonymisedOn }: StatusNoteP
   const locale = getLocale()
   const day = (date: Date) =>
     formatEventDate(date, timeZone, locale, { day: 'numeric', month: 'long', year: 'numeric' })
-  const month = (date: Date) => formatEventDate(date, timeZone, locale, { month: 'long', year: 'numeric' })
 
   if (record.leftAt) {
     return (
@@ -77,11 +76,17 @@ export function RecordStatusNote({ record, timeZone, anonymisedOn }: StatusNoteP
       </Note>
     )
   }
-  if (record.inactiveAt) {
+  if (record.inactiveSince) {
+    // The month the S-1 counts from, read on the server: the instant stored may fall on another day in this zone.
+    const since = new Date(Date.UTC(record.inactiveSince.year, record.inactiveSince.month, 15))
     return (
       <Note
         status={
-          <Status tone="warning">{m.publishers_record_inactive_since({ date: month(record.inactiveAt) })}</Status>
+          <Status tone="warning">
+            {m.publishers_record_inactive_since({
+              date: formatEventDate(since, 'UTC', locale, { month: 'long', year: 'numeric' }),
+            })}
+          </Status>
         }
       >
         {m.publishers_record_inactive_note()}

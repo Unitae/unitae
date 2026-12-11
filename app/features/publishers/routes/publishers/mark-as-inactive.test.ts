@@ -27,7 +27,7 @@ vi.mock('~/features/publishers/index.server', () => ({
 
 const { formRequest, respond, routeContext } = await import('~/tests/helpers/route-action')
 const { Permission } = await import('~/shared/types/permission')
-const { ConflictError } = await import('~/shared/errors/app-error.server')
+const { ConflictError, ValidationError } = await import('~/shared/errors/app-error.server')
 const route = await import('./mark-as-inactive')
 
 function markInactive(fields: Record<string, string>) {
@@ -71,6 +71,22 @@ describe('marking a publisher as inactive', () => {
     expect(flashes).toEqual([
       ['error', 'A report says Nathan GIRARD preached in April 2026. Remove that report first.'],
     ])
+  })
+
+  it('says why the month does not hold, in the words of the refusal', async () => {
+    refusal.error = new ValidationError('since', 'The month cannot be in the future.')
+
+    await markInactive({ month: '0', year: '2028' })
+
+    expect(flashes).toEqual([['error', 'The month cannot be in the future.']])
+  })
+
+  it('refuses a month sent without its year, or a correction without a month, changing nothing', async () => {
+    await markInactive({ month: '2' })
+    await markInactive({ correction: '1' })
+
+    expect(calls).toEqual([])
+    expect(flashes.map(([kind]) => kind)).toEqual(['error', 'error'])
   })
 
   it('names a correction as one', async () => {
