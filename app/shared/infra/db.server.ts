@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '~/database/generated/client'
+import { discardAfterCommit, holdAfterCommit, runAfterCommit } from '~/shared/infra/after-commit.server'
 
 const poolMax = Number.parseInt(process.env.DB_POOL_MAX ?? '10', 10)
 const connectionString = process.env.DB_RUNTIME_URL ?? process.env.DB_URL
@@ -30,20 +31,32 @@ type TransactionOptions = Parameters<typeof db.$transaction>[1]
  * `options` is passed through to `db.$transaction` — use it to extend
  * the default 5s `timeout` for long-running batch work (e.g. imports).
  */
-function withScope<T>(
+async function withScope<T>(
   congregationId: number,
   fn: (tx: TransactionClient, congregationId: number) => Promise<T>,
   options?: TransactionOptions,
 ): Promise<T> {
-  return db.$transaction(async tx => {
-    // Bound parameter (not string interpolation) so this security-critical
-    // statement stays injection-proof even if congregationId ever stops being a number.
-    // `set_config(..., true)` is the transaction-local equivalent of `SET LOCAL`.
-    await tx.$executeRawUnsafe('SELECT set_config($1, $2, true)', 'app.congregation_id', String(congregationId))
-    // congregationId is also handed to the callback so service helpers can scope
-    // their `where` clauses by it (defence-in-depth over RLS) without re-reading context.
-    return fn(tx, congregationId)
-  }, options)
+  // What must wait for the commit (an instant e-mail, see after-commit.server.ts) is held on the transaction, run once
+  // it commits, and dropped when it rolls back.
+  let scoped: TransactionClient | undefined
+  try {
+    const value = await db.$transaction(async tx => {
+      scoped = tx
+      holdAfterCommit(tx)
+      // Bound parameter (not string interpolation) so this security-critical
+      // statement stays injection-proof even if congregationId ever stops being a number.
+      // `set_config(..., true)` is the transaction-local equivalent of `SET LOCAL`.
+      await tx.$executeRawUnsafe('SELECT set_config($1, $2, true)', 'app.congregation_id', String(congregationId))
+      // congregationId is also handed to the callback so service helpers can scope
+      // their `where` clauses by it (defence-in-depth over RLS) without re-reading context.
+      return fn(tx, congregationId)
+    }, options)
+    if (scoped != null) await runAfterCommit(scoped)
+    return value
+  } catch (error) {
+    if (scoped != null) discardAfterCommit(scoped)
+    throw error
+  }
 }
 
 type TransactionClient = Parameters<Parameters<typeof db.$transaction>[0]>[0]

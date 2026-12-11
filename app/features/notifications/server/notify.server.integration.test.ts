@@ -32,6 +32,9 @@ let primaryCongId: number
 let otherCongId: number
 
 const { notify } = await import('./notify.server')
+const { emailQueue } = await import('~/shared/infra/email-queue.server')
+// The app's own wrapper: it holds an instant e-mail until its transaction commits.
+const { withScope: withAppScope } = await import('~/shared/infra/db.server')
 
 beforeAll(async () => {
   const primaryCong = await testDb.congregation.create({
@@ -189,5 +192,39 @@ describe('notify debounce isolation (integration)', () => {
     expect(events).toHaveLength(2)
     expect(events[0].status).toBe('cancelled')
     expect(events[1].status).toBe('pending')
+  })
+})
+
+describe('an instant notice inside a scoped transaction (integration)', () => {
+  class Refused extends Error {}
+
+  function instant(congregationId: number) {
+    return {
+      type: 'territory.sync.completed',
+      entityType: 'Territory',
+      entityId: ts + 3,
+      congregationId,
+      recipientRole: 'none',
+    }
+  }
+
+  it('is never queued when the action then fails and its writes roll back', async () => {
+    vi.mocked(emailQueue.add).mockClear()
+    await expect(
+      withAppScope(primaryCongId, async tx => {
+        await notify(tx, instant(primaryCongId))
+        throw new Refused()
+      }),
+    ).rejects.toBeInstanceOf(Refused)
+    expect(emailQueue.add).not.toHaveBeenCalled()
+  })
+
+  it('is queued once the action’s writes are saved', async () => {
+    vi.mocked(emailQueue.add).mockClear()
+    await withAppScope(primaryCongId, async tx => {
+      await notify(tx, instant(primaryCongId))
+      expect(emailQueue.add).not.toHaveBeenCalled()
+    })
+    expect(emailQueue.add).toHaveBeenCalledTimes(1)
   })
 })
