@@ -25,7 +25,7 @@ With the right to view activity, on a computer or tablet:
 
 ![The activity export window: the format and the period](capture:activity-export)
 
-The ZIP file only holds publishers with at least one report in the year. The credit of hours granted to pioneers appears in no export.
+The ZIP file only holds publishers with at least one report in the year. The credit of hours granted to a pioneer never counts in the hours: the S-21 record writes it at the start of the month’s remarks, and neither the S-1 nor the summary shows it.
 
 ## The month’s report to the branch (S-1)
 

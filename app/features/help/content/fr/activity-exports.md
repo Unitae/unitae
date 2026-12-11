@@ -25,7 +25,7 @@ Avec le droit de voir l’activité, sur un ordinateur ou une tablette :
 
 ![La fenêtre d’export des activités : le format et la période](capture:activity-export)
 
-Le fichier ZIP ne contient que les proclamateurs qui ont au moins un rapport dans l’année. Le crédit d’heures accordé aux pionniers n’apparaît dans aucun export.
+Le fichier ZIP ne contient que les proclamateurs qui ont au moins un rapport dans l’année. Le crédit d’heures accordé à un pionnier n’entre jamais dans les heures : la fiche S-21 l’inscrit en tête des observations du mois, et ni le S-1 ni le récapitulatif ne le montrent.
 
 ## Le rapport du mois à la filiale (S-1)
 

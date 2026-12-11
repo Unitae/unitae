@@ -147,7 +147,7 @@ export function PublisherActivityDocument({ publisher, serviceYear }: PublisherA
                   </Text>
                 </TableCell>
                 <TableCell width={'30%'} borderRight={true}>
-                  <Text style={[styles.text, { fontSize: 10 }]}>{activity.notes}</Text>
+                  <Text style={[styles.text, { fontSize: 10 }]}>{activity.remarks}</Text>
                 </TableCell>
               </TableRow>
             )

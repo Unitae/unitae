@@ -981,7 +981,7 @@ model PublisherActivity {
   notes       String        @default("")
   // Approved hour credit the secretary grants on top of reported field hours (school
   // attendance, approved assignments…). Counts toward pioneer pace and goals only —
-  // never into exports, which stay pure field service. Null = no credit.
+  // never into the reported hours. The S-21 record writes it at the start of the month's remarks. Null = no credit.
   creditHours Int?
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
