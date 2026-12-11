@@ -80,7 +80,8 @@ It posts the JSON to `POST /programs/workbook` (`routes/programs/workbook.tsx`).
 `schemas/workbook.schema.ts` (issue, language, 1 to 12 weeks, Monday starts, 1 to 20 parts a week with unique numbers,
 the section and kind vocabularies, lengths and sizes, up to 60 unread weeks). The server answers `{ ok, issue, weeks }`,
 a 400 with the first refused field (logged), or a 403. A drop says where it failed: the PDF is protected, is not a
-workbook, the connection dropped, or the server refused it.
+workbook, the reader failed on it (logged), the connection dropped, or the server refused it. A session that ended is a refusal:
+the sign-in redirect is read as forbidden, not followed.
 
 Who may post: whoever may change a program schedule, through `canEditProgrammeSchedules`
 (`server/schedule-rights.server.ts`): « Manage », or the responsible role of any program-kind schedule template. Saving
