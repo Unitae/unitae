@@ -1,3 +1,4 @@
+import { afterCommit } from '~/shared/infra/after-commit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { emailQueue } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -49,8 +50,8 @@ export async function notify(db: TransactionClient, params: NotifyParams): Promi
     return
   }
 
-  // Instant — push directly to BullMQ
-  await pushToEmailQueue(resolvedParams)
+  // Instant: pushed to BullMQ once the transaction commits, so a change that rolls back never e-mails anyone.
+  await afterCommit(db, () => pushToEmailQueue(resolvedParams))
 }
 
 async function handleCancellation(
@@ -87,7 +88,7 @@ async function handleCancellation(
   if (fallback.debounceMinutes > 0 || params.leavesAt != null) {
     await queueDebounced(db, params, fallback.debounceMinutes)
   } else {
-    await pushToEmailQueue(params)
+    await afterCommit(db, () => pushToEmailQueue(params))
   }
 }
 

@@ -27,6 +27,13 @@ NOTIFICATION_TYPES                    renderNotificationEmail    derivePreferenc
 **Runtime dispatch** — `notify()` enqueues; the BullMQ worker renders and delivers.
 Instant and debounced paths converge at the worker.
 
+An instant notice is pushed to the queue only once its transaction commits (`afterCommit`,
+`app/shared/infra/after-commit.server.ts`). `withScope` holds the push and runs it after the commit, or drops it when the
+transaction rolls back. A savepoint that rolls back (`inSavepoint`) drops the pushes held since it opened. So an action
+that is refused after telling someone (the workbook apply's order, for example) e-mails nobody. A client no
+`withScope` holds, such as a test's own transaction or a job's unscoped client, pushes at once. A debounced notice is a
+row in the transaction, so it goes with the rollback anyway.
+
 ```
 notify(db, params)
        │

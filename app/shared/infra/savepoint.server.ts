@@ -1,3 +1,4 @@
+import { markAfterCommit, rewindAfterCommit } from './after-commit.server'
 import type { TransactionClient } from './db.server'
 
 let next = 0
@@ -18,7 +19,8 @@ export class SavepointLostError extends Error {
  * it aborts only the step: its own writes are undone and the error rejects, while the transaction goes on and commits
  * what came before. Without it, Postgres aborts the whole transaction, and a caller that catches the error commits
  * nothing, silently: the page reports a change that was never saved. One at a time on a transaction: two at once share
- * its connection and undo each other's savepoints.
+ * its connection and undo each other's savepoints. What the step held for the commit (an instant e-mail) goes with its
+ * writes when it rolls back.
  */
 export async function inSavepoint<T>(db: TransactionClient, step: () => Promise<T>): Promise<T> {
   next = (next + 1) % 1_000_000
@@ -29,6 +31,7 @@ export async function inSavepoint<T>(db: TransactionClient, step: () => Promise<
     // An earlier statement of the transaction failed: there is nothing to save, and nothing will be committed.
     throw new SavepointLostError(aborted)
   }
+  const mark = markAfterCommit(db)
   try {
     const value = await step()
     await db.$executeRawUnsafe(`RELEASE SAVEPOINT ${name}`)
@@ -39,6 +42,7 @@ export async function inSavepoint<T>(db: TransactionClient, step: () => Promise<
     } catch (lost) {
       throw new SavepointLostError(lost)
     }
+    rewindAfterCommit(db, mark)
     throw error
   }
 }
