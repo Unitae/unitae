@@ -43,4 +43,4 @@ Un rapport rendu se corrige à tout moment, quel que soit le mois : ouvrez-le, c
 
 Avec le droit de modifier l’activité enregistrée, le secrétaire accorde aussi un **Crédit d’heures** à un pionnier : il compte pour son objectif, et la fiche S-21 l’inscrit en tête des observations du mois, jamais dans les heures. Ce même droit permet aussi de **Supprimer** un rapport : le mois redevient « Sans rapport », et le rapport disparaît de la fiche S-21.
 
-Après six rapports de suite où il n’a pas prêché, un proclamateur passe inactif. Le statut se lève au prochain rapport où il a prêché.
+Après six rapports de suite où il n’a pas prêché, un proclamateur passe inactif. Le statut se lève au prochain rapport où il a prêché, pour un mois où il est noté inactif : un rapport plus ancien ne change rien.

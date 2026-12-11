@@ -411,6 +411,44 @@ describe('evaluateInactiveStatus', () => {
     })
   })
 
+  // Catching up on reports from before the month someone became inactive: they preached then, which says nothing of
+  // the months since. Only a report from that month on lifts the inactivity (#865).
+  it('keeps inactive when a report from before the inactive month says they preached', async () => {
+    const sinceMarch2024 = new Date(2024, 2, 1, 12)
+    mockDb.member.findUnique.mockResolvedValue({ inactiveAt: sinceMarch2024, isPublisher: true, leftAt: null })
+    mockDb.member.findFirst.mockResolvedValue({ id: publisherId, inactiveAt: sinceMarch2024 })
+
+    await evaluateInactiveStatus(mockDb as never, {
+      publisherId,
+      congregationId,
+      actorId,
+      trigger: 'activity-created',
+      triggeringActivity: preached(2024, 1),
+    })
+
+    expect(mockDb.member.update).not.toHaveBeenCalled()
+    expect(audit).not.toHaveBeenCalled()
+  })
+
+  it('clears inactive when the report saying they preached is from the inactive month', async () => {
+    const sinceMarch2024 = new Date(2024, 2, 1, 12)
+    mockDb.member.findUnique.mockResolvedValue({ inactiveAt: sinceMarch2024, isPublisher: true, leftAt: null })
+    mockDb.member.findFirst.mockResolvedValue({ id: publisherId, inactiveAt: sinceMarch2024 })
+
+    await evaluateInactiveStatus(mockDb as never, {
+      publisherId,
+      congregationId,
+      actorId,
+      trigger: 'activity-updated',
+      triggeringActivity: preached(2024, 2),
+    })
+
+    expect(mockDb.member.update).toHaveBeenCalledWith({
+      where: { id_congregationId: { id: publisherId, congregationId } },
+      data: { inactiveAt: null },
+    })
+  })
+
   it('keeps inactive when a 0-hour report arrives on an already-inactive publisher', async () => {
     mockDb.member.findUnique.mockResolvedValue({
       inactiveAt: new Date('2026-01-01'),
