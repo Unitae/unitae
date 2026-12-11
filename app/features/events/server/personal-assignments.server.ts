@@ -172,7 +172,8 @@ function answerText(answer: AudienceEvent['answers'][number]): string[] {
 
 // A title's words, the most telling first: a calendar on a phone cuts it short. One rule for every kind of event, since
 // nothing tells a meeting from a cleaning week. A part: the slot the person holds, as the part names it, then what it is
-// (its subject, otherwise its name); the day says which meeting. A duty: its name, then the event.
+// (its subject, otherwise its name); the day says which meeting. A duty: its name, then the event; the event alone when
+// the reader's group holds it.
 function title(words: (string | null | undefined)[]): string {
   return words
     .map(word => word?.trim())
@@ -218,15 +219,20 @@ function partAssignmentToItem(assignment: PartWithEvent, userId: number, when: E
 }
 
 function servicePartAssignmentToItem(assignment: ServicePartWithEvent, when: EventSpan): PersonalCalendarItem {
+  // A duty the reader's group holds is the group's event: the event alone, the duty's name (a place, « Groupe chargé »)
+  // with the group in the notes.
+  const byGroup = assignment.group != null
   const descriptionLines: string[] = []
-  if (assignment.group != null)
-    descriptionLines.push(m.assignment_your_group({ group: formatGroupName(assignment.group) }))
+  if (byGroup) {
+    if (assignment.name.trim()) descriptionLines.push(assignment.name.trim())
+    descriptionLines.push(m.assignment_your_group({ group: formatGroupName(assignment.group ?? '') }))
+  }
   if (assignment.note) descriptionLines.push(m.calendar_feed_part_note({ note: assignment.note }))
 
   return {
     uid: `programme-service-role-${assignment.id}`,
     kind: 'programme-service-role',
-    summary: title([assignment.name, assignment.event.name]),
+    summary: byGroup ? title([assignment.event.name]) : title([assignment.name, assignment.event.name]),
     description: descriptionLines.join('\n'),
     ...when(assignment.event),
     updatedAt: assignment.updatedAt,

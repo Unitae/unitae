@@ -333,7 +333,7 @@ describe('getPersonalAssignments', () => {
       ])
     })
 
-    it('gives a duty its name, then its event, whatever the event', async () => {
+    it('gives a duty its name, then its event, and the event alone when the reader’s group holds it', async () => {
       const duty = { note: '', updatedAt: new Date() }
       const items = await itemsOf({
         serviceParts: [
@@ -358,9 +358,10 @@ describe('getPersonalAssignments', () => {
       expect(items.map(item => item.summary)).toEqual([
         'Sono (audio) · Réunion du week-end',
         'Conducteur · Réunion pour la prédication',
-        'Groupe chargé · Semaine de nettoyage',
+        'Semaine de nettoyage',
       ])
-      expect(items[2].description).toBe('Votre groupe (NORD)')
+      // The group's duty: the event alone, the duty's name with the group in the notes.
+      expect(items[2].description).toBe('Groupe chargé\nVotre groupe (NORD)')
     })
 
     it('gives an item without a name its event’s name', async () => {
