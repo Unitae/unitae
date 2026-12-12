@@ -38,4 +38,8 @@ They come back? Open their record and click **Mark as returned**. Before the ano
 
 A publisher who no longer preaches stays in the congregation, but no longer appears on board documents or in the congregation’s figures. They become inactive on their own after six reports in a row where they did not preach, and become active again with the next report where they preached. The **…** menu › **Mark as inactive** or **Mark as active** changes the status by hand.
 
+**Mark as inactive** asks from which month, this month by default: useful for a publisher inactive for a long time when the congregation starts with Unitae. Being inactive means six months in a row without preaching: those six months come before the chosen month, and reports to the branch count them as inactive from that month. So the month must come at least seven months after the last report where they preached (if that report is wrong, remove it first) and after their baptism, since someone is active in the month they are baptized. It can be neither in the future nor before their birth. **…** › **Change the month of inactivity** corrects the month afterwards.
+
+A report where they preached, entered late or corrected, for a month in those six months or after, moves the inactivity to the seventh month after their latest report where they preached, or lifts it if that month has not come yet. An older report changes nothing.
+
 Nobody can change their own status.

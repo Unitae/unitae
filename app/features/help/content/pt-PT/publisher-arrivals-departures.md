@@ -38,4 +38,8 @@ Voltou? Abra o registo e clique em **Registar como tendo regressado**. Antes da 
 
 Um publicador que já não prega continua na congregação, mas deixa de aparecer nos documentos do quadro de anúncios e nos números da congregação. Passa a inativo automaticamente após seis relatórios seguidos em que não pregou, e volta a ativo com o relatório seguinte em que tenha pregado. O menu **…** › **Marcar como inativo** ou **Marcar como ativo** muda a situação manualmente.
 
+**Marcar como inativo** pergunta desde que mês, o mês atual por predefinição: é útil para um publicador inativo há muito tempo quando a congregação começa a usar o Unitae. Estar inativo é ter passado seis meses seguidos sem pregar: esses seis meses antecedem o mês escolhido, e os relatórios para a filial contam-no como inativo a partir desse mês. Por isso, o mês tem de vir pelo menos sete meses depois do último relatório em que pregou (se esse relatório estiver errado, elimine-o primeiro) e depois do batismo, porque se está ativo no mês em que se é batizado. Também não pode estar no futuro nem ser anterior ao nascimento. **…** › **Alterar o mês de inatividade** corrige o mês depois.
+
+Um relatório em que pregou, introduzido mais tarde ou corrigido, de um mês desses seis meses ou posterior, muda a inatividade para o sétimo mês depois do último relatório em que pregou, ou termina-a se esse mês ainda não chegou. Um relatório mais antigo não muda nada.
+
 Ninguém pode alterar a sua própria situação.

@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { PublisherType } from '~/shared/types/publisher-type'
@@ -59,7 +59,8 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-const { createPublisherActivity } = await import('./publisher-activity-mutations.server')
+const { createPublisherActivity, updatePublisherActivity } = await import('./publisher-activity-mutations.server')
+const { monthOfInactivity } = await import('../model/inactive-month')
 
 const SIX_MONTHS = [
   { month: 8, year: 2025 },
@@ -119,7 +120,10 @@ describe('publisher activity mutations → evaluator (integration)', () => {
     const after6 = await withScope(congregationId, tx => tx.member.findUniqueOrThrow({ where: { id: publisher.id } }))
     expect(after6.inactiveAt).toBeInstanceOf(Date)
 
-    // They preached: a publisher reports no hours, and the auto-clear still fires silently.
+    // They preached: a publisher reports no hours, and the auto-clear still fires silently. The report is filed in its
+    // own month's wake: six months without preaching from April would end in the future, so the inactivity lifts.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-04-10T10:00:00Z'))
     await withScope(congregationId, db =>
       createPublisherActivity(db, {
         publisherId: publisher.id,
@@ -139,6 +143,7 @@ describe('publisher activity mutations → evaluator (integration)', () => {
       tx.member.findUniqueOrThrow({ where: { id: publisher.id } }),
     )
     expect(afterHours.inactiveAt).toBeNull()
+    vi.useRealTimers()
   })
 
   it('does not flip a publisher with mixed reports (only 5 of 6 are missed)', async () => {
@@ -185,5 +190,93 @@ describe('publisher activity mutations → evaluator (integration)', () => {
 
     const result = await withScope(congregationId, tx => tx.member.findUniqueOrThrow({ where: { id: publisher.id } }))
     expect(result.inactiveAt).toBeNull()
+  })
+})
+
+// Inactivity means six months in a row without preaching. A report where they preached in those six months or since
+// (entered late, or corrected) moves the inactivity to the 7th month after their latest such report, or lifts it when
+// that month is still to come (#865).
+describe('a report where they preached, against six months of inactivity (integration)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const file = (publisherId: number, year: number, month: number, preached: boolean) =>
+    withScope(congregationId, db =>
+      createPublisherActivity(db, {
+        publisherId,
+        month,
+        year,
+        type: PublisherType.Normal,
+        isPublisher: preached,
+        hours: 0,
+        studies: 0,
+        notes: '',
+        congregationId,
+        actorId: actorAccountId,
+      }),
+    )
+
+  const inactiveMonthOf = async (id: number) => {
+    const { inactiveAt } = await withScope(congregationId, tx => tx.member.findUniqueOrThrow({ where: { id } }))
+    return inactiveAt && monthOfInactivity(inactiveAt)
+  }
+
+  async function inactiveFromMarch2021() {
+    const person = await withScope(congregationId, tx =>
+      tx.member.create({
+        data: { firstname: 'Review', lastname: `Streak ${ts}`, isPublisher: true, congregationId },
+      }),
+    )
+    // September 2020 to February 2021 without preaching: inactive from March 2021.
+    const reports = []
+    for (const [year, month] of [
+      [2020, 8],
+      [2020, 9],
+      [2020, 10],
+      [2020, 11],
+      [2021, 0],
+      [2021, 1],
+    ]) {
+      reports.push(await file(person.id, year, month, false))
+    }
+    expect(await inactiveMonthOf(person.id)).toEqual({ year: 2021, month: 2 })
+    return { person, reports }
+  }
+
+  it('moves the inactivity when one of the six reports is corrected to say they preached', async () => {
+    const { person, reports } = await inactiveFromMarch2021()
+    const november = reports[2]
+
+    await withScope(congregationId, db =>
+      updatePublisherActivity(db, november.id, congregationId, actorAccountId, {
+        type: PublisherType.Normal,
+        isPublisher: true,
+        hours: 0,
+        studies: 0,
+        notes: '',
+      }),
+    )
+
+    // November 2020: six months without preaching from December, inactive from June 2021.
+    expect(await inactiveMonthOf(person.id)).toEqual({ year: 2021, month: 5 })
+  })
+
+  it('lifts the inactivity when the 7th month after the report is still to come', async () => {
+    const { person } = await inactiveFromMarch2021()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2021-05-15T10:00:00Z'))
+
+    await file(person.id, 2021, 3, true)
+
+    expect(await inactiveMonthOf(person.id)).toBeNull()
+  })
+
+  it('leaves the inactivity alone for a report older than the six months', async () => {
+    const { person } = await inactiveFromMarch2021()
+
+    await file(person.id, 2020, 7, true)
+
+    expect(await inactiveMonthOf(person.id)).toEqual({ year: 2021, month: 2 })
   })
 })

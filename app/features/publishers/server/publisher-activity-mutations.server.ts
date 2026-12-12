@@ -54,7 +54,12 @@ export async function createPublisherActivity(db: TransactionClient, params: Cre
     congregationId: params.congregationId,
     actorId: params.actorId,
     trigger: 'activity-created',
-    triggeringActivity: { isPublisher: activity.isPublisher, hours: activity.hours },
+    triggeringActivity: {
+      isPublisher: activity.isPublisher,
+      hours: activity.hours,
+      year: activity.year,
+      month: activity.month,
+    },
   })
 
   return activity
@@ -111,7 +116,12 @@ export async function updatePublisherActivity(
     congregationId,
     actorId,
     trigger: 'activity-updated',
-    triggeringActivity: { isPublisher: activity.isPublisher, hours: activity.hours },
+    triggeringActivity: {
+      isPublisher: activity.isPublisher,
+      hours: activity.hours,
+      year: activity.year,
+      month: activity.month,
+    },
   })
 
   return activity

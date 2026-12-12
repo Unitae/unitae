@@ -4,6 +4,7 @@ import { Form, Link, useSubmit } from 'react-router'
 
 import type { PublisherRecord } from '~/features/publishers/server/publisher-record.queries'
 import { ExportActivityDialog } from '~/features/publishers/ui/ExportActivityDialog'
+import { InactiveDialog } from '~/features/publishers/ui/InactiveDialog'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import {
@@ -18,7 +19,7 @@ import { formatPersonName } from '~/shared/utils/format-person-name'
 
 import { ConfirmDialog, LeftDialog, LinkLoginDialog } from './RecordDialogs'
 
-type DialogKind = 'inactive' | 'active' | 'left' | 'make-publisher' | 'link-login' | 'unlink-login'
+type DialogKind = 'inactive' | 'inactive-month' | 'active' | 'left' | 'make-publisher' | 'link-login' | 'unlink-login'
 
 interface RecordActionsProps {
   record: PublisherRecord
@@ -104,14 +105,9 @@ export function RecordActions({ record, rights, s21, today, earliestDeparture, r
         />
       )}
 
-      <ConfirmDialog
-        open={dialog === 'inactive'}
-        onClose={close}
-        title={m.publishers_view_mark_as_inactive_dialog_title()}
-        description={m.publishers_view_mark_as_inactive_dialog_description()}
-        confirm={m.publishers_view_mark_as_inactive_confirm()}
-        onConfirm={() => post('mark-as-inactive')}
-      />
+      {(dialog === 'inactive' || dialog === 'inactive-month') && (
+        <InactiveDialog open onClose={close} record={record} action={`${base}/mark-as-inactive`} today={today} />
+      )}
       <ConfirmDialog
         open={dialog === 'active'}
         onClose={close}
@@ -187,6 +183,11 @@ function RecordMoreMenu({ record, rights, name, showStatus, onOpen }: RecordMore
                 ? m.publishers_view_mark_as_active_title()
                 : m.publishers_view_mark_as_inactive_title()}
             </DropdownMenuItem>
+            {record.inactiveAt && (
+              <DropdownMenuItem disabled={rights.isSelf} onSelect={() => onOpen('inactive-month')}>
+                {m.publishers_record_change_inactive_month()}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem disabled={rights.isSelf} onSelect={() => onOpen('left')}>
               {m.publishers_record_menu_left()}
             </DropdownMenuItem>

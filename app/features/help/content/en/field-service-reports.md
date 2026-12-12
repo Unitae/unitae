@@ -43,4 +43,4 @@ A filed report can be corrected at any time, whatever the month: open it, change
 
 With the right to edit recorded activity, the secretary can also grant a pioneer **Credit hours**: they count toward the pioneer’s goal, and the S-21 record writes them at the start of the month’s remarks, never in the hours. The same right also lets you **Delete** a report: the month goes back to “No report”, and the report leaves the S-21 record.
 
-After six reports in a row where they did not preach, a publisher becomes inactive. The status lifts with the next report where they preached.
+After six reports in a row where they did not preach, a publisher becomes inactive. A report where they preached, for a month in those six months or after, moves the inactivity to the seventh month after that report, or lifts it if that month has not come yet, as with a recent report. An older report changes nothing.

@@ -12,6 +12,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 import { PublisherType } from '~/shared/types/publisher-type'
 import { zonedNow } from '~/shared/utils/zoned-now'
+import { type CalendarMonth, monthOfInactivity } from '../model/inactive-month'
 
 import { listAuxiliaryRates, listPioneerGoalsForYear } from './pioneer-goals.queries'
 
@@ -42,6 +43,8 @@ export interface PublisherRecord {
   isPublisher: boolean
   leftAt: Date | null
   inactiveAt: Date | null
+  /** The month they became inactive, read on the server as the S-1 reads it; null when active. */
+  inactiveSince: CalendarMonth | null
   group: { id: number; name: string; responsible: PersonName; deputy: PersonName | null } | null
   /** Their login, for those who manage publishers; null for everyone else, and for someone without one. */
   login: { email: string } | null
@@ -85,7 +88,12 @@ export async function getPublisherRecord(
   if (row == null) return null
 
   const { publisherGroup, account, ...person } = row
-  return { ...person, group: publisherGroup ?? null, login: account ?? null }
+  return {
+    ...person,
+    inactiveSince: person.inactiveAt ? monthOfInactivity(person.inactiveAt) : null,
+    group: publisherGroup ?? null,
+    login: account ?? null,
+  }
 }
 
 /**

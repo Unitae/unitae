@@ -38,4 +38,8 @@ Il revient ? Ouvrez sa fiche et cliquez sur **Marquer comme revenu**. Avant l’
 
 Un proclamateur qui ne prêche plus reste dans l’assemblée, mais n’apparaît plus sur les documents du tableau ni dans les chiffres de l’assemblée. Il passe inactif tout seul après six rapports de suite où il n’a pas prêché, et redevient actif au prochain rapport où il a prêché. Le menu **…** › **Marquer comme inactif** ou **Marquer comme actif** change le statut à la main.
 
+**Marquer comme inactif** demande depuis quel mois, ce mois-ci par défaut : c’est utile pour un proclamateur inactif depuis longtemps quand l’assemblée commence avec Unitae. Être inactif, c’est avoir passé six mois de suite sans prêcher : ces six mois précèdent le mois choisi, et les rapports à la filiale le comptent comme inactif à partir de ce mois. Le mois doit donc venir au moins sept mois après le dernier rapport où il a prêché (si ce rapport est faux, supprimez-le d’abord) et après son baptême, puisqu’on est actif le mois où l’on est baptisé. Il ne peut pas non plus être dans le futur, ni avant sa naissance. **…** › **Changer le mois d’inactivité** corrige le mois ensuite.
+
+Un rapport où il a prêché, saisi en retard ou corrigé, pour un mois de ces six mois ou après, déplace l’inactivité au septième mois après son dernier rapport où il a prêché, ou la lève si ce mois n’est pas encore arrivé. Un rapport plus ancien ne change rien.
+
 Personne ne peut changer son propre statut.

@@ -71,6 +71,11 @@ export const AUDIT_ACTIONS: readonly { action: string; group: AuditGroup; label:
   { action: 'member.returned', group: 'publishers', label: m.audit_log_action_member_returned },
   { action: 'publisher.inactivated', group: 'publishers', label: m.audit_log_action_publisher_inactivated },
   { action: 'publisher.reactivated', group: 'publishers', label: m.audit_log_action_publisher_reactivated },
+  {
+    action: 'publisher.inactive_month_changed',
+    group: 'publishers',
+    label: m.audit_log_action_publisher_inactive_month_changed,
+  },
   { action: 'part.allowed_roles.changed', group: 'programmes', label: m.audit_log_action_part_allowed_roles_changed },
   { action: 'event_template.created', group: 'programmes', label: m.audit_log_action_event_template_created },
   { action: 'event_template.updated', group: 'programmes', label: m.audit_log_action_event_template_updated },

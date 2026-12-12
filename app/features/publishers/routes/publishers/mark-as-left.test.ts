@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // The departure, dated by the record's dialog. The day it sends is stored from its start in the congregation's zone;
 // a day still to come is refused before anything changes.
 
-const { calls, flashes } = vi.hoisted(() => ({
+const { calls, flashes, thrown } = vi.hoisted(() => ({
   calls: [] as { state: string; at: Date | undefined }[],
   flashes: [] as [string, string][],
+  thrown: { error: null as Error | null },
 }))
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -20,6 +21,7 @@ vi.mock('~/features/authentication/index.server', () => ({
 vi.mock('~/features/publishers/index.server', () => ({
   memberAggregate: {
     setLifecycle: vi.fn((_db, _id, _c, _a, state: string, _trigger: unknown, at: Date | undefined) => {
+      if (thrown.error) throw thrown.error
       calls.push({ state, at })
     }),
   },
@@ -27,6 +29,7 @@ vi.mock('~/features/publishers/index.server', () => ({
 
 const { formRequest, respond, routeContext } = await import('~/tests/helpers/route-action')
 const { Permission } = await import('~/shared/types/permission')
+const { ConflictError } = await import('~/shared/errors/app-error.server')
 const route = await import('./mark-as-left')
 
 function leave(fields: Record<string, string>) {
@@ -42,6 +45,7 @@ function leave(fields: Record<string, string>) {
 beforeEach(() => {
   calls.length = 0
   flashes.length = 0
+  thrown.error = null
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2027-03-16T10:00:00Z'))
 })
@@ -74,5 +78,14 @@ describe('marking a publisher as left', () => {
     await leave({ leftOn: '2027-02-30' })
     expect(calls).toEqual([])
     expect(flashes[0]?.[0]).toBe('error')
+  })
+
+  // Only a service that refuses before writing may have its conflict shown as a message: a departure's could come after
+  // writes the transaction must roll back, so it still fails the request.
+  it('lets a conflict from the departure fail the request instead of flashing it', async () => {
+    thrown.error = new ConflictError('conflict after a write')
+
+    await expect(leave({ leftOn: '2027-03-01' })).rejects.toBeInstanceOf(ConflictError)
+    expect(flashes).toEqual([])
   })
 })
