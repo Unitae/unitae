@@ -21,8 +21,9 @@ CREATE TABLE IF NOT EXISTS "PushDevice" (
     CONSTRAINT "PushDevice_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "PushDevice_endpoint_key" ON "PushDevice"("endpoint");
-CREATE UNIQUE INDEX IF NOT EXISTS "PushDevice_endpointHash_key" ON "PushDevice"("endpointHash");
+-- One row per browser and congregation: each congregation is its own site, so the same browser is two devices there.
+CREATE UNIQUE INDEX IF NOT EXISTS "PushDevice_congregationId_endpoint_key" ON "PushDevice"("congregationId", "endpoint");
+CREATE UNIQUE INDEX IF NOT EXISTS "PushDevice_congregationId_endpointHash_key" ON "PushDevice"("congregationId", "endpointHash");
 CREATE UNIQUE INDEX IF NOT EXISTS "PushDevice_id_congregationId_key" ON "PushDevice"("id", "congregationId");
 CREATE INDEX IF NOT EXISTS "PushDevice_userId_congregationId_idx" ON "PushDevice"("userId", "congregationId");
 

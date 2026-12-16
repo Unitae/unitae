@@ -35,7 +35,7 @@ vi.mock('~/shared/infra/db.server', () => ({
 
 const removeAccountPushDevices = vi.fn()
 vi.mock('~/features/notifications/index.server', () => ({
-  removeAccountPushDevices: (...args: unknown[]) => removeAccountPushDevices(...args),
+  removeAccountPushDevices: async (...args: unknown[]) => removeAccountPushDevices(...args),
 }))
 vi.mock('~/features/authentication/server/revoke-account-sessions.server', () => ({
   revokeAccountSessions: vi.fn(async (id: number) => {

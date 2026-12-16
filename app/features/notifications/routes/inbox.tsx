@@ -5,6 +5,7 @@ import { inboxOf } from '~/features/notifications/server/inbox.queries'
 import { markAllInboxRead, markInboxRead } from '~/features/notifications/server/inbox.server'
 import { pushKeys } from '~/features/notifications/server/push-keys.server'
 import { congregationContext, currentAccountContext, withScopeFromContext } from '~/shared/auth/route-context.server'
+import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { createLogger } from '~/shared/infra/logger.server'
 
 import type { Route } from './+types/inbox'
@@ -23,7 +24,8 @@ export async function loader({ context }: Route.LoaderArgs): Promise<{
   publicKey: string | null
 }> {
   const account = context.get(currentAccountContext)
-  const { timezone } = context.get(congregationContext)
+  const congregation = context.get(congregationContext)
+  const { timezone } = congregation
   try {
     return await withScopeFromContext(context, async db => ({
       items: await inboxOf(
@@ -31,9 +33,12 @@ export async function loader({ context }: Route.LoaderArgs): Promise<{
         { congregationId: account.congregationId, userId: account.id },
         { now: new Date(), timeZone: timezone },
       ),
-      publicKey: await pushKeys(db)
-        .then(keys => keys.publicKey)
-        .catch(() => null),
+      // Not offered in a visitor's demo copy, which pushes nothing; nor when the keys cannot be had (said by pushKeys).
+      publicKey: isDemoCongregation(congregation)
+        ? null
+        : await pushKeys()
+            .then(keys => keys.publicKey)
+            .catch(() => null),
     }))
   } catch (error) {
     logger.error('Inbox could not be listed', { userId: account.id, error })

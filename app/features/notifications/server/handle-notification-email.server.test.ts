@@ -1221,4 +1221,54 @@ describe('who turned the e-mail off, by every path', () => {
 
     expect(unscopedDb.pushDevice.findMany).not.toHaveBeenCalled()
   })
+
+  // Push follows each recipient's choice by every path, not only an instant role's.
+  it('pushes a named recipient’s and a digest’s notices, never to who turned push off or in a demo copy', async () => {
+    vi.mocked(unscopedDb.inboxNotification.createMany).mockResolvedValue({ count: 1 })
+    vi.mocked(unscopedDb.inboxNotification.findUnique).mockResolvedValue({ id: 5 } as never)
+    vi.mocked(unscopedDb.pushDevice.findMany).mockResolvedValue([] as never)
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 7,
+      email: 'user@test.org',
+      firstname: null,
+      locale: null,
+      member: null,
+    } as never)
+    const looked = () => vi.mocked(unscopedDb.pushDevice.findMany).mock.calls.length
+    const digest = (id: number) =>
+      handleDigestEmail({
+        type: 'notification-digest',
+        congregationId: 42,
+        recipientId: 7,
+        events: [{ type: 'territory.sync.completed', entityType: 'X', entityId: id, payload: '{}' }],
+        notificationEventIds: [id],
+      })
+    const instant = (deliveryId: string) =>
+      handleInstantEmail({
+        type: 'notification-instant',
+        congregationId: 42,
+        notificationType: 'territory.sync.completed',
+        recipientId: 7,
+        recipientRole: null,
+        payload: '{}',
+        deliveryId,
+      })
+
+    await instant('n-1')
+    await digest(1)
+    expect(looked()).toBe(2)
+
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([
+      { userId: 7, enabled: true, push: false },
+    ] as never)
+    await instant('n-2')
+    await digest(2)
+    expect(looked()).toBe(2)
+
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([] as never)
+    vi.mocked(resolveCongregation).mockResolvedValue({ ...CONGREGATION, demoExpiresAt: new Date() } as never)
+    await instant('n-3')
+    await digest(3)
+    expect(looked()).toBe(2)
+  })
 })

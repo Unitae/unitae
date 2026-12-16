@@ -75,7 +75,7 @@ async function renderAndSend(
   const notice = { congregationId: congregation.id, userId: recipient.userId, type: notificationType, payloads }
   const kept = await keepForInbox(unscopedDb, { ...notice, source: delivery.source }, { alone: !delivery.mail })
   if (kept === false) return 'permanent-failure'
-  // A push never fails the delivery: the bell and the e-mail have it.
+  // A push never fails the delivery: the bell has it.
   if (delivery.push && kept.inboxId != null)
     await pushNotice(unscopedDb, { ...notice, inboxId: kept.inboxId }, congregation)
   if (!delivery.mail) return 'delivered'

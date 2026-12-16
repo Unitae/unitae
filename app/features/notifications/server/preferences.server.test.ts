@@ -35,7 +35,7 @@ describe('togglePreference', () => {
   it('upserts a preference row with the correct compound key', async () => {
     mockDb.notificationPreference.upsert.mockResolvedValue({ id: 1 })
 
-    await togglePreference(mockDb as never, 1, 5, 'board.document.created', false)
+    await togglePreference(mockDb as never, 1, 5, 'board.document.created', false, 'email')
 
     expect(mockDb.notificationPreference.upsert).toHaveBeenCalledWith({
       where: {

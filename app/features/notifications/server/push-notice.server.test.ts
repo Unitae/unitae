@@ -68,12 +68,30 @@ describe('pushing a notice to its reader’s devices', () => {
     })
   })
 
-  it('forgets a device its push service no longer knows, and keeps one that failed otherwise', async () => {
-    sendNotification.mockRejectedValueOnce(new FakeWebPushError(410)).mockRejectedValueOnce(new FakeWebPushError(503))
+  it('forgets a device its push service no longer knows or refuses, and keeps one that failed otherwise', async () => {
+    db.pushDevice.findMany.mockResolvedValue([device(1), device(2), device(3), device(4)])
+    sendNotification
+      .mockRejectedValueOnce(new FakeWebPushError(410))
+      .mockRejectedValueOnce(new FakeWebPushError(404))
+      .mockRejectedValueOnce(new FakeWebPushError(403))
+      .mockRejectedValueOnce(new FakeWebPushError(503))
 
     await push()
 
-    expect(forgotten()).toEqual([1])
+    expect(forgotten().sort()).toEqual([1, 2, 3])
+  })
+
+  it('cuts long words well within what a push service takes, never inside a character', async () => {
+    db.pushDevice.findMany.mockResolvedValue([device(1)])
+    const title = `${'é'.repeat(4000)}😀`
+
+    await pushNotice(db as never, { ...NOTICE, payloads: [{ title, documentId: 4 }] }, { baseUrl: 'https://x.test' })
+
+    const payload = sendNotification.mock.calls[0]?.[1] as string
+    const message = JSON.parse(payload)
+    expect(Array.from(message.body as string)).toHaveLength(1000)
+    expect(message.body.endsWith('…')).toBe(true)
+    expect(new TextEncoder().encode(payload).length).toBeLessThan(3000)
   })
 
   it('forgets a device subscribed with other keys, or at an address that is not a push service’s, unsent', async () => {
@@ -100,5 +118,17 @@ describe('pushing a notice to its reader’s devices', () => {
     await push()
 
     expect(sendNotification).not.toHaveBeenCalled()
+  })
+})
+
+describe('who signs the pushes', () => {
+  it('is the congregation’s address when it is https, else the project’s, unless the instance names one', async () => {
+    const { pushSubjectOf } = await import('./push-notice.server')
+
+    expect(pushSubjectOf({ baseUrl: 'https://lilas.unitae.app' })).toBe('https://lilas.unitae.app')
+    expect(pushSubjectOf({ baseUrl: 'http://localhost:5173' })).toBe('https://github.com/Unitae/unitae')
+    vi.stubEnv('UNITAE_PUSH_SUBJECT', 'mailto:ops@example.org')
+    expect(pushSubjectOf({ baseUrl: 'https://lilas.unitae.app' })).toBe('mailto:ops@example.org')
+    vi.unstubAllEnvs()
   })
 })

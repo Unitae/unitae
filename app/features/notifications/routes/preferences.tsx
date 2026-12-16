@@ -3,8 +3,13 @@ import { Panel, SectionHeading } from '@unitae/ui'
 import { data, useFetcher } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
-import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
-import { createLogger } from '~/shared/infra/logger.server'
+import {
+  congregationContext,
+  currentAccountContext,
+  permissionsContext,
+  withScopeFromContext,
+} from '~/shared/auth/route-context.server'
+import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { AccountPage } from '~/shared/ui/AccountPage'
 import { Checkbox } from '~/shared/ui/checkbox'
 import type { NotificationTypeView } from '../model/notification-preference.type'
@@ -30,6 +35,7 @@ export function loader({ context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
 
   const reader = { congregationId: account.congregationId, userId: account.id }
+  const congregation = context.get(congregationContext)
   return withScopeFromContext(context, async db => {
     // One query at a time: the transaction client runs one query at a time.
     const preferences = await getUserPreferences(db, account.id)
@@ -51,7 +57,13 @@ export function loader({ context }: Route.LoaderArgs) {
       })),
     }))
     const devices = await pushDevicesOf(db, reader)
-    return { email: account.email, categories, devices, publicKey: await publicKeyOf(db) }
+    // Not offered in a visitor's demo copy, which pushes nothing; nor when the keys cannot be had (said by pushKeys).
+    const publicKey = isDemoCongregation(congregation)
+      ? null
+      : await pushKeys()
+          .then(keys => keys.publicKey)
+          .catch(() => null)
+    return { email: account.email, categories, devices, publicKey }
   })
 }
 
@@ -168,16 +180,4 @@ function ChannelCell({ type, channel, on, locked }: ChannelCellProps) {
       />
     </td>
   )
-}
-
-const logger = createLogger('notification-push')
-
-/** The instance's public key, for this browser to subscribe with; null, and push not offered, when it cannot be had. */
-async function publicKeyOf(db: Parameters<typeof pushKeys>[0]): Promise<string | null> {
-  try {
-    return (await pushKeys(db)).publicKey
-  } catch (error) {
-    logger.error('Push keys unavailable', { error })
-    return null
-  }
 }

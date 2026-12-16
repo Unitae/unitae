@@ -20,78 +20,127 @@ export interface PushMessage {
 
 /** A push service keeps an undelivered message one day: a notice older than that is news no longer. */
 const KEPT_SECONDS = 86_400
-/** How long a push service may take to answer, so one slow device never holds the queue. */
-const TIMEOUT_MS = 10_000
-/** Push services refuse payloads past about 4 KB: the words are cut well before. */
+/** How long a push service may stay silent on one device. */
+const DEVICE_TIMEOUT_MS = 10_000
+/** How long all of a recipient's devices may take together, so pushes never hold the e-mail back long. */
+const ALL_DEVICES_MS = 15_000
+/**
+ * Push services refuse payloads past about 4 KB once encrypted: the words are cut well before, in characters (a
+ * non-Latin text takes more bytes, still within it at these lengths), never inside one.
+ */
 const TITLE_MAX = 200
 const BODY_MAX = 1000
+/** What a push service answers for a subscription that can no longer be reached: gone, or signed with other keys. */
+const DEAD = new Set([401, 403, 404, 410])
 
-const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+function cut(text: string, max: number): string {
+  const characters = Array.from(text)
+  return characters.length > max ? `${characters.slice(0, max - 1).join('')}…` : text
+}
 
-/** Who signs the pushes: the congregation's address when it is https, else the project's. */
-function subjectOf(congregation: Pick<CongregationInfo, 'baseUrl'>): string {
+/** Who signs the pushes: `UNITAE_PUSH_SUBJECT`, else the congregation's address when it is https, else the project's. */
+export function pushSubjectOf(congregation: Pick<CongregationInfo, 'baseUrl'>): string {
   const configured = process.env.UNITAE_PUSH_SUBJECT
   if (configured) return configured
   return congregation.baseUrl.startsWith('https://') ? congregation.baseUrl : 'https://github.com/Unitae/unitae'
 }
 
 /**
- * Pushes a notice the bell just got to each of its reader's devices, in the current language, with the bell's words.
- * Never fails the delivery: a device whose push service says it is gone (404, 410), or that subscribed with other keys,
- * is forgotten; any other failure is logged and the device kept.
+ * Pushes a notice the bell just got to each of its reader's devices at once, in the current language, with the bell's
+ * words. Never fails the delivery, and gives up on the devices still silent after a while. A device that can no longer
+ * be reached (its push service answers it is gone or signed with other keys, it subscribed with other keys, or its
+ * address is not a push service's) is forgotten, and said; any other failure is logged and the device kept.
  */
 export async function pushNotice(
   db: TransactionClient,
   notice: { congregationId: number; userId: number; type: string; payloads: unknown[]; inboxId: number },
   congregation: Pick<CongregationInfo, 'baseUrl'>,
 ): Promise<void> {
+  const context = {
+    type: notice.type,
+    userId: notice.userId,
+    congregationId: notice.congregationId,
+    inboxId: notice.inboxId,
+  }
   try {
     const targets = await pushTargetsOf(db, { congregationId: notice.congregationId, userId: notice.userId })
     if (targets.length === 0) return
     const line = renderInboxLine(notice.type, notice.payloads)
     if (line == null) return
-    const keys = await pushKeys(db)
+    const keys = await pushKeys()
     const message: PushMessage = {
       title: cut(line.title, TITLE_MAX),
       body: cut(line.text, BODY_MAX),
       link: line.link,
       inboxId: notice.inboxId,
     }
-    const vapidDetails = { subject: subjectOf(congregation), publicKey: keys.publicKey, privateKey: keys.privateKey }
-    for (const target of targets) {
-      if (target.vapidKey !== keys.publicKey || !isPushEndpoint(target.endpoint)) {
-        await forgetPushDevice(db, { id: target.id, congregationId: notice.congregationId })
-        continue
-      }
-      await pushTo(db, { ...target, congregationId: notice.congregationId }, JSON.stringify(message), vapidDetails)
+    const payload = JSON.stringify(message)
+    const vapidDetails = {
+      subject: pushSubjectOf(congregation),
+      publicKey: keys.publicKey,
+      privateKey: keys.privateKey,
     }
+    const sends = targets.map(async target => {
+      const device = { ...target, congregationId: notice.congregationId }
+      if (target.vapidKey !== keys.publicKey) return forget(db, device, 'other keys')
+      if (!isPushEndpoint(target.endpoint)) return forget(db, device, 'not a push service')
+      return pushTo(db, device, payload, vapidDetails)
+    })
+    const finished = await Promise.race([
+      Promise.allSettled(sends).then(() => true),
+      new Promise<false>(resolve => setTimeout(() => resolve(false), ALL_DEVICES_MS).unref?.()),
+    ])
+    if (!finished) logger.warn('Pushes still pending, not waited for', { ...context, devices: targets.length })
   } catch (error) {
-    logger.error('Notice not pushed', { type: notice.type, userId: notice.userId, error })
+    logger.error('Notice not pushed', { ...context, error })
   }
 }
 
 async function pushTo(
   db: TransactionClient,
-  target: { id: number; congregationId: number; endpoint: string; p256dh: string; auth: string },
+  device: { id: number; congregationId: number; endpoint: string; p256dh: string; auth: string },
   payload: string,
   vapidDetails: { subject: string; publicKey: string; privateKey: string },
 ): Promise<void> {
   try {
-    await sendNotification({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } }, payload, {
+    await sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, payload, {
       vapidDetails,
       TTL: KEPT_SECONDS,
       urgency: 'normal',
-      timeout: TIMEOUT_MS,
+      timeout: DEVICE_TIMEOUT_MS,
     })
+  } catch (error) {
+    if (error instanceof WebPushError && DEAD.has(error.statusCode)) {
+      return forget(db, device, `push service answered ${error.statusCode}`)
+    }
+    logger.warn('Push not delivered to a device', {
+      deviceId: device.id,
+      congregationId: device.congregationId,
+      statusCode: error instanceof WebPushError ? error.statusCode : undefined,
+      answer: error instanceof WebPushError ? String(error.body ?? '').slice(0, 200) : undefined,
+      error,
+    })
+    return
+  }
+  try {
     await db.pushDevice.updateMany({
-      where: { id: target.id, congregationId: target.congregationId },
+      where: { id: device.id, congregationId: device.congregationId },
       data: { lastPushAt: new Date() },
     })
   } catch (error) {
-    if (error instanceof WebPushError && (error.statusCode === 404 || error.statusCode === 410)) {
-      await forgetPushDevice(db, target)
-      return
-    }
-    logger.warn('Push not delivered to a device', { deviceId: target.id, error })
+    logger.warn('Pushed, but its date not kept', { deviceId: device.id, error })
+  }
+}
+
+async function forget(
+  db: TransactionClient,
+  device: { id: number; congregationId: number },
+  reason: string,
+): Promise<void> {
+  logger.info('Push device forgotten', { deviceId: device.id, congregationId: device.congregationId, reason })
+  try {
+    await forgetPushDevice(db, device)
+  } catch (error) {
+    logger.warn('Push device not forgotten', { deviceId: device.id, reason, error })
   }
 }

@@ -3,12 +3,18 @@ import { unscopedDb } from '~/shared/infra/db.server'
 import type { EmailJobData } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
-import { type Delivery, deliverNotice, type EventSendResult } from './deliver-notice.server'
+import { deliverNotice, type EventSendResult } from './deliver-notice.server'
 import { batchesOf, type DigestEvent, digestSource } from './digest-batches.server'
 import { NOTIFICATION_TYPES } from './notification-types.server'
 import { namedRecipient, resolveRoleRecipients } from './resolve-recipients.server'
 
 const logger = createLogger('notification-email')
+
+/** An instant notice's delivery before its recipients: its bell row's source, and whether anything leaves at all. */
+interface InstantDelivery {
+  source: string
+  sent: boolean
+}
 
 /** The channels a notice takes to one recipient: those that go (not a demo copy) and that they kept on. */
 const channels = (sent: boolean, off: { mailOff: boolean; pushOff: boolean }) => ({
@@ -112,7 +118,8 @@ export async function handleInstantEmail(
   }
 
   const sent = !isDemoCopy(congregation, data.congregationId)
-  const delivery = { source: `job:${data.deliveryId ?? jobId ?? crypto.randomUUID()}`, mail: sent, push: sent }
+  // `sent`: whether anything leaves at all (not a demo copy); each recipient's choices come on top (channels).
+  const delivery = { source: `job:${data.deliveryId ?? jobId ?? crypto.randomUUID()}`, sent }
   await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
     if (data.recipientRole) {
       await sendInstantToRole(data, data.recipientRole, congregation, delivery)
@@ -130,16 +137,15 @@ async function sendInstantToRole(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
   recipientRole: string,
   congregation: CongregationInfo,
-  delivery: Delivery,
+  delivery: InstantDelivery,
 ): Promise<void> {
   const recipients = await resolveRoleRecipients(unscopedDb, data.congregationId, recipientRole, data.notificationType)
 
   for (const { mailOff, pushOff, ...recipient } of recipients) {
     try {
       await deliverNotice(data.notificationType, [data.payload], recipient, congregation, {
-        ...delivery,
-        mail: delivery.mail && !mailOff,
-        push: delivery.push && !pushOff,
+        source: delivery.source,
+        ...channels(delivery.sent, { mailOff, pushOff }),
       })
     } catch (error) {
       logger.error('Instant notification failed transiently for recipient', {
@@ -159,7 +165,7 @@ async function sendInstantToUser(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
   recipientId: number,
   congregation: CongregationInfo,
-  delivery: Delivery,
+  delivery: InstantDelivery,
 ): Promise<void> {
   const user = await namedRecipient(unscopedDb, data.congregationId, recipientId, data.notificationType)
   if (!user) {
@@ -177,9 +183,8 @@ async function sendInstantToUser(
   // Its preference turns the e-mail off, never the bell.
   const { mailOff, pushOff, ...recipient } = user
   await deliverNotice(data.notificationType, [data.payload], recipient, congregation, {
-    ...delivery,
-    mail: delivery.mail && !mailOff,
-    push: delivery.push && !pushOff,
+    source: delivery.source,
+    ...channels(delivery.sent, { mailOff, pushOff }),
   })
 }
 

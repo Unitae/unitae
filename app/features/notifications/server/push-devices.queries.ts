@@ -1,4 +1,4 @@
-import type { PushDeviceView } from '~/features/notifications/model/push-device'
+import { browserOf, type PushDeviceView, systemOf } from '~/features/notifications/model/push-device'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { InboxReader } from './inbox.server'
 
@@ -11,6 +11,8 @@ export async function pushDevicesOf(db: TransactionClient, reader: InboxReader):
   })
   return rows.map(row => ({
     ...row,
+    browser: browserOf(row.browser),
+    os: systemOf(row.os),
     createdAt: row.createdAt.toISOString(),
     lastPushAt: row.lastPushAt?.toISOString() ?? null,
   }))

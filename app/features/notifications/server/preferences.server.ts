@@ -1,7 +1,8 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** How a notice reaches its reader besides the bell. */
-export type NoticeChannel = 'email' | 'push'
+export const NOTICE_CHANNELS = ['email', 'push'] as const
+export type NoticeChannel = (typeof NOTICE_CHANNELS)[number]
 
 export interface UserPreference {
   notificationType: string
@@ -27,7 +28,7 @@ export async function togglePreference(
   congregationId: number,
   notificationType: string,
   on: boolean,
-  channel: NoticeChannel = 'email',
+  channel: NoticeChannel,
 ): Promise<void> {
   const choice = channel === 'email' ? { enabled: on } : { push: on }
   await db.notificationPreference.upsert({

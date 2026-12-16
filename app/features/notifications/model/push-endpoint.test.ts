@@ -21,6 +21,10 @@ describe('isPushEndpoint', () => {
       'https://evil.example/fcm.googleapis.com',
       'https://fcm.googleapis.com.evil.example/x',
       'https://localhost/push',
+      'https://fcm.googleapis.com:8443/fcm/send/x',
+      'https://fcm.googleapis.com@evil.example/x',
+      'https://notify.windows.com.evil.example/x',
+      'https://evilnotify.windows.com/x',
       'https://10.0.0.1/push',
       'not a url',
     ]) {

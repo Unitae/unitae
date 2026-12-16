@@ -12,10 +12,13 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { resolveCongregation } from '~/shared/domain/congregation.server'
 import { GrantBeyondActorError } from '~/shared/domain/role-grant-limits.server'
 import { unscopedDb as db } from '~/shared/infra/db.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import { Permission } from '~/shared/types/permission'
 import { displayFirstname } from '~/shared/utils/display-name'
 import { requireParamId } from '~/shared/utils/params.server'
 import type { Route } from './+types/password-invalidation'
+
+const logger = createLogger('password-invalidation')
 
 export function loader() {
   throw redirect('/')
@@ -62,8 +65,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   // the attacker logged out even when the mail provider is down. Audit here too, so the
   // revocation is recorded whether or not the notification email goes out.
   await revokeAccountSessions(user.id)
-  // Nor are its notices pushed to the browsers it was used on any more: it subscribes again once signed in.
-  await removeAccountPushDevices(db, { userId: user.id, congregationId: user.congregationId })
+  // Nor are its notices pushed to the browsers it was used on any more: each is saved again from its notifications page.
+  // Secondary: a failure here never keeps the reset link from going.
+  await removeAccountPushDevices(db, { userId: user.id, congregationId: user.congregationId }).catch(error =>
+    logger.error('Push devices not removed on password invalidation', { userId: user.id, error }),
+  )
 
   audit({
     action: AuditAction.PasswordResetRequested,

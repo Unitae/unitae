@@ -1815,8 +1815,8 @@ model InboxNotification {
 }
 
 // A browser that receives the account's push notifications: its push service's address and keys (Web Push). The address
-// names the browser, not the account: subscribing again from it, as another account, moves it there. Removed when its
-// push service says it is gone.
+// names the browser, not the account: subscribing again from it, as another account of the congregation, moves it there.
+// Removed when its push service says it is gone.
 model PushDevice {
   id Int @id @default(autoincrement())
 
@@ -1825,9 +1825,9 @@ model PushDevice {
   user           UserAccount  @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId         Int
 
-  endpoint     String    @unique
+  endpoint     String
   // The endpoint's SHA-256, which the page compares with its own browser's: the endpoint never leaves the server.
-  endpointHash String    @unique
+  endpointHash String
   p256dh       String
   auth         String
   // Read from the browser that subscribed (`chrome`, `macos`…), worded on the page.
@@ -1838,12 +1838,14 @@ model PushDevice {
   createdAt    DateTime  @default(now())
   lastPushAt   DateTime?
 
+  @@unique([congregationId, endpoint])
+  @@unique([congregationId, endpointHash])
   @@unique([id, congregationId])
   @@index([userId, congregationId])
 }
 
-// The instance's Web Push keys (VAPID), made the first time a push is set up, unless the environment gives them. One row,
-// named `vapid`; the private key is encrypted as the two-step seeds are.
+// The instance's Web Push keys (VAPID), made the first time anyone opens the bell's panel or the notifications page,
+// unless the environment gives them. One row, named `vapid`; the private key is encrypted as the two-step seeds are.
 model PushKey {
   name       String   @id
   publicKey  String

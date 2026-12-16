@@ -6,7 +6,7 @@ import { ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { InboxReader } from './inbox.server'
 
-/** The most devices an account keeps: subscribing past it lets the oldest go. */
+/** The most devices an account keeps: subscribing past it lets the one turned on longest ago go. */
 export const MAX_PUSH_DEVICES = 10
 
 /** A browser's push subscription, as the page sends it. */
@@ -26,31 +26,40 @@ export function endpointHash(endpoint: string): string {
 
 /**
  * Makes this browser one of the reader's devices. Its endpoint names the browser: subscribed before by another account
- * of the congregation, it moves to this one, so the previous reader's notices stop arriving there. Refused when the
- * endpoint is not a push service's.
+ * of the congregation, it moves to this one, so the previous reader's notices stop arriving there. Saved again by the
+ * same reader, it keeps the day it was turned on. Refused when the endpoint is not a push service's, or the browser
+ * subscribed with other keys than the instance's (`instanceKey`): pushes could never reach it.
  */
 export async function registerPushDevice(
   db: TransactionClient,
   reader: InboxReader,
   input: PushSubscriptionInput,
+  instanceKey: string,
 ): Promise<void> {
   if (!isPushEndpoint(input.endpoint)) throw new ValidationError('endpoint', m.push_error_endpoint())
+  if (input.vapidKey !== instanceKey) throw new ValidationError('vapidKey', m.push_failed())
   const { browser, os } = deviceOf(input.userAgent)
+  const where = { congregationId_endpoint: { congregationId: reader.congregationId, endpoint: input.endpoint } }
+  const existing = await db.pushDevice.findUnique({ where, select: { userId: true } })
   const fields = {
     userId: reader.userId,
-    congregationId: reader.congregationId,
     p256dh: input.p256dh,
     auth: input.auth,
     vapidKey: input.vapidKey,
     browser,
     os,
-    createdAt: new Date(),
-    lastPushAt: null,
   }
+  // Another account's until now: a new device for this one.
+  const renewed = existing?.userId === reader.userId ? {} : { createdAt: new Date(), lastPushAt: null }
   await db.pushDevice.upsert({
-    where: { endpoint: input.endpoint },
-    create: { endpoint: input.endpoint, endpointHash: endpointHash(input.endpoint), ...fields },
-    update: fields,
+    where,
+    create: {
+      endpoint: input.endpoint,
+      endpointHash: endpointHash(input.endpoint),
+      congregationId: reader.congregationId,
+      ...fields,
+    },
+    update: { ...fields, ...renewed },
   })
   const kept = await db.pushDevice.findMany({
     where: { userId: reader.userId, congregationId: reader.congregationId },
@@ -75,7 +84,7 @@ export async function removePushEndpoint(db: TransactionClient, reader: InboxRea
   await db.pushDevice.deleteMany({ where: { endpoint, userId: reader.userId, congregationId: reader.congregationId } })
 }
 
-/** Removes every device of the reader: signed out everywhere, nothing is pushed to the browsers they left. */
+/** Removes every device of the reader: an administrator invalidated their password, nothing is pushed to their browsers. */
 export async function removeAccountPushDevices(db: TransactionClient, reader: InboxReader): Promise<void> {
   await db.pushDevice.deleteMany({ where: { userId: reader.userId, congregationId: reader.congregationId } })
 }
