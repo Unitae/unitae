@@ -80,7 +80,7 @@ function listEvent(payloads: AssignmentPayload[]): string | null {
 const assignmentLine = (payload: AssignmentPayload) =>
   m.inbox_assignment_line({ assignment: lineName(payload), date: payload.eventDate, eventName: payload.eventName })
 
-/** Several under the bell: each with its date, the meeting said once in the title's e-mail. */
+/** Several under the bell: each with its date; the meeting is not named. */
 const listItems = (items: { assignment: string; date: string }[]) =>
   items.map(item => m.inbox_list_item(item)).join(' · ')
 

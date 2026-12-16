@@ -6011,7 +6011,7 @@
     "account_devices_confirm": "Déconnecter les autres",
     "account_devices_done": "Vos autres appareils sont déconnectés.",
     "account_session_stale": "Votre session n’est plus valable : reconnectez-vous.",
-    "account_notifications_subtitle": "Tout arrive dans la cloche. Choisissez ce qui vous est aussi envoyé par e-mail, à {email}.",
+    "account_notifications_subtitle": "Chaque notification arrive aussi dans la cloche. Choisissez celles envoyées par e-mail à {email}.",
     "account_notifications_note": "Les e-mails de connexion (mot de passe oublié, vérification de l’adresse) partent toujours. Chaque interrupteur s’enregistre tout de suite.",
     "account_notifications_empty": "Aucune notification ne peut vous arriver pour l’instant.",
     "account_notifications_always": "Toujours envoyé",

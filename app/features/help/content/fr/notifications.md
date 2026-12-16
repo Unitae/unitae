@@ -2,7 +2,7 @@
 
 slug: notifications
 title: Comment choisir les e-mails que je reçois ?
-summary: Un interrupteur par e-mail, enregistré tout de suite.
+summary: Un interrupteur par e-mail, enregistré tout de suite ; chaque notification arrive aussi dans la cloche.
 module: account
 permission: none
 keywords: notifications, e-mails, e-mail, mails, courriels, alertes, recevoir, désactiver, désabonner, cloche, boîte, non lues, marquer comme lu

@@ -2,7 +2,7 @@
 
 slug: notifications
 title: Como escolho os e-mails que recebo?
-summary: Uma opção por e-mail; as escolhas são guardadas imediatamente.
+summary: Uma opção por e-mail; as escolhas são guardadas imediatamente e cada notificação aparece também no sino.
 module: account
 permission: none
 keywords: notificações, e-mails, correio eletrónico, alertas, receber, desativar, anular subscrição, sino, caixa, por ler, marcar como lido

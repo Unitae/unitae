@@ -2,7 +2,7 @@
 
 slug: notifications
 title: How do I choose the emails I receive?
-summary: One switch per email, saved at once.
+summary: One switch per email, saved at once; every notification also appears under the bell.
 module: account
 permission: none
 keywords: notifications, emails, email, mail, alerts, receive, turn off, unsubscribe, bell, inbox, unread, mark as read
