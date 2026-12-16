@@ -38,6 +38,7 @@ const WITHOUT: Record<string, string> = {
   'app/features/display-board/server/rehome-schedule-choice.server.ts': SETTINGS,
   'app/features/events/routes/programs/events/assign-service.tsx': ADDRESS,
   'app/features/events/routes/programs/events/remove-assignment.tsx': ADDRESS,
+  'app/features/events/server/attendance-meetings.server.ts': WRITES,
   'app/features/events/server/attendance.aggregate.ts': WRITES,
   'app/features/events/server/bulk-publish-preview.queries.ts': FILTERED_BEFORE,
   'app/features/events/server/cancelled-assignments.queries.ts': TOLD,

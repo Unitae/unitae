@@ -129,6 +129,22 @@ had one) is given its program from its own page with “Create the program” (`
 
 The program list shows meetings without a program as “<type name> · No program yet”.
 
+## Meetings added or removed from attendance
+
+A congregation that starts using Unitae during the service year, or that never created some meetings, still needs
+their counts. `events/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) do it from the
+attendance page, apart from any schedule:
+
+- **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, however
+  far back. Its hours are the ones given, else those its type's repetition had on that weekday that day (`hoursOn`, in
+  `model/kind-habit.ts`). It is made with no schedule, belongs to no repetition, takes its type's audience and has
+  `origin = 'attendance'`. A programme can still be created on its page. A day the type already has a meeting on is
+  refused, naming it, as creating an event by hand is (`refuseSecondOnDay`). The job never comes back to it: it only
+  creates after each repetition's high-water mark, and only gives schedules to its own future meetings.
+- **Removing** (`removeMeeting`): deletes a meeting of a counted type with its counts, whoever created it, while it holds
+  no schedule. One holding a schedule is refused: its programme is deleted first, which keeps a meeting that has
+  counts (see below). The counts it had go into the audit row (`EventDeleted`, `from: 'attendance'`).
+
 ## Deleting
 
 An event is the meeting: deleting it deletes its counts (cascade). Deleting a **program** never does: `deleteEvent` and
