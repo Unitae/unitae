@@ -5,7 +5,7 @@ title: Como obtenho o cartão S-88?
 summary: As médias do ano de serviço, o cartão S-88 e a folha de cálculo da assistência.
 module: attendance
 permission: CanViewAttendance
-keywords: S-88, cartão, assistência, média, filial, relatório, ano de serviço, Celebração, Excel, folha de cálculo, exportar, PDF
+keywords: S-88, cartão, assistência, média, filial, relatório, ano de serviço, Celebração, Excel, folha de cálculo, exportar, PDF, adicionar uma reunião, reunião passada, remover uma reunião
 related: attendance-entry
 order: 2
 ---
@@ -17,6 +17,18 @@ order: 2
 A página apresenta as médias das reuniões de semana e de fim de semana, a percentagem de assistência online, a média de cada mês e as reuniões mês a mês. Use as setas junto ao ano para ver o ano anterior. **Contabilizadas à parte** reúne as reuniões que não entram nas médias, como a Celebração.
 
 Uma reunião só conta para as médias depois de serem introduzidos os dois números: na sala e online.
+
+## Adicionar ou remover uma reunião
+
+Uma reunião que se realizou sem ter sido criada no Unitae, por exemplo antes de a congregação começar a usá-lo, pode ser adicionada para registar a assistência. Para isso, precisa da permissão para corrigir a assistência.
+
+1. Em **Reuniões › Assistência**, clique em **Adicionar uma reunião**, ou em **Adicionar** numa semana marcada **Sem reunião**.
+2. Escolha o **Tipo de reunião** e o **Dia**, no máximo hoje. O horário é o habitual desse tipo nesse dia; indique-o quando não houver.
+3. Clique em **Adicionar**. A reunião abre-se ao lado da lista: introduza os dois números e clique em **Guardar**.
+
+A reunião é adicionada sem planeamento e ninguém é avisado. O programa pode ser criado mais tarde na página da reunião.
+
+Para remover uma reunião adicionada por engano, abra-a, clique em **…** no painel e depois em **Remover esta reunião**. Os números são removidos com ela. Uma reunião com planeamento só é removida depois de o programa ser eliminado na página da reunião, o que mantém a assistência.
 
 ## Exportar o cartão S-88
 

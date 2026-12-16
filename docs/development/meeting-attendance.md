@@ -136,8 +136,9 @@ their counts. `events/server/attendance-meetings.server.ts` lets correctors (`ca
 meetings apart from any schedule:
 
 - **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, however
-  far back. Its hours are the ones given, else those its type's repetition had on that weekday that day (`hoursOn`, in
-  `model/kind-habit.ts`); with no such repetition, they must be given. It is made with no schedule, takes its type's
+  far back. Its hours are the ones given, else those of its type's repetition on that weekday, the one in force that day or
+  else the closest in time, as a congregation arriving in Unitae repeats the meetings it already held (`hoursOn`, in
+  `model/kind-habit.ts`); with no repetition on that weekday, they must be given. It is made with no schedule, takes its type's
   audience and has `origin = 'attendance'`. A program can still be created on its page. A day the type already has a
   meeting on is refused, naming it, as creating an event by hand is (`refuseSecondOnDay`).
 - **The job** never creates it again or a second one beside it: it creates only after each repetition's high-water
@@ -149,6 +150,11 @@ meetings apart from any schedule:
   keeps a meeting that has counts (see below). The event and then its counts are locked first, so a count saved at the
   same moment is waited for; the audit row (`EventDeleted`, `from: 'attendance'`) records the meeting's type, day and
   counts.
+
+On the page, correctors get “Add a meeting” in the top bar, and “Add” on each “No meeting” week, which starts
+from the type of that kind whose repetition held that week, on its day (`suggestedMeeting`). Once added, the page
+moves to the meeting's service year and opens it beside the list. “Remove this meeting” is in the “…” menu of the
+meeting's panel; a meeting holding a schedule gets a dialog pointing to its page instead.
 
 ## Deleting
 
