@@ -130,6 +130,18 @@ describe('pushing a notice to its reader’s devices', () => {
     expect(db.userAccount.findFirst.mock.calls[0]?.[0]?.where).toEqual({ id: 9, congregationId: 1 })
   })
 
+  // A privacy choice never guessed away: unknown, or unreadable, the detail is not sent.
+  it('hides the detail when the account’s choice cannot be read, and sends nothing when reading it fails', async () => {
+    db.userAccount.findFirst.mockResolvedValue(null)
+    await push()
+    expect(JSON.stringify(sendNotification.mock.calls.map(call => call[1]))).not.toContain('Consignes')
+
+    sendNotification.mockClear()
+    db.userAccount.findFirst.mockRejectedValue(new Error('db down'))
+    await expect(push()).resolves.toBeUndefined()
+    expect(sendNotification).not.toHaveBeenCalled()
+  })
+
   it('never fails the delivery', async () => {
     db.pushDevice.findMany.mockRejectedValue(new Error('db down'))
 

@@ -355,8 +355,8 @@ model UserAccount {
   // null means no code of the current secret has been accepted yet: a new or cleared secret starts with null.
   twoFactorLastStep Int?
 
-  // Its pushes say only that a notification arrived, with the congregation's name, on all its devices' lock screens; the
-  // bell keeps the detail.
+  // Its pushes, on all its devices, carry only the congregation's name and "New notification"; the bell and the e-mail
+  // keep the detail.
   pushHidesDetails Boolean @default(false)
 
   // The interface language this account chose for itself (a Paraglide locale). Null = its

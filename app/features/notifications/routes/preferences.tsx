@@ -1,5 +1,5 @@
 import { parseWithZod } from '@conform-to/zod/v4'
-import { Panel, SectionHeading } from '@unitae/ui'
+import { Callout, Panel, SectionHeading } from '@unitae/ui'
 import { data, useFetcher } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
@@ -65,14 +65,14 @@ export function loader({ context }: Route.LoaderArgs) {
       })),
     }))
     const devices = await pushDevicesOf(db, reader)
-    const hideDetails = await pushHidesDetailsOf(db, reader)
+    const hideDetails = (await pushHidesDetailsOf(db, reader)) ?? false
     // Not offered in a visitor's demo copy, which pushes nothing; nor when the keys cannot be had (said by pushKeys).
     const publicKey = isDemoCongregation(congregation)
       ? null
       : await pushKeys()
           .then(keys => keys.publicKey)
           .catch(() => null)
-    const congregationName = congregation.displayName ?? congregation.name
+    const congregationName = congregation.displayName
     return { email: account.email, categories, devices, publicKey, hideDetails, congregationName }
   })
 }
@@ -84,8 +84,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const hide = hideDetailsSchema.safeParse(Object.fromEntries(formData))
   if (hide.success) {
     const reader = { congregationId: currentUser.congregationId, userId: currentUser.id }
-    await withScopeFromContext(context, db => setPushHidesDetails(db, reader, hide.data.hideDetails))
-    return { ok: true }
+    const saved = await withScopeFromContext(context, db => setPushHidesDetails(db, reader, hide.data.hideDetails))
+    return saved ? { ok: true } : data({ ok: false }, { status: 409 })
   }
   const submission = parseWithZod(formData, { schema: togglePreferenceSchema })
 
@@ -112,7 +112,8 @@ export default function NotificationPreferencesPage({ loaderData }: Route.Compon
       subtitle={m.account_notifications_subtitle({ email })}
     >
       <PushDevices devices={devices} publicKey={publicKey} />
-      <LockScreen hidden={hideDetails} congregationName={congregationName} />
+      {/* Nothing to hide where this instance pushes nothing (its keys unavailable, a visitor's demo copy). */}
+      {publicKey != null && <LockScreen hidden={hideDetails} congregationName={congregationName} />}
       {categories.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.account_notifications_empty()}</p>
       ) : (
@@ -206,8 +207,10 @@ function ChannelCell({ type, channel, on, locked }: ChannelCellProps) {
 
 /** "On the lock screen": "Hide details" for the whole account, with what a push then looks like. */
 function LockScreen({ hidden, congregationName }: { hidden: boolean; congregationName: string }) {
-  const fetcher = useFetcher()
+  const fetcher = useFetcher<{ ok: boolean }>()
   const shown = fetcher.formData ? fetcher.formData.get('hideDetails') === 'true' : hidden
+  // Said, never a switch that quietly goes back: a privacy choice must not be lost unnoticed.
+  const failed = fetcher.state === 'idle' && fetcher.data?.ok === false
   return (
     <section aria-labelledby="push-lock-screen" className="flex flex-col gap-2.5">
       <SectionHeading id="push-lock-screen" title={m.push_lock_title()} />
@@ -229,6 +232,11 @@ function LockScreen({ hidden, congregationName }: { hidden: boolean; congregatio
             <span className="text-muted-foreground">{shown ? m.push_hidden_body() : m.push_preview_body()}</span>
           </span>
         </figure>
+        {failed && (
+          <div className="border-t px-4.5 py-3">
+            <Callout tone="danger" role="alert" title={m.push_hide_failed()} />
+          </div>
+        )}
       </Panel>
     </section>
   )

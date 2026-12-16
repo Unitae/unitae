@@ -49,10 +49,23 @@ describe('the notifications page’s choices', () => {
     expect(togglePreference.mock.calls[0]?.[5]).toBe('email')
   })
 
-  it('hides the detail of pushes for the whole account', async () => {
+  it('hides the detail of pushes for the whole account, and shows it again', async () => {
+    setPushHidesDetails.mockResolvedValue(true)
     await post({ hideDetails: 'true' })
+    await post({ hideDetails: 'false' })
+
+    expect(setPushHidesDetails.mock.calls.map(call => call[2])).toEqual([true, false])
 
     expect(setPushHidesDetails.mock.calls[0]?.slice(1)).toEqual([{ congregationId: 3, userId: 9 }, true])
     expect(togglePreference).not.toHaveBeenCalled()
+  })
+
+  // Said on the page, never a switch quietly going back.
+  it('answers a choice it could not save', async () => {
+    setPushHidesDetails.mockResolvedValue(false)
+
+    const answer = (await post({ hideDetails: 'true' })) as { init: { status: number } }
+
+    expect(answer.init.status).toBe(409)
   })
 })

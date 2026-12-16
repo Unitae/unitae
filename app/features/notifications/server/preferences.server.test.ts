@@ -74,15 +74,18 @@ describe('togglePreference by channel', () => {
 describe('hiding the detail of pushes', () => {
   const reader = { congregationId: 5, userId: 1 }
 
-  it('is the reader’s own setting, off when never set', async () => {
+  it('is the reader’s own setting, unknown when the account cannot be read', async () => {
     mockDb.userAccount.findFirst.mockResolvedValue(null)
 
-    expect(await pushHidesDetailsOf(mockDb as never, reader)).toBe(false)
+    expect(await pushHidesDetailsOf(mockDb as never, reader)).toBeNull()
     expect(mockDb.userAccount.findFirst.mock.calls[0]?.[0]?.where).toEqual({ id: 1, congregationId: 5 })
   })
 
-  it('is saved for the reader’s account only', async () => {
-    await setPushHidesDetails(mockDb as never, reader, true)
+  it('is saved for the reader’s account only, and says when nothing was', async () => {
+    mockDb.userAccount.updateMany.mockResolvedValue({ count: 1 })
+    expect(await setPushHidesDetails(mockDb as never, reader, true)).toBe(true)
+    mockDb.userAccount.updateMany.mockResolvedValue({ count: 0 })
+    expect(await setPushHidesDetails(mockDb as never, reader, true)).toBe(false)
 
     expect(mockDb.userAccount.updateMany).toHaveBeenCalledWith({
       where: { id: 1, congregationId: 5 },
