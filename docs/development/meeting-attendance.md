@@ -132,24 +132,29 @@ The program list shows meetings without a program as “<type name> · No progra
 ## Meetings added or removed from attendance
 
 A congregation that starts using Unitae during the service year, or that never created some meetings, still needs
-their counts. `events/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) do it from the
-attendance page, apart from any schedule:
+their counts. `events/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) add and remove
+meetings apart from any schedule:
 
 - **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, however
   far back. Its hours are the ones given, else those its type's repetition had on that weekday that day (`hoursOn`, in
-  `model/kind-habit.ts`). It is made with no schedule, belongs to no repetition, takes its type's audience and has
-  `origin = 'attendance'`. A programme can still be created on its page. A day the type already has a meeting on is
-  refused, naming it, as creating an event by hand is (`refuseSecondOnDay`). The job never comes back to it: it only
-  creates after each repetition's high-water mark, and only gives schedules to its own future meetings.
+  `model/kind-habit.ts`); with no such repetition, they must be given. It is made with no schedule, takes its type's
+  audience and has `origin = 'attendance'`. A program can still be created on its page. A day the type already has a
+  meeting on is refused, naming it, as creating an event by hand is (`refuseSecondOnDay`).
+- **The job** never creates it again or a second one beside it: it creates only after each repetition's high-water
+  mark, and links an unlinked event at a repetition's exact hours as that day's occurrence (`linkOccurrences`), so a
+  meeting added for today at its repetition's hours becomes that occurrence. It never moves, re-anchors or gives
+  schedules to such a meeting: those only touch its own (`origin = 'job'`).
 - **Removing** (`removeMeeting`): deletes a meeting of a counted type with its counts, whoever created it, while it holds
-  no schedule. One holding a schedule is refused: its programme is deleted first, which keeps a meeting that has
-  counts (see below). The counts it had go into the audit row (`EventDeleted`, `from: 'attendance'`).
+  no schedule. One holding a schedule is refused: its program is deleted first, which removes all its schedules and
+  keeps a meeting that has counts (see below). The event and then its counts are locked first, so a count saved at the
+  same moment is waited for; the audit row (`EventDeleted`, `from: 'attendance'`) records the meeting's type, day and
+  counts.
 
 ## Deleting
 
 An event is the meeting: deleting it deletes its counts (cascade). Deleting a **program** never does: `deleteEvent` and
-`bulkDeleteEvents` delete an event without counts. An event with counts keeps them: deleting its program removes the
-program schedule only (audited `ProgrammeRemoved`; a real deletion is `EventDeleted`). The events are locked first, so
+`bulkDeleteEvents` delete an event without counts. An event with counts keeps them: deleting its program removes all its
+schedules and their items, and the event stays (audited `ProgrammeRemoved`; a real deletion is `EventDeleted`). The events are locked first, so
 a count entered at the same moment is not cascaded away.
 
 ## Data transfer

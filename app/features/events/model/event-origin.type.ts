@@ -10,7 +10,7 @@ export const EventOrigin = {
   /** Restored without a known origin: an older archive's event that was not an empty meeting, or an origin this
    * version does not know. */
   Import: 'import',
-  /** Added from the attendance page to record a past meeting's counts: no schedule, no repetition. */
+  /** Added afterwards to record a meeting's counts, made without a schedule (addMeeting). */
   Attendance: 'attendance',
 } as const
 
