@@ -90,18 +90,7 @@ export async function createProgrammeOnDay(
     ctx.congregationId,
   )
   if ('refused' in audience) throw new ValidationError('audience', audienceRefusalMessage(audience.refused))
-  const sameDay = await db.event.findMany({
-    where: {
-      congregationId: ctx.congregationId,
-      templateId: template.id,
-      startDate: { gte: startOfDay(input.day, ctx.timezone), lte: endOfDay(input.day, ctx.timezone) },
-    },
-    select: { id: true, _count: { select: { items: true } } },
-    orderBy: { id: 'asc' },
-  })
-  // The one holding a programme first, else the first: that is where the person is sent.
-  const existing = sameDay.find(event => (event._count?.items ?? 0) > 0) ?? sameDay[0]
-  if (existing) throw new ProgrammeExistsError(existing.id)
+  await refuseSecondOnDay(db, template.id, input.day, ctx)
   return createProgramme(
     db,
     template,
@@ -109,6 +98,36 @@ export async function createProgrammeOnDay(
     { ...dates, audience: audience.audience, format: input.format ?? null },
     ctx,
   )
+}
+
+/**
+ * Refuses a second event of the kind on `day` (a local day), naming the one it has for the page to point to: the one
+ * holding a programme first, else the first. Run once the kind's row is held (lockTemplates).
+ */
+export async function refuseSecondOnDay(
+  db: TransactionClient,
+  templateId: number,
+  day: string,
+  ctx: CreationContext,
+): Promise<void> {
+  const sameDay = await db.event.findMany({
+    where: {
+      congregationId: ctx.congregationId,
+      templateId,
+      startDate: { gte: startOfDay(day, ctx.timezone), lte: endOfDay(day, ctx.timezone) },
+    },
+    select: { id: true, _count: { select: { items: true } } },
+    orderBy: { id: 'asc' },
+  })
+  const existing = sameDay.find(event => (event._count?.items ?? 0) > 0) ?? sameDay[0]
+  if (existing) throw new ProgrammeExistsError(existing.id)
+}
+
+/** Refuses hours that are not `HH:MM`, or that end before they start, under their field. */
+export function refuseWrongHours(startTime: string, endTime: string): void {
+  if (!HOURS.test(startTime)) throw new ValidationError('startTime', m.programs_new_error_time())
+  if (!HOURS.test(endTime)) throw new ValidationError('endTime', m.programs_new_error_time())
+  if (endTime <= startTime) throw new ValidationError('endTime', m.programs_new_error_end_before_start())
 }
 
 /** The event's dates from its kind and what the form gives beyond it; refused with the field named. */
@@ -139,9 +158,7 @@ function datesOf(
   }
   const startTime = input.startTime ?? habit.startTime
   const endTime = input.endTime ?? habit.endTime
-  if (!HOURS.test(startTime)) throw new ValidationError('startTime', m.programs_new_error_time())
-  if (!HOURS.test(endTime)) throw new ValidationError('endTime', m.programs_new_error_time())
-  if (endTime <= startTime) throw new ValidationError('endTime', m.programs_new_error_end_before_start())
+  refuseWrongHours(startTime, endTime)
   return eventDatesOf({ ...kind, startTime, endTime }, day, timeZone)
 }
 
