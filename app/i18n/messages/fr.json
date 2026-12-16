@@ -8993,5 +8993,12 @@
     "email_programme_reminder_preview": "Vos attributions de demain…",
     "email_programme_reminder_heading": "Demain au programme.",
     "email_programme_reminder_body": "Pour rappel, voici vos attributions de demain :",
-    "reminder_all_day": "toute la journée"
+    "reminder_all_day": "toute la journée",
+    "notification_programme_group_duty_reminder": "Rappel des attributions de votre groupe du lendemain",
+    "notification_programme_group_duty_reminder_description": "La veille à 18:00, pour les programmes publiés, au responsable et à l’adjoint du groupe.",
+    "reminder_group_title": "Demain, votre groupe : {assignment}",
+    "reminder_group_titles": "Demain, votre groupe : {count} attributions",
+    "email_programme_group_reminder_preview": "Les attributions de votre groupe demain…",
+    "email_programme_group_reminder_heading": "Demain, pour votre groupe.",
+    "email_programme_group_reminder_body": "Pour rappel, voici les attributions de votre groupe demain :"
 }

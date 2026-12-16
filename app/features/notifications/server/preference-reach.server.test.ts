@@ -30,6 +30,7 @@ const reader = (overrides: Partial<Parameters<typeof reachableNotificationTypes>
   accountId: 7,
   congregationId: 3,
   hasMember: true,
+  leadsGroup: false,
   permissions: new Set<Permission>(),
   ...overrides,
 })
@@ -82,5 +83,15 @@ describe('reachableNotificationTypes', () => {
 
   it('keeps a type that says nothing about its audience', async () => {
     expect(await reachableNotificationTypes(db, reader(), [def('misc.any', {})])).toEqual(new Set(['misc.any']))
+  })
+
+  // A group's overseer or assistant holds no permission for its duties: the page asks whether the reader leads one.
+  it('keeps a type for group leaders only for who leads a group', async () => {
+    const duty = def('programme.group-duty.reminder', { audience: { groupLeader: true } })
+
+    expect(await reachableNotificationTypes(db, reader({ leadsGroup: true }), [duty])).toEqual(
+      new Set(['programme.group-duty.reminder']),
+    )
+    expect(await reachableNotificationTypes(db, reader({ leadsGroup: false }), [duty])).toEqual(new Set())
   })
 })

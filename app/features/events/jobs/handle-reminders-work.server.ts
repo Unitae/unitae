@@ -12,7 +12,8 @@ const SWEEP_TRANSACTION = { timeout: 60_000 }
 
 /**
  * Each hour: every active congregation whose evening it is (from 18:00 in its own zone) reminds its people of
- * tomorrow's assignments. Each one is reminded once an evening, so a run that comes again changes nothing.
+ * tomorrow's assignments, and its group leaders of their groups' duties. Each one is reminded once an evening of each
+ * kind, so a run that comes again changes nothing. `reminded` counts reminders, not people.
  * Per-congregation errors, and reminders that could not be written, are logged and the sweep goes on; the job then
  * fails, so the failure shows where failed jobs are monitored.
  */

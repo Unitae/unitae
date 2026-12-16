@@ -11,6 +11,8 @@ export interface NotificationReader {
   congregationId: number
   /** Linked to a publisher record: the only accounts a part or a service can be attributed to. */
   hasMember: boolean
+  /** Its record is a group's overseer or assistant, who hold no permission for the group's duties. */
+  leadsGroup: boolean
   /** Its effective permissions, for types sent to whoever took an action. */
   permissions: ReadonlySet<Permission>
 }
@@ -42,12 +44,18 @@ export async function reachableNotificationTypes(
   const reachable = new Set<string>()
   for (const definition of definitions) {
     const role = recipientRoleOf(definition)
-    const audience = definition.audience
-    let reaches = true
-    if (role) reaches = await receives(role)
-    else if (audience && 'member' in audience) reaches = reader.hasMember
-    else if (audience) reaches = reader.permissions.has(audience.permission)
+    const reaches = role ? await receives(role) : audienceReaches(definition.audience, reader)
     if (reaches) reachable.add(definition.type)
   }
   return reachable
+}
+
+/** Whether the reader is in a type's declared audience; a type that declares none reaches everyone. */
+function audienceReaches(audience: NotificationTypeDefinition['audience'], reader: NotificationReader): boolean {
+  if (audience == null) return true
+  if ('member' in audience) return reader.hasMember
+  if ('groupLeader' in audience) return reader.leadsGroup
+  if ('permission' in audience) return reader.permissions.has(audience.permission)
+  const unknown: never = audience
+  throw new Error(`Audience not handled: ${JSON.stringify(unknown)}`)
 }

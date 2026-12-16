@@ -4,7 +4,11 @@ import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import type { Permission } from '~/shared/types/permission'
 import type { NotificationTypeConfig } from './notification-event.type'
 
-export type NotificationAudience = { member: true } | { permission: Permission }
+/**
+ * Who a type that names its recipient can reach, for the preferences page: an account of a publisher record, the
+ * overseer or assistant of a group (who hold no permission for it), or whoever holds a permission.
+ */
+export type NotificationAudience = { member: true } | { groupLeader: true } | { permission: Permission }
 
 // Shape passed to a definition's subject and renderEmail callbacks.
 // The recipient's firstname is pre-resolved by displayFirstname (Member wins

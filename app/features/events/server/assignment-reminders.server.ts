@@ -10,15 +10,25 @@ import { endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 import { accountsOf } from './cancelled-assignments.queries'
 import { PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
 import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
-import { ASSIGNMENT_REMINDER_TYPE, REMINDER_PAYLOAD, type ReminderAssignment } from './reminder-notifications.server'
+import {
+  ASSIGNMENT_REMINDER_TYPE,
+  GROUP_DUTY_REMINDER_TYPE,
+  REMINDER_PAYLOAD,
+  type ReminderAssignment,
+} from './reminder-notifications.server'
 
 const logger = createLogger('assignment-reminders')
 
 /**
- * A reminder is keyed on this entity type and the day it reminds of as its id (`dayNumber`: `2026-12-17` gives
- * `20261217`), so one person gets one per evening.
+ * The two reminders: of one's own assignments, and of a group's duties to its overseer and assistant, each its own type
+ * and choice. Each is keyed on its entity type and the day it reminds of as its id (`dayNumber`: `2026-12-17` gives
+ * `20261217`), so one person gets one of each per evening.
  */
-const REMINDER_ENTITY = 'AssignmentReminder'
+const KINDS = {
+  own: { type: ASSIGNMENT_REMINDER_TYPE, entity: 'AssignmentReminder' },
+  group: { type: GROUP_DUTY_REMINDER_TYPE, entity: 'GroupDutyReminder' },
+} as const
+type ReminderKind = (typeof KINDS)[keyof typeof KINDS]
 /** Two runs of one congregation's evening (an old worker and a new one during a rollout) wait for each other. */
 const REMINDER_LOCK = 1_000_008
 const dayNumber = (day: string) => Number(day.replaceAll('-', ''))
@@ -28,7 +38,9 @@ interface TomorrowsAssignment {
   event: { id: number; name: string; startDate: Date; allDay: boolean; templateId: number | null }
 }
 
-/** How many people a run reminded, and for how many the reminder could not be written (the job then fails). */
+/**
+ * How many reminders a run wrote (a person may get one of each kind), and how many it could not (the job then fails).
+ */
 export interface RemindersRun {
   sent: number
   failed: number
@@ -37,11 +49,12 @@ export interface RemindersRun {
 const NONE: RemindersRun = { sent: 0, failed: 0 }
 
 /**
- * The evening before, from 18:00 in the congregation's zone: one notice to each person given an assignment tomorrow,
- * listing them, of published schedules only. A duty a group holds is left out: its overseer and assistant get no
- * reminder for it yet. So is an assignment its person was told of today: they just heard. A person reminded already
- * this evening is not reminded again, whatever became of that reminder (a delivery that failed is not retried: the
- * bell and the push may have gone), so the hourly job may run as often as it likes.
+ * The evening before, from 18:00 in the congregation's zone, of published schedules only: one notice to each person
+ * given an assignment tomorrow, listing them; and one to each overseer and assistant of a group holding a duty
+ * tomorrow, listing the duties of the groups they lead (whoever leads the group that evening). An assignment its
+ * person was told of today is left out: they just heard. A person
+ * reminded already this evening is not reminded again of the same kind, whatever became of that reminder (a delivery
+ * that failed is not retried: the bell and the push may have gone), so the hourly job may run as often as it likes.
  */
 export async function remindTomorrowsAssignments(
   db: TransactionClient,
@@ -63,15 +76,20 @@ export async function remindTomorrowsAssignments(
   const reminded = await alreadyReminded(db, congregationId, entityId)
   const told = await toldSince(db, congregationId, found, evening.todayStarts)
 
-  const byAccount = new Map<number, TomorrowsAssignment[]>()
+  const reminders = new Map<string, { kind: ReminderKind; recipientId: number; assignments: TomorrowsAssignment[] }>()
   for (const each of found) {
     const account = accounts.get(each.target.memberId)
-    if (account == null || reminded.has(account) || told.has(`${each.target.entityId}:${account}`)) continue
-    byAccount.set(account, [...(byAccount.get(account) ?? []), each])
+    if (account == null) continue
+    const kind = each.target.group == null ? KINDS.own : KINDS.group
+    const key = `${kind.type}:${account}`
+    if (reminded.has(key) || told.has(`${each.target.entityId}:${account}`)) continue
+    const reminder = reminders.get(key) ?? { kind, recipientId: account, assignments: [] }
+    reminder.assignments.push(each)
+    reminders.set(key, reminder)
   }
 
   const run = { sent: 0, failed: 0 }
-  for (const [recipientId, assignments] of byAccount) {
+  for (const { kind, recipientId, assignments } of reminders.values()) {
     const first = assignments[0]
     const ok = await inSavepoint(db, async () => {
       // A resolver of its own: one that failed for a person (it keeps what it read) never fails the next.
@@ -84,8 +102,8 @@ export async function remindTomorrowsAssignments(
         link,
       })
       await notify(db, {
-        type: ASSIGNMENT_REMINDER_TYPE,
-        entityType: REMINDER_ENTITY,
+        type: kind.type,
+        entityType: kind.entity,
         entityId,
         congregationId,
         recipientId,
@@ -98,6 +116,7 @@ export async function remindTomorrowsAssignments(
     }).catch(error => {
       if (error instanceof SavepointLostError) throw error
       logger.error('Assignment reminder not written', {
+        type: kind.type,
         congregationId,
         recipientId,
         error,
@@ -120,10 +139,11 @@ function reminderLine({ target, event }: TomorrowsAssignment): ReminderAssignmen
     assignmentName: target.assignmentName,
     ...(target.room != null && { room: target.room }),
     role: target.role,
+    ...(target.group != null && { group: target.group }),
   }
 }
 
-/** Each person's own assignments of a day's events, in published schedules, in the order of the events. */
+/** The assignments of a day's events, a group's duties included, in published schedules, in the events' order. */
 async function tomorrowsAssignments(
   db: TransactionClient,
   congregationId: number,
@@ -149,20 +169,25 @@ async function tomorrowsAssignments(
   return events.flatMap(({ schedules, ...event }) =>
     schedules.flatMap(schedule => {
       const duty = schedule.kind === ScheduleKind.Duty
-      return computeNotifyTargets(duty ? [] : assignmentLines(schedule.items), duty ? schedule.items : [])
-        .filter(target => target.group == null)
-        .map(target => ({ target, event }))
+      return computeNotifyTargets(duty ? [] : assignmentLines(schedule.items), duty ? schedule.items : []).map(
+        target => ({ target, event }),
+      )
     }),
   )
 }
 
-/** The accounts already reminded of that day, whatever became of the notice since. */
-async function alreadyReminded(db: TransactionClient, congregationId: number, entityId: number): Promise<Set<number>> {
+/** Who was reminded already of that day, of either kind, whatever became of the notice since: `type:account`. */
+async function alreadyReminded(db: TransactionClient, congregationId: number, entityId: number): Promise<Set<string>> {
+  const kinds = Object.values(KINDS)
   const rows = await db.notificationEvent.findMany({
-    where: { congregationId, type: ASSIGNMENT_REMINDER_TYPE, entityType: REMINDER_ENTITY, entityId },
-    select: { recipientId: true },
+    where: {
+      congregationId,
+      OR: kinds.map(kind => ({ type: kind.type, entityType: kind.entity })),
+      entityId,
+    },
+    select: { type: true, recipientId: true },
   })
-  return new Set(rows.flatMap(row => (row.recipientId == null ? [] : [row.recipientId])))
+  return new Set(rows.flatMap(row => (row.recipientId == null ? [] : [`${row.type}:${row.recipientId}`])))
 }
 
 /** The items whose person was told of them since the day began (an `assigned` notice sent or waiting): `item:account`. */

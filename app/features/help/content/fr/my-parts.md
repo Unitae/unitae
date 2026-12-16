@@ -28,7 +28,7 @@ Quand **Accueil** montre la prochaine réunion, c’est toujours une réunion co
 
 ## Un service de votre groupe
 
-Un service peut être confié à votre groupe de prédication. Il paraît alors dans **Mes prochaines attributions** de chacun de ses membres, avec **Votre groupe**, et dans leur agenda. Seuls le responsable et l’adjoint du groupe reçoivent un e-mail, mais pas le rappel de la veille, et **À traiter** ne le signale pas.
+Un service peut être confié à votre groupe de prédication. Il paraît alors dans **Mes prochaines attributions** de chacun de ses membres, avec **Votre groupe**, et dans leur agenda. Seuls le responsable et l’adjoint du groupe reçoivent un e-mail, puis un rappel la veille à 18:00, qu’ils choisissent à part dans **Notifications**. **À traiter** ne le signale pas.
 
 ## Par e-mail
 

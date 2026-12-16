@@ -8993,5 +8993,12 @@
     "email_programme_reminder_preview": "As suas designações de amanhã…",
     "email_programme_reminder_heading": "Amanhã no programa.",
     "email_programme_reminder_body": "Como lembrete, eis as suas designações de amanhã:",
-    "reminder_all_day": "todo o dia"
+    "reminder_all_day": "todo o dia",
+    "notification_programme_group_duty_reminder": "Lembrete das designações do seu grupo do dia seguinte",
+    "notification_programme_group_duty_reminder_description": "Na véspera às 18:00, para os programas publicados, ao superintendente e ao ajudante do grupo.",
+    "reminder_group_title": "Amanhã, o seu grupo: {assignment}",
+    "reminder_group_titles": "Amanhã, o seu grupo: {count} designações",
+    "email_programme_group_reminder_preview": "As designações do seu grupo amanhã…",
+    "email_programme_group_reminder_heading": "Amanhã, para o seu grupo.",
+    "email_programme_group_reminder_body": "Como lembrete, eis as designações do seu grupo amanhã:"
 }
