@@ -8985,5 +8985,13 @@
     "push_install_step_add": "Escolha «Adicionar ao ecrã principal» e depois «Adicionar».",
     "push_install_step_open": "Abra o Unitae a partir do novo ícone, inicie sessão e depois A minha conta › Notificações › «Ativar».",
     "push_install_note": "É necessário o iOS 16.4 ou posterior.",
-    "push_hide_failed": "A escolha não foi guardada. Tente novamente."
+    "push_hide_failed": "A escolha não foi guardada. Tente novamente.",
+    "notification_programme_assignment_reminder": "Lembrete das suas designações do dia seguinte",
+    "notification_programme_assignment_reminder_description": "Na véspera às 18:00, para os programas publicados.",
+    "reminder_assignment_title": "Amanhã: {assignment}",
+    "reminder_assignments_title": "Amanhã: {count} designações",
+    "reminder_assignment_when": "{day}, {time}",
+    "email_programme_reminder_preview": "As suas designações de amanhã…",
+    "email_programme_reminder_heading": "Amanhã no programa.",
+    "email_programme_reminder_body": "Como lembrete, eis as suas designações de amanhã:"
 }

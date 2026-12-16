@@ -10,6 +10,11 @@ const WORDS = {
         ? m.email_programme_list_assigned_several()
         : m.email_programme_list_assigned_body({ eventName }),
   },
+  reminder: {
+    preview: () => m.email_programme_reminder_preview(),
+    heading: () => m.email_programme_reminder_heading(),
+    body: () => m.email_programme_reminder_body(),
+  },
   unassigned: {
     preview: () => m.email_programme_list_unassigned_preview(),
     heading: () => m.email_programme_list_unassigned_heading(),
@@ -20,7 +25,10 @@ const WORDS = {
   },
 }
 
-/** Several assignments one person is given, or no longer has, at once: those repetitions publish or change. */
+/**
+ * Several assignments one person is given, or no longer has, at once: those repetitions publish or change. Or the
+ * evening's reminder of tomorrow's.
+ */
 export default function ProgrammeAssignmentsList({
   kind = 'assigned',
   email = 'test@email.com',

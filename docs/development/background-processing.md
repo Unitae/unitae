@@ -38,6 +38,10 @@ Web Pod                                    Worker Pod (workers/worker.server.ts)
                                            │    → handleRecurringEventsWork()        │
                                            │    ▲ daily cron @ 01:00 UTC             │
                                            │                                         │
+                                           │  remindersWorker      (concurrency 1)   │
+                                           │    → handleRemindersWork()              │
+                                           │    ▲ hourly cron @ :00 UTC              │
+                                           │                                         │
                                            │  Health endpoint (port 9090)            │
                                            └─────────────────────────────────────────┘
 ```
@@ -56,6 +60,7 @@ export const QUEUE_NAMES = {
   retention: 'retentionQueue',
   campaign: 'campaignQueue',
   recurringEvents: 'recurringEventsQueue',
+  reminders: 'remindersQueue',
 } as const
 ```
 
@@ -164,6 +169,17 @@ drafts, which the people who prepare programmes fill in. A type's own weekday is
 - **Retries**: None (1 attempt only — the pass is idempotent and the next tick converges)
 - **Schedule**: `recurringEventsQueue.upsertJobScheduler('recurring-events-daily', { pattern: '0 <RECURRING_EVENTS_CRON_HOUR_UTC> * * *', tz: 'UTC' })` — daily at 01:00 UTC, before campaigns and retention, plus one catch-up sweep at boot.
 - **Behaviour**: For each active, non-suspended congregation, in its own time zone and with per-tenant error isolation, `extendRecurringEvents` locks each template row, then, for each of its repetitions in force (`RecurrenceRule`, several per kind), creates the missing days on its weekday after its high-water mark (`RecurrenceRule.generatedUntil`, a local `YYYY-MM-DD` day), at its hours and under its name, and raises the mark (the kind's too, which an older worker reads). A repetition whose hours cannot be read is skipped and logged, alone. A day already held by one of the repetition's events — its occurrence, or the day it was moved to — is skipped; another repetition's event never holds it. One journal entry per kind records how many meetings it created. It only ever goes forward from that mark, so a day someone removed — an assembly week — is never refilled. Then `giveKindSchedules` gives every meeting of the job still waiting for them its kind's schedules, as the system (`asSystemContent`, so they stay untouched): those just made, and those made before whose kind now has something to give; never one given them before (`schedulesGivenAt`) or changed by a person. All the kinds it writes events of are locked at once, in id order. Each congregation runs in its own language (`runInWorkerContext`): an unnamed main room is written in it. Registration and first-account setup run the same function once, so a new congregation starts with its first two months.
+
+### Reminders Queue
+
+Writes the reminders no action writes, when their time comes (see `notifications.md`, Reminders).
+
+- **Producer**: `app/features/events/server/reminders-queue.server.ts`
+- **Handler**: `app/features/events/jobs/handle-reminders-work.server.ts`
+- **Concurrency**: 1
+- **Retries**: None (1 attempt only — each person is reminded once an evening, so the next hour converges)
+- **Schedule**: `remindersQueue.upsertJobScheduler('reminders-hourly', { pattern: '0 * * * *', tz: 'UTC' })` — hourly, plus one catch-up sweep at boot.
+- **Behaviour**: For each active, non-suspended congregation, in its own language and zone and with per-tenant error isolation, `remindTomorrowsAssignments` acts from 18:00 local until midnight: one notice to each person with an assignment tomorrow, unless reminded already that evening. A zone off by half an hour reminds at 18:30.
 
 ## Worker Locale Support
 

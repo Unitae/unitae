@@ -8985,5 +8985,13 @@
     "push_install_step_add": "Choose “Add to Home Screen”, then “Add”.",
     "push_install_step_open": "Open Unitae from its new icon, sign in, then My account › Notifications › “Turn on”.",
     "push_install_note": "It takes iOS 16.4 or later.",
-    "push_hide_failed": "The choice was not saved. Try again."
+    "push_hide_failed": "The choice was not saved. Try again.",
+    "notification_programme_assignment_reminder": "A reminder of your assignments the next day",
+    "notification_programme_assignment_reminder_description": "The evening before at 6:00 PM, for published programs.",
+    "reminder_assignment_title": "Tomorrow: {assignment}",
+    "reminder_assignments_title": "Tomorrow: {count} assignments",
+    "reminder_assignment_when": "{day}, {time}",
+    "email_programme_reminder_preview": "Your assignments tomorrow…",
+    "email_programme_reminder_heading": "Tomorrow on the program.",
+    "email_programme_reminder_body": "As a reminder, here are your assignments tomorrow:"
 }

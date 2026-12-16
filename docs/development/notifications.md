@@ -113,6 +113,7 @@ Failure handling (worker side):
 | ------------------------------------------------------------ | --------------------------------------------------- |
 | `app/features/display-board/server/notifications.server.tsx` | `board.document.{created,updated,deleted,expiring}` |
 | `app/features/events/server/notifications.server.tsx`        | `programme.assignment.{assigned,unassigned,moved,cancelled}`  |
+| `app/features/events/server/reminder-notifications.server.tsx` | `programme.assignment.reminder`                             |
 | `app/features/territories/server/notifications.server.tsx`   | `territory.sync.completed`                          |
 
 Templates live alongside definitions under `app/features/<feature>/emails/`.
@@ -162,6 +163,22 @@ A repetition changed from a date sends `programme.assignment.moved` (`repetition
 A repetition stopped, or an event type deleted, sends `programme.assignment.cancelled` (`cancelled-notices.server.ts`): one notice per person, with the dates of their assignments in published schedules that go. Another stop within the half hour adds to it. A `moved` notice still waiting for an assignment that goes no longer says it, and the cancellation names the date its reader knows. Nobody is told of an assignment they had not been told of yet. Nothing is sent when an end is moved or removed.
 
 A duty held by a publisher group sends the same notices to the group's overseer and its assistant, with the group's name in the payload (`group`), which each e-mail says. `computeNotifyTargets` resolves them when a schedule is published, deleted, moved or cancelled, `dutyHolderDiffs` when a published duty changes hands. A duty held by free text tells nobody, and a group's members are not written to: they see it on their home page and in their calendar feed (`DUTY_HELD_FOR`). An overseer who changes afterwards is not told of what the group already had. A group's `assigned` notice still waiting goes when the duty leaves the group, or the group is deleted (`cancelPendingGroupNotices`), whoever leads it by then, and nobody is told of that cancellation.
+
+## Reminders
+
+A reminder is a notice no action writes: the reminders job (`handle-reminders-work.server.ts`, hourly, the `reminders`
+queue) writes it when its time comes, and it then goes through the pipeline as any other: the bell, push and email,
+each person's choices applying. Reminders are on by default.
+
+- **Tomorrow's assignments** (`programme.assignment.reminder`, `remindTomorrowsAssignments`). From 18:00 in the
+  congregation's zone (`reminderEvening`), each person with an assignment of tomorrow's events in a published schedule
+  gets one notice listing them. Not a duty a group holds (its overseer's reminder is its own type), nor an assignment
+  its person was told of since the day began (an `assigned` notice sent or still waiting): they just heard. Its words
+  are the reader's own assignments, dates written out when read, in the reader's language and the congregation's zone.
+- **Once an evening.** The notice is written as a waiting `NotificationEvent` (`leavesAt` now), keyed on its day
+  (`AssignmentReminder` / `20261217`): each hourly run until midnight reads who was reminded already and reminds only
+  the others, so a worker down at 18:00 still reminds that evening and a run that comes again sends nothing twice. It
+  leaves with the next pass of `/cron/process-notifications`, a few minutes later.
 
 ## The bell
 

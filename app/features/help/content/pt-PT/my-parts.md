@@ -32,7 +32,7 @@ Um serviço pode ser confiado ao seu grupo de serviço de campo. Aparece então 
 
 ## Por e-mail
 
-Quando lhe é atribuída uma parte ou um serviço já publicado, recebe um e-mail meia hora depois, caso a designação seja entretanto cancelada. Se lhe retirarem a designação mais tarde, recebe outro e-mail. Pode escolher estes e-mails em **A minha conta**, na página **Notificações**.
+Quando lhe é atribuída uma parte ou um serviço já publicado, recebe um e-mail meia hora depois, caso a designação seja entretanto cancelada. Se lhe retirarem a designação mais tarde, recebe outro e-mail. Na véspera às 18:00, um lembrete repete as suas partes e serviços publicados do dia seguinte, exceto os que lhe foram anunciados nesse mesmo dia. Pode escolher estes e-mails, e se chegam aos seus dispositivos, em **A minha conta**, na página **Notificações**.
 
 ## No calendário
 
