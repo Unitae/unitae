@@ -34,6 +34,7 @@ interface PageTopbarProps {
  * row, which only pages without a top bar still need.
  */
 export function PageTopbar({ trail, trailEnd, actions, help, children, className }: PageTopbarProps) {
+  const bell = useShell()?.bell
   return (
     <header data-page-topbar className={cn('mb-6 flex flex-col gap-3 md:pt-12', className)}>
       <div className="max-md:contents md:absolute md:inset-x-0 md:top-0 md:flex md:h-12 md:items-center md:gap-2 md:border-b md:px-6">
@@ -51,6 +52,8 @@ export function PageTopbar({ trail, trailEnd, actions, help, children, className
         )}
         {/* Empty when the reader may not open the article: it then takes no room, nor the bar's gap. */}
         {help && <div className="flex shrink-0 items-center empty:hidden max-md:hidden">{help}</div>}
+        {/* A phone has its bell in the header above every page. */}
+        {bell && <div className="flex shrink-0 items-center max-md:hidden">{bell}</div>}
       </div>
       {children && <div className="max-md:order-2">{children}</div>}
     </header>

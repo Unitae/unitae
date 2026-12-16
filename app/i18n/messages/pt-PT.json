@@ -6011,7 +6011,7 @@
     "account_devices_confirm": "Terminar as outras sessões",
     "account_devices_done": "As sessões nos outros dispositivos foram terminadas.",
     "account_session_stale": "A sua sessão já não é válida: inicie sessão novamente.",
-    "account_notifications_subtitle": "Os e-mails enviados para {email}.",
+    "account_notifications_subtitle": "Tudo chega ao sino. Escolha o que também lhe é enviado por e-mail, para {email}.",
     "account_notifications_note": "Os e-mails de início de sessão (palavra-passe esquecida, confirmação do endereço) são sempre enviados. As opções são guardadas imediatamente.",
     "account_notifications_empty": "Neste momento, não pode receber nenhuma notificação.",
     "account_notifications_always": "Enviado sempre",

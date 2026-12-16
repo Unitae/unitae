@@ -2,7 +2,7 @@
 
 ## Overview
 
-Unitae has an event-driven notification system with debouncing, cancellation, and role-based recipient resolution. Notifications are triggered by business logic, buffered in PostgreSQL, and delivered as emails via the BullMQ email queue.
+Unitae has an event-driven notification system with debouncing, cancellation, and role-based recipient resolution. Notifications are triggered by business logic, buffered in PostgreSQL, and delivered via the BullMQ email queue: behind the in-app bell always, and as an email unless the recipient turned that email off (see [The bell](#the-bell)).
 
 **Feature-owned definitions.** Each notification type is declared by the _feature that owns the domain event_ — territories owns `territory.sync.completed`, display-board owns `board.document.*`, and so on. The notifications feature is a pipeline: it aggregates definitions into a central registry, handles debounce/cancellation/preferences, and delivers emails. It does not know about any specific notification's payload or template.
 
@@ -159,6 +159,27 @@ A repetition stopped, or an event type deleted, sends `programme.assignment.canc
 
 A duty held by a publisher group sends the same notices to the group's overseer and its assistant, with the group's name in the payload (`group`), which each e-mail says. `computeNotifyTargets` resolves them when a schedule is published, deleted, moved or cancelled, `dutyHolderDiffs` when a published duty changes hands. A duty held by free text tells nobody, and a group's members are not written to: they see it on their home page and in their calendar feed (`DUTY_HELD_FOR`). An overseer who changes afterwards is not told of what the group already had. A group's `assigned` notice still waiting goes when the duty leaves the group, or the group is deleted (`cancelPendingGroupNotices`), whoever leads it by then, and nobody is told of that cancellation.
 
+## The bell
+
+Every notice that leaves the pipeline is also written behind its recipient's bell: one `InboxNotification` row per
+recipient for each notice, or batch told in one email (`recordInbox`, `inbox.server.ts`). The worker writes it before it
+reads the recipient's preference, so a preference turns the **email** off, never the bell. A cancelled notice never
+leaves, so it never appears.
+
+- **Once per delivery.** The row's `source` is the digest's event ids (`event:12,13`) or the instant job's id
+  (`job:<BullMQ id>`, the same on each retry), unique per account: a delivery retried after a failed email writes it
+  once. A failed write is logged and the email still goes.
+- **Demo copies** keep their notices behind the bell and mail nobody. **Suspended** congregations get neither.
+- **Words.** A row stores the type and the payloads; its words are rendered when read, in the reader's language, by the
+  definition's `inbox` (`title`, `text`, `link`), or `batch.inbox` for several (`renderInboxLine`). A row its
+  definition can no longer word (a type removed, a payload that no longer parses) is left out of the list. The text
+  must hold no other person's name and no address: push notifications will reuse it on a lock screen.
+- **Reading.** `inboxOf` lists the reader's own rows of the last 90 days, the newest first, grouped today / this week /
+  earlier in the congregation's time zone; `unreadInboxCount` is the bell's number, counted by the authenticated
+  layout. `/me/notifications/inbox` serves the list and marks one notice or all read; the panel (`InboxPanel`) loads it
+  only while open, and closes the help's panel (and is closed by it) so one panel stands beside the page.
+- **Retention.** `cleanupNotificationEvents` deletes rows older than 90 days (`deleteOldInbox`).
+
 ## Debounce & Flush
 
 When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in PostgreSQL with `status: 'pending'` and `debounceUntil` set to `now + debounceMinutes`.
@@ -263,6 +284,9 @@ export const myfeatureNotifications: NotificationTypeDefinition<unknown>[] = [
 ```
 
 The generic `T` flows from the Zod schema into `subject`, `renderEmail`, and `example`. Rename a payload field and TypeScript reports the mismatch at every use site.
+
+Give it an `inbox` too (and `batch.inbox` if it has a `batch`): what the bell shows, in three strings. The contract
+test renders both from `example`.
 
 ### 4. Colocate a test
 

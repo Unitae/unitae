@@ -8,6 +8,8 @@ import { answersForProgrammesOf, responsibilitiesOf } from '~/features/events/in
 import { HelpAccessProvider, HelpPanel } from '~/features/help'
 import { helpReaderFor, visibleHelpSlugsFor } from '~/features/help/index.server'
 import { helpLocaleFor } from '~/features/help/model/help-links'
+import { InboxBell, InboxPanel, InboxProvider } from '~/features/notifications'
+import { unreadInboxCount } from '~/features/notifications/index.server'
 import { settingsLinksFor } from '~/features/settings'
 import { settingsAccessOf } from '~/features/settings/index.server'
 import * as m from '~/i18n/paraglide/messages'
@@ -178,6 +180,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       }),
       messages,
       sidebarOpen,
+      // The bell's number; counted again after every form sent, a notice marked read included.
+      unreadNotices: await withScopeFromContext(context, db =>
+        unreadInboxCount(db, { congregationId: currentUser.congregationId, userId: currentUser.id }),
+      ),
       helpSlugs: visibleHelpSlugsFor(
         helpReaderFor(
           permissions,
@@ -202,7 +208,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function AuthenticatedLayout({ loaderData }: Route.ComponentProps) {
-  const { permissions, congregationName, userName, demo, trial, messages, sidebarOpen, helpSlugs } = loaderData
+  const { permissions, congregationName, userName, demo, trial, messages, sidebarOpen, helpSlugs, unreadNotices } =
+    loaderData
 
   useEffect(() => {
     if (messages.success) {
@@ -215,15 +222,19 @@ export default function AuthenticatedLayout({ loaderData }: Route.ComponentProps
 
   return (
     <HelpAccessProvider slugs={helpSlugs}>
-      <AppLayout
-        permissions={permissions}
-        congregationName={congregationName}
-        userName={userName}
-        trial={trial}
-        demoBanner={<DemoBanner demo={demo} />}
-        sidebarOpen={sidebarOpen}
-        helpPanel={<HelpPanel />}
-      />
+      <InboxProvider unread={unreadNotices}>
+        <AppLayout
+          permissions={permissions}
+          congregationName={congregationName}
+          userName={userName}
+          trial={trial}
+          demoBanner={<DemoBanner demo={demo} />}
+          sidebarOpen={sidebarOpen}
+          helpPanel={<HelpPanel />}
+          bell={<InboxBell />}
+          inboxPanel={<InboxPanel />}
+        />
+      </InboxProvider>
     </HelpAccessProvider>
   )
 }

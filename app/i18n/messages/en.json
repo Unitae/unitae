@@ -6011,7 +6011,7 @@
     "account_devices_confirm": "Sign out the others",
     "account_devices_done": "Your other devices are signed out.",
     "account_session_stale": "Your session is no longer valid: sign in again.",
-    "account_notifications_subtitle": "The emails sent to {email}.",
+    "account_notifications_subtitle": "Everything arrives behind the bell. Choose what is also emailed to {email}.",
     "account_notifications_note": "Sign-in emails (forgotten password, address check) are always sent. Each switch is saved at once.",
     "account_notifications_empty": "No notification can reach you for now.",
     "account_notifications_always": "Always sent",

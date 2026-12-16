@@ -5,7 +5,7 @@ title: How do I choose the emails I receive?
 summary: One switch per email, saved at once.
 module: account
 permission: none
-keywords: notifications, emails, email, mail, alerts, receive, turn off, unsubscribe
+keywords: notifications, emails, email, mail, alerts, receive, turn off, unsubscribe, bell, inbox, unread, mark as read
 related: language
 order: 4
 ---
@@ -21,3 +21,9 @@ The app sends you emails at your account’s address. You choose the ones you re
 4. Turn an email’s switch on or off. It is saved at once.
 
 An email marked **Always sent** cannot be turned off. Sign-in emails (forgotten password, address check) are always sent.
+
+## The bell
+
+The bell at the top of each page (on a phone, at the top of the screen beside your initials) gathers the notifications you receive, whatever you chose for their emails: a switch turned off stops the email, never the bell. Its number counts the unread ones.
+
+Click a notification to open the page it is about: it is then read. **Mark all as read** clears the number. Notifications are kept 90 days.
