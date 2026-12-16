@@ -172,13 +172,17 @@ each person's choices applying. Reminders are on by default.
 
 - **Tomorrow's assignments** (`programme.assignment.reminder`, `remindTomorrowsAssignments`). From 18:00 in the
   congregation's zone (`reminderEvening`), each person with an assignment of tomorrow's events in a published schedule
-  gets one notice listing them. Not a duty a group holds (its overseer and assistant get no reminder for it yet), nor
+  gets one notice listing them. A duty a group holds is told apart, to its overseer and assistant (below). Left out:
   an assignment its person was told of since the day began (an `assigned` notice sent or still waiting, whatever the
   person's channels for that type): they just heard. Its words are the reader's own assignments, each with its time
   (the title says tomorrow), written out when read in the reader's language and the congregation's zone. Its payload
   is checked when written, so one the bell could not read fails the job at once.
+- **Tomorrow's duties of a group** (`programme.group-duty.reminder`, the same run). Its overseer and its assistant get
+  one notice listing the duties their group holds tomorrow, each line naming the group, under the same rules. Its own
+  choice, shown only to who leads a group (`audience: { groupLeader: true }`: the page asks whether the account's
+  record is a group's `responsible` or `deputy`). One's own assignments and one's group's never share a notice.
 - **Once an evening.** The notice is written as a waiting `NotificationEvent` (`leavesAt` now), keyed on its day
-  (`AssignmentReminder` / `20261217`): each hourly run until midnight reads who was reminded already and reminds only
+  (`AssignmentReminder` or `GroupDutyReminder` / `20261217`): each hourly run until midnight reads who was reminded already and reminds only
   the others, so a worker down at 18:00 still reminds that evening and a run that comes again sends nothing twice. Two
   runs at once (an old worker and a new one) wait for each other on a lock per congregation. A reminder whose delivery
   failed is not written again (the bell and the push may have gone). It leaves with the next pass of
@@ -298,7 +302,7 @@ The preferences UI shape is derived from `NOTIFICATION_REGISTRY` at loader time 
 The page lists only the types that can reach the reader (`reachableNotificationTypes`):
 
 - a **role fan-out** type is shown when the account matches the delivery's own filter for its `recipientRole` (`receivesRoleNotifications`, the per-account twin of `findNotificationRecipientsWithPermission` — a permission held only through admin's can-do-anything does not count, exactly as in delivery);
-- any other type declares its `audience`: `{ member: true }` when it is addressed to the account of a record (program assignments), `{ permission }` when it goes to whoever took an action that needs that permission (a building sync needs `CanManageBuildings`);
+- any other type declares its `audience`: `{ member: true }` when it is addressed to the account of a record (program assignments), `{ groupLeader: true }` when it goes to a group's overseer and assistant, `{ permission }` when it goes to whoever took an action that needs that permission (a building sync needs `CanManageBuildings`);
 - a type with neither is shown to everyone.
 
 `category.hint` says why a category reaches the reader when not everyone gets it; `description` is a line under a toggle (when it is sent).

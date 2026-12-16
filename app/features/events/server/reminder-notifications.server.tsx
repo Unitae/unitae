@@ -3,11 +3,14 @@ import { noticePartName } from '~/features/events/model/part-rooms'
 import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { formatGroupName } from '~/shared/utils/format-group-name'
 import ProgrammeAssignmentsList from '../emails/event-parts-list'
 import { PROGRAMME_ROLES } from '../model/template-role'
 
 /** The evening's reminder of tomorrow's own assignments. */
 export const ASSIGNMENT_REMINDER_TYPE = 'programme.assignment.reminder'
+/** The evening's reminder of tomorrow's duties of a group, to its overseer and assistant. */
+export const GROUP_DUTY_REMINDER_TYPE = 'programme.group-duty.reminder'
 
 const REMINDER_ASSIGNMENT = z.object({
   eventId: z.number().int().positive(),
@@ -18,9 +21,11 @@ const REMINDER_ASSIGNMENT = z.object({
   assignmentName: z.string(),
   room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
   role: z.enum(PROGRAMME_ROLES),
+  // The group holding the duty, for a group's reminder: its line names it.
+  group: z.string().nullish(),
 })
 
-/** One of tomorrow's assignments of the reminded person. */
+/** One of tomorrow's assignments of the reminded person, or of the group they lead. */
 export type ReminderAssignment = z.infer<typeof REMINDER_ASSIGNMENT>
 
 /** A zone this runtime can write dates in: an unknown one would fail each time the bell reads the notice. */
@@ -48,7 +53,13 @@ function whenOf(assignment: ReminderAssignment, timeZone: string): string {
   return new Date(assignment.startsAt).toLocaleTimeString(getLocale(), { timeZone, hour: '2-digit', minute: '2-digit' })
 }
 
-const nameOf = (assignment: ReminderAssignment) => noticePartName(assignment.assignmentName, assignment.room)
+/** In its room, or with its group ("Cleaning (NORTH)"). */
+function nameOf(assignment: ReminderAssignment): string {
+  const name = noticePartName(assignment.assignmentName, assignment.room)
+  return assignment.group == null
+    ? name
+    : m.email_programme_group_line({ name, group: formatGroupName(assignment.group) })
+}
 
 const lines = (payload: ReminderPayload) =>
   payload.assignments.map((assignment, index) => ({
@@ -63,6 +74,35 @@ function titleOf(payload: ReminderPayload): string {
   return others.length === 0 && only != null
     ? m.reminder_assignment_title({ assignment: nameOf(only) })
     : m.reminder_assignments_title({ count: payload.assignments.length })
+}
+
+/** "Tomorrow, your group: <duty>", or how many when there are several. */
+function groupTitleOf(payload: ReminderPayload): string {
+  const [only, ...others] = payload.assignments
+  return others.length === 0 && only != null
+    ? m.reminder_group_title({ assignment: noticePartName(only.assignmentName, only.room) })
+    : m.reminder_group_titles({ count: payload.assignments.length })
+}
+
+/** The reader's lines under the bell, one after the other. */
+const inboxText = (payload: ReminderPayload) =>
+  lines(payload)
+    .map(line => m.inbox_list_item({ assignment: line.assignment, date: line.date }))
+    .join(' · ')
+
+const EXAMPLE = {
+  timeZone: 'Europe/Paris',
+  assignments: [
+    {
+      eventId: 1,
+      eventName: 'Sample meeting',
+      startsAt: '2026-12-17T18:00:00.000Z',
+      allDay: false,
+      assignmentName: 'Sample part',
+      role: 'speaker' as const,
+    },
+  ],
+  link: '/board',
 }
 
 // The evening before, from 18:00 in the congregation's zone (remindTomorrowsAssignments, run hourly by the reminders
@@ -91,25 +131,34 @@ export const programmeAssignmentReminder = defineNotificationType({
     />
   ),
   // The reader's own assignments only: never another person's name, which a lock screen would show.
-  inbox: payload => ({
-    title: titleOf(payload),
-    text: lines(payload)
-      .map(line => m.inbox_list_item({ assignment: line.assignment, date: line.date }))
-      .join(' · '),
-    link: payload.link,
-  }),
-  example: {
-    timeZone: 'Europe/Paris',
-    assignments: [
-      {
-        eventId: 1,
-        eventName: 'Sample meeting',
-        startsAt: '2026-12-17T18:00:00.000Z',
-        allDay: false,
-        assignmentName: 'Sample part',
-        role: 'speaker' as const,
-      },
-    ],
-    link: '/board',
-  },
+  inbox: payload => ({ title: titleOf(payload), text: inboxText(payload), link: payload.link }),
+  example: EXAMPLE,
+})
+
+// The same evening, to a group's overseer and assistant, for the duties their group holds tomorrow: its own choice, on
+// the page of who leads a group only. Same delay rule as above.
+export const programmeGroupDutyReminder = defineNotificationType({
+  type: GROUP_DUTY_REMINDER_TYPE,
+  category: { key: 'programme', label: () => m.notification_category_programme() },
+  label: () => m.notification_programme_group_duty_reminder(),
+  description: () => m.notification_programme_group_duty_reminder_description(),
+  audience: { groupLeader: true },
+  routing: { debounceMinutes: 1, recipientStrategy: 'entity-user' },
+  payload: REMINDER_PAYLOAD,
+  subject: payload => groupTitleOf(payload),
+  renderEmail: ({ payload, recipient, congregation }) => (
+    <ProgrammeAssignmentsList
+      kind="groupReminder"
+      email={recipient.email}
+      firstname={recipient.firstname ?? undefined}
+      eventName={null}
+      assignments={lines(payload)}
+      link={payload.link}
+      baseUrl={congregation.baseUrl}
+      platformName={congregation.displayName}
+    />
+  ),
+  // The group's duties only: no member's name.
+  inbox: payload => ({ title: groupTitleOf(payload), text: inboxText(payload), link: payload.link }),
+  example: { ...EXAMPLE, assignments: [{ ...EXAMPLE.assignments[0], role: 'servant' as const, group: 'North' }] },
 })

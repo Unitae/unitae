@@ -15,6 +15,11 @@ const WORDS = {
     heading: () => m.email_programme_reminder_heading(),
     body: () => m.email_programme_reminder_body(),
   },
+  groupReminder: {
+    preview: () => m.email_programme_group_reminder_preview(),
+    heading: () => m.email_programme_group_reminder_heading(),
+    body: () => m.email_programme_group_reminder_body(),
+  },
   unassigned: {
     preview: () => m.email_programme_list_unassigned_preview(),
     heading: () => m.email_programme_list_unassigned_heading(),
@@ -27,7 +32,8 @@ const WORDS = {
 
 /**
  * Several assignments one person is given, or no longer has, at once: those repetitions publish or change. Also the
- * evening reminder listing a person's assignments of the next day (`kind="reminder"`).
+ * evening reminders listing a person's assignments of the next day (`kind="reminder"`), or their group's
+ * (`kind="groupReminder"`).
  */
 export default function ProgrammeAssignmentsList({
   kind = 'assigned',

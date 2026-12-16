@@ -127,19 +127,51 @@ describe('remindTomorrowsAssignments', () => {
     expect(o.notices).toEqual([])
   })
 
-  // Reminder 2 tells a group's overseer and assistant, with its own choice: not this one.
-  it('leaves out a duty a group holds', async () => {
+  // A group's duty: its overseer and assistant get their own reminder (another type, its own choice), apart from their
+  // own assignments'.
+  it('reminds a group’s overseer and assistant of its duty, apart from their own assignments', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const event = await f.event(TOMORROW)
+      await f.event(TOMORROW, { hour: '14:00', rule: await otherRule(tx, f) })
+      const group = await tx.publisherGroup.create({
+        data: { name: 'Nord', adress: '', responsibleId: f.alain.member, deputyId: f.julien.member, congregationId },
+      })
+      await tx.item.update({ where: { id: event.item }, data: { assigneeId: null, assigneeGroupId: group.id } })
+      const sent = await remind(tx, f)
+      const again = await remind(tx, f, new Date('2026-12-16T19:00:00Z'))
+      return { f, sent, again, notices: await noticesOf(tx) }
+    })
+    expect(o.sent).toBe(3)
+    expect(o.again).toBe(0)
+    const kinds = o.notices.map(notice => [notice.type, notice.recipientId]).sort()
+    expect(kinds).toEqual(
+      [
+        ['programme.assignment.reminder', o.f.alain.account],
+        ['programme.group-duty.reminder', o.f.alain.account],
+        ['programme.group-duty.reminder', o.f.julien.account],
+      ].sort(),
+    )
+    const julien = o.notices.find(notice => notice.recipientId === o.f.julien.account)
+    expect(julien?.payload.assignments).toMatchObject([{ assignmentName: 'Conducteur', group: 'Nord' }])
+  })
+
+  // As for one's own: told of the group's duty today, its leader is not reminded of it.
+  it('leaves out a group’s duty its leader was told of today', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
       const event = await f.event(TOMORROW)
       const group = await tx.publisherGroup.create({
-        data: { name: 'Nord', adress: '', responsibleId: f.alain.member, congregationId },
+        data: { name: 'Nord', adress: '', responsibleId: f.alain.member, deputyId: f.julien.member, congregationId },
       })
       await tx.item.update({ where: { id: event.item }, data: { assigneeId: null, assigneeGroupId: group.id } })
-      return { sent: await remind(tx, f), notices: await reminders(tx) }
+      await waitingAssigned(tx, congregationId, { type: 'Item', id: event.item }, f.alain.account)
+      return { f, sent: await remind(tx, f), notices: await noticesOf(tx) }
     })
-    expect(o.sent).toBe(0)
-    expect(o.notices).toEqual([])
+    expect(o.sent).toBe(1)
+    expect(o.notices.filter(notice => notice.type === 'programme.group-duty.reminder').map(n => n.recipientId)).toEqual(
+      [o.f.julien.account],
+    )
   })
 
   // Told of it today, sent or still waiting: a reminder right after the news says nothing new.

@@ -8993,5 +8993,12 @@
     "email_programme_reminder_preview": "Your assignments tomorrow…",
     "email_programme_reminder_heading": "Tomorrow on the program.",
     "email_programme_reminder_body": "As a reminder, here are your assignments tomorrow:",
-    "reminder_all_day": "all day"
+    "reminder_all_day": "all day",
+    "notification_programme_group_duty_reminder": "A reminder of your group’s assignments the next day",
+    "notification_programme_group_duty_reminder_description": "The evening before at 6:00 PM, to the group’s overseer and assistant.",
+    "reminder_group_title": "Tomorrow, your group: {assignment}",
+    "reminder_group_titles": "Tomorrow, your group: {count} assignments",
+    "email_programme_group_reminder_preview": "Your group’s assignments tomorrow…",
+    "email_programme_group_reminder_heading": "Tomorrow, for your group.",
+    "email_programme_group_reminder_body": "As a reminder, here are your group’s assignments tomorrow:"
 }

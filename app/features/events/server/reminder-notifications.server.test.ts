@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { runWithLocale } from '~/shared/utils/locale-scope.server'
-import { programmeAssignmentReminder, REMINDER_PAYLOAD } from './reminder-notifications.server'
+import {
+  programmeAssignmentReminder,
+  programmeGroupDutyReminder,
+  REMINDER_PAYLOAD,
+  type ReminderAssignment,
+} from './reminder-notifications.server'
 
-const LECTURE = {
+const LECTURE: ReminderAssignment = {
   eventId: 1,
   eventName: 'Réunion de semaine',
   startsAt: '2026-12-17T18:00:00.000Z',
   allDay: false,
   assignmentName: 'Lecture',
-  role: 'speaker' as const,
+  role: 'speaker',
 }
-const payload = (...assignments: (typeof LECTURE)[]) => ({ timeZone: 'Europe/Paris', assignments, link: '/board' })
+const payload = (...assignments: ReminderAssignment[]) => ({ timeZone: 'Europe/Paris', assignments, link: '/board' })
 const inbox = (locale: 'fr' | 'en', data: ReturnType<typeof payload>) =>
   runWithLocale(locale, () => programmeAssignmentReminder.inbox?.(data))
 
@@ -41,5 +46,18 @@ describe('the evening reminder’s words', () => {
     expect(REMINDER_PAYLOAD.safeParse(payload({ ...LECTURE, startsAt: 'nope' })).success).toBe(false)
     expect(REMINDER_PAYLOAD.safeParse({ ...payload(LECTURE), timeZone: 'Mars/Olympus' }).success).toBe(false)
     expect(REMINDER_PAYLOAD.safeParse(payload(LECTURE)).success).toBe(true)
+  })
+
+  // To a group's overseer and assistant: the group's duty, its name in capitals as everywhere on screen.
+  it('says a group’s duty with the group, to who leads it', () => {
+    const duty = { ...LECTURE, assignmentName: 'Nettoyage', role: 'servant' as const, group: 'Nord' }
+    const line = runWithLocale('fr', () => programmeGroupDutyReminder.inbox?.(payload(duty)))
+    expect(line).toEqual({
+      title: 'Demain, votre groupe : Nettoyage',
+      text: 'Nettoyage (NORD), 19:00 · Réunion de semaine',
+      link: '/board',
+    })
+    const two = runWithLocale('en', () => programmeGroupDutyReminder.inbox?.(payload(duty, duty)))
+    expect(two?.title).toBe('Tomorrow, your group: 2 assignments')
   })
 })

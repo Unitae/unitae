@@ -9,7 +9,7 @@ import ProgrammeAssignmentUnassigned from '../emails/event-part-unassigned'
 import ProgrammeAssignmentsCancelled from '../emails/event-parts-cancelled'
 import ProgrammeAssignmentsList from '../emails/event-parts-list'
 import { PROGRAMME_ROLES } from '../model/template-role'
-import { programmeAssignmentReminder } from './reminder-notifications.server'
+import { programmeAssignmentReminder, programmeGroupDutyReminder } from './reminder-notifications.server'
 
 const PROGRAMME_CATEGORY = { key: 'programme', label: () => m.notification_category_programme() }
 
@@ -387,4 +387,5 @@ export const eventsNotifications = manifest(
   programmeAssignmentMoved,
   programmeAssignmentsCancelled,
   programmeAssignmentReminder,
+  programmeGroupDutyReminder,
 )
