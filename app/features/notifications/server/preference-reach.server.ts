@@ -44,17 +44,18 @@ export async function reachableNotificationTypes(
   const reachable = new Set<string>()
   for (const definition of definitions) {
     const role = recipientRoleOf(definition)
-    const audience = definition.audience
-    let reaches = true
-    if (role) reaches = await receives(role)
-    else if (audience && 'member' in audience) reaches = reader.hasMember
-    else if (audience && 'groupLeader' in audience) reaches = reader.leadsGroup
-    else if (audience && 'permission' in audience) reaches = reader.permissions.has(audience.permission)
-    else if (audience) {
-      const unknown: never = audience
-      throw new Error(`Audience not handled: ${JSON.stringify(unknown)}`)
-    }
+    const reaches = role ? await receives(role) : audienceReaches(definition.audience, reader)
     if (reaches) reachable.add(definition.type)
   }
   return reachable
+}
+
+/** Whether the reader is in a type's declared audience; a type that declares none reaches everyone. */
+function audienceReaches(audience: NotificationTypeDefinition['audience'], reader: NotificationReader): boolean {
+  if (audience == null) return true
+  if ('member' in audience) return reader.hasMember
+  if ('groupLeader' in audience) return reader.leadsGroup
+  if ('permission' in audience) return reader.permissions.has(audience.permission)
+  const unknown: never = audience
+  throw new Error(`Audience not handled: ${JSON.stringify(unknown)}`)
 }
