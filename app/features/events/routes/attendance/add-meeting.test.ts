@@ -135,6 +135,14 @@ describe('adding a meeting from the attendance page', () => {
     expect(addMeeting).not.toHaveBeenCalled()
   })
 
+  it('takes the first day of that service year, never the day before', async () => {
+    const before = (await settle(post({ ...FIELDS, day: '2000-08-31' }))) as { data: { errors: object } }
+    await settle(post({ ...FIELDS, day: '2000-09-01' }))
+
+    expect(Object.keys(before.data.errors)).toEqual(['day'])
+    expect(addMeeting.mock.calls.map(call => (call[1] as { day: string }).day)).toEqual(['2000-09-01'])
+  })
+
   it('says under the type a type gone meanwhile', async () => {
     addMeeting.mockRejectedValue(new NotFoundError('EventTemplate', 4))
 
@@ -146,10 +154,14 @@ describe('adding a meeting from the attendance page', () => {
 
   // Every refusal shows somewhere: one about a field the dialog does not have goes under the type.
   it('shows a refusal about a field the dialog does not have under the type', async () => {
-    addMeeting.mockRejectedValue(new ValidationError('audience', 'Pour qui ?'))
+    addMeeting
+      .mockRejectedValueOnce(new ValidationError('audience', 'Pour qui ?'))
+      .mockRejectedValueOnce(new ValidationError('lastDay', 'Jusqu’à quand ?'))
 
-    const answer = (await settle(post(FIELDS))) as { data: { errors: object } }
+    const audience = (await settle(post(FIELDS))) as { data: { errors: object } }
+    const lastDay = (await settle(post(FIELDS))) as { data: { errors: object } }
 
-    expect(answer.data.errors).toEqual({ templateId: 'Pour qui ?' })
+    expect(audience.data.errors).toEqual({ templateId: 'Pour qui ?' })
+    expect(lastDay.data.errors).toEqual({ templateId: 'Jusqu’à quand ?' })
   })
 })

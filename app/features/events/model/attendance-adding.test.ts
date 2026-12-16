@@ -58,6 +58,14 @@ describe('suggestedMeeting', () => {
     expect(suggestedMeeting([moved], 'midweek', MONDAY)).toEqual({ templateId: 7, day: '2026-10-15' })
   })
 
+  // A congregation that replaced a type keeps both counted: the closest repetition wins, whichever type comes first.
+  it('compares every type of that kind, never only the first with a repetition', () => {
+    const replaced = kind({ id: 8, rules: [rule({ weekDay: 2, validFrom: '2024-09-01', validUntil: '2025-10-01' })] })
+    // Its repetition starts three days after that week's Thursday.
+    const next = kind({ id: 9, rules: [rule({ weekDay: 4, validFrom: '2026-10-18' })] })
+    expect(suggestedMeeting([replaced, next], 'midweek', MONDAY)).toEqual({ templateId: 9, day: '2026-10-15' })
+  })
+
   it('is the Monday, with the first type of that kind, when it has no repetition', () => {
     const bare = kind({ id: 5, rules: [] })
     expect(suggestedMeeting([bare], 'midweek', MONDAY)).toEqual({ templateId: 5, day: MONDAY })
