@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mockDb = {
   event: { findMany: vi.fn(), findFirst: vi.fn() },
   attendance: { findFirst: vi.fn() },
-  eventTemplate: { findFirst: vi.fn() },
+  eventTemplate: { findFirst: vi.fn(), findMany: vi.fn() },
 }
 
 const {
   countsAnyMeeting,
   eventHasAttendance,
+  listAddableKinds,
   listAttendanceServiceYears,
   listLastWeekAttendance,
   listMeetingsUnderWay,
@@ -34,6 +35,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
     onlineBy: null,
     onlineById: null,
   },
+  _count: { schedules: 0 },
   ...overrides,
 })
 
@@ -77,7 +79,21 @@ describe('listServiceYearAttendance', () => {
       onlineAt: null,
       onlineBy: null,
       onlineById: null,
+      hasSchedules: false,
     })
+  })
+
+  // A meeting holding a schedule is removed from the attendance page only once its program is deleted.
+  it('says whether the meeting holds a schedule', async () => {
+    mockDb.event.findMany.mockResolvedValue([row({ _count: { schedules: 2 } })])
+
+    const [meeting] = await listServiceYearAttendance(mockDb as never, {
+      congregationId: 1,
+      serviceYear: 2026,
+      timeZone: PARIS,
+    })
+
+    expect(meeting?.hasSchedules).toBe(true)
   })
 
   it('names whoever entered a count from their record, where an account linked to one keeps its name', async () => {
@@ -236,6 +252,23 @@ describe('listAttendanceServiceYears', () => {
     const now = new Date('2026-08-31T22:30:00Z') // already September 1st in Paris
     expect(await listAttendanceServiceYears(mockDb as never, { congregationId: 1, timeZone: PARIS, now })).toEqual([
       2026,
+    ])
+  })
+})
+
+describe('listAddableKinds', () => {
+  it('lists the counted types, never the freeform one, each with its repetitions', async () => {
+    const rule = { id: 3, weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-09-01', validUntil: null }
+    mockDb.eventTemplate.findMany.mockResolvedValue([
+      { id: 1, name: 'Réunion de semaine', attendanceKind: 'midweek', wholeDays: false, rules: [rule] },
+    ])
+
+    const kinds = await listAddableKinds(mockDb as never, 1)
+
+    const [[{ where }]] = mockDb.eventTemplate.findMany.mock.calls
+    expect(where).toMatchObject({ congregationId: 1, attendanceKind: { not: 'none' }, key: { notIn: ['freeform'] } })
+    expect(kinds).toEqual([
+      { id: 1, name: 'Réunion de semaine', attendanceKind: 'midweek', wholeDays: false, rules: [rule] },
     ])
   })
 })

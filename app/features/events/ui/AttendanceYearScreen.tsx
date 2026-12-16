@@ -1,8 +1,9 @@
 import { PeriodStepper, SidePanel } from '@unitae/ui'
-import { Download, Eye } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
-import { Link } from 'react-router'
+import { Download, Eye, Plus } from 'lucide-react'
+import { type ReactNode, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 
+import { type AddableKind, suggestedMeeting } from '~/features/events/model/attendance-adding'
 import type { AttendanceEntry, AttendanceViewer } from '~/features/events/model/attendance-entry'
 import {
   type AttendanceView,
@@ -11,10 +12,12 @@ import {
   FIRST_SERVICE_YEAR,
   type OverviewMeeting,
 } from '~/features/events/model/attendance-overview'
+import { AddMeetingDialog, type AddMeetingStart } from '~/features/events/ui/AddMeetingDialog'
 import { AttendanceExportDialog } from '~/features/events/ui/AttendanceExportDialog'
 import { AttendanceMeetingList } from '~/features/events/ui/AttendanceMeetingList'
 import { AttendanceOverview } from '~/features/events/ui/AttendanceOverview'
 import { AttendancePanel } from '~/features/events/ui/AttendancePanel'
+import { RemoveMeetingMenu } from '~/features/events/ui/RemoveMeetingMenu'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { Button } from '~/shared/ui/button'
@@ -26,7 +29,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { DiscardChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { formatEventDate, formatEventTime } from '~/shared/utils/event-time'
 
-export type YearMeeting = OverviewMeeting & AttendanceEntry
+export type YearMeeting = OverviewMeeting & AttendanceEntry & { hasSchedules: boolean }
 
 interface AttendanceYearScreenProps {
   meetings: YearMeeting[]
@@ -41,6 +44,8 @@ interface AttendanceYearScreenProps {
   canManageTemplates: boolean
   /** The service years the export dialog offers, newest first. */
   exportYears: number[]
+  /** The types « Ajouter une réunion » offers: empty for whoever does not correct attendance. */
+  addable: AddableKind[]
   /** The « ? » that opens this page's help article, in the header's help slot. */
   help?: ReactNode
 }
@@ -57,6 +62,9 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
   const viewer = { ...props.viewer, now }
   const [view, setView] = useState<AttendanceView>('all')
   const [exporting, setExporting] = useState(false)
+  // « Ajouter une réunion »: what the dialog opens on, null while it is closed.
+  const [adding, setAdding] = useState<AddMeetingStart | null>(null)
+  const canAdd = props.viewer.canCorrect && props.addable.length > 0
   const months = attendanceMonths({ meetings, now, timeZone, view })
   // The most recent month open, the others folded. The route keys this screen by year: another year starts afresh.
   const [open, setOpen] = useState<Set<string>>(() => new Set(months[0] ? [months[0].key] : []))
@@ -76,6 +84,32 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
     .flatMap(month => month.rows.flatMap(row => (row.type === 'meeting' ? [row.eventId] : [])))
   const walk = panel.walk('meeting', order)
   const locale = getLocale()
+  // A meeting just added: open beside the list, its month unfolded, then the address forgets it.
+  const [params, setParams] = useSearchParams()
+  const added = Number(params.get('meeting'))
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reacts to the address naming a meeting only
+  useEffect(() => {
+    const meeting = meetings.find(candidate => candidate.eventId === added)
+    if (meeting == null) return
+    setOpen(current => new Set([...current, meeting.day.slice(0, 7)]))
+    panel.open({ kind: 'meeting', id: meeting.eventId, trigger: null })
+    setParams(
+      current => {
+        current.delete('meeting')
+        return current
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }, [added, meetings])
+  const longDay = (meeting: YearMeeting) =>
+    formatEventDate(meeting.startDate, timeZone, locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+  const removeMenu = (meeting: YearMeeting) =>
+    props.viewer.canCorrect ? <RemoveMeetingMenu meeting={meeting} date={longDay(meeting)} /> : undefined
   const when = (meeting: YearMeeting) =>
     `${formatEventDate(meeting.startDate, timeZone, locale, { weekday: 'long', day: 'numeric', month: 'long' })} · ${formatEventTime(meeting.startDate, timeZone, locale)}`
 
@@ -86,10 +120,18 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
       help={props.help}
       actions={
         counting && (
-          <Button variant="outline" size="sm" onClick={() => setExporting(true)}>
-            <Download aria-hidden="true" />
-            <span className="max-sm:sr-only">{m.attendance_export()}</span>
-          </Button>
+          <>
+            <Button variant="outline" size="sm" onClick={() => setExporting(true)}>
+              <Download aria-hidden="true" />
+              <span className="max-sm:sr-only">{m.attendance_export()}</span>
+            </Button>
+            {canAdd && (
+              <Button size="sm" onClick={() => setAdding({})}>
+                <Plus aria-hidden="true" />
+                <span className="max-sm:sr-only">{m.attendance_add_button()}</span>
+              </Button>
+            )}
+          </>
         )
       }
       controls={
@@ -161,6 +203,7 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
                   onClose={() => panel.request(null)}
                   returnFocus={panel.target?.trigger}
                   footer={footer}
+                  actions={removeMenu(selected)}
                   walk={sidePanelWalk(walk, {
                     previous: m.attendance_panel_previous(),
                     next: m.attendance_panel_next(),
@@ -184,8 +227,19 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
           open={open}
           onToggle={toggle}
           canComplete={props.viewer.canCorrect}
+          onAddOff={canAdd ? row => setAdding(suggestedMeeting(props.addable, row.kind, row.monday) ?? {}) : undefined}
         />
       </ListWithPanel>
+      {adding != null && (
+        <AddMeetingDialog
+          key={`${adding.templateId ?? ''}-${adding.day ?? ''}`}
+          open
+          onClose={() => setAdding(null)}
+          kinds={props.addable}
+          today={today}
+          start={adding}
+        />
+      )}
       <AttendanceExportDialog
         open={exporting}
         onOpenChange={setExporting}
@@ -203,7 +257,10 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
             {selected && (
               <>
                 <SheetHeader>
-                  <SheetTitle>{selected.name}</SheetTitle>
+                  <div className="flex items-center gap-2 pr-10">
+                    <SheetTitle className="flex-1">{selected.name}</SheetTitle>
+                    {removeMenu(selected)}
+                  </div>
                   <SheetDescription>{when(selected)}</SheetDescription>
                 </SheetHeader>
                 <AttendancePanel

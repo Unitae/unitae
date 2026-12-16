@@ -1,4 +1,6 @@
+import type { AddableKind } from '~/features/events/model/attendance-adding'
 import { type AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
+import { SYSTEM_TEMPLATE_KEYS } from '~/features/events/model/event-template.type'
 import { COUNTED_EVENT, COUNTED_KIND } from '~/features/events/model/visibility'
 import { NO_ACCOUNT, seenBy } from '~/features/events/server/event-visibility.server'
 import { toServiceYear } from '~/features/publishers'
@@ -26,6 +28,8 @@ export interface AttendanceMeetingRow {
   onlineAt: Date | null
   onlineBy: string | null
   onlineById: number | null
+  /** It holds a schedule: removing it from the attendance page waits until its program is deleted. */
+  hasSchedules: boolean
 }
 
 // An account linked to a record keeps no name of its own: the record holds it (resolveAccountName).
@@ -49,6 +53,8 @@ const SELECT = {
       onlineById: true,
     },
   },
+  // biome-ignore lint/style/useNamingConvention: Prisma aggregate field
+  _count: { select: { schedules: true } },
 } as const
 
 type Person = {
@@ -72,6 +78,7 @@ type EventRow = {
     onlineBy: Person
     onlineById: number | null
   } | null
+  _count?: { schedules: number }
 }
 
 function nameOf(person: Person): string | null {
@@ -98,6 +105,7 @@ function toRow(event: EventRow, timeZone: string): AttendanceMeetingRow {
     onlineAt: attendance?.onlineAt ?? null,
     onlineBy: nameOf(attendance?.onlineBy ?? null),
     onlineById: attendance?.onlineById ?? null,
+    hasSchedules: (event._count?.schedules ?? 0) > 0,
   }
 }
 
@@ -228,4 +236,27 @@ export async function listAttendanceServiceYears(
   })
   const oldest = first ? serviceYearOf(dayOf(first.startDate, timeZone)) : current
   return Array.from({ length: current - oldest + 1 }, (_, index) => current - index)
+}
+
+/** The types a meeting can be added of from the attendance page: those counted, with their repetitions for the hours. */
+export async function listAddableKinds(db: TransactionClient, congregationId: number): Promise<AddableKind[]> {
+  const kinds = await db.eventTemplate.findMany({
+    where: { congregationId, ...COUNTED_KIND, key: { notIn: [...SYSTEM_TEMPLATE_KEYS] } },
+    select: {
+      id: true,
+      name: true,
+      attendanceKind: true,
+      wholeDays: true,
+      rules: {
+        select: { id: true, weekDay: true, startTime: true, endTime: true, validFrom: true, validUntil: true },
+        orderBy: { id: 'asc' },
+      },
+    },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  })
+  return kinds.map(({ rules, attendanceKind, ...kind }) => ({
+    ...kind,
+    attendanceKind: parseAttendanceKind(attendanceKind),
+    rules,
+  }))
 }
