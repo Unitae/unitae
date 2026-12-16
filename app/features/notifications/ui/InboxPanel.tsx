@@ -34,7 +34,7 @@ export function InboxPanel() {
 function OpenInboxPanel() {
   const { setOpen, unread, markRead, markAllRead } = useInbox()
   const docked = useMediaQuery(DOCKED) === true
-  const fetcher = useFetcher<{ items: InboxItemView[] | null; publicKey: string | null }>()
+  const fetcher = useFetcher<{ items: InboxItemView[] | null; publicKey: string | null; hasDevice: boolean }>()
   const [params, setParams] = useSearchParams()
   const { pathname } = useLocation()
 
@@ -75,7 +75,8 @@ function OpenInboxPanel() {
       {m.inbox_mark_all_read()}
     </Button>
   )
-  const offer = <PushOffer publicKey={fetcher.data?.publicKey ?? null} />
+  // Until the list answers, a device is assumed: the home-screen steps are never offered by mistake.
+  const offer = <PushOffer publicKey={fetcher.data?.publicKey ?? null} hasDevice={fetcher.data?.hasDevice ?? true} />
   const body = (
     <InboxBody
       items={items}

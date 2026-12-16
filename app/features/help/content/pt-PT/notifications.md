@@ -35,4 +35,6 @@ As notificações também podem chegar ao seu telefone ou computador, mesmo com 
 1. Nesse dispositivo, abra **A minha conta › Notificações** e clique em **Ativar** em **Este dispositivo**. O navegador pede a sua autorização: aceite.
 2. Na tabela, assinale **Push** nas notificações que quer receber nos seus dispositivos, e **E-mail** nas que também quer por e-mail. Cada opção é guardada imediatamente.
 
-**Os seus dispositivos** lista os dispositivos que as recebem: **Remover** interrompe um. Para um telefone perdido, clique também em **Terminar sessão** em **Os seus outros dispositivos**, em **A minha conta › Segurança**. Terminar a sessão interrompe o dispositivo em que a termina. Num iPhone, adicione primeiro o Unitae ao ecrã principal e abra-o a partir daí.
+**Os seus dispositivos** lista os dispositivos que as recebem: **Remover** interrompe um. Para um telefone perdido, clique também em **Terminar sessão** em **Os seus outros dispositivos**, em **A minha conta › Segurança**. Terminar a sessão interrompe o dispositivo em que a termina. Num iPhone ou iPad, as notificações só chegam ao Unitae adicionado ao ecrã principal: em **Este dispositivo**, **Como fazer** indica os passos (depois volta a iniciar sessão a partir do novo ícone). É necessário o iOS 16.4 ou posterior.
+
+Para manter as notificações discretas no ecrã de bloqueio, ative **Ocultar os detalhes** em **No ecrã de bloqueio**: em todos os seus dispositivos, passam a dizer apenas «Unitae» e «Nova notificação», sem sequer o nome da congregação. O sino guarda o detalhe.

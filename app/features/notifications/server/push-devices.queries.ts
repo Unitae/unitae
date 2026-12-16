@@ -26,3 +26,15 @@ export function pushTargetsOf(db: TransactionClient, reader: InboxReader) {
     select: { id: true, endpoint: true, p256dh: true, auth: true, vapidKey: true },
   })
 }
+
+/**
+ * Whether the reader has a device on Apple's push service (an iPhone or iPad added to the home screen, or Safari on a
+ * Mac): the bell then stops offering the home-screen steps, which a Safari tab cannot see were already followed.
+ */
+export async function hasApplePushDevice(db: TransactionClient, reader: InboxReader): Promise<boolean> {
+  const device = await db.pushDevice.findFirst({
+    where: { userId: reader.userId, congregationId: reader.congregationId, endpoint: { contains: '.push.apple.com/' } },
+    select: { id: true },
+  })
+  return device != null
+}

@@ -21,6 +21,7 @@ const { pushNotice } = await import('./push-notice.server')
 
 const db = {
   pushDevice: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
+  userAccount: { findFirst: vi.fn() },
 }
 const device = (id: number, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -45,6 +46,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   db.pushDevice.findMany.mockResolvedValue([device(1), device(2)])
   sendNotification.mockResolvedValue({ statusCode: 201 })
+  db.userAccount.findFirst.mockResolvedValue({ pushHidesDetails: false })
 })
 
 describe('pushing a notice to its reader’s devices', () => {
@@ -104,6 +106,37 @@ describe('pushing a notice to its reader’s devices', () => {
 
     expect(sendNotification).not.toHaveBeenCalled()
     expect(forgotten()).toEqual([3, 4])
+  })
+
+  // "Hide details": nothing of the notice on a lock screen, only that one arrived and from where; the tap still opens it.
+  it('says only that a notification arrived when its reader hides the detail', async () => {
+    db.userAccount.findFirst.mockResolvedValue({ pushHidesDetails: true })
+
+    await push()
+
+    const message = JSON.parse(sendNotification.mock.calls[0]?.[1] as string)
+    expect(message).toEqual({
+      title: 'Unitae',
+      body: expect.not.stringContaining('Consignes'),
+      link: '/board/documents/4/edit',
+      inboxId: 77,
+    })
+    expect(JSON.stringify(message)).not.toContain('Consignes')
+    // Not even the congregation: its name alone could say who the reader is.
+    expect(JSON.stringify(message)).not.toContain('Lilas')
+    expect(db.userAccount.findFirst.mock.calls[0]?.[0]?.where).toEqual({ id: 9, congregationId: 1 })
+  })
+
+  // A privacy choice never guessed away: unknown, or unreadable, the detail is not sent.
+  it('hides the detail when the account’s choice cannot be read, and sends nothing when reading it fails', async () => {
+    db.userAccount.findFirst.mockResolvedValue(null)
+    await push()
+    expect(JSON.stringify(sendNotification.mock.calls.map(call => call[1]))).not.toContain('Consignes')
+
+    sendNotification.mockClear()
+    db.userAccount.findFirst.mockRejectedValue(new Error('db down'))
+    await expect(push()).resolves.toBeUndefined()
+    expect(sendNotification).not.toHaveBeenCalled()
   })
 
   it('never fails the delivery', async () => {

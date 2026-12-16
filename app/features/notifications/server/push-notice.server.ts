@@ -1,8 +1,11 @@
 import { sendNotification, WebPushError } from 'web-push'
+import { HIDDEN_PUSH_TITLE } from '~/features/notifications/model/push-device'
 import { isPushEndpoint } from '~/features/notifications/model/push-endpoint'
+import * as m from '~/i18n/paraglide/messages'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { pushHidesDetailsOf } from './preferences.server'
 import { pushTargetsOf } from './push-devices.queries'
 import { forgetPushDevice } from './push-devices.server'
 import { pushKeys } from './push-keys.server'
@@ -47,8 +50,8 @@ export function pushSubjectOf(congregation: Pick<CongregationInfo, 'baseUrl'>): 
 
 /**
  * Pushes a notice the bell just got to each of its reader's devices at once, in the current language, with the bell's
- * words. Never fails the delivery, and gives up on the devices still silent after a while. A device that can no longer
- * be reached (its push service answers it is gone or signed with other keys, it subscribed with other keys, or its
+ * words, or only "Unitae" and "New notification" when the account hides details. Never fails the delivery, and gives up
+ * on the devices still silent after a while. A device that can no longer be reached (its push service answers it is gone or signed with other keys, it subscribed with other keys, or its
  * address is not a push service's) is forgotten, and said; any other failure is logged and the device kept.
  */
 export async function pushNotice(
@@ -68,9 +71,13 @@ export async function pushNotice(
     const line = renderInboxLine(notice.type, notice.payloads)
     if (line == null) return
     const keys = await pushKeys()
+    // "Hide details": the push says only "Unitae" and "New notification", not even the congregation's name, on the lock
+    // screen and everywhere else; the tap still opens the notice's page. An account not found hides (a privacy choice is
+    // never guessed away); a read that fails sends nothing.
+    const hidden = (await pushHidesDetailsOf(db, notice)) ?? true
     const message: PushMessage = {
-      title: cut(line.title, TITLE_MAX),
-      body: cut(line.text, BODY_MAX),
+      title: hidden ? HIDDEN_PUSH_TITLE : cut(line.title, TITLE_MAX),
+      body: hidden ? m.push_hidden_body() : cut(line.text, BODY_MAX),
       link: line.link,
       inboxId: notice.inboxId,
     }

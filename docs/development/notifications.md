@@ -219,6 +219,16 @@ words (`pushNotice`, `push-notice.server.ts`), from `deliverNotice` (`deliver-no
   them all. A device its push service no longer knows or refuses (401, 403, 404, 410) is forgotten, the reason logged;
   any other failure is logged with its status and the device kept. A push never fails the delivery: the bell has the
   notice.
+- **Hide details.** An account may hide what its pushes say (`UserAccount.pushHidesDetails`, "On the lock screen"):
+  `pushNotice` then sends only "Unitae" and "New notification" (`HIDDEN_PUSH_TITLE`), not even the congregation's
+  name, which alone could say who its reader is, with the same link and inbox id, so a tap still opens the notice. The
+  bell and the email keep the detail. An account not found hides; a read that fails sends nothing. Some browsers still
+  show the site's address beside a notification. The section is not shown where the instance pushes nothing.
+- **iPhone and iPad.** An iPhone or iPad (any browser there) pushes only to a site added to the home screen and opened
+  from there, from iOS 16.4 (`needsHomeScreen`, which leaves older ones unsupported). The notifications page shows a
+  home-screen panel (its "See how" opens the steps) instead of "Turn on", and the bell's offer leads there while the
+  account has no device on Apple's push service. The home-screen app keeps its own cookies: its reader signs in again
+  there.
 - **Leaving.** Signing out (the menu, or the sign-out link of the pages outside the app) tells the server this browser
   leaves and ends its subscription (`forgetBrowserPush`), so the next person on it gets nothing. A password an administrator
   invalidates removes all the account's devices.

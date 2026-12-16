@@ -35,4 +35,6 @@ Notifications can also reach your phone or computer, even with Unitae closed.
 1. On that device, open **My account › Notifications**, then click **Turn on** under **This device**. Your browser asks for your consent: allow it.
 2. In the table, tick **Push** for the notifications you want on your devices, and **Email** for those you want by email too. Each box is saved at once.
 
-**Your devices** lists the devices that receive them: **Remove** stops one. For a lost phone, also click **Sign them out** under **Your other devices**, in **My account › Security**. Signing out stops the device you sign out from. On an iPhone, add Unitae to the home screen first, then open it from there.
+**Your devices** lists the devices that receive them: **Remove** stops one. For a lost phone, also click **Sign them out** under **Your other devices**, in **My account › Security**. Signing out stops the device you sign out from. On an iPhone or iPad, notifications only reach Unitae added to the home screen: under **This device**, **See how** gives the steps (you then sign in again from the new icon). It takes iOS 16.4 or later.
+
+To keep notifications private on a lock screen, turn on **Hide details** under **On the lock screen**: on all your devices, they then only say “Unitae” and “New notification”, not even the congregation’s name. The bell keeps the detail.
