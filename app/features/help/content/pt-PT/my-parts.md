@@ -28,11 +28,11 @@ Não aparece **As minhas próximas designações**? A sua conta não está assoc
 
 ## Um serviço do seu grupo
 
-Um serviço pode ser confiado ao seu grupo de serviço de campo. Aparece então em **As minhas próximas designações** de cada um dos membros, com **O seu grupo**, e no calendário. Só o superintendente e o ajudante do grupo recebem um e-mail, e **Requer atenção** não o lembra.
+Um serviço pode ser confiado ao seu grupo de serviço de campo. Aparece então em **As minhas próximas designações** de cada um dos membros, com **O seu grupo**, e no calendário. Só o superintendente e o ajudante do grupo recebem um e-mail, mas não o lembrete da véspera, e **Requer atenção** não o assinala.
 
 ## Por e-mail
 
-Quando lhe é atribuída uma parte ou um serviço já publicado, recebe um e-mail meia hora depois, caso a designação seja entretanto cancelada. Se lhe retirarem a designação mais tarde, recebe outro e-mail. Na véspera às 18:00, um lembrete repete as suas partes e serviços publicados do dia seguinte, exceto os que lhe foram anunciados nesse mesmo dia. Pode escolher estes e-mails, e se chegam aos seus dispositivos, em **A minha conta**, na página **Notificações**.
+Quando lhe é atribuída uma parte ou um serviço já publicado, recebe um e-mail meia hora depois, caso a designação seja entretanto cancelada. Se lhe retirarem a designação mais tarde, recebe outro e-mail. Na véspera às 18:00, um lembrete repete as suas designações publicadas do dia seguinte, exceto as que lhe foram anunciadas nesse mesmo dia. Pode escolher estes e-mails, e se chegam aos seus dispositivos, em **A minha conta**, na página **Notificações**.
 
 ## No calendário
 

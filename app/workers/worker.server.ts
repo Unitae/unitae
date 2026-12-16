@@ -51,7 +51,7 @@ const CAMPAIGN_SCHEDULER = 'campaign-lifecycle-daily'
 const RECURRING_EVENTS_SCHEDULER = 'recurring-events-daily'
 const REMINDERS_SCHEDULER = 'reminders-hourly'
 
-// Healthy only once every worker is connected and every daily scheduler is registered. Note that
+// Healthy only once every worker is connected and every scheduler is registered. Note that
 // BullMQ emits a worker's 'ready' once, not again after a Redis reconnect, so a later Redis loss
 // does not flip this back; the workers reconnect on their own.
 const readiness = createWorkerReadiness({
@@ -150,7 +150,7 @@ const remindersWorker = new Worker(QUEUE_NAMES.reminders, handleRemindersWork, {
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms).unref())
 
-// Registers a daily scheduler, retrying with backoff until it succeeds: a failed registration
+// Registers a scheduler, retrying with backoff until it succeeds: a failed registration
 // keeps the health endpoint at 503 and is logged at error level on every attempt, instead of
 // leaving a healthy-looking worker whose sweep never runs.
 function registerScheduler(name: string, register: () => Promise<unknown>) {
@@ -210,8 +210,9 @@ recurringEventsQueue
   .add('recurring-events-sweep', { triggeredAt: new Date().toISOString() })
   .catch(err => logger.error('Failed to enqueue recurring events catch-up', { error: err.message }))
 
-// Hourly reminders, at the top of each hour in UTC: each congregation acts from 18:00 in its own zone, so a zone off by
-// half an hour reminds at 18:30. Same catch-up on boot: a worker that was down at 18:00 still reminds that evening.
+// Hourly reminders, at the top of each hour in UTC: each congregation acts from 18:00 in its own zone, so a zone not a
+// whole number of hours from UTC reminds at its first whole UTC hour after (18:30 in India, 18:45 in Nepal). Plus one
+// sweep at boot, so a worker that comes back mid-evening reminds at once rather than at the next hour.
 registerScheduler(REMINDERS_SCHEDULER, () =>
   remindersQueue.upsertJobScheduler(
     REMINDERS_SCHEDULER,

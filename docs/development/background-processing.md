@@ -177,9 +177,9 @@ Writes the reminders no action writes, when their time comes (see `notifications
 - **Producer**: `app/features/events/server/reminders-queue.server.ts`
 - **Handler**: `app/features/events/jobs/handle-reminders-work.server.ts`
 - **Concurrency**: 1
-- **Retries**: None (1 attempt only — each person is reminded once an evening, so the next hour converges)
+- **Retries**: None (1 attempt only — each person is reminded once an evening, so the next hour converges, unless the failed run was the evening's last)
 - **Schedule**: `remindersQueue.upsertJobScheduler('reminders-hourly', { pattern: '0 * * * *', tz: 'UTC' })` — hourly, plus one catch-up sweep at boot.
-- **Behaviour**: For each active, non-suspended congregation, in its own language and zone and with per-tenant error isolation, `remindTomorrowsAssignments` acts from 18:00 local until midnight: one notice to each person with an assignment tomorrow, unless reminded already that evening. A zone off by half an hour reminds at 18:30.
+- **Behaviour**: For each active, non-suspended congregation, in its own language and zone and with per-tenant error isolation, `remindTomorrowsAssignments` acts from 18:00 local until midnight: one notice to each person with an assignment tomorrow, unless reminded already that evening. A zone not a whole number of hours from UTC reminds at its first whole UTC hour after 18:00 (18:30 in India, 18:45 in Nepal). A reminder that could not be written fails the job, like a congregation that failed.
 
 ## Worker Locale Support
 

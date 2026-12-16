@@ -1,6 +1,6 @@
 import { addDays, dayOf, startOfDay } from '~/shared/utils/calendar-day'
 
-/** The hour, in the congregation's zone, from which the evening's reminders leave. */
+/** The hour, in the congregation's zone, from which the evening's reminders are written. */
 export const REMINDER_HOUR = 18
 
 /** The evening of a congregation: today's and tomorrow's days, and when today began, in its zone. */

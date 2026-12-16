@@ -8990,8 +8990,8 @@
     "notification_programme_assignment_reminder_description": "La veille à 18:00, pour les programmes publiés.",
     "reminder_assignment_title": "Demain : {assignment}",
     "reminder_assignments_title": "Demain : {count} attributions",
-    "reminder_assignment_when": "{day}, {time}",
     "email_programme_reminder_preview": "Vos attributions de demain…",
     "email_programme_reminder_heading": "Demain au programme.",
-    "email_programme_reminder_body": "Pour rappel, voici vos attributions de demain :"
+    "email_programme_reminder_body": "Pour rappel, voici vos attributions de demain :",
+    "reminder_all_day": "toute la journée"
 }

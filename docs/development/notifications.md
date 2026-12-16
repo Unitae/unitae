@@ -172,13 +172,18 @@ each person's choices applying. Reminders are on by default.
 
 - **Tomorrow's assignments** (`programme.assignment.reminder`, `remindTomorrowsAssignments`). From 18:00 in the
   congregation's zone (`reminderEvening`), each person with an assignment of tomorrow's events in a published schedule
-  gets one notice listing them. Not a duty a group holds (its overseer's reminder is its own type), nor an assignment
-  its person was told of since the day began (an `assigned` notice sent or still waiting): they just heard. Its words
-  are the reader's own assignments, dates written out when read, in the reader's language and the congregation's zone.
+  gets one notice listing them. Not a duty a group holds (its overseer and assistant get no reminder for it yet), nor
+  an assignment its person was told of since the day began (an `assigned` notice sent or still waiting, whatever the
+  person's channels for that type): they just heard. Its words are the reader's own assignments, each with its time
+  (the title says tomorrow), written out when read in the reader's language and the congregation's zone. Its payload
+  is checked when written, so one the bell could not read fails the job at once.
 - **Once an evening.** The notice is written as a waiting `NotificationEvent` (`leavesAt` now), keyed on its day
   (`AssignmentReminder` / `20261217`): each hourly run until midnight reads who was reminded already and reminds only
-  the others, so a worker down at 18:00 still reminds that evening and a run that comes again sends nothing twice. It
-  leaves with the next pass of `/cron/process-notifications`, a few minutes later.
+  the others, so a worker down at 18:00 still reminds that evening and a run that comes again sends nothing twice. Two
+  runs at once (an old worker and a new one) wait for each other on a lock per congregation. A reminder whose delivery
+  failed is not written again (the bell and the push may have gone). It leaves with the next pass of
+  `/cron/process-notifications`, a few minutes later. A failed run is retried the next hour, except the evening's last.
+  The type's delay must stay above 0: only a delayed type is written as a waiting row.
 
 ## The bell
 

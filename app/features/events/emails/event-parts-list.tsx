@@ -26,8 +26,8 @@ const WORDS = {
 }
 
 /**
- * Several assignments one person is given, or no longer has, at once: those repetitions publish or change. Or the
- * evening's reminder of tomorrow's.
+ * Several assignments one person is given, or no longer has, at once: those repetitions publish or change. Also the
+ * evening reminder listing a person's assignments of the next day (`kind="reminder"`).
  */
 export default function ProgrammeAssignmentsList({
   kind = 'assigned',

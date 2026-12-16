@@ -26,11 +26,13 @@ beforeEach(() => {
 
 describe('handleRemindersWork', () => {
   it('reminds each active congregation in its own zone, within its own scope', async () => {
-    vi.mocked(remindTomorrowsAssignments).mockResolvedValue(2)
+    vi.mocked(remindTomorrowsAssignments).mockResolvedValue({ sent: 2, failed: 0 })
 
     await handleRemindersWork(job)
 
     expect(vi.mocked(withScope).mock.calls.map(call => call[0])).toEqual([1, 2])
+    // A large congregation's evening may hold its transaction for a minute.
+    expect(vi.mocked(withScope).mock.calls[0]?.[2]).toEqual({ timeout: 60_000 })
     expect(vi.mocked(remindTomorrowsAssignments).mock.calls.map(call => call[1].timeZone)).toEqual([
       'Europe/Paris',
       'America/Montreal',
@@ -43,10 +45,19 @@ describe('handleRemindersWork', () => {
 
   // One congregation's failure never stops the others, and shows as a failed job.
   it('goes on after a congregation that fails, then fails the job', async () => {
-    vi.mocked(remindTomorrowsAssignments).mockRejectedValueOnce(new Error('db down')).mockResolvedValueOnce(1)
+    vi.mocked(remindTomorrowsAssignments)
+      .mockRejectedValueOnce(new Error('db down'))
+      .mockResolvedValueOnce({ sent: 1, failed: 0 })
 
     await expect(handleRemindersWork(job)).rejects.toThrow('1 of 2')
 
     expect(remindTomorrowsAssignments).toHaveBeenCalledTimes(2)
+  })
+
+  // A reminder that could not be written is a failure too, not a line in a log under a job that succeeded.
+  it('fails the job when a reminder could not be written', async () => {
+    vi.mocked(remindTomorrowsAssignments).mockResolvedValue({ sent: 1, failed: 1 })
+
+    await expect(handleRemindersWork(job)).rejects.toThrow('2 reminders could not be written')
   })
 })

@@ -28,11 +28,11 @@ No **My upcoming assignments**? Your account is not linked to a record of the co
 
 ## A service of your group
 
-A service may be given to your field service group. It then shows in **My upcoming assignments** of each of its members, with **Your group**, and in their calendar. Only the group’s overseer and assistant get an e-mail, and **Needs attention** does not remind you of it.
+A service may be given to your field service group. It then shows in **My upcoming assignments** of each of its members, with **Your group**, and in their calendar. Only the group’s overseer and assistant get an e-mail, but not the evening reminder, and **Needs attention** does not show it.
 
 ## By e-mail
 
-When you are given a published part or service, an e-mail tells you half an hour later, in case the assignment is cancelled meanwhile. If it is taken from you afterwards, another e-mail says so. The evening before at 6:00 PM, a reminder lists your published parts and services of the next day, except those you were told of that same day. You choose these e-mails, and whether they reach your devices, in **My account**, on the **Notifications** page.
+When you are given a published part or service, an e-mail tells you half an hour later, in case the assignment is cancelled meanwhile. If it is taken from you afterwards, another e-mail says so. The evening before at 6:00 PM, a reminder lists your published assignments of the next day, except those you were told of that same day. You choose these e-mails, and whether they reach your devices, in **My account**, on the **Notifications** page.
 
 ## In your calendar
 
