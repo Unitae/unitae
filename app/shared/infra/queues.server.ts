@@ -7,4 +7,5 @@ export const QUEUE_NAMES = {
   retention: 'retentionQueue',
   campaign: 'campaignQueue',
   recurringEvents: 'recurringEventsQueue',
+  reminders: 'remindersQueue',
 } as const

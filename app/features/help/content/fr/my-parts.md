@@ -32,7 +32,7 @@ Un service peut être confié à votre groupe de prédication. Il paraît alors 
 
 ## Par e-mail
 
-Quand une partie ou un service publié vous est attribué, un e-mail vous l’annonce une demi-heure plus tard, au cas où l’attribution serait annulée entre-temps. Si on vous la retire ensuite, un autre e-mail vous le dit. Vous choisissez ces e-mails dans **Mon compte**, sur la page **Notifications**.
+Quand une partie ou un service publié vous est attribué, un e-mail vous l’annonce une demi-heure plus tard, au cas où l’attribution serait annulée entre-temps. Si on vous la retire ensuite, un autre e-mail vous le dit. La veille à 18:00, un rappel vous redit vos parties et vos services du lendemain, s’ils sont publiés, sauf ceux qu’on vous a annoncés le jour même. Vous choisissez ces e-mails, et leur arrivée sur vos appareils, dans **Mon compte**, sur la page **Notifications**.
 
 ## Dans votre agenda
 

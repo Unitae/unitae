@@ -41,6 +41,7 @@ const WITHOUT: Record<string, string> = {
   'app/features/events/server/attendance-meetings.server.ts': WRITES,
   'app/features/events/server/attendance.aggregate.ts': WRITES,
   'app/features/events/server/bulk-publish-preview.queries.ts': FILTERED_BEFORE,
+  'app/features/events/server/assignment-reminders.server.ts': TOLD,
   'app/features/events/server/cancelled-assignments.queries.ts': TOLD,
   'app/features/events/server/change-repetition.server.ts': KIND,
   'app/features/events/server/create-meeting-programme.server.ts': WRITES,

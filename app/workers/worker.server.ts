@@ -5,7 +5,9 @@ import http from 'node:http'
 import { Worker } from 'bullmq'
 import { handleThumbnailWork } from '~/features/display-board/jobs/handle-thumbnail-work.server'
 import { handleRecurringEventsWork } from '~/features/events/jobs/handle-recurring-events-work.server'
+import { handleRemindersWork } from '~/features/events/jobs/handle-reminders-work.server'
 import { recurringEventsQueue } from '~/features/events/server/recurring-events-queue.server'
+import { remindersQueue } from '~/features/events/server/reminders-queue.server'
 import { handleEmailWork } from '~/features/notifications/jobs/handle-email-work.server'
 import { handleDataCheckWork } from '~/features/settings/jobs/handle-data-check-work.server'
 import { handleDataTransferWork } from '~/features/settings/jobs/handle-data-transfer-work.server'
@@ -42,17 +44,19 @@ const workerNames = [
   QUEUE_NAMES.retention,
   QUEUE_NAMES.campaign,
   QUEUE_NAMES.recurringEvents,
+  QUEUE_NAMES.reminders,
 ]
 const RETENTION_SCHEDULER = 'retention-daily'
 const CAMPAIGN_SCHEDULER = 'campaign-lifecycle-daily'
 const RECURRING_EVENTS_SCHEDULER = 'recurring-events-daily'
+const REMINDERS_SCHEDULER = 'reminders-hourly'
 
 // Healthy only once every worker is connected and every daily scheduler is registered. Note that
 // BullMQ emits a worker's 'ready' once, not again after a Redis reconnect, so a later Redis loss
 // does not flip this back; the workers reconnect on their own.
 const readiness = createWorkerReadiness({
   workers: workerNames,
-  schedulers: [RETENTION_SCHEDULER, CAMPAIGN_SCHEDULER, RECURRING_EVENTS_SCHEDULER],
+  schedulers: [RETENTION_SCHEDULER, CAMPAIGN_SCHEDULER, RECURRING_EVENTS_SCHEDULER, REMINDERS_SCHEDULER],
 })
 let stopping = false
 
@@ -137,6 +141,13 @@ const recurringEventsWorker = new Worker(QUEUE_NAMES.recurringEvents, handleRecu
   removeOnFail: { count: 30 },
 })
 
+const remindersWorker = new Worker(QUEUE_NAMES.reminders, handleRemindersWork, {
+  connection: getBullMQConnection(),
+  concurrency: 1,
+  removeOnComplete: { count: 30 },
+  removeOnFail: { count: 30 },
+})
+
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms).unref())
 
 // Registers a daily scheduler, retrying with backoff until it succeeds: a failed registration
@@ -199,6 +210,19 @@ recurringEventsQueue
   .add('recurring-events-sweep', { triggeredAt: new Date().toISOString() })
   .catch(err => logger.error('Failed to enqueue recurring events catch-up', { error: err.message }))
 
+// Hourly reminders, at the top of each hour in UTC: each congregation acts from 18:00 in its own zone, so a zone off by
+// half an hour reminds at 18:30. Same catch-up on boot: a worker that was down at 18:00 still reminds that evening.
+registerScheduler(REMINDERS_SCHEDULER, () =>
+  remindersQueue.upsertJobScheduler(
+    REMINDERS_SCHEDULER,
+    { pattern: '0 * * * *', tz: 'UTC' },
+    { name: 'reminders-sweep', data: { triggeredAt: new Date().toISOString() } },
+  ),
+)
+remindersQueue
+  .add('reminders-sweep', { triggeredAt: new Date().toISOString() })
+  .catch(err => logger.error('Failed to enqueue reminders catch-up', { error: err.message }))
+
 const workers = [
   syncWorker,
   emailWorker,
@@ -208,6 +232,7 @@ const workers = [
   retentionWorker,
   campaignWorker,
   recurringEventsWorker,
+  remindersWorker,
 ]
 
 for (let i = 0; i < workers.length; i++) {

@@ -32,7 +32,7 @@ A service may be given to your field service group. It then shows in **My upcomi
 
 ## By e-mail
 
-When you are given a published part or service, an e-mail tells you half an hour later, in case the assignment is cancelled meanwhile. If it is taken from you afterwards, another e-mail says so. You choose these e-mails in **My account**, on the **Notifications** page.
+When you are given a published part or service, an e-mail tells you half an hour later, in case the assignment is cancelled meanwhile. If it is taken from you afterwards, another e-mail says so. The evening before at 6:00 PM, a reminder lists your published parts and services of the next day, except those you were told of that same day. You choose these e-mails, and whether they reach your devices, in **My account**, on the **Notifications** page.
 
 ## In your calendar
 

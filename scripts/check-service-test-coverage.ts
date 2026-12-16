@@ -44,6 +44,7 @@ export const EXEMPT_FILES = new Set<string>([
   'app/features/territories/server/sync-queue.server.ts',
   'app/features/territories/server/campaign-queue.server.ts',
   'app/features/events/server/recurring-events-queue.server.ts',
+  'app/features/events/server/reminders-queue.server.ts',
 
   // Route action helpers — glue code, TDD-exempt per the doc.
   'app/features/publishers/routes/publishers/_lifecycle-action.server.ts',
