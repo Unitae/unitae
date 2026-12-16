@@ -30,6 +30,10 @@ interface AppLayoutProps {
   children?: React.ReactNode
   /** Drawn beside the page, after its column: the help article's side panel, which docks as a row-opened one does. */
   helpPanel?: React.ReactNode
+  /** The notifications' bell: in each page's top bar, and in the phone's header. */
+  bell?: ReactNode
+  /** The notifications' panel, beside the page as the help's is. */
+  inboxPanel?: ReactNode
 }
 
 /**
@@ -51,6 +55,8 @@ export function AppLayout({
   sidebarOpen = true,
   children,
   helpPanel,
+  bell,
+  inboxPanel,
 }: AppLayoutProps) {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -72,7 +78,7 @@ export function AppLayout({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
-  const shell = useMemo(() => ({ openSearch: () => setCommandPaletteOpen(true) }), [])
+  const shell = useMemo(() => ({ openSearch: () => setCommandPaletteOpen(true), bell }), [bell])
 
   return (
     <SidebarProvider defaultOpen={sidebarOpen}>
@@ -87,7 +93,12 @@ export function AppLayout({
         <OfflineBanner />
         {demoBanner}
         <TrialBanner trial={trial} />
-        <MobileHeader congregationName={congregationName} userName={userName} onSearchClick={shell.openSearch} />
+        <MobileHeader
+          congregationName={congregationName}
+          userName={userName}
+          onSearchClick={shell.openSearch}
+          bell={bell}
+        />
         {/* Brings a collapsed sidebar back on pages without a top bar; a page's
             PageTopbar carries these controls itself. */}
         <div className="flex items-center gap-1 p-2 max-md:hidden group-has-[[data-page-topbar]]/inset:hidden md:group-has-data-[state=expanded]/sidebar-wrapper:hidden">
@@ -118,6 +129,7 @@ export function AppLayout({
         </div>
       </SidebarInset>
       {helpPanel}
+      {inboxPanel}
       <BottomTabBar permissions={permissions} onMoreClick={() => setMoreOpen(open => !open)} moreOpen={moreOpen} />
       {hasManagementSections(permissions) && (
         <MoreMenuSheet permissions={permissions} open={moreOpen} onOpenChange={setMoreOpen} />

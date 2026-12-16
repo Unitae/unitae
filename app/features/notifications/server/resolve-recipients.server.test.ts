@@ -9,7 +9,7 @@ vi.mock('~/shared/infra/logger.server', () => ({
 }))
 
 import { findNotificationRecipientsWithPermission } from '~/shared/auth/permissions.server'
-import { categoryWildcard, resolveRecipients } from './resolve-recipients.server'
+import { categoryWildcard, resolveRoleRecipients } from './resolve-recipients.server'
 
 const mockDb = {
   notificationPreference: { findMany: vi.fn() },
@@ -20,7 +20,7 @@ beforeEach(() => {
   mockDb.notificationPreference.findMany.mockResolvedValue([])
 })
 
-describe('resolveRecipients', () => {
+describe('resolveRoleRecipients', () => {
   it('prefers the linked Member firstname over the UserAccount firstname', async () => {
     vi.mocked(findNotificationRecipientsWithPermission).mockResolvedValue([
       {
@@ -39,18 +39,38 @@ describe('resolveRecipients', () => {
       },
     ] as never)
 
-    const recipients = await resolveRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
+    const recipients = await resolveRoleRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
 
     expect(recipients).toEqual([
-      { userId: 1, email: 'linked@test.org', firstname: 'MemberName' },
-      { userId: 2, email: 'unlinked@test.org', firstname: 'AdminName' },
+      { userId: 1, email: 'linked@test.org', firstname: 'MemberName', mailOff: false },
+      { userId: 2, email: 'unlinked@test.org', firstname: 'AdminName', mailOff: false },
     ])
+  })
+
+  // Whoever turned the type's e-mail off, or its whole category's, still gets it behind the bell: kept, flagged.
+  it('keeps those who turned the e-mail off, flagged, reading the type and its category', async () => {
+    vi.mocked(findNotificationRecipientsWithPermission).mockResolvedValue([
+      { id: 1, email: 'on@test.org', firstname: 'On', active: true, member: null },
+      { id: 2, email: 'off@test.org', firstname: 'Off', active: true, member: null },
+    ] as never)
+    mockDb.notificationPreference.findMany.mockResolvedValue([{ userId: 2 }])
+
+    const recipients = await resolveRoleRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
+
+    expect(recipients.map(({ userId, mailOff }) => ({ userId, mailOff }))).toEqual([
+      { userId: 1, mailOff: false },
+      { userId: 2, mailOff: true },
+    ])
+    expect(mockDb.notificationPreference.findMany.mock.calls[0]?.[0]?.where).toMatchObject({
+      enabled: false,
+      OR: [{ notificationType: 'board.document.created' }, { notificationType: 'board.*' }],
+    })
   })
 
   it('delegates recipient resolution to the notification-scoped finder so left members are excluded at the DB', async () => {
     vi.mocked(findNotificationRecipientsWithPermission).mockResolvedValue([] as never)
 
-    await resolveRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
+    await resolveRoleRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
 
     // Route through findNotificationRecipientsWithPermission — not the
     // permission-only findAccountsWithPermission — so left / anonymized

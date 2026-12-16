@@ -14,6 +14,7 @@ vi.mock('~/shared/infra/db.server', () => ({
 
 vi.mock('~/shared/infra/logger.server', () => ({
   default: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
+  createLogger: () => ({ info: vi.fn(), error: vi.fn(), warn: vi.fn() }),
 }))
 
 const { cleanupExpiredPasswordResetTokens, cleanupOldWithdrawnConsents, cleanupExpiredDocumentViewTracking } =

@@ -6011,7 +6011,7 @@
     "account_devices_confirm": "Sign out the others",
     "account_devices_done": "Your other devices are signed out.",
     "account_session_stale": "Your session is no longer valid: sign in again.",
-    "account_notifications_subtitle": "The emails sent to {email}.",
+    "account_notifications_subtitle": "Every notification also appears under the bell. Choose which are emailed to {email}.",
     "account_notifications_note": "Sign-in emails (forgotten password, address check) are always sent. Each switch is saved at once.",
     "account_notifications_empty": "No notification can reach you for now.",
     "account_notifications_always": "Always sent",
@@ -8909,5 +8909,34 @@
     "programs_workbook_error_language": "This workbook is in a language the app cannot read yet. Drop the French, English or Portuguese edition.",
     "programs_workbook_error_no_week": "No week could be read in this workbook.",
     "programs_workbook_error_upload": "The workbook could not be kept. Try again.",
-    "programs_workbook_unplaced_hint": "Make a choice. Unitae remembers it and shouldn’t ask you again next time."
+    "programs_workbook_unplaced_hint": "Make a choice. Unitae remembers it and shouldn’t ask you again next time.",
+    "inbox_assignment_line": "{assignment} · {date} · {eventName}",
+    "inbox_list_item": "{assignment}, {date}",
+    "inbox_moved_item": "{assignment}: {before} → {after}",
+    "inbox_document": "“{title}”",
+    "inbox_title": "Notifications",
+    "inbox_bell": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Notifications, {count} unread",
+                "countPlural=*": "Notifications, {count} unread"
+            }
+        }
+    ],
+    "inbox_bell_none": "Notifications",
+    "inbox_mark_all_read": "Mark all as read",
+    "inbox_empty": "No notifications. Those from the last 90 days show here.",
+    "inbox_kept": "Kept for 90 days",
+    "inbox_settings": "Notification settings",
+    "inbox_today": "Today",
+    "inbox_this_week": "This week",
+    "inbox_earlier": "Earlier",
+    "inbox_unread": "Unread",
+    "inbox_error": "The notifications could not be loaded.",
+    "inbox_retry": "Try again"
 }

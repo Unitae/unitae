@@ -3,7 +3,7 @@ import type { EmailJobData } from '~/shared/infra/email-queue.server'
 
 export function handleEmailWork(job: Job<EmailJobData>): Promise<void> {
   if (job.data.type === 'notification-digest') return handleNotificationDigest(job.data)
-  return handleNotificationInstant(job.data)
+  return handleNotificationInstant(job.data, job.id)
 }
 
 async function handleNotificationDigest(data: Extract<EmailJobData, { type: 'notification-digest' }>) {
@@ -11,7 +11,10 @@ async function handleNotificationDigest(data: Extract<EmailJobData, { type: 'not
   return handleDigestEmail(data)
 }
 
-async function handleNotificationInstant(data: Extract<EmailJobData, { type: 'notification-instant' }>) {
+async function handleNotificationInstant(
+  data: Extract<EmailJobData, { type: 'notification-instant' }>,
+  jobId: string | undefined,
+) {
   const { handleInstantEmail } = await import('../server/handle-notification-email.server')
-  return handleInstantEmail(data)
+  return handleInstantEmail(data, jobId)
 }

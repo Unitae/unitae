@@ -4,6 +4,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { Permission } from '~/shared/types/permission'
 import BuildingSyncDone from '../emails/buildings-sync-done'
 import BuildingSyncFailed from '../emails/buildings-sync-failed'
+import { buildingSyncErrorLabel } from '../model/building-sync-error-label'
 
 // Both are sent to whoever started the sync (`recipientId` at notify time), which takes CanManageBuildings.
 const category = {
@@ -12,6 +13,8 @@ const category = {
   hint: () => m.notification_category_territory_hint(),
 }
 const audience = { permission: Permission.CanManageBuildings }
+/** Where a sync's notice leads, as its e-mail's button does. */
+const BUILDINGS_LINK = '/territories/buildings/'
 
 const territorySyncCompleted = defineNotificationType({
   type: 'territory.sync.completed',
@@ -35,6 +38,14 @@ const territorySyncCompleted = defineNotificationType({
       missing={payload.missing}
     />
   ),
+  inbox: payload => ({
+    title: m.email_territory_sync_subject(),
+    text:
+      payload.created != null && payload.missing != null
+        ? m.email_sync_done_counts({ created: payload.created, missing: payload.missing })
+        : '',
+    link: BUILDINGS_LINK,
+  }),
   example: { created: 12, missing: 4 },
 })
 
@@ -59,6 +70,11 @@ const territorySyncFailed = defineNotificationType({
       reason={payload.reason}
     />
   ),
+  inbox: payload => ({
+    title: m.email_territory_sync_failed_subject(),
+    text: buildingSyncErrorLabel(payload.reason),
+    link: BUILDINGS_LINK,
+  }),
   example: { reason: 'SourceRefused' },
 })
 

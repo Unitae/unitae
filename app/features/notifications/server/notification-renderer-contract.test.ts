@@ -18,8 +18,11 @@ vi.mock('~/shared/infra/logger.server', () => {
   return { createLogger: () => stub, logger: stub, default: stub }
 })
 
-const { renderNotificationEmail } = await import('./render-notification-email.server')
+const { renderInboxLine, renderNotificationEmail } = await import('./render-notification-email.server')
 const { NOTIFICATION_REGISTRY } = await import('./registry.server')
+
+// A page of the app: a path, never an address of another site.
+const APP_PATH = /^\//
 
 const RECIPIENT = { email: 'r@test.org', firstname: 'Test' }
 const CONGREGATION = {
@@ -42,8 +45,31 @@ describe('renderNotificationEmail contract', () => {
         expect(result.react).not.toBeNull()
         expect(result.subject).toBeTruthy()
       })
+
+      it('words its line behind the bell, leading to a page of the app', () => {
+        const line = renderInboxLine(type, [def.example])
+        expect(line?.title).toBeTruthy()
+        expect(line?.link).toMatch(APP_PATH)
+      })
+
+      if (def.batch != null) {
+        it('words a batch told together in one line', () => {
+          const line = renderInboxLine(type, [def.example, def.example])
+          expect(line?.title).toBeTruthy()
+          expect(line?.link).toMatch(APP_PATH)
+        })
+      }
     })
   }
+})
+
+describe('renderInboxLine', () => {
+  it('words nothing for a type gone, a payload no longer read, or several of a type told one by one', () => {
+    expect(renderInboxLine('does.not.exist', [{}])).toBeNull()
+    expect(renderInboxLine('board.document.created', [{ bogus: 'data' }])).toBeNull()
+    const created = { title: 'A', documentId: 1 }
+    expect(renderInboxLine('board.document.created', [created, created])).toBeNull()
+  })
 })
 
 describe('renderNotificationEmail failure modes', () => {

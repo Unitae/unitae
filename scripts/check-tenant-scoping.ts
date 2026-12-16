@@ -53,6 +53,7 @@ export const TENANT_MODELS = [
   'rolePermission',
   'userRoleAssignment',
   'workbook',
+  'inboxNotification',
   'memberRoleAssignment',
   'boardSection',
   'boardSectionVisibilityRole',

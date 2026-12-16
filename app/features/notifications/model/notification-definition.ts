@@ -14,6 +14,17 @@ export interface NotificationRecipient {
   firstname: string | null
 }
 
+/**
+ * What the bell shows of a notice, in its reader's language: what happened, a line under it, and the page it opens (a
+ * path in the app, as the e-mail's link). No recipient's address and no person the payload does not name: push
+ * notifications will reuse these words on a lock screen.
+ */
+export interface InboxLine {
+  title: string
+  text: string
+  link: string
+}
+
 export interface NotificationRenderContext<T> {
   payload: T
   recipient: NotificationRecipient
@@ -58,12 +69,16 @@ export interface NotificationTypeDefinition<T = unknown> {
   // React Email element for the outgoing message. Returning null skips delivery.
   renderEmail: (ctx: NotificationRenderContext<T>) => ReactNode
 
+  // The notice behind the bell, rendered when its reader opens it.
+  inbox: (payload: T) => InboxLine
+
   // Notices of this type told in one e-mail: those of one recipient leaving together whose `key` is the same. A payload
   // with no key (null), or alone under its key, is sent by `renderEmail` as any other.
   batch?: {
     key: (payload: T) => string | null
     subject: (payloads: T[]) => string
     renderEmail: (ctx: Omit<NotificationRenderContext<T>, 'payload'> & { payloads: T[] }) => ReactNode
+    inbox: (payloads: T[]) => InboxLine
   }
 
   // A payload example that MUST satisfy `payload.safeParse`. The renderer

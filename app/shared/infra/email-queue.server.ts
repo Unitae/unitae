@@ -36,4 +36,7 @@ export type EmailJobData =
       recipientId: number | null
       recipientRole: string | null
       payload: string
+      // Names the delivery across the job's retries (the bell's row is written once for it); absent from jobs queued
+      // before it.
+      deliveryId?: string
     }

@@ -1,4 +1,4 @@
-import { findNotificationRecipientsWithPermission } from '~/shared/auth/permissions.server'
+import { findNotificationRecipientsWithPermission, notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { Permission } from '~/shared/types/permission'
@@ -14,15 +14,18 @@ export interface ResolvedRecipient {
   locale: string | null
 }
 
-// Resolves a recipientRole to actual users, filtering out those who opted out.
-// The finder already excludes deactivated accounts and left / anonymized
-// members at the WHERE — no post-fetch filtering needed for those.
-export async function resolveRecipients(
+/** A recipient of a notice, and whether they turned its e-mail off: the bell gets it either way. */
+export interface NoticeRecipient extends ResolvedRecipient {
+  mailOff: boolean
+}
+
+/** Everyone a role's notice reaches, each with whether they turned its e-mail off. */
+export async function resolveRoleRecipients(
   db: TransactionClient,
   congregationId: number,
   recipientRole: string,
   notificationType: string,
-): Promise<ResolvedRecipient[]> {
+): Promise<NoticeRecipient[]> {
   const users = await findNotificationRecipientsWithPermission(db, congregationId, recipientRole as Permission)
 
   if (users.length === 0) return []
@@ -41,9 +44,13 @@ export async function resolveRecipients(
 
   const disabledUserIds = new Set(disabledPreferences.map(p => p.userId))
 
-  const eligible = users
-    .filter(u => !disabledUserIds.has(u.id))
-    .map(u => ({ userId: u.id, email: u.email, firstname: displayFirstname(u), locale: u.locale }))
+  const eligible = users.map(u => ({
+    userId: u.id,
+    email: u.email,
+    firstname: displayFirstname(u),
+    locale: u.locale,
+    mailOff: disabledUserIds.has(u.id),
+  }))
 
   if (disabledUserIds.size > 0) {
     logger.info('Filtered out users by notification preferences', {
@@ -63,10 +70,10 @@ export function categoryWildcard(notificationType: string): string {
   return `${notificationType.substring(0, dotIndex)}.*`
 }
 
-// Single-user preference check. `resolveRecipients` handles this for the
+// Single-user preference check. `resolveRoleRecipients` reads it for the
 // role-based branch as part of its batched pipeline; the entity-user branch
-// (recipientId set, no role) needs its own single-row lookup so a publisher
-// who disabled a category still gets skipped.
+// (recipientId set, no role) reads it here through `namedRecipient`: a
+// publisher who disabled a category gets no e-mail, the bell still does.
 //
 // Returns true when the user has explicitly disabled either the exact type or
 // its category wildcard. Absence of a preference row means "enabled" (the
@@ -87,4 +94,28 @@ export async function isNotificationDisabledForUser(
     select: { id: true },
   })
   return disabled != null
+}
+
+/**
+ * The account a notice is addressed to (`recipientId`), with whether they turned its e-mail off; null when it can no
+ * longer receive notices (deactivated, deleted, of another congregation).
+ */
+export async function namedRecipient(
+  db: TransactionClient,
+  congregationId: number,
+  recipientId: number,
+  notificationType: string,
+): Promise<NoticeRecipient | null> {
+  const user = await db.userAccount.findFirst({
+    where: { id: recipientId, congregationId, ...notificationRecipientFilter },
+    select: { id: true, email: true, firstname: true, locale: true, member: { select: { firstname: true } } },
+  })
+  if (!user) return null
+  return {
+    userId: user.id,
+    email: user.email,
+    firstname: displayFirstname(user),
+    locale: user.locale,
+    mailOff: await isNotificationDisabledForUser(db, user.id, congregationId, notificationType),
+  }
 }

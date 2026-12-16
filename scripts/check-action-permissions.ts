@@ -141,6 +141,7 @@ export const ALLOWLIST: Record<string, string> = {
   'app/features/authentication/routes/user/calendar-feed-regenerate.tsx': "rotates the caller's own calendar feed",
   'app/features/authentication/routes/user/calendar-feed-revoke.tsx': "revokes the caller's own calendar feed",
   'app/features/authentication/routes/user/language.tsx': "sets the caller's own interface language",
+  'app/features/notifications/routes/inbox.tsx': "marks the caller's own notices read",
   'app/features/notifications/routes/preferences.tsx': "edits the caller's own notification preferences",
   'app/features/dashboard/routes/dismiss-onboarding.tsx': "closes the caller's own dashboard checklist",
   'app/features/events/routes/days-off/new.tsx': "records the caller's own absence",

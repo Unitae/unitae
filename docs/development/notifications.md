@@ -2,7 +2,7 @@
 
 ## Overview
 
-Unitae has an event-driven notification system with debouncing, cancellation, and role-based recipient resolution. Notifications are triggered by business logic, buffered in PostgreSQL, and delivered as emails via the BullMQ email queue.
+Unitae has an event-driven notification system with debouncing, cancellation, and role-based recipient resolution. Notifications are triggered by business logic, buffered in PostgreSQL, and delivered via the BullMQ email queue: behind the in-app bell always, and as an email unless the recipient turned that email off (see [The bell](#the-bell)).
 
 **Feature-owned definitions.** Each notification type is declared by the _feature that owns the domain event_ — territories owns `territory.sync.completed`, display-board owns `board.document.*`, and so on. The notifications feature is a pipeline: it aggregates definitions into a central registry, handles debounce/cancellation/preferences, and delivers emails. It does not know about any specific notification's payload or template.
 
@@ -61,7 +61,7 @@ NOTIFICATION_REGISTRY.get(type).routing
                        handleEmailWork(job)
                                 │
                                 ▼
-                        resolveRecipients() + preference filter
+                resolveRoleRecipients() / namedRecipient() (+ e-mail choice)
                                 │
                                 ▼
                         renderNotificationEmail()
@@ -95,13 +95,17 @@ Failure handling (worker side):
 | `app/features/notifications/server/notification-types.server.ts`         | Derived routing config map                                                  |
 | `app/features/notifications/server/notify.server.ts`                     | `notify()` entry point                                                      |
 | `app/features/notifications/server/flush-settled.server.ts`              | Cron batch processor for debounced events                                   |
-| `app/features/notifications/server/resolve-recipients.server.ts`         | Role-based recipient lookup + preference filtering                          |
+| `app/features/notifications/server/resolve-recipients.server.ts`         | Recipient lookup, each with whether they turned the email off               |
+| `app/features/notifications/server/inbox.server.ts`                      | The bell's rows: written at delivery, marked read, deleted after 90 days    |
+| `app/features/notifications/server/inbox.queries.ts`                     | The bell's list and its unread count                                        |
 | `app/features/notifications/server/preferences.server.ts`                | User opt-in/opt-out management                                              |
 | `app/features/notifications/server/preference-categories.server.ts`      | Derives preferences UI shape from the registry                              |
 | `app/features/notifications/server/render-notification-email.server.tsx` | Registry lookup + delegates to `def.renderEmail`                            |
 | `app/features/notifications/server/handle-notification-email.server.ts`  | Digest/instant worker plumbing                                              |
 | `app/features/notifications/server/cleanup.server.ts`                    | Cleanup of old notification events                                          |
 | `app/features/notifications/routes/preferences.tsx`                      | Preference toggle UI                                                        |
+| `app/features/notifications/routes/inbox.tsx`                            | The bell's list, and marking its notices read                               |
+| `app/features/notifications/ui/Inbox*.tsx`                               | The bell, its panel, and their shared state                                 |
 
 ### Definitions (consumer features — one file each)
 
@@ -159,6 +163,39 @@ A repetition stopped, or an event type deleted, sends `programme.assignment.canc
 
 A duty held by a publisher group sends the same notices to the group's overseer and its assistant, with the group's name in the payload (`group`), which each e-mail says. `computeNotifyTargets` resolves them when a schedule is published, deleted, moved or cancelled, `dutyHolderDiffs` when a published duty changes hands. A duty held by free text tells nobody, and a group's members are not written to: they see it on their home page and in their calendar feed (`DUTY_HELD_FOR`). An overseer who changes afterwards is not told of what the group already had. A group's `assigned` notice still waiting goes when the duty leaves the group, or the group is deleted (`cancelPendingGroupNotices`), whoever leads it by then, and nobody is told of that cancellation.
 
+## The bell
+
+Every notice that leaves the pipeline is also written behind its recipient's bell: one `InboxNotification` row per
+recipient for each notice, or batch told in one email (`keepForInbox`, `inbox.server.ts`). It is written whatever the
+recipient's preference: a preference turns the **email** off, never the bell. A cancelled notice never leaves, so it
+never appears.
+
+- **Checked first.** A notice the bell cannot word (its type unregistered, a payload its definition no longer reads) is
+  drift: no row, no email, and the delivery reports a permanent failure.
+- **Once per delivery.** The row's `source` is unique per account: a delivery run again writes it once.
+  - A digest's is its event ids (`event:12,13`). A digest run again after something outside its send loop failed (the
+    trailing `updateMany`) writes no second row. A digest without event ids (queued before they were carried) gets a
+    random source.
+  - An instant notice's is the `deliveryId` `notify()` gives its job (`job:<uuid>`), the same on each BullMQ retry and
+    unique across Redis resets; a job queued before it carries its queue id instead. The single-recipient instant path
+    is the one that retries after a failed email.
+- **A failed write.** When an email goes too, it is logged and the email still goes. When the bell is the only channel
+  (email turned off, a demo copy), it fails the delivery: the instant job retries, a digest marks its event `failed`.
+- **Demo copies** keep their notices behind the bell and mail nobody. **Suspended** congregations get neither.
+- **Words.** A row stores the type and the payloads; its words are rendered when read, in the reader's language, by the
+  definition's `inbox` (`title`, `text`, `link`), or `batch.inbox` for several (`renderInboxLine`, which also gives the
+  definition's category for the icon). A row its definition can no longer word, or whose definition throws, is left out
+  of the list; a link that is not a path of the app leads home. The text holds no recipient's address and no person
+  the payload does not name: push notifications will reuse it on a lock screen.
+- **Reading.** `inboxOf` lists the reader's own rows of the last 90 days, at most the 100 newest, grouped today / this
+  week / earlier in the congregation's time zone. `unreadInboxCount`, the bell's number, counts the unread of the same
+  90 days (past the 100 shown, "Mark all as read" clears them); the authenticated layout counts it, so it changes after
+  a form is sent, not while a page stays open. `/me/notifications/inbox` serves the list and marks one notice or all
+  read, answering a failure itself (`items: null`, `ok: false`) so the panel says it rather than the error screen. The
+  panel (`InboxPanel`) loads it only while open, and closes the help's panel (and is closed by it) so one panel stands
+  beside the page.
+- **Retention.** `cleanupNotificationEvents` also deletes the rows older than 90 days (`deleteOldInbox`).
+
 ## Debounce & Flush
 
 When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in PostgreSQL with `status: 'pending'` and `debounceUntil` set to `now + debounceMinutes`.
@@ -178,13 +215,13 @@ Cancellation types (e.g., `board.document.deleted`) attempt to cancel pending de
 
 ## Recipient Resolution
 
-`resolveRecipients()` finds `UserAccount`s that should receive a notification:
+`resolveRoleRecipients()` finds the `UserAccount`s a role's notice reaches (`namedRecipient()` the one an `entity-user` notice names):
 
 1. Queries active accounts in the congregation that hold the configured permission via either source (account-scoped `UserRoleAssignment` → role permissions, or identity-scoped `MemberRoleAssignment` on the linked Member → role permissions). Uses `findAccountsWithPermission`, which builds the two-branch OR filter.
 2. Loads `NotificationPreference` records for those accounts.
-3. Filters out accounts that have disabled this notification type (exact match or wildcard `category.*`).
+3. Flags (`mailOff`) the accounts that turned this notification's email off (exact match or wildcard `category.*`): they still get it behind the bell.
 4. Resolves the display firstname per account (prefers linked Member's firstname over UserAccount's) via `displayFirstname`.
-5. Returns the filtered list of recipients.
+5. Returns every recipient, each with its flag.
 
 Members without an account are not addressable as notification recipients (no email, no preferences); the resolver naturally skips them.
 
@@ -202,7 +239,7 @@ The page lists only the types that can reach the reader (`reachableNotificationT
 
 `category.hint` says why a category reaches the reader when not everyone gets it; `description` is a line under a toggle (when it is sent).
 
-Wildcard preferences (e.g., `board.*`) disable all notifications in a category.
+Wildcard preferences (e.g., `board.*`) turn off all the emails of a category; the bell still gets them.
 
 ## Adding a New Notification Type
 
@@ -254,6 +291,8 @@ const myTypeDef = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  // What the bell shows: worded when read, linking to a page of the app.
+  inbox: payload => ({ title: m.notification_my_title(), text: payload.someName, link: `/myfeature/${payload.someId}` }),
   example: { someId: 1, someName: 'Sample' },
 })
 
@@ -263,6 +302,9 @@ export const myfeatureNotifications: NotificationTypeDefinition<unknown>[] = [
 ```
 
 The generic `T` flows from the Zod schema into `subject`, `renderEmail`, and `example`. Rename a payload field and TypeScript reports the mismatch at every use site.
+
+Its `inbox` (and `batch.inbox` if it has a `batch`) is what the bell shows, in three strings. The contract test renders
+both from `example`.
 
 ### 4. Colocate a test
 

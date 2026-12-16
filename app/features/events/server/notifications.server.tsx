@@ -76,6 +76,14 @@ function listEvent(payloads: AssignmentPayload[]): string | null {
   return first != null && others.every(name => name === first) ? first : null
 }
 
+/** One assignment under the bell: what it is, when, at which meeting. */
+const assignmentLine = (payload: AssignmentPayload) =>
+  m.inbox_assignment_line({ assignment: lineName(payload), date: payload.eventDate, eventName: payload.eventName })
+
+/** Several under the bell: each with its date; the meeting is not named. */
+const listItems = (items: { assignment: string; date: string }[]) =>
+  items.map(item => m.inbox_list_item(item)).join(' · ')
+
 const listLines = (payloads: AssignmentPayload[]) =>
   payloads.map((payload, index) => ({
     id: String(index),
@@ -115,9 +123,19 @@ const programmeAssignmentAssigned = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title: payload.group != null ? m.email_programme_group_assigned_subject() : m.email_programme_assigned_subject(),
+    text: assignmentLine(payload),
+    link: payload.link,
+  }),
   batch: {
     key: batchKey,
     subject: () => m.email_programme_list_assigned_subject(),
+    inbox: payloads => ({
+      title: m.email_programme_list_assigned_subject(),
+      text: listItems(listLines(payloads)),
+      link: listLink(payloads),
+    }),
     renderEmail: ({ payloads, recipient, congregation }) => (
       <ProgrammeAssignmentsList
         kind="assigned"
@@ -171,9 +189,20 @@ const programmeAssignmentUnassigned = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title:
+      payload.group != null ? m.email_programme_group_unassigned_subject() : m.email_programme_unassigned_subject(),
+    text: assignmentLine(payload),
+    link: payload.link,
+  }),
   batch: {
     key: batchKey,
     subject: () => m.email_programme_list_unassigned_subject(),
+    inbox: payloads => ({
+      title: m.email_programme_list_unassigned_subject(),
+      text: listItems(listLines(payloads)),
+      link: listLink(payloads),
+    }),
     renderEmail: ({ payloads, recipient, congregation }) => (
       <ProgrammeAssignmentsList
         kind="unassigned"
@@ -258,6 +287,13 @@ const programmeAssignmentMoved = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title: m.email_programme_moved_subject(),
+    text: payload.moves
+      .map(move => m.inbox_moved_item({ assignment: lineName(move), before: move.before, after: move.after }))
+      .join(' · '),
+    link: payload.link,
+  }),
   example: {
     eventName: 'Sample meeting',
     eventDate: 'every Wednesday at 19:30, from 9 Dec',
@@ -330,6 +366,11 @@ const programmeAssignmentsCancelled = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title: m.email_programme_cancelled_subject(),
+    text: listItems(payload.assignments.map(each => ({ assignment: lineName(each), date: each.date }))),
+    link: payload.link,
+  }),
   example: {
     eventName: 'Sample meeting',
     assignments: [{ itemId: 1, assignmentName: 'Sample part', role: 'speaker' as const, date: 'Wed 16 Dec 19:30' }],

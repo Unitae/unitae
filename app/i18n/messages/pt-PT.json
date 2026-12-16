@@ -6011,7 +6011,7 @@
     "account_devices_confirm": "Terminar as outras sessões",
     "account_devices_done": "As sessões nos outros dispositivos foram terminadas.",
     "account_session_stale": "A sua sessão já não é válida: inicie sessão novamente.",
-    "account_notifications_subtitle": "Os e-mails enviados para {email}.",
+    "account_notifications_subtitle": "Cada notificação aparece também no sino. Escolha as que são enviadas por e-mail para {email}.",
     "account_notifications_note": "Os e-mails de início de sessão (palavra-passe esquecida, confirmação do endereço) são sempre enviados. As opções são guardadas imediatamente.",
     "account_notifications_empty": "Neste momento, não pode receber nenhuma notificação.",
     "account_notifications_always": "Enviado sempre",
@@ -8909,5 +8909,34 @@
     "programs_workbook_error_language": "Este manual de atividades está numa língua que a aplicação ainda não lê. Largue a edição francesa, inglesa ou portuguesa.",
     "programs_workbook_error_no_week": "Não foi possível ler nenhuma semana neste manual de atividades.",
     "programs_workbook_error_upload": "Não foi possível guardar o manual de atividades. Tente de novo.",
-    "programs_workbook_unplaced_hint": "Faça uma escolha. O Unitae memoriza-a e não deverá voltar a perguntar da próxima vez."
+    "programs_workbook_unplaced_hint": "Faça uma escolha. O Unitae memoriza-a e não deverá voltar a perguntar da próxima vez.",
+    "inbox_assignment_line": "{assignment} · {date} · {eventName}",
+    "inbox_list_item": "{assignment}, {date}",
+    "inbox_moved_item": "{assignment}: {before} → {after}",
+    "inbox_document": "«{title}»",
+    "inbox_title": "Notificações",
+    "inbox_bell": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Notificações, {count} por ler",
+                "countPlural=*": "Notificações, {count} por ler"
+            }
+        }
+    ],
+    "inbox_bell_none": "Notificações",
+    "inbox_mark_all_read": "Marcar tudo como lido",
+    "inbox_empty": "Sem notificações. As dos últimos 90 dias aparecem aqui.",
+    "inbox_kept": "Guardadas durante 90 dias",
+    "inbox_settings": "Definições das notificações",
+    "inbox_today": "Hoje",
+    "inbox_this_week": "Esta semana",
+    "inbox_earlier": "Anteriores",
+    "inbox_unread": "Por ler",
+    "inbox_error": "Não foi possível carregar as notificações.",
+    "inbox_retry": "Tentar novamente"
 }

@@ -5,11 +5,15 @@ vi.mock('~/shared/infra/db.server', () => ({
     notificationEvent: {
       deleteMany: vi.fn(),
     },
+    inboxNotification: {
+      deleteMany: vi.fn(),
+    },
   },
 }))
 
 vi.mock('~/shared/infra/logger.server', () => ({
   default: { info: vi.fn(), error: vi.fn() },
+  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
 import { unscopedDb } from '~/shared/infra/db.server'
@@ -17,6 +21,7 @@ import { cleanupNotificationEvents } from './cleanup.server'
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(unscopedDb.inboxNotification.deleteMany).mockResolvedValue({ count: 0 })
 })
 
 describe('cleanupNotificationEvents', () => {
@@ -46,5 +51,21 @@ describe('cleanupNotificationEvents', () => {
     const result = await cleanupNotificationEvents()
 
     expect(result).toBe(0)
+  })
+})
+
+describe('the bell’s notices', () => {
+  it('go after 90 days, counted with the rest', async () => {
+    vi.mocked(unscopedDb.notificationEvent.deleteMany).mockResolvedValue({ count: 0 })
+    vi.mocked(unscopedDb.inboxNotification.deleteMany).mockResolvedValue({ count: 3 })
+
+    const result = await cleanupNotificationEvents()
+
+    expect(result).toBe(3)
+    const before = vi.mocked(unscopedDb.inboxNotification.deleteMany).mock.calls[0]?.[0]?.where?.createdAt as {
+      lt: Date
+    }
+    const days = (Date.now() - before.lt.getTime()) / 86_400_000
+    expect(Math.round(days)).toBe(90)
   })
 })

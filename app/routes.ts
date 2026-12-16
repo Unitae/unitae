@@ -35,6 +35,7 @@ export default [
       route('preferences', 'features/authentication/routes/user/preferences.tsx'),
       route('security', 'features/authentication/routes/user/security.tsx'),
       route('notifications', 'features/notifications/routes/preferences.tsx'),
+      route('notifications/inbox', 'features/notifications/routes/inbox.tsx'),
       route('privacy', 'features/authentication/routes/user/privacy.tsx'),
       route('consents', 'features/authentication/routes/user/consents.tsx'),
       route('export-data', 'features/authentication/routes/user/export-data.tsx'),

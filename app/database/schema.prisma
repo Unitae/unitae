@@ -170,6 +170,7 @@ model Congregation {
 
   notificationEvents      NotificationEvent[]
   notificationPreferences NotificationPreference[]
+  inboxNotifications      InboxNotification[]
 
   territoryCardOverlays TerritoryCardOverlay[]
   territoryPerimeter    TerritoryPerimeter?
@@ -378,6 +379,7 @@ model UserAccount {
   calendarFeedTokens      CalendarFeedToken[]
   consentRecords          ConsentRecord[]
   notificationPreferences NotificationPreference[]
+  inboxNotifications      InboxNotification[]
   buildingSyncs           BuildingSync[]
 
   createdAt DateTime  @default(now())
@@ -1781,6 +1783,33 @@ model NotificationEvent {
   @@index([status, debounceUntil])
   @@index([debounceKey, status])
   @@index([congregationId, status])
+}
+
+// A notification as its reader finds it behind the bell: one row per recipient for each notice, or batch of notices told
+// together, that left the pipeline, whatever the reader chose for e-mail. Written by the delivery worker, so a notice
+// cancelled before it leaves never has one. Its words are rendered when read, in the reader's language, from `type` and
+// `payloads` (the definition's `inbox`). Kept 90 days (cleanup.server.ts).
+model InboxNotification {
+  id Int @id @default(autoincrement())
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+  user           UserAccount  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         Int
+
+  type      String
+  // The notices' payloads, one for a notice alone, several for a batch told together.
+  payloads  Json
+  // What the row was written for (`event:<ids>` of a digest, `job:<deliveryId>` of an instant job): a delivery run
+  // again writes it once.
+  source    String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, source])
+  @@unique([id, congregationId])
+  @@index([userId, congregationId, createdAt])
+  @@index([createdAt])
 }
 
 model NotificationPreference {

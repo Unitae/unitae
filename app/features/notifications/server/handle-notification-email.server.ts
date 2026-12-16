@@ -1,23 +1,31 @@
-import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import { type CongregationInfo, resolveCongregation } from '~/shared/domain/congregation.server'
 import { unscopedDb } from '~/shared/infra/db.server'
 import type { EmailJobData } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { sendEmail } from '~/shared/infra/mailer.server'
-import { displayFirstname } from '~/shared/utils/display-name'
 import { accountLocale, runWithLocale } from '~/shared/utils/locale-scope.server'
 import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
-import { batchesOf, type DigestEvent } from './digest-batches.server'
+import { batchesOf, type DigestEvent, digestSource } from './digest-batches.server'
+import { keepForInbox } from './inbox.server'
 import { NOTIFICATION_TYPES } from './notification-types.server'
 import { renderBatchEmail, renderNotificationEmail } from './render-notification-email.server'
-import { isNotificationDisabledForUser, type ResolvedRecipient, resolveRecipients } from './resolve-recipients.server'
+import { namedRecipient, type ResolvedRecipient, resolveRoleRecipients } from './resolve-recipients.server'
+
+/**
+ * How a notice reaches one recipient: always behind their bell, once per `source`; by e-mail unless `mail` is false
+ * (they turned its e-mail off, or the congregation is a visitor's demo copy).
+ */
+interface Delivery {
+  source: string
+  mail: boolean
+}
 
 const logger = createLogger('notification-email')
 
 // Return value of the per-event send loop.
 // - `delivered`: sendEmail returned successfully, OR the send was a
-//   deliberate no-op (recipient not found, preference disabled). The DB row
-//   keeps its current status.
+//   deliberate no-op (recipient not found; e-mail turned off or a demo copy,
+//   the bell written). The DB row keeps its current status.
 // - `permanent-failure`: the render layer refused to emit (unregistered type
 //   or Zod-invalid payload). The digest tracks these ids and flips their DB
 //   row to `status: 'failed'`. Callers ALSO coerce transient mailer failures
@@ -43,13 +51,12 @@ type EventSendResult = 'delivered' | 'permanent-failure'
 // anyone. Judged on the copy itself, not on the demo mode's flag, so no setting can turn it into a relay.
 function isDemoCopy(congregation: Pick<CongregationInfo, 'demoExpiresAt'>, congregationId: number): boolean {
   if (congregation.demoExpiresAt == null) return false
-  logger.info('Notification suppressed: demo copy', { congregationId })
+  logger.info('Notification e-mail suppressed: demo copy (kept behind the bell)', { congregationId })
   return true
 }
 
 export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'notification-digest' }>): Promise<void> {
   const congregation = await resolveCongregation(data.congregationId)
-  if (isDemoCopy(congregation, data.congregationId)) return
   if (congregation.suspendedAt) {
     // Suspended tenants must not send email. Rows stay in whatever status
     // flush-settled set them to — suspension is an account-level gate, not a
@@ -64,13 +71,15 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
   }
 
   const failedEventIds: number[] = []
+  // A demo copy's visitor finds their notices behind the bell; nothing is mailed.
+  const mail = !isDemoCopy(congregation, data.congregationId)
 
   await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
     for (const batch of batchesOf(data)) {
       const [event] = batch.events
       let result: EventSendResult
       try {
-        result = await sendEventsEmail(batch.events, data.recipientId, congregation, data.congregationId)
+        result = await sendEventsEmail(batch, data.recipientId, congregation, data.congregationId, mail)
       } catch (error) {
         // Transient mailer failure. Do NOT re-throw — the retry would re-mail
         // events earlier in this loop that already reached Resend. Mark these
@@ -102,9 +111,15 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
   }
 }
 
-export async function handleInstantEmail(data: Extract<EmailJobData, { type: 'notification-instant' }>): Promise<void> {
+/**
+ * The notice is put behind the bell once per `deliveryId`, which notify() gives the job (the same on each retry). A job
+ * queued before it carries none: its queue id (`jobId`) stands in.
+ */
+export async function handleInstantEmail(
+  data: Extract<EmailJobData, { type: 'notification-instant' }>,
+  jobId?: string,
+): Promise<void> {
   const congregation = await resolveCongregation(data.congregationId)
-  if (isDemoCopy(congregation, data.congregationId)) return
   if (congregation.suspendedAt) {
     // Same account-level gate as handleDigestEmail. No DB row exists for
     // instant notifications (they bypass NotificationEvent) — nothing to
@@ -118,29 +133,37 @@ export async function handleInstantEmail(data: Extract<EmailJobData, { type: 'no
     return
   }
 
+  const delivery = {
+    source: `job:${data.deliveryId ?? jobId ?? crypto.randomUUID()}`,
+    mail: !isDemoCopy(congregation, data.congregationId),
+  }
   await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
     if (data.recipientRole) {
-      await sendInstantToRole(data, data.recipientRole, congregation)
+      await sendInstantToRole(data, data.recipientRole, congregation, delivery)
     } else if (data.recipientId) {
-      await sendInstantToUser(data, data.recipientId, congregation)
+      await sendInstantToUser(data, data.recipientId, congregation, delivery)
     }
   })
 }
 
 // Role fan-out: per-recipient try/catch so one transient mailer failure does
 // not abort the fan-out and trigger a BullMQ retry that re-mails the earlier
-// (successful) recipients. Instant notifications leave no DB row, so the
-// per-recipient error log is the only trace.
+// (successful) recipients. Instant notifications leave no NotificationEvent
+// row, so the per-recipient error log is the only trace.
 async function sendInstantToRole(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
   recipientRole: string,
   congregation: CongregationInfo,
+  delivery: Delivery,
 ): Promise<void> {
-  const recipients = await resolveRecipients(unscopedDb, data.congregationId, recipientRole, data.notificationType)
+  const recipients = await resolveRoleRecipients(unscopedDb, data.congregationId, recipientRole, data.notificationType)
 
-  for (const recipient of recipients) {
+  for (const { mailOff, ...recipient } of recipients) {
     try {
-      await sendNotificationToUser(data.notificationType, [data.payload], recipient, congregation)
+      await sendNotificationToUser(data.notificationType, [data.payload], recipient, congregation, {
+        ...delivery,
+        mail: delivery.mail && !mailOff,
+      })
     } catch (error) {
       logger.error('Instant notification failed transiently for recipient', {
         notificationType: data.notificationType,
@@ -159,12 +182,9 @@ async function sendInstantToUser(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
   recipientId: number,
   congregation: CongregationInfo,
+  delivery: Delivery,
 ): Promise<void> {
-  const user = await unscopedDb.userAccount.findFirst({
-    where: { id: recipientId, congregationId: data.congregationId, ...notificationRecipientFilter },
-    select: { id: true, email: true, firstname: true, locale: true, member: { select: { firstname: true } } },
-  })
-
+  const user = await namedRecipient(unscopedDb, data.congregationId, recipientId, data.notificationType)
   if (!user) {
     // Deactivated, deleted, or cross-congregation — no delivery target. Warn
     // (not debug) so an operator can distinguish this from a queue drop when
@@ -177,34 +197,24 @@ async function sendInstantToUser(
     return
   }
 
-  // Same preference filter the role branch applies via resolveRecipients —
-  // without it, the /notifications/preferences toggles are decorative for
-  // any type using the entity-user recipient strategy.
-  const disabled = await isNotificationDisabledForUser(unscopedDb, user.id, data.congregationId, data.notificationType)
-  if (disabled) {
-    logger.debug('Notification skipped: user disabled the type', {
-      notificationType: data.notificationType,
-      userId: user.id,
-    })
-    return
-  }
-
-  await sendNotificationToUser(
-    data.notificationType,
-    [data.payload],
-    { userId: user.id, email: user.email, firstname: displayFirstname(user), locale: user.locale },
-    congregation,
-  )
+  // Its preference turns the e-mail off, never the bell.
+  const { mailOff, ...recipient } = user
+  await sendNotificationToUser(data.notificationType, [data.payload], recipient, congregation, {
+    ...delivery,
+    mail: delivery.mail && !mailOff,
+  })
 }
 
 async function sendEventsEmail(
-  events: [DigestEvent, ...DigestEvent[]],
+  { events, ids }: { events: [DigestEvent, ...DigestEvent[]]; ids: number[] },
   recipientId: number,
   congregation: CongregationInfo,
   congregationId: number,
+  mail: boolean,
 ): Promise<EventSendResult> {
   // One type throughout: a batch's events share it.
   const [event] = events
+  const source = digestSource(ids, event)
   if (recipientId === 0) {
     // recipientId=0 means resolve by role — role-based debounced notifications.
     const config = NOTIFICATION_TYPES[event.type]
@@ -214,13 +224,16 @@ async function sendEventsEmail(
       logger.error('Digest event references unresolvable role config', { type: event.type })
       return 'permanent-failure'
     }
-    const recipients = await resolveRecipients(unscopedDb, congregationId, config.recipientRole, event.type)
+    const recipients = await resolveRoleRecipients(unscopedDb, congregationId, config.recipientRole, event.type)
     // Empty recipient list is not a failure — the definition is valid, just
     // nobody eligible. `delivered` for accounting purposes.
     let result: EventSendResult = 'delivered'
-    for (const recipient of recipients) {
+    for (const { mailOff, ...recipient } of recipients) {
       try {
-        const status = await sendNotificationToUser(event.type, [event.payload], recipient, congregation)
+        const status = await sendNotificationToUser(event.type, [event.payload], recipient, congregation, {
+          source,
+          mail: mail && !mailOff,
+        })
         if (status === 'permanent-failure') result = 'permanent-failure'
       } catch (error) {
         // Per-recipient catch mirrors the instant role-fan-out. One recipient's
@@ -240,11 +253,7 @@ async function sendEventsEmail(
     return result
   }
 
-  const user = await unscopedDb.userAccount.findFirst({
-    where: { id: recipientId, congregationId, ...notificationRecipientFilter },
-    select: { id: true, email: true, firstname: true, locale: true, member: { select: { firstname: true } } },
-  })
-
+  const user = await namedRecipient(unscopedDb, congregationId, recipientId, event.type)
   if (!user) {
     // Recipient was deactivated/deleted between flush-settled and the digest
     // job firing. Not a render failure — no row flip — but worth a warn so
@@ -257,21 +266,14 @@ async function sendEventsEmail(
     return 'delivered'
   }
 
-  // Apply the same preference filter as the role branch does upstream.
-  const disabled = await isNotificationDisabledForUser(unscopedDb, user.id, congregationId, event.type)
-  if (disabled) {
-    logger.debug('Digest event skipped: user disabled the type', {
-      notificationType: event.type,
-      userId: user.id,
-    })
-    return 'delivered'
-  }
-
+  // Its preference turns the e-mail off, never the bell.
+  const { mailOff, ...recipient } = user
   return await sendNotificationToUser(
     event.type,
     events.map(each => each.payload),
-    { userId: user.id, email: user.email, firstname: displayFirstname(user), locale: user.locale },
+    recipient,
     congregation,
+    { source, mail: mail && !mailOff },
   )
 }
 
@@ -282,9 +284,10 @@ function sendNotificationToUser(
   payloadsJson: string[],
   recipient: ResolvedRecipient,
   congregation: CongregationInfo,
+  delivery: Delivery,
 ): Promise<EventSendResult> {
   return runWithLocale(accountLocale(recipient, congregation.locale), () =>
-    renderAndSend(notificationType, payloadsJson, recipient, congregation),
+    renderAndSend(notificationType, payloadsJson, recipient, congregation, delivery),
   )
 }
 
@@ -293,12 +296,10 @@ async function renderAndSend(
   payloadsJson: string[],
   recipient: ResolvedRecipient,
   congregation: CongregationInfo,
+  delivery: Delivery,
 ): Promise<EventSendResult> {
-  // Parse-and-render is the "permanent" surface: bad JSON, unregistered type,
-  // or invalid payload can never deliver — surface as errors and mark the
-  // event failed. A template callback throwing (`renderEmail: (ctx) => ...`
-  // dereferencing a nullable field) is a programmer bug — it propagates to
-  // BullMQ so the job goes red and the drift is visible.
+  // Parse-and-render is the "permanent" surface: bad JSON, unregistered type or invalid payload never delivers (marked
+  // failed). A template callback throwing is a programmer bug: it propagates to BullMQ, so the drift is visible.
   let payloads: unknown[]
   try {
     payloads = payloadsJson.map(json => JSON.parse(json))
@@ -310,6 +311,21 @@ async function renderAndSend(
     })
     return 'permanent-failure'
   }
+
+  // Behind the bell first, whatever happens to the e-mail. A notice the bell cannot word is drift: it is never sent.
+  const kept = await keepForInbox(
+    unscopedDb,
+    {
+      congregationId: congregation.id,
+      userId: recipient.userId,
+      type: notificationType,
+      payloads,
+      source: delivery.source,
+    },
+    { alone: !delivery.mail },
+  )
+  if (!kept) return 'permanent-failure'
+  if (!delivery.mail) return 'delivered'
 
   const { subject, react } =
     payloads.length === 1
