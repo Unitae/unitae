@@ -2,3 +2,4 @@
 
 export { unreadInboxCount } from './server/inbox.queries'
 export { notify } from './server/notify.server'
+export { removeAccountPushDevices } from './server/push-devices.server'

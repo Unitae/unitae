@@ -42,8 +42,8 @@ describe('resolveRoleRecipients', () => {
     const recipients = await resolveRoleRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
 
     expect(recipients).toEqual([
-      { userId: 1, email: 'linked@test.org', firstname: 'MemberName', mailOff: false },
-      { userId: 2, email: 'unlinked@test.org', firstname: 'AdminName', mailOff: false },
+      { userId: 1, email: 'linked@test.org', firstname: 'MemberName', mailOff: false, pushOff: false },
+      { userId: 2, email: 'unlinked@test.org', firstname: 'AdminName', mailOff: false, pushOff: false },
     ])
   })
 
@@ -53,18 +53,28 @@ describe('resolveRoleRecipients', () => {
       { id: 1, email: 'on@test.org', firstname: 'On', active: true, member: null },
       { id: 2, email: 'off@test.org', firstname: 'Off', active: true, member: null },
     ] as never)
-    mockDb.notificationPreference.findMany.mockResolvedValue([{ userId: 2 }])
+    mockDb.notificationPreference.findMany.mockResolvedValue([{ userId: 2, enabled: false, push: true }])
 
     const recipients = await resolveRoleRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
 
-    expect(recipients.map(({ userId, mailOff }) => ({ userId, mailOff }))).toEqual([
-      { userId: 1, mailOff: false },
-      { userId: 2, mailOff: true },
+    expect(recipients.map(({ userId, mailOff, pushOff }) => ({ userId, mailOff, pushOff }))).toEqual([
+      { userId: 1, mailOff: false, pushOff: false },
+      { userId: 2, mailOff: true, pushOff: false },
     ])
     expect(mockDb.notificationPreference.findMany.mock.calls[0]?.[0]?.where).toMatchObject({
-      enabled: false,
-      OR: [{ notificationType: 'board.document.created' }, { notificationType: 'board.*' }],
+      AND: [{ OR: [{ notificationType: 'board.document.created' }, { notificationType: 'board.*' }] }],
     })
+  })
+
+  it('reads the push choice apart from the e-mail one', async () => {
+    vi.mocked(findNotificationRecipientsWithPermission).mockResolvedValue([
+      { id: 3, email: 'x@test.org', firstname: 'X', active: true, member: null },
+    ] as never)
+    mockDb.notificationPreference.findMany.mockResolvedValue([{ userId: 3, enabled: true, push: false }])
+
+    const [recipient] = await resolveRoleRecipients(mockDb as never, 42, 'board-validator', 'board.document.created')
+
+    expect(recipient).toMatchObject({ mailOff: false, pushOff: true })
   })
 
   it('delegates recipient resolution to the notification-scoped finder so left members are excluded at the DB', async () => {

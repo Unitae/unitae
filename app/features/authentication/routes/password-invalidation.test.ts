@@ -33,6 +33,10 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 
+const removeAccountPushDevices = vi.fn()
+vi.mock('~/features/notifications/index.server', () => ({
+  removeAccountPushDevices: async (...args: unknown[]) => removeAccountPushDevices(...args),
+}))
 vi.mock('~/features/authentication/server/revoke-account-sessions.server', () => ({
   revokeAccountSessions: vi.fn(async (id: number) => {
     revoked.push(id)
@@ -99,6 +103,8 @@ describe('password-invalidation action', () => {
     await answer(20)
     expect(revoked).toEqual([20])
     expect(emailed).toEqual([20])
+    // Nothing is pushed to the browsers it was used on any more.
+    expect(removeAccountPushDevices.mock.calls.map(([, reader]) => (reader as { userId: number }).userId)).toEqual([20])
   })
 
   it('leaves an account of another congregation untouched', async () => {

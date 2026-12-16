@@ -3,7 +3,9 @@ import type { InboxItemView } from '~/features/notifications/model/inbox.type'
 import { inboxActionSchema } from '~/features/notifications/schemas/inbox.schema'
 import { inboxOf } from '~/features/notifications/server/inbox.queries'
 import { markAllInboxRead, markInboxRead } from '~/features/notifications/server/inbox.server'
+import { pushKeys } from '~/features/notifications/server/push-keys.server'
 import { congregationContext, currentAccountContext, withScopeFromContext } from '~/shared/auth/route-context.server'
+import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { createLogger } from '~/shared/infra/logger.server'
 
 import type { Route } from './+types/inbox'
@@ -13,10 +15,17 @@ const logger = createLogger('notification-inbox')
 // The bell's panel calls these from every page: a failure answers here, for the panel to say, rather than replacing the
 // page the reader is on with the error screen.
 
-/** The signed-in person's notices, for the bell's panel; `items: null` when they could not be read. */
-export async function loader({ context }: Route.LoaderArgs): Promise<{ items: InboxItemView[] | null }> {
+/**
+ * The signed-in person's notices, for the bell's panel; `items: null` when they could not be read. With the instance's
+ * public key, for the panel to offer push on this device (null: not offered).
+ */
+export async function loader({ context }: Route.LoaderArgs): Promise<{
+  items: InboxItemView[] | null
+  publicKey: string | null
+}> {
   const account = context.get(currentAccountContext)
-  const { timezone } = context.get(congregationContext)
+  const congregation = context.get(congregationContext)
+  const { timezone } = congregation
   try {
     return await withScopeFromContext(context, async db => ({
       items: await inboxOf(
@@ -24,10 +33,16 @@ export async function loader({ context }: Route.LoaderArgs): Promise<{ items: In
         { congregationId: account.congregationId, userId: account.id },
         { now: new Date(), timeZone: timezone },
       ),
+      // Not offered in a visitor's demo copy, which pushes nothing; nor when the keys cannot be had (said by pushKeys).
+      publicKey: isDemoCongregation(congregation)
+        ? null
+        : await pushKeys()
+            .then(keys => keys.publicKey)
+            .catch(() => null),
     }))
   } catch (error) {
     logger.error('Inbox could not be listed', { userId: account.id, error })
-    return { items: null }
+    return { items: null, publicKey: null }
   }
 }
 

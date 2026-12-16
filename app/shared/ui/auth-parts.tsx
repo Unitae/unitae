@@ -1,7 +1,8 @@
 import { StatusIcon } from '@unitae/ui'
-import { Form, Link } from 'react-router'
+import { Form, Link, useSubmit } from 'react-router'
 
 import { Label } from '~/shared/ui/label'
+import { forgetBrowserPush } from '~/shared/utils/forget-browser-push'
 import { cn } from '~/shared/utils/utils'
 
 const TONES = {
@@ -70,8 +71,18 @@ export function AuthLink({ to, children }: { to: string; children: React.ReactNo
  * account back on the page that holds it (an unconfirmed address, a suspended access).
  */
 export function AuthSignOut({ children }: { children: React.ReactNode }) {
+  const submit = useSubmit()
   return (
-    <Form method="post" action="/logout" className="self-start">
+    <Form
+      method="post"
+      action="/logout"
+      className="self-start"
+      onSubmit={event => {
+        // This browser stops receiving the account's notices first, as from the menu.
+        event.preventDefault()
+        void forgetBrowserPush().finally(() => submit(null, { method: 'post', action: '/logout' }))
+      }}
+    >
       <button type="submit" className="text-brand-text text-sm underline-offset-4 hover:underline">
         {children}
       </button>

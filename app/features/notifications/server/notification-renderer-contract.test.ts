@@ -22,7 +22,7 @@ const { renderInboxLine, renderNotificationEmail } = await import('./render-noti
 const { NOTIFICATION_REGISTRY } = await import('./registry.server')
 
 // A page of the app: a path, never an address of another site.
-const APP_PATH = /^\//
+const APP_PATH = /^\/(?![/\\])[^\\]*$/
 
 const RECIPIENT = { email: 'r@test.org', firstname: 'Test' }
 const CONGREGATION = {

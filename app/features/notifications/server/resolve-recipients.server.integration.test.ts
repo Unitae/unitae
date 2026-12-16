@@ -8,7 +8,7 @@ vi.mock('~/shared/infra/logger.server', () => ({
 }))
 
 const { seedPermissions } = await import('~/shared/domain/setup.server')
-const { resolveRoleRecipients } = await import('./resolve-recipients.server')
+const { namedRecipient, resolveRoleRecipients } = await import('./resolve-recipients.server')
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -77,5 +77,22 @@ describe('resolveRoleRecipients (integration)', () => {
 
     const userIds = recipients.map(r => r.userId)
     expect(userIds).toContain(customRoleAccountId)
+  })
+
+  // Read from the rows themselves: a category's push turned off, the e-mail kept; another type's row changes nothing.
+  it('reads the push choice apart from the e-mail one, by type or category', async () => {
+    await testDb.notificationPreference.createMany({
+      data: [
+        { userId: customRoleAccountId, congregationId, notificationType: 'board.*', enabled: true, push: false },
+        { userId: customRoleAccountId, congregationId, notificationType: 'territory.sync.failed', enabled: false },
+      ],
+    })
+
+    const board = await namedRecipient(testDb, congregationId, customRoleAccountId, 'board.document.created')
+    const sync = await namedRecipient(testDb, congregationId, customRoleAccountId, 'territory.sync.completed')
+
+    expect(board).toMatchObject({ mailOff: false, pushOff: true })
+    expect(sync).toMatchObject({ mailOff: false, pushOff: false })
+    await testDb.notificationPreference.deleteMany({ where: { userId: customRoleAccountId } })
   })
 })

@@ -80,10 +80,13 @@ describe('the bell’s notices, as delivered and marked', () => {
   it('keeps one row for a delivery written again after a failure', async () => {
     const delivery = { ...reach(), type: 'board.document.created', payloads: [created('Nettoyage')], source: 'job:41' }
 
-    await withScope(congregationId, tx => recordInbox(tx, delivery))
-    await withScope(congregationId, tx => recordInbox(tx, delivery))
+    const first = await withScope(congregationId, tx => recordInbox(tx, delivery))
+    const again = await withScope(congregationId, tx => recordInbox(tx, delivery))
 
     expect(await testDb.inboxNotification.count({ where: { userId: reader } })).toBe(1)
+    // Only the new row is pushed: written again, nothing to push twice.
+    expect(typeof first).toBe('number')
+    expect(again).toBeNull()
   })
 
   it('counts and marks only its reader’s unread notices', async () => {

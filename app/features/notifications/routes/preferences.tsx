@@ -3,15 +3,23 @@ import { Panel, SectionHeading } from '@unitae/ui'
 import { data, useFetcher } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import * as m from '~/i18n/paraglide/messages'
-import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
+import {
+  congregationContext,
+  currentAccountContext,
+  permissionsContext,
+  withScopeFromContext,
+} from '~/shared/auth/route-context.server'
+import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { AccountPage } from '~/shared/ui/AccountPage'
-import { SettingRow } from '~/shared/ui/SettingRow'
-import { Switch } from '~/shared/ui/switch'
+import { Checkbox } from '~/shared/ui/checkbox'
 import type { NotificationTypeView } from '../model/notification-preference.type'
 import { togglePreferenceSchema } from '../schemas/preference.schema'
 import { derivePreferenceCategories } from '../server/preference-categories.server'
 import { reachableNotificationTypes } from '../server/preference-reach.server'
-import { getUserPreferences, togglePreference } from '../server/preferences.server'
+import { getUserPreferences, type NoticeChannel, togglePreference } from '../server/preferences.server'
+import { pushDevicesOf } from '../server/push-devices.queries'
+import { pushKeys } from '../server/push-keys.server'
+import { PushDevices } from '../ui/PushDevices'
 
 import type { Route } from './+types/preferences'
 
@@ -26,6 +34,8 @@ export function loader({ context }: Route.LoaderArgs) {
   const account = context.get(currentAccountContext)
   const permissions = context.get(permissionsContext)
 
+  const reader = { congregationId: account.congregationId, userId: account.id }
+  const congregation = context.get(congregationContext)
   return withScopeFromContext(context, async db => {
     // One query at a time: the transaction client runs one query at a time.
     const preferences = await getUserPreferences(db, account.id)
@@ -35,16 +45,25 @@ export function loader({ context }: Route.LoaderArgs) {
       hasMember: account.memberId != null,
       permissions,
     })
-    const disabled = new Set(preferences.filter(p => !p.enabled).map(p => p.notificationType))
+    const noMail = new Set(preferences.filter(p => !p.enabled).map(p => p.notificationType))
+    const noPush = new Set(preferences.filter(p => !p.push).map(p => p.notificationType))
     // Only the types that can reach this account; a category-wide « off » (`board.*`) still counts.
     const categories = derivePreferenceCategories(reachable).map(category => ({
       ...category,
       types: category.types.map(type => ({
         ...type,
-        enabled: !disabled.has(type.type) && !disabled.has(`${category.key}.*`),
+        enabled: !noMail.has(type.type) && !noMail.has(`${category.key}.*`),
+        push: !noPush.has(type.type) && !noPush.has(`${category.key}.*`),
       })),
     }))
-    return { email: account.email, categories }
+    const devices = await pushDevicesOf(db, reader)
+    // Not offered in a visitor's demo copy, which pushes nothing; nor when the keys cannot be had (said by pushKeys).
+    const publicKey = isDemoCongregation(congregation)
+      ? null
+      : await pushKeys()
+          .then(keys => keys.publicKey)
+          .catch(() => null)
+    return { email: account.email, categories, devices, publicKey }
   })
 }
 
@@ -56,17 +75,17 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data(submission.reply(), { status: 400 })
   }
 
-  const { notificationType, enabled } = submission.value
+  const { notificationType, enabled, channel } = submission.value
 
   await withScopeFromContext(context, async db => {
-    await togglePreference(db, currentUser.id, currentUser.congregationId, notificationType, enabled)
+    await togglePreference(db, currentUser.id, currentUser.congregationId, notificationType, enabled, channel)
   })
 
   return { ok: true }
 }
 
 export default function NotificationPreferencesPage({ loaderData }: Route.ComponentProps) {
-  const { email, categories } = loaderData
+  const { email, categories, devices, publicKey } = loaderData
 
   return (
     <AccountPage
@@ -74,45 +93,94 @@ export default function NotificationPreferencesPage({ loaderData }: Route.Compon
       title={m.account_section_notifications()}
       subtitle={m.account_notifications_subtitle({ email })}
     >
+      <PushDevices devices={devices} publicKey={publicKey} />
       {categories.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.account_notifications_empty()}</p>
       ) : (
-        categories.map(category => (
-          <section key={category.key} aria-labelledby={`notifications-${category.key}`}>
-            <SectionHeading id={`notifications-${category.key}`} title={category.label} meta={category.hint} />
-            <Panel>
-              {category.types.map(type => (
-                <PreferenceRow key={type.type} type={type} />
+        // The help capture frames this: Panel passes no attribute through.
+        <div data-notification-choices="">
+          <Panel className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b text-faint text-xs uppercase tracking-wide">
+                  <th scope="col" className="px-4.5 py-2.5 text-left font-medium">
+                    {m.push_column_notice()}
+                  </th>
+                  <th scope="col" className="w-20 px-2 py-2.5 text-center font-medium">
+                    {m.push_column_email()}
+                  </th>
+                  <th scope="col" className="w-20 px-2 py-2.5 text-center font-medium">
+                    {m.push_column_push()}
+                  </th>
+                </tr>
+              </thead>
+              {categories.map(category => (
+                <tbody key={category.key}>
+                  <tr className="border-b bg-sidebar">
+                    <th scope="rowgroup" colSpan={3} className="px-4.5 py-2 text-left font-semibold">
+                      {category.label}
+                      {category.hint && <span className="ml-2 font-normal text-faint">{category.hint}</span>}
+                    </th>
+                  </tr>
+                  {category.types.map(type => (
+                    <PreferenceRow key={type.type} type={type} />
+                  ))}
+                </tbody>
               ))}
-            </Panel>
-          </section>
-        ))
+            </table>
+          </Panel>
+        </div>
       )}
-      <p className="text-faint text-sm leading-relaxed">{m.account_notifications_note()}</p>
+      <p className="text-faint text-sm leading-relaxed">
+        {m.push_matrix_note()} {m.account_notifications_note()}
+      </p>
     </AccountPage>
   )
 }
 
-/** One email, switched on or off at once; a critical one shows its switch on and locked. */
-function PreferenceRow({ type }: { type: NotificationTypeView & { enabled: boolean } }) {
-  const fetcher = useFetcher()
-  const optimistic = fetcher.formData ? fetcher.formData.get('enabled') === 'true' : type.enabled
-  const id = `notification-${type.type}`
-
+/** One notice: its e-mail and its push, each saved at once; a critical one keeps its e-mail on, locked. */
+function PreferenceRow({ type }: { type: NotificationTypeView & { enabled: boolean; push: boolean } }) {
   return (
-    <SettingRow
-      htmlFor={id}
-      title={type.label}
-      description={type.critical ? m.account_notifications_always() : type.description}
-    >
-      <Switch
-        id={id}
-        checked={type.critical || optimistic}
-        disabled={type.critical}
+    <tr className="border-b last:border-b-0">
+      <th scope="row" className="px-4.5 py-3 text-left font-normal">
+        <span className="font-medium">{type.label}</span>
+        {(type.critical || type.description) && (
+          <span className="block text-faint leading-relaxed">
+            {type.critical ? m.account_notifications_always() : type.description}
+          </span>
+        )}
+      </th>
+      <ChannelCell type={type} channel="email" on={type.critical || type.enabled} locked={type.critical} />
+      <ChannelCell type={type} channel="push" on={type.push} />
+    </tr>
+  )
+}
+
+interface ChannelCellProps {
+  type: NotificationTypeView
+  channel: NoticeChannel
+  on: boolean
+  locked?: boolean
+}
+
+function ChannelCell({ type, channel, on, locked }: ChannelCellProps) {
+  const fetcher = useFetcher()
+  const optimistic = fetcher.formData ? fetcher.formData.get('enabled') === 'true' : on
+  const label = channel === 'email' ? m.push_email_for({ label: type.label }) : m.push_push_for({ label: type.label })
+  return (
+    <td className="px-2 py-3 text-center">
+      <Checkbox
+        checked={optimistic}
+        disabled={locked}
+        aria-label={label}
+        className="size-5 max-sm:size-6"
         onCheckedChange={checked => {
-          fetcher.submit({ notificationType: type.type, enabled: String(checked) }, { method: 'post' })
+          fetcher.submit(
+            { notificationType: type.type, enabled: String(checked === true), channel },
+            { method: 'post' },
+          )
         }}
       />
-    </SettingRow>
+    </td>
   )
 }

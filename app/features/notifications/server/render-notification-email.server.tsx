@@ -78,8 +78,8 @@ export function renderBatchEmail(
   }
 }
 
-/** A page of the app: a path, never another site's address (`//host` included). */
-const APP_PATH = /^\/(?!\/)/
+/** A page of the app: a path, never another site's address (`//host` and `/\\host`, which browsers read as one). */
+const APP_PATH = /^\/(?![/\\])[^\\]*$/
 
 /** What the bell shows of a notice, and the category that picks its icon. */
 export interface RenderedInboxLine extends InboxLine {

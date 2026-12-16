@@ -137,7 +137,14 @@ export function privacySections(instance: PrivacyInstance): PrivacySection[] {
         {managedHosting && <li>{m.privacy_s6_billing()}</li>}
       </ul>,
     ),
-    section(7, m.privacy_s7_title(), managedHosting ? <ManagedSubprocessors /> : <InstanceProviders {...instance} />),
+    section(
+      7,
+      m.privacy_s7_title(),
+      <>
+        {managedHosting ? <ManagedSubprocessors /> : <InstanceProviders {...instance} />}
+        <p>{m.privacy_s7_push()}</p>
+      </>,
+    ),
     section(
       8,
       m.privacy_s8_title(),

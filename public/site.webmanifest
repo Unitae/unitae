@@ -1,6 +1,9 @@
 {
+    "id": "/",
     "name": "Unitae",
     "short_name": "Unitae",
+    "start_url": "/",
+    "scope": "/",
     "icons": [
         {
             "src": "/web-app-manifest-192x192.png",
