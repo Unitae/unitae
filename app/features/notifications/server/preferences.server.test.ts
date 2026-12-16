@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getUserPreferences, togglePreference } from './preferences.server'
+import { getUserPreferences, pushHidesDetailsOf, setPushHidesDetails, togglePreference } from './preferences.server'
 
 const mockDb = {
   notificationPreference: {
     findMany: vi.fn(),
     upsert: vi.fn(),
   },
+  userAccount: { findFirst: vi.fn(), updateMany: vi.fn() },
 }
 
 beforeEach(() => {
@@ -67,5 +68,25 @@ describe('togglePreference by channel', () => {
       push: false,
     })
     expect(args.update).toEqual({ push: false })
+  })
+})
+
+describe('hiding the detail of pushes', () => {
+  const reader = { congregationId: 5, userId: 1 }
+
+  it('is the reader’s own setting, off when never set', async () => {
+    mockDb.userAccount.findFirst.mockResolvedValue(null)
+
+    expect(await pushHidesDetailsOf(mockDb as never, reader)).toBe(false)
+    expect(mockDb.userAccount.findFirst.mock.calls[0]?.[0]?.where).toEqual({ id: 1, congregationId: 5 })
+  })
+
+  it('is saved for the reader’s account only', async () => {
+    await setPushHidesDetails(mockDb as never, reader, true)
+
+    expect(mockDb.userAccount.updateMany).toHaveBeenCalledWith({
+      where: { id: 1, congregationId: 5 },
+      data: { pushHidesDetails: true },
+    })
   })
 })

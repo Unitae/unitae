@@ -12,11 +12,19 @@ import {
 import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
 import { AccountPage } from '~/shared/ui/AccountPage'
 import { Checkbox } from '~/shared/ui/checkbox'
+import { SettingRow } from '~/shared/ui/SettingRow'
+import { Switch } from '~/shared/ui/switch'
 import type { NotificationTypeView } from '../model/notification-preference.type'
-import { togglePreferenceSchema } from '../schemas/preference.schema'
+import { hideDetailsSchema, togglePreferenceSchema } from '../schemas/preference.schema'
 import { derivePreferenceCategories } from '../server/preference-categories.server'
 import { reachableNotificationTypes } from '../server/preference-reach.server'
-import { getUserPreferences, type NoticeChannel, togglePreference } from '../server/preferences.server'
+import {
+  getUserPreferences,
+  type NoticeChannel,
+  pushHidesDetailsOf,
+  setPushHidesDetails,
+  togglePreference,
+} from '../server/preferences.server'
 import { pushDevicesOf } from '../server/push-devices.queries'
 import { pushKeys } from '../server/push-keys.server'
 import { PushDevices } from '../ui/PushDevices'
@@ -57,19 +65,29 @@ export function loader({ context }: Route.LoaderArgs) {
       })),
     }))
     const devices = await pushDevicesOf(db, reader)
+    const hideDetails = await pushHidesDetailsOf(db, reader)
     // Not offered in a visitor's demo copy, which pushes nothing; nor when the keys cannot be had (said by pushKeys).
     const publicKey = isDemoCongregation(congregation)
       ? null
       : await pushKeys()
           .then(keys => keys.publicKey)
           .catch(() => null)
-    return { email: account.email, categories, devices, publicKey }
+    const congregationName = congregation.displayName ?? congregation.name
+    return { email: account.email, categories, devices, publicKey, hideDetails, congregationName }
   })
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const currentUser = context.get(currentAccountContext)
-  const submission = parseWithZod(await request.formData(), { schema: togglePreferenceSchema })
+  const formData = await request.formData()
+  // "Hide details": one switch for the whole account.
+  const hide = hideDetailsSchema.safeParse(Object.fromEntries(formData))
+  if (hide.success) {
+    const reader = { congregationId: currentUser.congregationId, userId: currentUser.id }
+    await withScopeFromContext(context, db => setPushHidesDetails(db, reader, hide.data.hideDetails))
+    return { ok: true }
+  }
+  const submission = parseWithZod(formData, { schema: togglePreferenceSchema })
 
   if (submission.status !== 'success') {
     return data(submission.reply(), { status: 400 })
@@ -85,7 +103,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function NotificationPreferencesPage({ loaderData }: Route.ComponentProps) {
-  const { email, categories, devices, publicKey } = loaderData
+  const { email, categories, devices, publicKey, hideDetails, congregationName } = loaderData
 
   return (
     <AccountPage
@@ -94,6 +112,7 @@ export default function NotificationPreferencesPage({ loaderData }: Route.Compon
       subtitle={m.account_notifications_subtitle({ email })}
     >
       <PushDevices devices={devices} publicKey={publicKey} />
+      <LockScreen hidden={hideDetails} congregationName={congregationName} />
       {categories.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.account_notifications_empty()}</p>
       ) : (
@@ -182,5 +201,35 @@ function ChannelCell({ type, channel, on, locked }: ChannelCellProps) {
         }}
       />
     </td>
+  )
+}
+
+/** "On the lock screen": "Hide details" for the whole account, with what a push then looks like. */
+function LockScreen({ hidden, congregationName }: { hidden: boolean; congregationName: string }) {
+  const fetcher = useFetcher()
+  const shown = fetcher.formData ? fetcher.formData.get('hideDetails') === 'true' : hidden
+  return (
+    <section aria-labelledby="push-lock-screen" className="flex flex-col gap-2.5">
+      <SectionHeading id="push-lock-screen" title={m.push_lock_title()} />
+      <Panel>
+        <SettingRow htmlFor="push-hide-details" title={m.push_hide_details()} description={m.push_hide_details_body()}>
+          <Switch
+            id="push-hide-details"
+            checked={shown}
+            onCheckedChange={checked => fetcher.submit({ hideDetails: String(checked) }, { method: 'post' })}
+          />
+        </SettingRow>
+        <figure className="mx-4.5 mb-3.5 flex items-start gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
+          <figcaption className="sr-only">{m.push_preview_label()}</figcaption>
+          <span className="grid size-7 shrink-0 place-content-center rounded-md bg-foreground font-semibold text-background text-xs">
+            U
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="font-semibold">{shown ? congregationName : m.push_preview_title()}</span>
+            <span className="text-muted-foreground">{shown ? m.push_hidden_body() : m.push_preview_body()}</span>
+          </span>
+        </figure>
+      </Panel>
+    </section>
   )
 }

@@ -169,6 +169,7 @@ function ThisDevice({ state, busy, failed, onTurnOn, onTurnOff }: ThisDeviceProp
   if (state === 'unavailable') {
     return <Callout tone="neutral" title={m.push_unavailable()} />
   }
+  if (state === 'install') return <HomeScreenSteps />
   if (state === 'unsupported') {
     return (
       <Callout tone="neutral" title={m.push_unsupported_title()}>
@@ -248,5 +249,34 @@ function DeviceRow({ device, current, onRemoveCurrent }: DeviceRowProps) {
         </fetcher.Form>
       )}
     </SettingRow>
+  )
+}
+
+/** On an iPhone in Safari: what to do once, before push can be turned on there. */
+function HomeScreenSteps() {
+  const [open, setOpen] = useState(false)
+  return (
+    <Panel>
+      <SettingRow icon={Smartphone} title={m.push_install_title()} description={m.push_install_body()}>
+        <Button
+          variant="outline"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls="push-install-steps"
+        >
+          {m.push_install_how()}
+        </Button>
+      </SettingRow>
+      {open && (
+        <div id="push-install-steps" className="border-t px-4.5 py-3.5 text-sm">
+          <ol className="flex list-decimal flex-col gap-2 pl-5 leading-relaxed">
+            <li>{m.push_install_step_share()}</li>
+            <li>{m.push_install_step_add()}</li>
+            <li>{m.push_install_step_open()}</li>
+          </ol>
+          <p className="mt-2.5 text-faint">{m.push_install_note()}</p>
+        </div>
+      )}
+    </Panel>
   )
 }

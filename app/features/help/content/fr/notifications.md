@@ -35,4 +35,6 @@ Les notifications peuvent aussi arriver sur votre téléphone ou votre ordinateu
 1. Sur cet appareil, ouvrez **Mon compte › Notifications**, puis cliquez sur **Activer** sous **Cet appareil**. Votre navigateur vous demande votre accord : acceptez.
 2. Dans le tableau, cochez **Push** pour les notifications que vous voulez sur vos appareils, et **E-mail** pour celles que vous voulez aussi par e-mail. Chaque case s’enregistre tout de suite.
 
-**Vos appareils** liste les appareils qui les reçoivent : **Retirer** en arrête un. Pour un téléphone perdu, cliquez aussi sur **Les déconnecter** sous **Vos autres appareils**, dans **Mon compte › Sécurité**. Se déconnecter arrête l’appareil dont vous vous déconnectez. Sur un iPhone, ajoutez d’abord Unitae à l’écran d’accueil, puis ouvrez-le depuis là.
+**Vos appareils** liste les appareils qui les reçoivent : **Retirer** en arrête un. Pour un téléphone perdu, cliquez aussi sur **Les déconnecter** sous **Vos autres appareils**, dans **Mon compte › Sécurité**. Se déconnecter arrête l’appareil dont vous vous déconnectez. Sur un iPhone, Safari n’envoie de notifications qu’à Unitae ajouté à l’écran d’accueil : sous **Cet appareil**, **Comment faire** donne les trois gestes. Il faut iOS 16.4 ou plus récent.
+
+Pour garder vos notifications discrètes sur un écran verrouillé, activez **Masquer le détail** sous **Sur l’écran verrouillé** : sur tous vos appareils, elles ne disent plus que « Nouvelle notification » et le nom de l’assemblée. La cloche garde le détail.

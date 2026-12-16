@@ -1,4 +1,5 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
+import type { InboxReader } from './inbox.server'
 
 /** How a notice reaches its reader besides the bell. */
 export const NOTICE_CHANNELS = ['email', 'push'] as const
@@ -46,5 +47,22 @@ export async function togglePreference(
       ...choice,
     },
     update: choice,
+  })
+}
+
+/** Whether the account's pushes hide their detail ("Hide details"). */
+export async function pushHidesDetailsOf(db: TransactionClient, reader: InboxReader): Promise<boolean> {
+  const account = await db.userAccount.findFirst({
+    where: { id: reader.userId, congregationId: reader.congregationId },
+    select: { pushHidesDetails: true },
+  })
+  return account?.pushHidesDetails ?? false
+}
+
+/** "Hide details": the account's pushes say only that a notification arrived, on every device. Saved at once. */
+export async function setPushHidesDetails(db: TransactionClient, reader: InboxReader, hide: boolean): Promise<void> {
+  await db.userAccount.updateMany({
+    where: { id: reader.userId, congregationId: reader.congregationId },
+    data: { pushHidesDetails: hide },
   })
 }

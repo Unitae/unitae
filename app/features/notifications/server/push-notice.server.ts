@@ -1,8 +1,10 @@
 import { sendNotification, WebPushError } from 'web-push'
 import { isPushEndpoint } from '~/features/notifications/model/push-endpoint'
+import * as m from '~/i18n/paraglide/messages'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { pushHidesDetailsOf } from './preferences.server'
 import { pushTargetsOf } from './push-devices.queries'
 import { forgetPushDevice } from './push-devices.server'
 import { pushKeys } from './push-keys.server'
@@ -54,7 +56,7 @@ export function pushSubjectOf(congregation: Pick<CongregationInfo, 'baseUrl'>): 
 export async function pushNotice(
   db: TransactionClient,
   notice: { congregationId: number; userId: number; type: string; payloads: unknown[]; inboxId: number },
-  congregation: Pick<CongregationInfo, 'baseUrl'>,
+  congregation: Pick<CongregationInfo, 'baseUrl' | 'displayName'>,
 ): Promise<void> {
   const context = {
     type: notice.type,
@@ -68,9 +70,12 @@ export async function pushNotice(
     const line = renderInboxLine(notice.type, notice.payloads)
     if (line == null) return
     const keys = await pushKeys()
+    // "Hide details": the lock screen says only that a notification arrived, and from which congregation; the tap still
+    // opens the notice's page, after the device is unlocked.
+    const hidden = await pushHidesDetailsOf(db, notice)
     const message: PushMessage = {
-      title: cut(line.title, TITLE_MAX),
-      body: cut(line.text, BODY_MAX),
+      title: hidden ? congregation.displayName : cut(line.title, TITLE_MAX),
+      body: hidden ? m.push_hidden_body() : cut(line.text, BODY_MAX),
       link: line.link,
       inboxId: notice.inboxId,
     }

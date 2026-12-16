@@ -8970,5 +8970,19 @@
     "privacy_s7_push": "Si vous activez les notifications sur un appareil, elles passent par le service de notification du navigateur que vous utilisez (Google pour Chrome et Android, Apple pour Safari et l’iPhone, Mozilla pour Firefox, Microsoft pour Edge sous Windows). Leur contenu est chiffré : ce service ne peut pas le lire, il voit seulement quand une notification part vers votre appareil, et de quel site. Rien n’y passe tant que vous ne les activez pas.",
     "push_unavailable": "Les notifications sur les appareils ne sont pas disponibles ici pour l’instant. La cloche et les e-mails fonctionnent.",
     "push_off_failed": "La désactivation n’a pas abouti. Réessayez.",
-    "push_remove_failed": "Non retiré. Réessayez."
+    "push_remove_failed": "Non retiré. Réessayez.",
+    "push_hidden_body": "Nouvelle notification",
+    "push_lock_title": "Sur l’écran verrouillé",
+    "push_hide_details": "Masquer le détail",
+    "push_hide_details_body": "Sur tous vos appareils, une notification ne dit plus que « Nouvelle notification » et le nom de l’assemblée. Le détail reste dans la cloche.",
+    "push_preview_label": "Aperçu",
+    "push_preview_title": "Demain : Lecture de la Bible",
+    "push_preview_body": "Réunion de semaine · jeudi, 19:00",
+    "push_install_title": "Sur iPhone, ajoutez d’abord Unitae à l’écran d’accueil",
+    "push_install_body": "Safari n’envoie de notifications qu’à une application ouverte depuis l’écran d’accueil. Trois gestes, une seule fois :",
+    "push_install_how": "Comment faire",
+    "push_install_step_share": "Touchez « Partager » en bas de Safari.",
+    "push_install_step_add": "Choisissez « Sur l’écran d’accueil », puis « Ajouter ».",
+    "push_install_step_open": "Ouvrez Unitae depuis sa nouvelle icône, puis Mon compte › Notifications › « Activer ».",
+    "push_install_note": "Il faut iOS 16.4 ou plus récent."
 }

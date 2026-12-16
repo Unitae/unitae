@@ -8970,5 +8970,19 @@
     "privacy_s7_push": "Se ativar as notificações num dispositivo, estas passam pelo serviço de notificações do navegador que utiliza (Google para o Chrome e o Android, Apple para o Safari e o iPhone, Mozilla para o Firefox, Microsoft para o Edge no Windows). O conteúdo é encriptado: esse serviço não o pode ler e só vê quando é enviada uma notificação para o seu dispositivo, e a partir de que site. Nada passa por ele enquanto não as ativar.",
     "push_unavailable": "As notificações nos dispositivos não estão disponíveis aqui de momento. O sino e os e-mails funcionam.",
     "push_off_failed": "Não foi possível desativar. Tente novamente.",
-    "push_remove_failed": "Não removido. Tente novamente."
+    "push_remove_failed": "Não removido. Tente novamente.",
+    "push_hidden_body": "Nova notificação",
+    "push_lock_title": "No ecrã de bloqueio",
+    "push_hide_details": "Ocultar os detalhes",
+    "push_hide_details_body": "Em todos os seus dispositivos, uma notificação passa a dizer apenas «Nova notificação» e o nome da congregação. O detalhe fica no sino.",
+    "push_preview_label": "Pré-visualização",
+    "push_preview_title": "Amanhã: Leitura da Bíblia",
+    "push_preview_body": "Reunião do meio de semana · quinta-feira, 19:00",
+    "push_install_title": "Num iPhone, adicione primeiro o Unitae ao ecrã principal",
+    "push_install_body": "O Safari só envia notificações a uma aplicação aberta a partir do ecrã principal. Três passos, uma única vez:",
+    "push_install_how": "Como fazer",
+    "push_install_step_share": "Toque em «Partilhar» na parte inferior do Safari.",
+    "push_install_step_add": "Escolha «Adicionar ao ecrã principal» e depois «Adicionar».",
+    "push_install_step_open": "Abra o Unitae a partir do novo ícone e depois A minha conta › Notificações › «Ativar».",
+    "push_install_note": "É necessário o iOS 16.4 ou posterior."
 }

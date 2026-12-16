@@ -21,6 +21,7 @@ const { pushNotice } = await import('./push-notice.server')
 
 const db = {
   pushDevice: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
+  userAccount: { findFirst: vi.fn() },
 }
 const device = (id: number, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -37,7 +38,8 @@ const NOTICE = {
   payloads: [{ title: 'Consignes', documentId: 4 }],
   inboxId: 77,
 }
-const push = () => pushNotice(db as never, NOTICE, { baseUrl: 'https://lilas.unitae.app' })
+const push = () =>
+  pushNotice(db as never, NOTICE, { baseUrl: 'https://lilas.unitae.app', displayName: 'Assemblée des Lilas' })
 const forgotten = () =>
   db.pushDevice.deleteMany.mock.calls.map(([args]) => (args as { where: { id: number } }).where.id)
 
@@ -45,6 +47,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   db.pushDevice.findMany.mockResolvedValue([device(1), device(2)])
   sendNotification.mockResolvedValue({ statusCode: 201 })
+  db.userAccount.findFirst.mockResolvedValue({ pushHidesDetails: false })
 })
 
 describe('pushing a notice to its reader’s devices', () => {
@@ -85,7 +88,11 @@ describe('pushing a notice to its reader’s devices', () => {
     db.pushDevice.findMany.mockResolvedValue([device(1)])
     const title = `${'é'.repeat(4000)}😀`
 
-    await pushNotice(db as never, { ...NOTICE, payloads: [{ title, documentId: 4 }] }, { baseUrl: 'https://x.test' })
+    await pushNotice(
+      db as never,
+      { ...NOTICE, payloads: [{ title, documentId: 4 }] },
+      { baseUrl: 'https://x.test', displayName: 'X' },
+    )
 
     const payload = sendNotification.mock.calls[0]?.[1] as string
     const message = JSON.parse(payload)
@@ -104,6 +111,23 @@ describe('pushing a notice to its reader’s devices', () => {
 
     expect(sendNotification).not.toHaveBeenCalled()
     expect(forgotten()).toEqual([3, 4])
+  })
+
+  // "Hide details": nothing of the notice on a lock screen, only that one arrived and from where; the tap still opens it.
+  it('says only that a notification arrived when its reader hides the detail', async () => {
+    db.userAccount.findFirst.mockResolvedValue({ pushHidesDetails: true })
+
+    await push()
+
+    const message = JSON.parse(sendNotification.mock.calls[0]?.[1] as string)
+    expect(message).toEqual({
+      title: 'Assemblée des Lilas',
+      body: expect.not.stringContaining('Consignes'),
+      link: '/board/documents/4/edit',
+      inboxId: 77,
+    })
+    expect(JSON.stringify(message)).not.toContain('Consignes')
+    expect(db.userAccount.findFirst.mock.calls[0]?.[0]?.where).toEqual({ id: 9, congregationId: 1 })
   })
 
   it('never fails the delivery', async () => {

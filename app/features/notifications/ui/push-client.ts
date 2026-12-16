@@ -1,9 +1,11 @@
 /**
  * Where this browser stands with push, read after the page has loaded (never on the server). `unavailable`: the instance
- * offers no push (its keys cannot be had, or a visitor's demo copy).
+ * offers no push (its keys cannot be had, or a visitor's demo copy). `install`: an iPhone or iPad in Safari, which pushes only
+ * to a site added to the home screen and opened from there.
  */
-export type PushState = 'unavailable' | 'unsupported' | 'blocked' | 'off' | 'on'
+export type PushState = 'unavailable' | 'install' | 'unsupported' | 'blocked' | 'off' | 'on'
 
+const APPLE_MOBILE = /iPhone|iPad|iPod/
 const DASHES = /-/g
 const UNDERSCORES = /_/g
 
@@ -20,6 +22,18 @@ export function pushSupported(): boolean {
   )
 }
 
+/** An iPhone or iPad not opened from the home screen: it can push only once added there. iPads say they are Macs. */
+export function needsHomeScreen(): boolean {
+  if (typeof window === 'undefined') return false
+  const apple =
+    APPLE_MOBILE.test(navigator.userAgent) ||
+    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+  const fromHomeScreen =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as { standalone?: boolean }).standalone === true
+  return apple && !fromHomeScreen
+}
+
 /** The service worker, registered once for the whole site. */
 export function pushWorker(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.register('/sw.js', { scope: '/' })
@@ -34,6 +48,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 
 /** Where this browser stands: no push at all, refused by its reader, not subscribed yet, or subscribed. */
 export async function pushStateOf(): Promise<PushState> {
+  if (needsHomeScreen()) return 'install'
   if (!pushSupported()) return 'unsupported'
   if (Notification.permission === 'denied') return 'blocked'
   if (Notification.permission !== 'granted') return 'off'

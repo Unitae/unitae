@@ -1,7 +1,7 @@
 import { Bell, Loader2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { pushSupported, turnPushOn } from '~/features/notifications/ui/push-client'
+import { needsHomeScreen, pushSupported, turnPushOn } from '~/features/notifications/ui/push-client'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 
@@ -24,9 +24,13 @@ export function PushOffer({ publicKey }: { publicKey: string | null }) {
   const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  /** An iPhone in Safari: the line leads to the steps on the notifications page instead. */
+  const [install, setInstall] = useState(false)
 
   useEffect(() => {
-    setShown(publicKey != null && pushSupported() && Notification.permission === 'default' && !dismissed())
+    const askable = needsHomeScreen() || (pushSupported() && Notification.permission === 'default')
+    setShown(publicKey != null && askable && !dismissed())
+    setInstall(needsHomeScreen())
   }, [publicKey])
 
   if (!shown || publicKey == null) return null
@@ -70,10 +74,16 @@ export function PushOffer({ publicKey }: { publicKey: string | null }) {
           m.push_offer()
         )}
       </span>
-      <Button size="sm" onClick={turnOn} disabled={busy}>
-        {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
-        {m.push_enable()}
-      </Button>
+      {install ? (
+        <Button size="sm" asChild>
+          <Link to="/me/notifications">{m.push_install_how()}</Link>
+        </Button>
+      ) : (
+        <Button size="sm" onClick={turnOn} disabled={busy}>
+          {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+          {m.push_enable()}
+        </Button>
+      )}
       <Button variant="ghost" size="icon-sm" onClick={later} aria-label={m.push_offer_later()}>
         <X className="size-4" aria-hidden="true" />
       </Button>
