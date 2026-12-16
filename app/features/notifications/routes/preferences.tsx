@@ -72,8 +72,7 @@ export function loader({ context }: Route.LoaderArgs) {
       : await pushKeys()
           .then(keys => keys.publicKey)
           .catch(() => null)
-    const congregationName = congregation.displayName
-    return { email: account.email, categories, devices, publicKey, hideDetails, congregationName }
+    return { email: account.email, categories, devices, publicKey, hideDetails }
   })
 }
 
@@ -103,7 +102,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function NotificationPreferencesPage({ loaderData }: Route.ComponentProps) {
-  const { email, categories, devices, publicKey, hideDetails, congregationName } = loaderData
+  const { email, categories, devices, publicKey, hideDetails } = loaderData
 
   return (
     <AccountPage
@@ -113,7 +112,7 @@ export default function NotificationPreferencesPage({ loaderData }: Route.Compon
     >
       <PushDevices devices={devices} publicKey={publicKey} />
       {/* Nothing to hide where this instance pushes nothing (its keys unavailable, a visitor's demo copy). */}
-      {publicKey != null && <LockScreen hidden={hideDetails} congregationName={congregationName} />}
+      {publicKey != null && <LockScreen hidden={hideDetails} />}
       {categories.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.account_notifications_empty()}</p>
       ) : (
@@ -206,7 +205,7 @@ function ChannelCell({ type, channel, on, locked }: ChannelCellProps) {
 }
 
 /** "On the lock screen": "Hide details" for the whole account, with what a push then looks like. */
-function LockScreen({ hidden, congregationName }: { hidden: boolean; congregationName: string }) {
+function LockScreen({ hidden }: { hidden: boolean }) {
   const fetcher = useFetcher<{ ok: boolean }>()
   const shown = fetcher.formData ? fetcher.formData.get('hideDetails') === 'true' : hidden
   // Said, never a switch that quietly goes back: a privacy choice must not be lost unnoticed.
@@ -228,7 +227,7 @@ function LockScreen({ hidden, congregationName }: { hidden: boolean; congregatio
             U
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="font-semibold">{shown ? congregationName : m.push_preview_title()}</span>
+            <span className="font-semibold">{shown ? 'Unitae' : m.push_preview_title()}</span>
             <span className="text-muted-foreground">{shown ? m.push_hidden_body() : m.push_preview_body()}</span>
           </span>
         </figure>

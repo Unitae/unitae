@@ -220,7 +220,8 @@ words (`pushNotice`, `push-notice.server.ts`), from `deliverNotice` (`deliver-no
   any other failure is logged with its status and the device kept. A push never fails the delivery: the bell has the
   notice.
 - **Hide details.** An account may hide what its pushes say (`UserAccount.pushHidesDetails`, "On the lock screen"):
-  `pushNotice` then sends only the congregation's name and "New notification", with the same link and inbox id, so a
+  `pushNotice` then sends only "Unitae" and "New notification" (not even the congregation's name, which alone could
+  say who its reader is), with the same link and inbox id, so a
   tap still opens the notice. The bell and the email keep the detail. An account that cannot be read hides. The section
   is not shown where the instance pushes nothing.
 - **iPhone.** An iPhone or iPad (any browser there) pushes only to a site added to the home screen and opened from

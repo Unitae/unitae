@@ -355,7 +355,7 @@ model UserAccount {
   // null means no code of the current secret has been accepted yet: a new or cleared secret starts with null.
   twoFactorLastStep Int?
 
-  // Its pushes, on all its devices, carry only the congregation's name and "New notification"; the bell and the e-mail
+  // Its pushes, on all its devices, say only "Unitae" and "New notification"; the bell and the e-mail
   // keep the detail.
   pushHidesDetails Boolean @default(false)
 

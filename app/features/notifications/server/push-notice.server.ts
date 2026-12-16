@@ -20,6 +20,9 @@ export interface PushMessage {
   inboxId: number
 }
 
+/** What a hidden push is titled: the app, never the congregation, whose name alone could say who its reader is. */
+export const HIDDEN_TITLE = 'Unitae'
+
 /** A push service keeps an undelivered message one day: a notice older than that is news no longer. */
 const KEPT_SECONDS = 86_400
 /** How long a push service may stay silent on one device. */
@@ -49,14 +52,14 @@ export function pushSubjectOf(congregation: Pick<CongregationInfo, 'baseUrl'>): 
 
 /**
  * Pushes a notice the bell just got to each of its reader's devices at once, in the current language, with the bell's
- * words, or only the congregation's name and "New notification" when the account hides details. Never fails the delivery, and gives up on the devices still silent after a while. A device that can no longer
+ * words, or only "Unitae" and "New notification" when the account hides details. Never fails the delivery, and gives up on the devices still silent after a while. A device that can no longer
  * be reached (its push service answers it is gone or signed with other keys, it subscribed with other keys, or its
  * address is not a push service's) is forgotten, and said; any other failure is logged and the device kept.
  */
 export async function pushNotice(
   db: TransactionClient,
   notice: { congregationId: number; userId: number; type: string; payloads: unknown[]; inboxId: number },
-  congregation: Pick<CongregationInfo, 'baseUrl' | 'displayName'>,
+  congregation: Pick<CongregationInfo, 'baseUrl'>,
 ): Promise<void> {
   const context = {
     type: notice.type,
@@ -70,11 +73,12 @@ export async function pushNotice(
     const line = renderInboxLine(notice.type, notice.payloads)
     if (line == null) return
     const keys = await pushKeys()
-    // "Hide details": the push carries only the congregation's name and "New notification" (on the lock screen and
+    // "Hide details": the push says only "Unitae" and "New notification", not even the congregation's name (on the lock
+    // screen and
     // everywhere else); the tap still opens the notice's page. Unknown, it hides: a privacy choice is never guessed away.
     const hidden = (await pushHidesDetailsOf(db, notice)) ?? true
     const message: PushMessage = {
-      title: hidden ? congregation.displayName : cut(line.title, TITLE_MAX),
+      title: hidden ? HIDDEN_TITLE : cut(line.title, TITLE_MAX),
       body: hidden ? m.push_hidden_body() : cut(line.text, BODY_MAX),
       link: line.link,
       inboxId: notice.inboxId,

@@ -38,8 +38,7 @@ const NOTICE = {
   payloads: [{ title: 'Consignes', documentId: 4 }],
   inboxId: 77,
 }
-const push = () =>
-  pushNotice(db as never, NOTICE, { baseUrl: 'https://lilas.unitae.app', displayName: 'Assemblée des Lilas' })
+const push = () => pushNotice(db as never, NOTICE, { baseUrl: 'https://lilas.unitae.app' })
 const forgotten = () =>
   db.pushDevice.deleteMany.mock.calls.map(([args]) => (args as { where: { id: number } }).where.id)
 
@@ -88,11 +87,7 @@ describe('pushing a notice to its reader’s devices', () => {
     db.pushDevice.findMany.mockResolvedValue([device(1)])
     const title = `${'é'.repeat(4000)}😀`
 
-    await pushNotice(
-      db as never,
-      { ...NOTICE, payloads: [{ title, documentId: 4 }] },
-      { baseUrl: 'https://x.test', displayName: 'X' },
-    )
+    await pushNotice(db as never, { ...NOTICE, payloads: [{ title, documentId: 4 }] }, { baseUrl: 'https://x.test' })
 
     const payload = sendNotification.mock.calls[0]?.[1] as string
     const message = JSON.parse(payload)
@@ -121,12 +116,14 @@ describe('pushing a notice to its reader’s devices', () => {
 
     const message = JSON.parse(sendNotification.mock.calls[0]?.[1] as string)
     expect(message).toEqual({
-      title: 'Assemblée des Lilas',
+      title: 'Unitae',
       body: expect.not.stringContaining('Consignes'),
       link: '/board/documents/4/edit',
       inboxId: 77,
     })
     expect(JSON.stringify(message)).not.toContain('Consignes')
+    // Not even the congregation: its name alone could say who the reader is.
+    expect(JSON.stringify(message)).not.toContain('Lilas')
     expect(db.userAccount.findFirst.mock.calls[0]?.[0]?.where).toEqual({ id: 9, congregationId: 1 })
   })
 

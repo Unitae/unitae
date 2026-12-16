@@ -37,4 +37,4 @@ Les notifications peuvent aussi arriver sur votre téléphone ou votre ordinateu
 
 **Vos appareils** liste les appareils qui les reçoivent : **Retirer** en arrête un. Pour un téléphone perdu, cliquez aussi sur **Les déconnecter** sous **Vos autres appareils**, dans **Mon compte › Sécurité**. Se déconnecter arrête l’appareil dont vous vous déconnectez. Sur un iPhone ou un iPad, les notifications n’arrivent qu’à Unitae ajouté à l’écran d’accueil : sous **Cet appareil**, **Comment faire** donne les gestes (vous vous reconnectez ensuite depuis la nouvelle icône). Il faut iOS 16.4 ou plus récent.
 
-Pour garder vos notifications discrètes sur un écran verrouillé, activez **Masquer le détail** sous **Sur l’écran verrouillé** : sur tous vos appareils, elles ne disent plus que « Nouvelle notification » et le nom de l’assemblée. La cloche garde le détail.
+Pour garder vos notifications discrètes sur un écran verrouillé, activez **Masquer le détail** sous **Sur l’écran verrouillé** : sur tous vos appareils, elles ne disent plus que « Unitae » et « Nouvelle notification », sans même le nom de l’assemblée. La cloche garde le détail.

@@ -63,7 +63,7 @@ export async function pushHidesDetailsOf(db: TransactionClient, reader: InboxRea
 }
 
 /**
- * "Hide details": the account's pushes carry only the congregation's name and "New notification", on every device.
+ * "Hide details": the account's pushes say only "Unitae" and "New notification", on every device.
  * Saved at once; false when nothing was saved (the account not found), for the page to say so.
  */
 export async function setPushHidesDetails(db: TransactionClient, reader: InboxReader, hide: boolean): Promise<boolean> {
