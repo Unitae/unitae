@@ -2,6 +2,7 @@ import { SidePanel } from '@unitae/ui'
 import { Bell, CalendarDays, FileText, type LucideIcon, MapPin } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, useFetcher, useLocation, useSearchParams } from 'react-router'
+import { HELP_PANEL_PARAM } from '~/features/help'
 import type { InboxItemView, InboxWhen } from '~/features/notifications/model/inbox.type'
 import { INBOX_PATH, useInbox } from '~/features/notifications/ui/InboxProvider'
 import * as m from '~/i18n/paraglide/messages'
@@ -13,9 +14,6 @@ import { cn } from '~/shared/utils/utils'
 
 /** From this width the notices dock beside the page, as a row-opened panel does; below, they rise as a sheet. */
 const DOCKED = '(min-width: 1280px)'
-
-/** The address parameter of the help's panel: the two never stand side by side. */
-const HELP_PARAM = 'help'
 
 const ICONS: Record<string, LucideIcon> = { programme: CalendarDays, board: FileText, territory: MapPin }
 
@@ -35,7 +33,7 @@ export function InboxPanel() {
 function OpenInboxPanel() {
   const { setOpen, unread, markRead, markAllRead } = useInbox()
   const docked = useMediaQuery(DOCKED) === true
-  const fetcher = useFetcher<{ items: InboxItemView[] }>()
+  const fetcher = useFetcher<{ items: InboxItemView[] | null }>()
   const [params, setParams] = useSearchParams()
   const { pathname } = useLocation()
 
@@ -45,17 +43,17 @@ function OpenInboxPanel() {
   }, [])
 
   // One panel at a time: opening the bell closes the help, and the help opened afterwards closes the bell.
-  const helpOpen = params.has(HELP_PARAM)
+  const helpOpen = params.has(HELP_PANEL_PARAM)
   const helpBefore = useRef(helpOpen)
   // biome-ignore lint/correctness/useExhaustiveDependencies: on opening only
   useEffect(() => {
     if (!helpBefore.current) return
     setParams(
       prev => {
-        prev.delete(HELP_PARAM)
+        prev.delete(HELP_PANEL_PARAM)
         return prev
       },
-      { preventScrollReset: true },
+      { preventScrollReset: true, replace: true },
     )
   }, [])
   useEffect(() => {
@@ -63,7 +61,7 @@ function OpenInboxPanel() {
     helpBefore.current = helpOpen
   }, [helpOpen, setOpen])
 
-  // Another page: the notice opened has taken the reader there.
+  // Another page, a notice opened or any other way: the panel closes.
   const shownAt = useRef(pathname)
   useEffect(() => {
     if (pathname !== shownAt.current) setOpen(false)
@@ -79,8 +77,9 @@ function OpenInboxPanel() {
   const body = (
     <InboxBody
       items={items}
-      failed={fetcher.state === 'idle' && fetcher.data == null}
-      loading={fetcher.state !== 'idle' && items == null}
+      // A list shown stays while it reloads (after "Mark all as read"): skeletons only before the first, or a retry.
+      failed={items === null && fetcher.state === 'idle'}
+      loading={fetcher.data == null || (items === null && fetcher.state !== 'idle')}
       retry={() => fetcher.load(INBOX_PATH)}
       open={item => {
         if (!item.read) markRead(item.id)
@@ -122,7 +121,7 @@ function OpenInboxPanel() {
 }
 
 interface InboxBodyProps {
-  items: InboxItemView[] | undefined
+  items: InboxItemView[] | null | undefined
   loading: boolean
   failed: boolean
   retry: () => void

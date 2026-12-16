@@ -8,6 +8,9 @@ vi.mock('~/shared/auth/route-context.server', () => ({
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
 }))
 const inboxOf = vi.fn()
+vi.mock('~/shared/infra/logger.server', () => ({
+  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+}))
 vi.mock('~/features/notifications/server/inbox.queries', () => ({
   inboxOf: (...args: unknown[]) => inboxOf(...args),
 }))
@@ -64,5 +67,20 @@ describe('the bell’s route', () => {
 
     expect(answer.init.status).toBe(400)
     expect(markInboxRead).not.toHaveBeenCalled()
+  })
+
+  // Called from every page: a failure is said in the panel, never by replacing the page with the error screen.
+  it('answers a list it could not read, without throwing', async () => {
+    inboxOf.mockRejectedValue(new Error('db down'))
+
+    expect(await loader({ context } as never)).toEqual({ items: null })
+  })
+
+  it('answers a mark it could not save, without throwing', async () => {
+    markInboxRead.mockRejectedValue(new Error('db down'))
+
+    const answer = (await post({ intent: 'read', id: '41' })) as { init: { status: number } }
+
+    expect(answer.init.status).toBe(500)
   })
 })

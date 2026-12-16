@@ -4,30 +4,49 @@ import { inboxActionSchema } from '~/features/notifications/schemas/inbox.schema
 import { inboxOf } from '~/features/notifications/server/inbox.queries'
 import { markAllInboxRead, markInboxRead } from '~/features/notifications/server/inbox.server'
 import { congregationContext, currentAccountContext, withScopeFromContext } from '~/shared/auth/route-context.server'
+import { createLogger } from '~/shared/infra/logger.server'
 
 import type { Route } from './+types/inbox'
 
-/** The signed-in person's notices, for the bell's panel. Each reads only their own. */
-export function loader({ context }: Route.LoaderArgs): Promise<{ items: InboxItemView[] }> {
+const logger = createLogger('notification-inbox')
+
+// The bell's panel calls these from every page: a failure answers here, for the panel to say, rather than replacing the
+// page the reader is on with the error screen.
+
+/** The signed-in person's notices, for the bell's panel; `items: null` when they could not be read. */
+export async function loader({ context }: Route.LoaderArgs): Promise<{ items: InboxItemView[] | null }> {
   const account = context.get(currentAccountContext)
   const { timezone } = context.get(congregationContext)
-  return withScopeFromContext(context, async db => ({
-    items: await inboxOf(
-      db,
-      { congregationId: account.congregationId, userId: account.id },
-      { now: new Date(), timeZone: timezone },
-    ),
-  }))
+  try {
+    return await withScopeFromContext(context, async db => ({
+      items: await inboxOf(
+        db,
+        { congregationId: account.congregationId, userId: account.id },
+        { now: new Date(), timeZone: timezone },
+      ),
+    }))
+  } catch (error) {
+    logger.error('Inbox could not be listed', { userId: account.id, error })
+    return { items: null }
+  }
 }
 
 /** Marks one of the person's notices read, or all of them; the layout then counts again for the bell. */
 export async function action({ request, context }: Route.ActionArgs) {
-  const parsed = inboxActionSchema.safeParse(Object.fromEntries(await request.formData()))
-  if (!parsed.success) return data({ ok: false }, { status: 400 })
   const account = context.get(currentAccountContext)
+  const parsed = inboxActionSchema.safeParse(Object.fromEntries(await request.formData()))
+  if (!parsed.success) {
+    logger.warn('Inbox request refused', { userId: account.id, issues: parsed.error.issues })
+    return data({ ok: false }, { status: 400 })
+  }
   const reader = { congregationId: account.congregationId, userId: account.id }
-  await withScopeFromContext(context, db =>
-    parsed.data.intent === 'read' ? markInboxRead(db, reader, parsed.data.id) : markAllInboxRead(db, reader),
-  )
+  try {
+    await withScopeFromContext(context, db =>
+      parsed.data.intent === 'read' ? markInboxRead(db, reader, parsed.data.id) : markAllInboxRead(db, reader),
+    )
+  } catch (error) {
+    logger.error('Inbox notices could not be marked read', { userId: account.id, intent: parsed.data.intent, error })
+    return data({ ok: false }, { status: 500 })
+  }
   return { ok: true }
 }

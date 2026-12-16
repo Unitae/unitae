@@ -207,6 +207,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   )
 }
 
+// The same elements on every render, so the shell's context does not change with the layout's data.
+const BELL = <InboxBell />
+const INBOX_PANEL = <InboxPanel />
+
 export default function AuthenticatedLayout({ loaderData }: Route.ComponentProps) {
   const { permissions, congregationName, userName, demo, trial, messages, sidebarOpen, helpSlugs, unreadNotices } =
     loaderData
@@ -231,8 +235,8 @@ export default function AuthenticatedLayout({ loaderData }: Route.ComponentProps
           demoBanner={<DemoBanner demo={demo} />}
           sidebarOpen={sidebarOpen}
           helpPanel={<HelpPanel />}
-          bell={<InboxBell />}
-          inboxPanel={<InboxPanel />}
+          bell={BELL}
+          inboxPanel={INBOX_PANEL}
         />
       </InboxProvider>
     </HelpAccessProvider>
