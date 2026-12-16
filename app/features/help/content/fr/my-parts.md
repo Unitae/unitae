@@ -28,11 +28,11 @@ Quand **Accueil** montre la prochaine réunion, c’est toujours une réunion co
 
 ## Un service de votre groupe
 
-Un service peut être confié à votre groupe de prédication. Il paraît alors dans **Mes prochaines attributions** de chacun de ses membres, avec **Votre groupe**, et dans leur agenda. Seuls le responsable et l’adjoint du groupe reçoivent un e-mail, et **À traiter** ne le rappelle pas.
+Un service peut être confié à votre groupe de prédication. Il paraît alors dans **Mes prochaines attributions** de chacun de ses membres, avec **Votre groupe**, et dans leur agenda. Seuls le responsable et l’adjoint du groupe reçoivent un e-mail, jamais le rappel de la veille, et **À traiter** ne le rappelle pas.
 
 ## Par e-mail
 
-Quand une partie ou un service publié vous est attribué, un e-mail vous l’annonce une demi-heure plus tard, au cas où l’attribution serait annulée entre-temps. Si on vous la retire ensuite, un autre e-mail vous le dit. La veille à 18:00, un rappel vous redit vos parties et vos services du lendemain, s’ils sont publiés, sauf ceux qu’on vous a annoncés le jour même. Vous choisissez ces e-mails, et leur arrivée sur vos appareils, dans **Mon compte**, sur la page **Notifications**.
+Quand une partie ou un service publié vous est attribué, un e-mail vous l’annonce une demi-heure plus tard, au cas où l’attribution serait annulée entre-temps. Si on vous la retire ensuite, un autre e-mail vous le dit. La veille à 18:00, un rappel vous redit vos attributions publiées du lendemain, sauf celles qu’on vous a annoncées le jour même. Vous choisissez ces e-mails, et leur arrivée sur vos appareils, dans **Mon compte**, sur la page **Notifications**.
 
 ## Dans votre agenda
 

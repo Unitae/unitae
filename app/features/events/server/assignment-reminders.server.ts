@@ -10,12 +10,17 @@ import { endOfDay, startOfDay } from '~/shared/utils/calendar-day'
 import { accountsOf } from './cancelled-assignments.queries'
 import { PROGRAMME_ASSIGNMENT_TYPE } from './notifications.server'
 import { ASSIGNMENT_SELECT, computeNotifyTargets, type NotifyTarget } from './release-notifications.server'
-import { ASSIGNMENT_REMINDER_TYPE, type ReminderAssignment } from './reminder-notifications.server'
+import { ASSIGNMENT_REMINDER_TYPE, REMINDER_PAYLOAD, type ReminderAssignment } from './reminder-notifications.server'
 
 const logger = createLogger('assignment-reminders')
 
-/** What a reminder is keyed on: the day it reminds of, so one person gets one per evening (`20261217`). */
+/**
+ * A reminder is keyed on this entity type and the day it reminds of as its id (`dayNumber`: `2026-12-17` gives
+ * `20261217`), so one person gets one per evening.
+ */
 const REMINDER_ENTITY = 'AssignmentReminder'
+/** Two runs of one congregation's evening (an old worker and a new one during a rollout) wait for each other. */
+const REMINDER_LOCK = 880
 const dayNumber = (day: string) => Number(day.replaceAll('-', ''))
 
 interface TomorrowsAssignment {
@@ -23,21 +28,31 @@ interface TomorrowsAssignment {
   event: { id: number; name: string; startDate: Date; allDay: boolean; templateId: number | null }
 }
 
+/** How many people a run reminded, and for how many the reminder could not be written (the job then fails). */
+export interface RemindersRun {
+  sent: number
+  failed: number
+}
+
+const NONE: RemindersRun = { sent: 0, failed: 0 }
+
 /**
  * The evening before, from 18:00 in the congregation's zone: one notice to each person given an assignment tomorrow,
- * listing them, of published schedules only. A duty a group holds is left out (its overseer's reminder is another
- * type), and so is an assignment its person was told of today: they just heard. A person reminded already this
- * evening is not reminded again, so the hourly job may run as often as it likes. Gives how many were reminded.
+ * listing them, of published schedules only. A duty a group holds is left out: its overseer and assistant get no
+ * reminder for it yet. So is an assignment its person was told of today: they just heard. A person reminded already
+ * this evening is not reminded again, whatever became of that reminder (a delivery that failed is not retried: the
+ * bell and the push may have gone), so the hourly job may run as often as it likes.
  */
 export async function remindTomorrowsAssignments(
   db: TransactionClient,
   ctx: { congregationId: number; timeZone: string; now: Date },
-): Promise<number> {
+): Promise<RemindersRun> {
   const evening = reminderEvening(ctx.now, ctx.timeZone)
-  if (evening == null) return 0
+  if (evening == null) return NONE
   const { congregationId } = ctx
+  await db.$executeRaw`SELECT pg_advisory_xact_lock(${REMINDER_LOCK}::int, ${congregationId}::int)`
   const found = await tomorrowsAssignments(db, congregationId, evening.tomorrow, ctx.timeZone)
-  if (found.length === 0) return 0
+  if (found.length === 0) return NONE
 
   const accounts = await accountsOf(
     db,
@@ -55,11 +70,19 @@ export async function remindTomorrowsAssignments(
     byAccount.set(account, [...(byAccount.get(account) ?? []), each])
   }
 
-  const linkOf = programmeLinkResolver(db, congregationId)
-  let sent = 0
+  const run = { sent: 0, failed: 0 }
   for (const [recipientId, assignments] of byAccount) {
     const first = assignments[0]
     const ok = await inSavepoint(db, async () => {
+      // A resolver of its own: one that failed for a person (it keeps what it read) never fails the next.
+      const link = await programmeLinkResolver(db, congregationId)(first.event, first.target.entityId)
+      // Checked here, as the bell will read it: a payload it cannot read fails now, loudly, not at delivery, where the
+      // reminder, counted as sent, would never be written again.
+      const payload = REMINDER_PAYLOAD.parse({
+        timeZone: ctx.timeZone,
+        assignments: assignments.map(reminderLine),
+        link,
+      })
       await notify(db, {
         type: ASSIGNMENT_REMINDER_TYPE,
         entityType: REMINDER_ENTITY,
@@ -69,11 +92,7 @@ export async function remindTomorrowsAssignments(
         // Leaves with the next pass of the notices, a few minutes at most: written as a waiting notice so the evening's
         // next run finds it and reminds nobody twice.
         leavesAt: ctx.now,
-        payload: {
-          timeZone: ctx.timeZone,
-          assignments: assignments.map(reminderLine),
-          link: await linkOf(first.event, first.target.entityId),
-        },
+        payload,
       })
       return true
     }).catch(error => {
@@ -81,9 +100,10 @@ export async function remindTomorrowsAssignments(
       logger.error('Assignment reminder not written', { congregationId, recipientId, error })
       return false
     })
-    if (ok) sent++
+    if (ok) run.sent++
+    else run.failed++
   }
-  return sent
+  return run
 }
 
 function reminderLine({ target, event }: TomorrowsAssignment): ReminderAssignment {
@@ -140,7 +160,7 @@ async function alreadyReminded(db: TransactionClient, congregationId: number, en
   return new Set(rows.flatMap(row => (row.recipientId == null ? [] : [row.recipientId])))
 }
 
-/** The items whose person was told « assigned » since the day began, sent or still waiting: `item:account`. */
+/** The items whose person was told of them since the day began (an `assigned` notice sent or waiting): `item:account`. */
 async function toldSince(
   db: TransactionClient,
   congregationId: number,

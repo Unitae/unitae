@@ -13,7 +13,7 @@ const REMINDER_ASSIGNMENT = z.object({
   eventId: z.number().int().positive(),
   eventName: z.string(),
   // When the event starts, written out in its reader's language when read, in the congregation's zone.
-  startsAt: z.string(),
+  startsAt: z.iso.datetime(),
   allDay: z.boolean(),
   assignmentName: z.string(),
   room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
@@ -23,21 +23,29 @@ const REMINDER_ASSIGNMENT = z.object({
 /** One of tomorrow's assignments of the reminded person. */
 export type ReminderAssignment = z.infer<typeof REMINDER_ASSIGNMENT>
 
-const REMINDER_PAYLOAD = z.object({
-  timeZone: z.string(),
+/** A zone this runtime can write dates in: an unknown one would fail each time the bell reads the notice. */
+const TIME_ZONE = z.string().refine(timeZone => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone })
+    return true
+  } catch {
+    return false
+  }
+})
+
+/** What a reminder carries; checked when it is written (remindTomorrowsAssignments) and when it is read. */
+export const REMINDER_PAYLOAD = z.object({
+  timeZone: TIME_ZONE,
   assignments: z.array(REMINDER_ASSIGNMENT).min(1),
   link: z.string(),
 })
 
 type ReminderPayload = z.infer<typeof REMINDER_PAYLOAD>
 
-/** « jeudi 17 décembre, 09:30 », or the day alone for an event of the whole day: in the reader's language. */
+/** When it starts tomorrow ("09:30"), or "all day": the title already says tomorrow. In the reader's language. */
 function whenOf(assignment: ReminderAssignment, timeZone: string): string {
-  const startsAt = new Date(assignment.startsAt)
-  const day = startsAt.toLocaleDateString(getLocale(), { timeZone, weekday: 'long', day: 'numeric', month: 'long' })
-  if (assignment.allDay) return day
-  const time = startsAt.toLocaleTimeString(getLocale(), { timeZone, hour: '2-digit', minute: '2-digit' })
-  return m.reminder_assignment_when({ day, time })
+  if (assignment.allDay) return m.reminder_all_day()
+  return new Date(assignment.startsAt).toLocaleTimeString(getLocale(), { timeZone, hour: '2-digit', minute: '2-digit' })
 }
 
 const nameOf = (assignment: ReminderAssignment) => noticePartName(assignment.assignmentName, assignment.room)
@@ -49,7 +57,7 @@ const lines = (payload: ReminderPayload) =>
     date: m.email_programme_list_line({ eventName: assignment.eventName, date: whenOf(assignment, payload.timeZone) }),
   }))
 
-/** « Demain : Conducteur », or how many when there are several. */
+/** "Tomorrow: <assignment>", or how many when there are several. */
 function titleOf(payload: ReminderPayload): string {
   const [only, ...others] = payload.assignments
   return others.length === 0 && only != null
@@ -59,6 +67,8 @@ function titleOf(payload: ReminderPayload): string {
 
 // The evening before, from 18:00 in the congregation's zone (remindTomorrowsAssignments, run hourly by the reminders
 // job). Written as a waiting notice leaving at once, so the evening's next run finds it and reminds nobody twice.
+// `debounceMinutes` must stay above 0: only a delayed type is written as a waiting `NotificationEvent`, which that next
+// run reads; an instant one would be sent each hour. `leavesAt` then makes it leave at the next pass.
 export const programmeAssignmentReminder = defineNotificationType({
   type: ASSIGNMENT_REMINDER_TYPE,
   category: { key: 'programme', label: () => m.notification_category_programme() },

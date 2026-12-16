@@ -17,8 +17,9 @@ export interface NotifyParams {
   actorId?: number
   payload?: Record<string, unknown>
   /**
-   * When it leaves, for notices written one after the other that must leave together (a definition's `batch`): in place of
-   * the type's own delay, and where it would leave at once.
+   * When it leaves, in place of the type's own delay: for notices written one after the other that must leave together
+   * (a definition's `batch`), or for one that must leave at once yet be written as a waiting row (a reminder, which the
+   * next run reads to remind nobody twice).
    */
   leavesAt?: Date
 }

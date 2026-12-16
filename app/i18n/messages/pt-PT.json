@@ -8990,8 +8990,8 @@
     "notification_programme_assignment_reminder_description": "Na véspera às 18:00, para os programas publicados.",
     "reminder_assignment_title": "Amanhã: {assignment}",
     "reminder_assignments_title": "Amanhã: {count} designações",
-    "reminder_assignment_when": "{day}, {time}",
     "email_programme_reminder_preview": "As suas designações de amanhã…",
     "email_programme_reminder_heading": "Amanhã no programa.",
-    "email_programme_reminder_body": "Como lembrete, eis as suas designações de amanhã:"
+    "email_programme_reminder_body": "Como lembrete, eis as suas designações de amanhã:",
+    "reminder_all_day": "todo o dia"
 }

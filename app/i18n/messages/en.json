@@ -8990,8 +8990,8 @@
     "notification_programme_assignment_reminder_description": "The evening before at 6:00 PM, for published programs.",
     "reminder_assignment_title": "Tomorrow: {assignment}",
     "reminder_assignments_title": "Tomorrow: {count} assignments",
-    "reminder_assignment_when": "{day}, {time}",
     "email_programme_reminder_preview": "Your assignments tomorrow…",
     "email_programme_reminder_heading": "Tomorrow on the program.",
-    "email_programme_reminder_body": "As a reminder, here are your assignments tomorrow:"
+    "email_programme_reminder_body": "As a reminder, here are your assignments tomorrow:",
+    "reminder_all_day": "all day"
 }
