@@ -1,4 +1,6 @@
+import { render } from 'react-email'
 import { describe, expect, it } from 'vitest'
+import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import { runWithLocale } from '~/shared/utils/locale-scope.server'
 import {
   programmeAssignmentReminder,
@@ -59,5 +61,20 @@ describe('the evening reminder’s words', () => {
     })
     const two = runWithLocale('en', () => programmeGroupDutyReminder.inbox?.(payload(duty, duty)))
     expect(two?.title).toBe('Tomorrow, your group: 2 assignments')
+  })
+
+  it('writes the group’s e-mail with the group’s words and its name', async () => {
+    const duty = { ...LECTURE, assignmentName: 'Nettoyage', role: 'servant' as const, group: 'Nord' }
+    const congregation = { displayName: 'Test', baseUrl: 'https://test.org' } as CongregationInfo
+    const text = await runWithLocale('fr', async () => {
+      const email = programmeGroupDutyReminder.renderEmail({
+        payload: payload(duty),
+        recipient: { email: 'r@test.org', firstname: 'Jean' },
+        congregation,
+      })
+      return (await render(email, { plainText: true })).replace(/\s+/g, ' ')
+    })
+    expect(text).toContain('Pour rappel, voici les attributions de votre groupe demain :')
+    expect(text).toContain('Nettoyage (NORD)')
   })
 })

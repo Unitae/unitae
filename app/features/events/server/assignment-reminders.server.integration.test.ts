@@ -156,6 +156,33 @@ describe('remindTomorrowsAssignments', () => {
     expect(julien?.payload.assignments).toMatchObject([{ assignmentName: 'Conducteur', group: 'Nord' }])
   })
 
+  // Once an evening of each kind: reminded of their own at 18:00, a leader is still reminded of a group's duty
+  // published later that evening.
+  it('reminds of a group’s duty a leader already reminded of their own that evening', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      await f.event(TOMORROW, { hour: '14:00', rule: await otherRule(tx, f) })
+      const duty = await f.event(TOMORROW, { status: 'draft' })
+      const group = await tx.publisherGroup.create({
+        data: { name: 'Nord', adress: '', responsibleId: f.alain.member, deputyId: f.julien.member, congregationId },
+      })
+      await tx.item.update({ where: { id: duty.item }, data: { assigneeId: null, assigneeGroupId: group.id } })
+      const first = await remind(tx, f)
+      await tx.schedule.update({ where: { id: duty.schedule }, data: { status: 'published' } })
+      const later = await remind(tx, f, new Date('2026-12-16T19:00:00Z'))
+      return { f, first, later, notices: await noticesOf(tx) }
+    })
+    expect({ first: o.first, later: o.later }).toEqual({ first: 1, later: 2 })
+    const kinds = o.notices.map(notice => [notice.type, notice.recipientId]).sort()
+    expect(kinds).toEqual(
+      [
+        ['programme.assignment.reminder', o.f.alain.account],
+        ['programme.group-duty.reminder', o.f.alain.account],
+        ['programme.group-duty.reminder', o.f.julien.account],
+      ].sort(),
+    )
+  })
+
   // As for one's own: told of the group's duty today, its leader is not reminded of it.
   it('leaves out a group’s duty its leader was told of today', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
