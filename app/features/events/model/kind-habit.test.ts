@@ -87,9 +87,29 @@ describe('hoursOn', () => {
     expect(hoursOn(rules, THURSDAY)).toEqual({ startTime: '18:30', endTime: '20:15' })
   })
 
-  it('falls back on the kind’s habit on that day when no repetition holds that weekday', () => {
+  // A meeting added on another weekday than its type's, or of a type that never came back: nobody knows its hours.
+  it('is unknown when no repetition holds that weekday on that day', () => {
     const rules = [rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-01-01' })]
-    expect(hoursOn(rules, SUNDAY)).toEqual({ startTime: '19:00', endTime: '20:45' })
-    expect(hoursOn([], SUNDAY)).toEqual({ startTime: '19:00', endTime: '21:00' })
+    expect(hoursOn(rules, SUNDAY)).toBeNull()
+    expect(hoursOn(rules, '2025-06-05')).toBeNull()
+    expect(hoursOn([], THURSDAY)).toBeNull()
+  })
+
+  it('counts a repetition’s first and last day in it', () => {
+    const rules = [
+      rule({ weekDay: 4, startTime: '18:30', endTime: '20:15', validFrom: '2025-09-04', validUntil: '2026-08-27' }),
+      rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-09-03' }),
+    ]
+    expect(hoursOn(rules, '2026-08-27')).toEqual({ startTime: '18:30', endTime: '20:15' })
+    expect(hoursOn(rules, '2026-09-03')).toEqual({ startTime: '19:00', endTime: '20:45' })
+    expect(hoursOn(rules, '2025-08-28')).toBeNull()
+  })
+
+  it('is the latest repetition’s when several hold that weekday', () => {
+    const rules = [
+      rule({ id: 901, weekDay: 4, startTime: '18:00', endTime: '19:45', validFrom: '2026-01-01' }),
+      rule({ id: 902, weekDay: 4, startTime: '19:30', endTime: '21:15', validFrom: '2026-03-01' }),
+    ]
+    expect(hoursOn(rules, THURSDAY)).toEqual({ startTime: '19:30', endTime: '21:15' })
   })
 })

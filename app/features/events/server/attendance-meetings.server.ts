@@ -15,19 +15,45 @@ import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/a
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf } from '~/shared/utils/calendar-day'
 
-// The meetings the attendance page adds and removes, for those who correct attendance. Attendance and schedules are
-// unrelated: a meeting added here takes no schedule and belongs to no repetition, and one is removed here only while it
-// holds no schedule.
+// Meetings added and removed to keep attendance whole, apart from their schedules: a meeting added here takes no
+// schedule, and one is removed here only while it holds none. Its route checks who may (correcting attendance).
 
 const counted = (attendanceKind: string | null | undefined) =>
   parseAttendanceKind(attendanceKind ?? '') !== AttendanceKind.None
 
+// A type whose events last whole days has no hours: eventDatesOf reads none.
+const WHOLE_DAY = { startTime: '', endTime: '' }
+
 /**
- * « Ajouter une réunion »: a meeting of a counted type on `day` (a local day, today or before, however far back), to
- * record its attendance. At the hours given, or those its type's repetition had on that weekday that day (hoursOn).
- * Made without a schedule (a programme can be created on its page later), outside any repetition, for the type's
- * audience, its origin « attendance ». A day the type already has a meeting on is refused, naming it
- * (ProgrammeExistsError), as « Créer un nouvel évènement » does.
+ * The meeting's hours: those given, else those its type's repetition had on that weekday that day (hoursOn). Asked for
+ * when it had none, and refused under their field when wrong.
+ */
+async function hoursOf(
+  db: TransactionClient,
+  templateId: number,
+  input: { day: string; startTime?: string; endTime?: string },
+  congregationId: number,
+): Promise<{ startTime: string; endTime: string }> {
+  const rules = await db.recurrenceRule.findMany({
+    where: { eventKindId: templateId, congregationId },
+    select: { id: true, weekDay: true, startTime: true, endTime: true, validFrom: true, validUntil: true },
+  })
+  const usual = hoursOn(rules, input.day)
+  const startTime = input.startTime ?? usual?.startTime
+  const endTime = input.endTime ?? usual?.endTime
+  if (startTime == null || endTime == null) throw new ValidationError('startTime', m.attendance_add_error_hours())
+  refuseWrongHours(startTime, endTime)
+  return { startTime, endTime }
+}
+
+/**
+ * "Add a meeting": a meeting of a counted type on `day` (a local day, today or before, however far back), to record its
+ * attendance. At the hours given, else those its type's repetition had on that weekday that day, asked for when it had
+ * none (hoursOf); a type lasting whole days takes none. Made without a schedule (a program can be created on its page
+ * later), for the type's audience, with `origin = 'attendance'`. A day the type already has a meeting on is refused,
+ * naming it (ProgrammeExistsError), as "Create a new event" does. It is made outside any repetition; the job may later
+ * link it to the one whose exact hours it has, but never moves it, re-anchors it or gives it schedules: it is not the
+ * job's.
  */
 export async function addMeeting(
   db: TransactionClient,
@@ -46,22 +72,16 @@ export async function addMeeting(
   }
   if (input.day > dayOf(new Date(), ctx.timezone)) throw new ValidationError('day', m.attendance_add_error_future())
 
-  const rules = await db.recurrenceRule.findMany({
-    where: { eventKindId: template.id, congregationId: ctx.congregationId },
-    select: { id: true, weekDay: true, startTime: true, endTime: true, validFrom: true, validUntil: true },
-  })
-  const usual = hoursOn(rules, input.day)
-  const startTime = input.startTime ?? usual.startTime
-  const endTime = input.endTime ?? usual.endTime
-  if (!template.wholeDays) refuseWrongHours(startTime, endTime)
+  const hours = template.wholeDays ? WHOLE_DAY : await hoursOf(db, template.id, input, ctx.congregationId)
   const dates = eventDatesOf(
-    { wholeDays: template.wholeDays, durationDays: template.durationDays, startTime, endTime },
+    { wholeDays: template.wholeDays, durationDays: template.durationDays, ...hours },
     input.day,
     ctx.timezone,
   )
   await refuseSecondOnDay(db, template.id, input.day, ctx)
 
   const audience = await newAudience(db, undefined, template, ctx.congregationId)
+  // Never refused when none is asked for: the type's own audience. Kept for the type, and should that change.
   if ('refused' in audience) throw new ValidationError('audience', audienceRefusalMessage(audience.refused))
   const event = await db.event.create({
     data: {
@@ -70,7 +90,8 @@ export async function addMeeting(
       templateId: template.id,
       createdById: ctx.actorId,
       origin: EventOrigin.Attendance,
-      // Private from the start when its type is; who it is for is written next, in the same transaction.
+      // Private from the start when its type's audience is (only a type counted apart can be); who it is for is
+      // written next, in the same transaction.
       restricted: audience.audience.restricted,
       congregationId: ctx.congregationId,
     },
@@ -89,18 +110,24 @@ export async function addMeeting(
 }
 
 /**
- * « Supprimer la réunion »: deletes a meeting of a counted type with its counts, whoever created it, while it holds no
- * schedule; one that holds one is refused (its programme is deleted first, which keeps a meeting with counts). The
- * counts it had are recorded in the audit trail. False when there is no such event.
+ * "Remove this meeting": deletes a meeting of a counted type with its counts, whoever created it, while it holds no
+ * schedule. One that holds one is refused: its program is deleted first (all its schedules go, and a meeting with
+ * counts stays). The meeting and the counts it had are recorded in the audit trail. False when there is no such event.
  */
 export async function removeMeeting(db: TransactionClient, eventId: number, ctx: CreationContext): Promise<boolean> {
-  // Held first: a count entered or a schedule created at the same moment waits, then finds it gone.
+  // Held first: a first count or a schedule created at the same moment waits, then finds it gone.
   const locked = await db.$queryRaw<{ id: number }[]>`
     SELECT "id" FROM "Event" WHERE "id" = ${eventId} AND "congregationId" = ${ctx.congregationId} FOR UPDATE`
   if (locked.length === 0) return false
+  // Its counts too: a count changed meanwhile only updates their row, which locking the event does not hold back. Read
+  // after it, so the audit records what is deleted.
+  await db.$queryRaw`
+    SELECT "id" FROM "Attendance" WHERE "eventId" = ${eventId} AND "congregationId" = ${ctx.congregationId} FOR UPDATE`
   const event = await db.event.findFirst({
     where: { id: eventId, congregationId: ctx.congregationId },
     select: {
+      startDate: true,
+      templateId: true,
       template: { select: { attendanceKind: true } },
       attendance: { select: { inPerson: true, online: true } },
       _count: { select: { schedules: true } },
@@ -119,6 +146,9 @@ export async function removeMeeting(db: TransactionClient, eventId: number, ctx:
     entityId: eventId,
     metadata: {
       from: 'attendance',
+      // Which meeting it was: the event is gone.
+      templateId: event.templateId,
+      day: dayOf(event.startDate, ctx.timezone),
       inPerson: event.attendance?.inPerson ?? null,
       online: event.attendance?.online ?? null,
     },

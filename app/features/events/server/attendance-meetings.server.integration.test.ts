@@ -25,6 +25,8 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 
 const { addMeeting, removeMeeting } = await import('./attendance-meetings.server')
 const { ProgrammeExistsError } = await import('./programme-creation.server')
+const { audienceOf } = await import('./event-audience.queries')
+const { extendRecurringEvents } = await import('./recurring-events.server')
 
 const PARIS = 'Europe/Paris'
 // Wednesday 16 December 2026, 10:00 in Paris.
@@ -95,6 +97,7 @@ afterAll(async () => {
   if (congregationId) {
     await withScope(congregationId, async tx => {
       await tx.auditLog.deleteMany({})
+      await tx.eventAudience.deleteMany({})
       await tx.attendance.deleteMany({})
       await tx.item.deleteMany({})
       await tx.schedule.deleteMany({})
@@ -102,6 +105,7 @@ afterAll(async () => {
       await tx.recurrenceRule.deleteMany({})
       await tx.eventTemplate.deleteMany({})
       await tx.userAccount.deleteMany({})
+      await tx.role.deleteMany({})
     })
     await testDb.congregation.deleteMany({ where: { id: congregationId } })
   }
@@ -171,7 +175,8 @@ describe('addMeeting', () => {
   it('adds one years back, and one today', async () => {
     const old = await withScope(congregationId, tx => addMeeting(tx, { templateId: midweekId, day: '2019-10-03' }, ctx))
     const today = await withScope(congregationId, tx =>
-      addMeeting(tx, { templateId: midweekId, day: '2026-12-16' }, ctx),
+      // A Wednesday: the type meets on Thursdays, so its hours are given.
+      addMeeting(tx, { templateId: midweekId, day: '2026-12-16', startTime: '09:00', endTime: '10:00' }, ctx),
     )
 
     expect(await readEvent(old.id)).toMatchObject({ startDate: new Date('2019-10-03T16:30:00Z') })
@@ -190,6 +195,77 @@ describe('addMeeting', () => {
 
     await expect(added).rejects.toBeInstanceOf(ValidationError)
     await expect(added).rejects.toMatchObject({ field: 'templateId' })
+  })
+
+  it('asks for the hours on a weekday its type has no repetition on', async () => {
+    // Sunday 8 March 2026: the type meets on Thursdays.
+    const refused = withScope(congregationId, tx => addMeeting(tx, { templateId: midweekId, day: '2026-03-08' }, ctx))
+    await expect(refused).rejects.toMatchObject({ field: 'startTime' })
+
+    const { id } = await withScope(congregationId, tx =>
+      addMeeting(tx, { templateId: midweekId, day: '2026-03-08', startTime: '10:00', endTime: '11:45' }, ctx),
+    )
+    expect(await readEvent(id)).toMatchObject({ startDate: new Date('2026-03-08T09:00:00Z') })
+  })
+
+  // 23:30 UTC on 16 December is already the 17th in Paris.
+  it('takes today in the congregation’s time zone', async () => {
+    vi.setSystemTime(new Date('2026-12-16T23:30:00Z'))
+    const hours = { startTime: '09:00', endTime: '10:00' }
+
+    const added = await withScope(congregationId, tx =>
+      addMeeting(tx, { templateId: midweekId, day: '2026-12-17', ...hours }, ctx),
+    )
+    expect(await readEvent(added.id)).toMatchObject({ origin: 'attendance' })
+    await expect(
+      withScope(congregationId, tx => addMeeting(tx, { templateId: midweekId, day: '2026-12-18', ...hours }, ctx)),
+    ).rejects.toMatchObject({ field: 'day' })
+  })
+
+  it('gives a meeting its type’s private audience', async () => {
+    const { kindId, roleId } = await withScope(congregationId, async tx => {
+      const role = await tx.role.create({ data: { key: `circuit-${ts}`, congregationId } })
+      const kind = await tx.eventTemplate.create({
+        data: { name: 'Visite', key: `visit-${ts}`, attendanceKind: 'separate', restricted: true, congregationId },
+      })
+      await tx.eventAudience.create({ data: { eventKindId: kind.id, roleId: role.id, congregationId } })
+      return { kindId: kind.id, roleId: role.id }
+    })
+
+    const { id } = await withScope(congregationId, tx =>
+      addMeeting(tx, { templateId: kindId, day: '2026-02-10', startTime: '19:00', endTime: '20:30' }, ctx),
+    )
+
+    const audience = await withScope(congregationId, tx => audienceOf(tx, { eventId: id }, congregationId))
+    expect(audience).toEqual(
+      await withScope(congregationId, tx => audienceOf(tx, { eventKindId: kindId }, congregationId)),
+    )
+    expect(audience).toMatchObject({ restricted: true, roles: [roleId] })
+  })
+
+  it('adds a meeting of a counted type lasting a whole day, with no hours', async () => {
+    const kindId = await withScope(
+      congregationId,
+      async tx =>
+        (
+          await tx.eventTemplate.create({
+            data: {
+              name: 'Assemblée',
+              key: `assembly-${ts}`,
+              attendanceKind: 'separate',
+              wholeDays: true,
+              congregationId,
+            },
+          })
+        ).id,
+    )
+
+    const { id } = await withScope(congregationId, tx => addMeeting(tx, { templateId: kindId, day: '2026-02-15' }, ctx))
+
+    expect(await readEvent(id)).toMatchObject({
+      startDate: new Date('2026-02-14T23:00:00Z'),
+      endDate: new Date('2026-02-15T22:59:00Z'),
+    })
   })
 
   it('refuses wrong hours under their field', async () => {
@@ -213,6 +289,48 @@ describe('addMeeting', () => {
   })
 })
 
+// The job, run after a meeting of a repetition was added for today: it takes it as that day's occurrence, never a second.
+describe('addMeeting, then the recurring-events job', () => {
+  it('makes no second meeting the same day', async () => {
+    // Thursday 17 December 2026, 09:00 in Paris.
+    vi.setSystemTime(new Date('2026-12-17T08:00:00Z'))
+    const kindId = await withScope(congregationId, async tx => {
+      const kind = await tx.eventTemplate.create({
+        data: { name: 'Réunion du jeudi', key: `thursday-${ts}`, attendanceKind: 'midweek', congregationId },
+      })
+      // Made up to last week: the job's next run starts today.
+      await tx.recurrenceRule.create({
+        data: {
+          eventKindId: kind.id,
+          weekDay: 4,
+          startTime: '19:00',
+          endTime: '20:45',
+          validFrom: '2026-09-03',
+          generatedUntil: '2026-12-10',
+          congregationId,
+        },
+      })
+      return kind.id
+    })
+    await withScope(congregationId, tx => addMeeting(tx, { templateId: kindId, day: '2026-12-17' }, ctx))
+
+    await withScope(congregationId, tx =>
+      extendRecurringEvents(tx, { congregationId, timeZone: PARIS, now: new Date('2026-12-17T08:00:00Z') }),
+    )
+
+    const thatDay = await withScope(congregationId, tx =>
+      tx.event.findMany({
+        where: {
+          templateId: kindId,
+          startDate: { gte: new Date('2026-12-16T23:00:00Z'), lt: new Date('2026-12-17T23:00:00Z') },
+        },
+        select: { origin: true },
+      }),
+    )
+    expect(thatDay).toEqual([{ origin: 'attendance' }])
+  })
+})
+
 describe('removeMeeting', () => {
   it('removes a meeting without a schedule with its counts, and records them', async () => {
     const { id } = await withScope(congregationId, tx =>
@@ -228,8 +346,40 @@ describe('removeMeeting', () => {
     expect(await withScope(congregationId, tx => tx.attendance.findFirst({ where: { eventId: id } }))).toBeNull()
     expect(await auditOf('event.deleted', id)).toMatchObject({
       actorId,
-      metadata: { from: 'attendance', inPerson: 84, online: 12 },
+      metadata: { from: 'attendance', templateId: midweekId, day: '2026-05-07', inPerson: 84, online: 12 },
     })
+  })
+
+  // A count saved while the meeting is being removed is never lost silently: the removal waits for it, and records it.
+  it('waits for a count being saved, and records it', async () => {
+    const { id } = await withScope(congregationId, tx =>
+      addMeeting(tx, { templateId: midweekId, day: '2026-06-04' }, ctx),
+    )
+    await withScope(congregationId, tx => tx.attendance.create({ data: { eventId: id, inPerson: 50, congregationId } }))
+
+    let release = () => {}
+    const held = new Promise<void>(resolve => {
+      release = resolve
+    })
+    let saved = () => {}
+    const written = new Promise<void>(resolve => {
+      saved = resolve
+    })
+    // Another corrector's count, written and not yet committed.
+    const saving = withScope(congregationId, async tx => {
+      await tx.attendance.updateMany({ where: { eventId: id }, data: { online: 30 } })
+      saved()
+      await held
+    })
+    await written
+    const removing = withScope(congregationId, tx => removeMeeting(tx, id, ctx))
+    // Long enough for the removal to reach the counts before the other transaction commits.
+    await new Promise(resolve => setTimeout(resolve, 200))
+    release()
+    await saving
+
+    expect(await removing).toBe(true)
+    expect((await auditOf('event.deleted', id))?.metadata).toMatchObject({ inPerson: 50, online: 30 })
   })
 
   it('removes a meeting the job created, once it holds no schedule', async () => {
