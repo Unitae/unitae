@@ -4,9 +4,33 @@
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
 
-/** A path of this site, never another address: what a notice may open. */
+/** A path of this site, never another address (`//host`, or `/\\host` which browsers read as one): what a notice opens. */
 function sitePath(link) {
-  return typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') ? link : '/'
+  return typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') && !link.includes('\\') ? link : '/'
+}
+
+/** Marks the notice read, as the bell does; never waited for, a slow network must not keep the page from opening. */
+function markRead(inboxId) {
+  if (typeof inboxId !== 'number') return Promise.resolve()
+  const body = new FormData()
+  body.set('intent', 'read')
+  body.set('id', String(inboxId))
+  return fetch('/me/notifications/inbox', { method: 'POST', body, credentials: 'same-origin' }).catch(() => {})
+}
+
+/** Opens the page in a window of the site, or a new one: the browser allows it only right after the tap. */
+async function openPage(url) {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  const open = windows.find(client => new URL(client.url).origin === self.location.origin)
+  if (open) {
+    try {
+      await open.focus()
+      return await open.navigate(url)
+    } catch {
+      // A window this worker does not control cannot be sent elsewhere: a new one, then.
+    }
+  }
+  return self.clients.openWindow(url)
 }
 
 self.addEventListener('push', event => {
@@ -33,22 +57,5 @@ self.addEventListener('notificationclick', event => {
   event.notification.close()
   const { link, inboxId } = event.notification.data ?? {}
   const url = new URL(sitePath(link), self.location.origin).href
-  event.waitUntil(
-    (async () => {
-      // Read once opened, as in the bell.
-      if (typeof inboxId === 'number') {
-        const body = new FormData()
-        body.set('intent', 'read')
-        body.set('id', String(inboxId))
-        await fetch('/me/notifications/inbox', { method: 'POST', body, credentials: 'same-origin' }).catch(() => {})
-      }
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      const open = windows.find(client => new URL(client.url).origin === self.location.origin)
-      if (open) {
-        await open.focus()
-        return open.navigate(url)
-      }
-      return self.clients.openWindow(url)
-    })(),
-  )
+  event.waitUntil(Promise.all([openPage(url), markRead(inboxId)]))
 })

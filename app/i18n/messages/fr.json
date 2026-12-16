@@ -8949,14 +8949,14 @@
     "push_blocked_title": "Le navigateur bloque les notifications d’Unitae",
     "push_blocked_body": "Autorisez-les dans les réglages du site de votre navigateur, puis rechargez la page.",
     "push_unsupported_title": "Ce navigateur ne peut pas recevoir de notifications",
-    "push_unsupported_body": "Ouvrez Unitae dans Chrome, Edge, Firefox ou Safari à jour, hors navigation privée. La cloche et les e-mails restent comme vous les avez choisis.",
+    "push_unsupported_body": "Ouvrez Unitae dans Chrome, Edge, Firefox ou Safari à jour, hors navigation privée. Sur un iPhone, ajoutez d’abord Unitae à l’écran d’accueil et ouvrez-le depuis là. La cloche et les e-mails restent comme vous les avez choisis.",
     "push_failed": "L’activation n’a pas abouti. Réessayez.",
     "push_devices": "Vos appareils",
     "push_devices_empty": "Aucun appareil ne reçoit encore vos notifications.",
     "push_device_label": "{browser} sur {os}",
     "push_device_since": "Activé le {date}",
     "push_device_remove": "Retirer",
-    "push_devices_note": "Un appareil qui ne répond plus est retiré tout seul.",
+    "push_devices_note": "Un appareil qui ne peut plus être joint est retiré à la notification suivante.",
     "push_browser_other": "Un navigateur",
     "push_os_other": "un autre système",
     "push_column_notice": "Notification",
@@ -8967,5 +8967,8 @@
     "push_matrix_note": "« Push » vaut pour tous vos appareils. Ni l’un ni l’autre coché : la notification n’arrive que dans la cloche. Chaque case s’enregistre tout de suite.",
     "push_offer": "Recevez-les aussi sur cet appareil, même Unitae fermé.",
     "push_offer_later": "Plus tard",
-    "privacy_s7_push": "Si vous activez les notifications sur un appareil, elles passent par le service de notification du navigateur que vous utilisez (Google pour Chrome et Android, Apple pour Safari et l’iPhone, Mozilla pour Firefox, Microsoft pour Edge sous Windows). Leur contenu est chiffré : ce service voit seulement qu’une notification part vers votre appareil. Rien n’y passe tant que vous ne les activez pas."
+    "privacy_s7_push": "Si vous activez les notifications sur un appareil, elles passent par le service de notification du navigateur que vous utilisez (Google pour Chrome et Android, Apple pour Safari et l’iPhone, Mozilla pour Firefox, Microsoft pour Edge sous Windows). Leur contenu est chiffré : ce service ne peut pas le lire, il voit seulement quand une notification part vers votre appareil, et de quel site. Rien n’y passe tant que vous ne les activez pas.",
+    "push_unavailable": "Les notifications sur les appareils ne sont pas disponibles ici pour l’instant. La cloche et les e-mails fonctionnent.",
+    "push_off_failed": "La désactivation n’a pas abouti. Réessayez.",
+    "push_remove_failed": "Non retiré. Réessayez."
 }

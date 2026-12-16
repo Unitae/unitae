@@ -2,14 +2,16 @@ import { Callout, Panel, SectionHeading } from '@unitae/ui'
 import { Laptop, Loader2, Smartphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useFetcher, useRevalidator } from 'react-router'
-import type { PushDeviceView } from '~/features/notifications/model/push-device'
+import type { PushBrowser, PushDeviceView, PushSystem } from '~/features/notifications/model/push-device'
 import {
   currentSubscription,
   DEVICES_PATH,
+  DeviceRefused,
   endpointHashOf,
   type PushState,
   pushStateOf,
-  saveDevice,
+  sameKey,
+  subscribed,
   turnPushOff,
   turnPushOn,
 } from '~/features/notifications/ui/push-client'
@@ -18,14 +20,14 @@ import { getLocale } from '~/i18n/paraglide/runtime'
 import { Button } from '~/shared/ui/button'
 import { SettingRow } from '~/shared/ui/SettingRow'
 
-const BROWSERS: Record<string, string> = {
+const BROWSERS: Record<Exclude<PushBrowser, 'other'>, string> = {
   chrome: 'Chrome',
   edge: 'Edge',
   firefox: 'Firefox',
   safari: 'Safari',
   samsung: 'Samsung Internet',
 }
-const SYSTEMS: Record<string, string> = {
+const SYSTEMS: Record<Exclude<PushSystem, 'other'>, string> = {
   macos: 'macOS',
   windows: 'Windows',
   android: 'Android',
@@ -33,13 +35,13 @@ const SYSTEMS: Record<string, string> = {
   ipad: 'iPad',
   linux: 'Linux',
 }
-const PHONES = new Set(['iphone', 'android'])
+const PHONES: ReadonlySet<PushSystem> = new Set(['iphone', 'android'])
 
-/** « Chrome sur macOS »: a device as its reader knows it. */
+/** "Chrome on macOS": a device as its reader knows it. */
 export function deviceLabel(device: Pick<PushDeviceView, 'browser' | 'os'>): string {
   return m.push_device_label({
-    browser: BROWSERS[device.browser] ?? m.push_browser_other(),
-    os: SYSTEMS[device.os] ?? m.push_os_other(),
+    browser: device.browser === 'other' ? m.push_browser_other() : BROWSERS[device.browser],
+    os: device.os === 'other' ? m.push_os_other() : SYSTEMS[device.os],
   })
 }
 
@@ -50,15 +52,17 @@ interface PushDevicesProps {
 }
 
 /**
- * « Cet appareil » and « Vos appareils » on the notifications page. What this browser can do is read once the page has
- * loaded: the server cannot know it. A browser subscribed but missing from the list (moved from another account, or
- * removed) is saved again, silently.
+ * "This device" and "Your devices" on the notifications page. What this browser can do is read once the page has
+ * loaded: the server cannot know it. A browser subscribed but missing from the list (moved from another account, removed,
+ * or forgotten after the instance's keys changed) is saved again, subscribing afresh when its keys are not the
+ * instance's.
  */
 export function PushDevices({ devices, publicKey }: PushDevicesProps) {
   const [state, setState] = useState<PushState | 'reading'>('reading')
   const [current, setCurrent] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  /** What went wrong last, said under "This device"; null when nothing did. */
+  const [failed, setFailed] = useState<string | null>(null)
   const revalidator = useRevalidator()
   const listed = devices.map(device => device.endpointHash).join(',')
 
@@ -66,17 +70,26 @@ export function PushDevices({ devices, publicKey }: PushDevicesProps) {
   useEffect(() => {
     let live = true
     ;(async () => {
-      const read = publicKey == null ? 'unsupported' : await pushStateOf()
-      const subscription = read === 'on' ? await currentSubscription() : null
-      const hash = subscription == null ? null : await endpointHashOf(subscription)
+      if (publicKey == null) return setState('unavailable')
+      const read = await pushStateOf()
+      let subscription = read === 'on' ? await currentSubscription() : null
+      let hash = subscription == null ? null : await endpointHashOf(subscription)
       if (!live) return
       setState(read)
       setCurrent(hash)
-      if (subscription != null && hash != null && publicKey != null && !listed.split(',').includes(hash)) {
-        await saveDevice(subscription, publicKey).catch(() => {})
-        if (live) revalidator.revalidate()
-      }
-    })()
+      if (subscription == null || hash == null) return
+      if (listed.split(',').includes(hash) && sameKey(subscription, publicKey)) return
+      subscription = await subscribed(publicKey)
+      hash = await endpointHashOf(subscription)
+      if (!live) return
+      setCurrent(hash)
+      revalidator.revalidate()
+    })().catch(error => {
+      // A browser whose service workers are turned off, or a refused save: said, never left reading.
+      if (!live) return
+      setState(current => (current === 'reading' ? 'off' : current))
+      setFailed(reasonOf(error))
+    })
     return () => {
       live = false
     }
@@ -85,12 +98,12 @@ export function PushDevices({ devices, publicKey }: PushDevicesProps) {
   async function turnOn() {
     if (publicKey == null) return
     setBusy(true)
-    setFailed(false)
+    setFailed(null)
     try {
       setState(await turnPushOn(publicKey))
       revalidator.revalidate()
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailed(reasonOf(error))
     } finally {
       setBusy(false)
     }
@@ -98,11 +111,17 @@ export function PushDevices({ devices, publicKey }: PushDevicesProps) {
 
   async function turnOff() {
     setBusy(true)
-    await turnPushOff().catch(() => {})
-    setState('off')
-    setCurrent(null)
-    setBusy(false)
-    revalidator.revalidate()
+    setFailed(null)
+    try {
+      await turnPushOff()
+      setState('off')
+      setCurrent(null)
+      revalidator.revalidate()
+    } catch {
+      setFailed(m.push_off_failed())
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -133,15 +152,23 @@ export function PushDevices({ devices, publicKey }: PushDevicesProps) {
   )
 }
 
+/** What to say of a failure: the server's reason when it gave one (a push service it does not know), else try again. */
+function reasonOf(error: unknown): string {
+  return error instanceof DeviceRefused && error.reason ? error.reason : m.push_failed()
+}
+
 interface ThisDeviceProps {
   state: PushState | 'reading'
   busy: boolean
-  failed: boolean
+  failed: string | null
   onTurnOn: () => void
   onTurnOff: () => void
 }
 
 function ThisDevice({ state, busy, failed, onTurnOn, onTurnOff }: ThisDeviceProps) {
+  if (state === 'unavailable') {
+    return <Callout tone="neutral" title={m.push_unavailable()} />
+  }
   if (state === 'unsupported') {
     return (
       <Callout tone="neutral" title={m.push_unsupported_title()}>
@@ -176,7 +203,7 @@ function ThisDevice({ state, busy, failed, onTurnOn, onTurnOff }: ThisDeviceProp
       </SettingRow>
       {failed && (
         <div className="border-t px-4.5 py-3">
-          <Callout tone="danger" role="alert" title={m.push_failed()} />
+          <Callout tone="danger" role="alert" title={failed} />
         </div>
       )}
     </Panel>
@@ -191,7 +218,7 @@ interface DeviceRowProps {
 }
 
 function DeviceRow({ device, current, onRemoveCurrent }: DeviceRowProps) {
-  const fetcher = useFetcher()
+  const fetcher = useFetcher<{ ok: boolean }>()
   const since = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(
     new Date(device.createdAt),
   )
@@ -207,7 +234,12 @@ function DeviceRow({ device, current, onRemoveCurrent }: DeviceRowProps) {
           {m.push_device_remove()}
         </Button>
       ) : (
-        <fetcher.Form method="post" action={DEVICES_PATH}>
+        <fetcher.Form method="post" action={DEVICES_PATH} className="flex items-center gap-2">
+          {fetcher.state === 'idle' && fetcher.data?.ok === false && (
+            <span role="alert" className="text-danger-text text-sm">
+              {m.push_remove_failed()}
+            </span>
+          )}
           <input type="hidden" name="intent" value="remove" />
           <input type="hidden" name="id" value={device.id} />
           <Button type="submit" variant="ghost" disabled={fetcher.state !== 'idle'}>

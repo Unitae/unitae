@@ -16,7 +16,7 @@ Cada notificação chega ao sino. Escolhe as que também lhe são enviadas por e
 2. Abra **Notificações**. No início da página aparece o endereço para o qual são enviados os e-mails.
 3. A tabela agrupa as notificações por assunto. Só aparecem as que pode receber, de acordo com as suas permissões na aplicação.
 
-   ![As notificações do assunto Programas, cada uma com as opções E-mail e Push](capture:account-notifications)
+   ![A tabela das notificações, cada uma com as opções E-mail e Push](capture:account-notifications)
 
 4. Assinale ou desmarque **E-mail** e **Push** em cada notificação. Cada opção é guardada imediatamente.
 
@@ -35,4 +35,4 @@ As notificações também podem chegar ao seu telefone ou computador, mesmo com 
 1. Nesse dispositivo, abra **A minha conta › Notificações** e clique em **Ativar** em **Este dispositivo**. O navegador pede a sua autorização: aceite.
 2. Na tabela, assinale **Push** nas notificações que quer receber nos seus dispositivos, e **E-mail** nas que também quer por e-mail. Cada opção é guardada imediatamente.
 
-**Os seus dispositivos** lista os dispositivos que as recebem: **Remover** interrompe um, por exemplo um telefone perdido. Terminar a sessão interrompe o dispositivo em que a termina. Num iPhone, adicione primeiro o Unitae ao ecrã principal e abra-o a partir daí.
+**Os seus dispositivos** lista os dispositivos que as recebem: **Remover** interrompe um. Para um telefone perdido, clique também em **Terminar sessão** em **Os seus outros dispositivos**, em **A minha conta › Segurança**. Terminar a sessão interrompe o dispositivo em que a termina. Num iPhone, adicione primeiro o Unitae ao ecrã principal e abra-o a partir daí.

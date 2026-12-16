@@ -1,10 +1,11 @@
 import { Bell, Loader2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { pushSupported, turnPushOn } from '~/features/notifications/ui/push-client'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 
-/** Remembered on this device: « Plus tard » is not asked again here. */
+/** Remembered on this device: "Later" is not asked again here. */
 const DISMISSED = 'unitae.push-offer.dismissed'
 
 function dismissed(): boolean {
@@ -17,11 +18,12 @@ function dismissed(): boolean {
 
 /**
  * At the top of the bell's panel, while this browser could receive pushes and was never asked: one line to turn them on.
- * The browser's own question comes only from the click on « Activer ». Gone once answered, or put off on this device.
+ * The browser's own question comes only from the click on "Turn on". Gone once answered, or put off on this device.
  */
 export function PushOffer({ publicKey }: { publicKey: string | null }) {
   const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     setShown(publicKey != null && pushSupported() && Notification.permission === 'default' && !dismissed())
@@ -41,15 +43,33 @@ export function PushOffer({ publicKey }: { publicKey: string | null }) {
   async function turnOn() {
     if (publicKey == null) return
     setBusy(true)
-    await turnPushOn(publicKey).catch(() => 'off')
-    setBusy(false)
-    setShown(false)
+    setFailed(false)
+    try {
+      await turnPushOn(publicKey)
+      setShown(false)
+    } catch {
+      // Kept on screen, saying so: the permission may be granted already, and this line would not come back.
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <div className="flex items-center gap-2.5 border-b bg-sidebar py-2 pr-2 pl-4 text-sm">
       <Bell className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span className="min-w-0 flex-1 text-muted-foreground">{m.push_offer()}</span>
+      <span className="min-w-0 flex-1 text-muted-foreground">
+        {failed ? (
+          <span role="alert">
+            {m.push_failed()}{' '}
+            <Link to="/me/notifications" className="text-brand-text underline-offset-4 hover:underline">
+              {m.inbox_settings()}
+            </Link>
+          </span>
+        ) : (
+          m.push_offer()
+        )}
+      </span>
       <Button size="sm" onClick={turnOn} disabled={busy}>
         {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
         {m.push_enable()}

@@ -224,7 +224,7 @@ export const HELP_SHOTS: HelpShot[] = [
     viewport: { width: 1000 },
   },
   {
-    // notifications: the notifications of a subject, each with its Email and Push boxes.
+    // notifications: the notifications table, each with its Email and Push boxes.
     id: 'account-notifications',
     account: MAXIME,
     path: '/me/notifications',

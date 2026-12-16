@@ -156,7 +156,7 @@ export function UserMenu({ name, compact = false }: { name: string; compact?: bo
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {
-            void forgetBrowserPush().then(() => submit(null, { method: 'post', action: '/logout' }))
+            void forgetBrowserPush().finally(() => submit(null, { method: 'post', action: '/logout' }))
           }}
         >
           <LogOut className="size-4 text-faint" aria-hidden="true" />

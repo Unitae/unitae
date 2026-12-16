@@ -8949,14 +8949,14 @@
     "push_blocked_title": "O navegador bloqueia as notificações do Unitae",
     "push_blocked_body": "Autorize-as nas definições do site do seu navegador e depois recarregue a página.",
     "push_unsupported_title": "Este navegador não pode receber notificações",
-    "push_unsupported_body": "Abra o Unitae no Chrome, Edge, Firefox ou Safari atualizado, fora da navegação privada. O sino e os e-mails ficam como os escolheu.",
+    "push_unsupported_body": "Abra o Unitae no Chrome, Edge, Firefox ou Safari atualizado, fora da navegação privada. Num iPhone, adicione primeiro o Unitae ao ecrã principal e abra-o a partir daí. O sino e os e-mails ficam como os escolheu.",
     "push_failed": "Não foi possível ativar. Tente novamente.",
     "push_devices": "Os seus dispositivos",
     "push_devices_empty": "Nenhum dispositivo recebe ainda as suas notificações.",
     "push_device_label": "{browser} em {os}",
     "push_device_since": "Ativado em {date}",
     "push_device_remove": "Remover",
-    "push_devices_note": "Um dispositivo que deixa de responder é removido automaticamente.",
+    "push_devices_note": "Um dispositivo que já não pode ser contactado é removido na notificação seguinte.",
     "push_browser_other": "Um navegador",
     "push_os_other": "outro sistema",
     "push_column_notice": "Notificação",
@@ -8967,5 +8967,8 @@
     "push_matrix_note": "«Push» aplica-se a todos os seus dispositivos. Nenhuma assinalada: a notificação só chega ao sino. Cada opção é guardada imediatamente.",
     "push_offer": "Receba-as também neste dispositivo, mesmo com o Unitae fechado.",
     "push_offer_later": "Mais tarde",
-    "privacy_s7_push": "Se ativar as notificações num dispositivo, estas passam pelo serviço de notificações do navegador que utiliza (Google para o Chrome e o Android, Apple para o Safari e o iPhone, Mozilla para o Firefox, Microsoft para o Edge no Windows). O conteúdo é encriptado: esse serviço só vê que é enviada uma notificação para o seu dispositivo. Nada passa por ele enquanto não as ativar."
+    "privacy_s7_push": "Se ativar as notificações num dispositivo, estas passam pelo serviço de notificações do navegador que utiliza (Google para o Chrome e o Android, Apple para o Safari e o iPhone, Mozilla para o Firefox, Microsoft para o Edge no Windows). O conteúdo é encriptado: esse serviço não o pode ler e só vê quando é enviada uma notificação para o seu dispositivo, e a partir de que site. Nada passa por ele enquanto não as ativar.",
+    "push_unavailable": "As notificações nos dispositivos não estão disponíveis aqui de momento. O sino e os e-mails funcionam.",
+    "push_off_failed": "Não foi possível desativar. Tente novamente.",
+    "push_remove_failed": "Não removido. Tente novamente."
 }

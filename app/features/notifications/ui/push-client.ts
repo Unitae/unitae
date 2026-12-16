@@ -1,5 +1,8 @@
-/** Where this browser stands with push, read after the page has loaded (never on the server). */
-export type PushState = 'unsupported' | 'blocked' | 'off' | 'on'
+/**
+ * Where this browser stands with push, read after the page has loaded (never on the server). `unavailable`: the instance
+ * offers no push (its keys cannot be had, or a visitor's demo copy).
+ */
+export type PushState = 'unavailable' | 'unsupported' | 'blocked' | 'off' | 'on'
 
 const DASHES = /-/g
 const UNDERSCORES = /_/g
@@ -61,16 +64,25 @@ export async function turnPushOn(publicKey: string): Promise<PushState> {
   const permission = await Notification.requestPermission()
   if (permission === 'denied') return 'blocked'
   if (permission !== 'granted') return 'off'
+  await subscribed(publicKey)
+  return 'on'
+}
+
+/**
+ * This browser subscribed with the instance's key, and saved as a device of the signed-in account. A subscription made
+ * with other keys (the instance's changed) is replaced: its push service would refuse every push signed with the new
+ * one. Permission must be granted already.
+ */
+export async function subscribed(publicKey: string): Promise<PushSubscription> {
   const registration = await pushWorker()
   await navigator.serviceWorker.ready
   const existing = await registration.pushManager.getSubscription()
-  // Subscribed with other keys (the instance's changed): a fresh subscription, or the push service refuses ours.
   if (existing != null && !sameKey(existing, publicKey)) await existing.unsubscribe()
   const subscription =
-    (await registration.pushManager.getSubscription()) ??
+    (existing != null && sameKey(existing, publicKey) ? existing : null) ??
     (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }))
   await saveDevice(subscription, publicKey)
-  return 'on'
+  return subscription
 }
 
 /** Tells the server this browser is a device of the signed-in account (again: after another account, or a key change). */
@@ -83,7 +95,16 @@ export async function saveDevice(subscription: PushSubscription, publicKey: stri
   body.set('auth', json.keys?.auth ?? '')
   body.set('vapidKey', publicKey)
   const answer = await fetch(DEVICES_PATH, { method: 'POST', body, credentials: 'same-origin' })
-  if (!answer.ok) throw new Error(`Device not saved: ${answer.status}`)
+  if (!answer.ok) throw new DeviceRefused(await answer.json().catch(() => null))
+}
+
+/** The server did not keep this browser as a device; `message` says why when it knows (its push service unknown). */
+export class DeviceRefused extends Error {
+  readonly reason: string | null
+  constructor(answer: { message?: unknown } | null) {
+    super('Device not saved')
+    this.reason = typeof answer?.message === 'string' ? answer.message : null
+  }
 }
 
 /** Stops this browser receiving pushes: the server forgets it as a device, and its subscription ends. */
@@ -93,11 +114,13 @@ export async function turnPushOff(): Promise<void> {
   const body = new FormData()
   body.set('intent', 'unsubscribe')
   body.set('endpoint', subscription.endpoint)
-  await fetch(DEVICES_PATH, { method: 'POST', body, credentials: 'same-origin' }).catch(() => {})
+  const answer = await fetch(DEVICES_PATH, { method: 'POST', body, credentials: 'same-origin' })
+  if (!answer.ok) throw new Error(`Device not removed: ${answer.status}`)
   await subscription.unsubscribe()
 }
 
-function sameKey(subscription: PushSubscription, publicKey: string): boolean {
+/** Whether this subscription was made with the instance's key. */
+export function sameKey(subscription: PushSubscription, publicKey: string): boolean {
   const key = subscription.options.applicationServerKey
   if (key == null) return false
   const mine = keyBytes(publicKey)

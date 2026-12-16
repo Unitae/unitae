@@ -8949,14 +8949,14 @@
     "push_blocked_title": "Your browser blocks Unitae’s notifications",
     "push_blocked_body": "Allow them in your browser’s site settings, then reload the page.",
     "push_unsupported_title": "This browser cannot receive notifications",
-    "push_unsupported_body": "Open Unitae in an up-to-date Chrome, Edge, Firefox or Safari, outside private browsing. The bell and the emails stay as you chose them.",
+    "push_unsupported_body": "Open Unitae in an up-to-date Chrome, Edge, Firefox or Safari, outside private browsing. On an iPhone, add Unitae to the home screen first and open it from there. The bell and the emails stay as you chose them.",
     "push_failed": "Turning it on did not work. Try again.",
     "push_devices": "Your devices",
     "push_devices_empty": "No device receives your notifications yet.",
     "push_device_label": "{browser} on {os}",
     "push_device_since": "On since {date}",
     "push_device_remove": "Remove",
-    "push_devices_note": "A device that no longer answers is removed on its own.",
+    "push_devices_note": "A device that can no longer be reached is removed at the next notification.",
     "push_browser_other": "A browser",
     "push_os_other": "another system",
     "push_column_notice": "Notification",
@@ -8967,5 +8967,8 @@
     "push_matrix_note": "“Push” applies to all your devices. Neither ticked: the notification only arrives in the bell. Each box is saved at once.",
     "push_offer": "Get them on this device too, even with Unitae closed.",
     "push_offer_later": "Later",
-    "privacy_s7_push": "If you turn notifications on for a device, they go through the notification service of the browser you use (Google for Chrome and Android, Apple for Safari and the iPhone, Mozilla for Firefox, Microsoft for Edge on Windows). Their content is encrypted: that service only sees that a notification is sent to your device. Nothing goes through it until you turn them on."
+    "privacy_s7_push": "If you turn notifications on for a device, they go through the notification service of the browser you use (Google for Chrome and Android, Apple for Safari and the iPhone, Mozilla for Firefox, Microsoft for Edge on Windows). Their content is encrypted: that service cannot read it, and only sees when a notification is sent to your device, and from which site. Nothing goes through it until you turn them on.",
+    "push_unavailable": "Notifications on devices are not available here for now. The bell and the emails work.",
+    "push_off_failed": "Turning it off did not work. Try again.",
+    "push_remove_failed": "Not removed. Try again."
 }

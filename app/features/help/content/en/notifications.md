@@ -16,7 +16,7 @@ Every notification arrives under the bell. You choose which are also sent to you
 2. Open **Notifications**. The top of the page shows the address the emails go to.
 3. The table groups the notifications by subject. Only the ones that can reach you, given your rights in the app, are listed.
 
-   ![The notifications of the Programs subject, each with its Email and Push boxes](capture:account-notifications)
+   ![The notifications table, each notification with its Email and Push boxes](capture:account-notifications)
 
 4. Tick or untick **Email** and **Push** for each notification. Each box is saved at once.
 
@@ -35,4 +35,4 @@ Notifications can also reach your phone or computer, even with Unitae closed.
 1. On that device, open **My account › Notifications**, then click **Turn on** under **This device**. Your browser asks for your consent: allow it.
 2. In the table, tick **Push** for the notifications you want on your devices, and **Email** for those you want by email too. Each box is saved at once.
 
-**Your devices** lists the devices that receive them: **Remove** stops one, a lost phone for instance. Signing out stops the device you sign out from. On an iPhone, add Unitae to the home screen first, then open it from there.
+**Your devices** lists the devices that receive them: **Remove** stops one. For a lost phone, also click **Sign them out** under **Your other devices**, in **My account › Security**. Signing out stops the device you sign out from. On an iPhone, add Unitae to the home screen first, then open it from there.
