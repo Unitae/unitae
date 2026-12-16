@@ -44,6 +44,20 @@ describe('suggestedMeeting', () => {
     expect(suggestedMeeting([later], 'midweek', MONDAY)).toEqual({ templateId: 6, day: '2026-10-13' })
   })
 
+  // A congregation moving its meeting mid-week: neither repetition holds that week on its own weekday.
+  it('takes the weekday whose repetition is closest in time, never an older habit', () => {
+    const moved = kind({
+      id: 7,
+      rules: [
+        rule({ weekDay: 2, validFrom: '2019-01-01', validUntil: '2020-06-30' }),
+        rule({ weekDay: 4, validFrom: '2025-09-01', validUntil: '2026-10-14' }),
+        rule({ weekDay: 2, validFrom: '2026-10-15' }),
+      ],
+    })
+    // Tuesday 13 is two days before its repetition starts; Thursday 15, one day after its own ended.
+    expect(suggestedMeeting([moved], 'midweek', MONDAY)).toEqual({ templateId: 7, day: '2026-10-15' })
+  })
+
   it('is the Monday, with the first type of that kind, when it has no repetition', () => {
     const bare = kind({ id: 5, rules: [] })
     expect(suggestedMeeting([bare], 'midweek', MONDAY)).toEqual({ templateId: 5, day: MONDAY })

@@ -11,8 +11,9 @@ vi.mock('~/shared/auth/route-context.server', () => ({
   withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
 }))
 const removeMeeting = vi.fn()
+const flash = vi.fn()
 vi.mock('~/features/authentication/index.server', () => ({
-  getSession: async () => ({ flash: vi.fn() }),
+  getSession: async () => ({ flash }),
   commitSession: async () => 'session',
 }))
 vi.mock('~/features/events/server/attendance-meetings.server', () => ({
@@ -71,15 +72,27 @@ describe('removing a meeting from the attendance page', () => {
     ])
   })
 
+  // The panel holding the menu closes once the page reloads without it: the layout says what became of it.
   it('says it is gone when it no longer exists, never that it was removed', async () => {
     removeMeeting.mockResolvedValue(false)
 
     expect(payload(await settle(post()))).toMatchObject({ ok: false })
+    expect(flash.mock.calls.map(([kind]) => kind)).toEqual(['error'])
   })
 
-  it('says why it is refused', async () => {
+  it('says it was removed once the page reloads', async () => {
+    await settle(post())
+
+    expect(flash.mock.calls.map(([kind]) => kind)).toEqual(['success'])
+  })
+
+  // Answered as a success, so the page reloads: the menu then offers what the meeting now allows.
+  it('says why it is refused, and lets the page reload', async () => {
     removeMeeting.mockRejectedValue(new ConflictError('Cette réunion a un planning.'))
 
-    expect(payload(await settle(post()))).toEqual({ ok: false, message: 'Cette réunion a un planning.' })
+    const answer = await settle(post())
+
+    expect(payload(answer)).toEqual({ ok: false, message: 'Cette réunion a un planning.' })
+    expect((answer as { init?: { status?: number } }).init?.status ?? 200).toBe(200)
   })
 })

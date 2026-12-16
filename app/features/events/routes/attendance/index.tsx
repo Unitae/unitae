@@ -66,7 +66,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       })
       const counting = await countsAnyMeeting(db, congregationId)
       const exportYears = await listAttendanceServiceYears(db, { congregationId, timeZone: timezone, now })
-      // « Ajouter une réunion » and « Supprimer la réunion »: for whoever corrects attendance.
+      // The types "Add a meeting" offers: only for whoever corrects attendance.
       const addable = rights.canCorrect ? await listAddableKinds(db, congregationId) : []
       return {
         mode: 'year' as const,

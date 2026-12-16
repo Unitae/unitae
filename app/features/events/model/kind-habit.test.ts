@@ -87,7 +87,7 @@ describe('hoursOn', () => {
     expect(hoursOn(rules, THURSDAY)).toEqual({ startTime: '18:30', endTime: '20:15' })
   })
 
-  // A meeting added on another weekday than its type's, or of a type that never came back: nobody knows its hours.
+  // A meeting added on a weekday its type never repeats on: nobody knows its hours.
   it('is unknown when no repetition is on that weekday', () => {
     const rules = [rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-01-01' })]
     expect(hoursOn(rules, SUNDAY)).toBeNull()

@@ -21,7 +21,7 @@ vi.mock('~/features/events/server/attendance-meetings.server', () => ({
 
 const { action } = await import('./add-meeting')
 const { ProgrammeExistsError } = await import('~/features/events/server/programme-creation.server')
-const { ValidationError } = await import('~/shared/errors/app-error.server')
+const { NotFoundError, ValidationError } = await import('~/shared/errors/app-error.server')
 
 function contextWith(permissions: Permission[]) {
   const values = new Map<symbol, unknown>([
@@ -103,15 +103,53 @@ describe('adding a meeting from the attendance page', () => {
     expect(answer.data.errors).toEqual({ startTime: 'Indiquez ses horaires' })
   })
 
-  it('refuses a day the type already has a meeting on, under the day', async () => {
+  it('refuses a day the type already has a meeting on, under the day, with where to open that one', async () => {
     addMeeting.mockRejectedValue(new ProgrammeExistsError(12))
 
     const answer = (await settle(post(FIELDS))) as {
-      data: { errors: Record<string, string> }
+      data: { errors: Record<string, string>; existing: string }
       init: { status: number }
     }
 
     expect(Object.keys(answer.data.errors)).toEqual(['day'])
+    expect(answer.data.existing).toBe('/attendance?year=2025&meeting=12')
     expect(answer.init.status).toBe(409)
+  })
+
+  // A service year starts in September: the page the meeting opens on is the one it is counted in.
+  it('opens a meeting of early September in the year starting then, one of late August in the one before', async () => {
+    addMeeting.mockResolvedValueOnce({ id: 1 }).mockResolvedValueOnce({ id: 2 })
+
+    const september = (await settle(post({ ...FIELDS, day: '2026-09-03' }))) as Response
+    const august = (await settle(post({ ...FIELDS, day: '2026-08-27' }))) as Response
+
+    expect(september.headers.get('Location')).toBe('/attendance?year=2026&meeting=1')
+    expect(august.headers.get('Location')).toBe('/attendance?year=2025&meeting=2')
+  })
+
+  // The page reaches no service year before 2000: a meeting added there could never be opened again.
+  it('refuses a day before the first service year the page shows', async () => {
+    const answer = (await settle(post({ ...FIELDS, day: '1999-10-14' }))) as { data: { errors: object } }
+
+    expect(Object.keys(answer.data.errors)).toEqual(['day'])
+    expect(addMeeting).not.toHaveBeenCalled()
+  })
+
+  it('says under the type a type gone meanwhile', async () => {
+    addMeeting.mockRejectedValue(new NotFoundError('EventTemplate', 4))
+
+    const answer = (await settle(post(FIELDS))) as { data: { errors: object }; init: { status: number } }
+
+    expect(Object.keys(answer.data.errors)).toEqual(['templateId'])
+    expect(answer.init.status).toBe(404)
+  })
+
+  // Every refusal shows somewhere: one about a field the dialog does not have goes under the type.
+  it('shows a refusal about a field the dialog does not have under the type', async () => {
+    addMeeting.mockRejectedValue(new ValidationError('audience', 'Pour qui ?'))
+
+    const answer = (await settle(post(FIELDS))) as { data: { errors: object } }
+
+    expect(answer.data.errors).toEqual({ templateId: 'Pour qui ?' })
   })
 })

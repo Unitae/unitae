@@ -1,9 +1,10 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { useFetcher } from 'react-router'
+import { Link, useFetcher } from 'react-router'
 
 import type { AddableKind, AddMeetingRefusal } from '~/features/events/model/attendance-adding'
 import { hoursOn } from '~/features/events/model/kind-habit'
+import { FIRST_MEETING_DAY } from '~/features/events/schemas/attendance-meeting.schema'
 import { FieldError } from '~/features/events/ui/creation/creation-fields'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -32,9 +33,9 @@ const usualHours = (kind: AddableKind | undefined, day: string) =>
   kind == null || kind.wholeDays || day === '' ? null : hoursOn(kind.rules, day)
 
 /**
- * « Ajouter une réunion », for whoever corrects attendance: a meeting of a counted type on a day up to today, with no
- * schedule, at the hours its type had that weekday (changeable), or hours to enter when it had none. Once added, the
- * page opens it beside the list to enter its counts. Key it by what it opens on.
+ * "Add a meeting", for whoever corrects attendance: a meeting of a counted type on a day up to today, with no schedule,
+ * at its type's usual hours on that weekday (changeable), or hours to enter when it has none. Once added, the page
+ * opens it beside the list to enter its counts. Key it by what it opens on.
  */
 export function AddMeetingDialog({ open, onClose, kinds, today, start }: AddMeetingDialogProps) {
   const fetcher = useFetcher<AddMeetingRefusal>()
@@ -112,12 +113,18 @@ export function AddMeetingDialog({ open, onClose, kinds, today, start }: AddMeet
               id={`${id}-day`}
               name="day"
               value={day || null}
+              min={FIRST_MEETING_DAY}
               max={today}
               onChange={next => choose({ day: next ?? '' })}
               aria-invalid={errors.day != null}
               aria-describedby={errors.day ? `${id}-day-error` : undefined}
             />
             <FieldError id={`${id}-day-error`} messages={errors.day ? [errors.day] : null} />
+            {fetcher.data?.existing != null && (
+              <Link to={fetcher.data.existing} onClick={onClose} className="text-brand-text text-sm underline">
+                {m.attendance_add_open_existing()}
+              </Link>
+            )}
           </div>
 
           {kind != null && !kind.wholeDays && (
@@ -134,7 +141,9 @@ export function AddMeetingDialog({ open, onClose, kinds, today, start }: AddMeet
                       value={hours[field] || null}
                       onChange={next => setHours(current => ({ ...current, [field]: next ?? '' }))}
                       aria-invalid={errors[field] != null}
-                      aria-describedby={errors[field] ? `${id}-${field}-error` : `${id}-hours-hint`}
+                      aria-describedby={
+                        errors[field] ? `${id}-${field}-error` : day !== '' ? `${id}-hours-hint` : undefined
+                      }
                     />
                     <FieldError id={`${id}-${field}-error`} messages={errors[field] ? [errors[field]] : null} />
                   </div>

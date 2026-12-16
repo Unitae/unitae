@@ -30,7 +30,7 @@ interface AttendanceMeetingListProps {
   onToggle: (key: string) => void
   /** Holds « Corriger l’assistance »: a meeting to complete offers « Compléter ». */
   canComplete: boolean
-  /** « Ajouter » on a week without a meeting, for whoever may add one; absent otherwise. */
+  /** "Add" on a week without a meeting, for whoever may add one; absent otherwise. */
   onAddOff?: (row: Extract<MonthRow, { type: 'off' }>) => void
 }
 

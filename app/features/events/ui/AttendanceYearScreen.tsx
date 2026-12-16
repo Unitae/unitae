@@ -44,7 +44,7 @@ interface AttendanceYearScreenProps {
   canManageTemplates: boolean
   /** The service years the export dialog offers, newest first. */
   exportYears: number[]
-  /** The types « Ajouter une réunion » offers: empty for whoever does not correct attendance. */
+  /** The types "Add a meeting" offers: empty for whoever does not correct attendance. */
   addable: AddableKind[]
   /** The « ? » that opens this page's help article, in the header's help slot. */
   help?: ReactNode
@@ -62,8 +62,11 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
   const viewer = { ...props.viewer, now }
   const [view, setView] = useState<AttendanceView>('all')
   const [exporting, setExporting] = useState(false)
-  // « Ajouter une réunion »: what the dialog opens on, null while it is closed.
+  // "Add a meeting": what the dialog opens on, null while it is closed.
   const [adding, setAdding] = useState<AddMeetingStart | null>(null)
+  // Asked for while counts typed in the open panel are not saved: the dialog waits until the panel has closed, as the
+  // meeting it adds may be in another year, whose page would drop them.
+  const [waiting, setWaiting] = useState<AddMeetingStart | null>(null)
   const canAdd = props.viewer.canCorrect && props.addable.length > 0
   const months = attendanceMonths({ meetings, now, timeZone, view })
   // The most recent month open, the others folded. The route keys this screen by year: another year starts afresh.
@@ -77,6 +80,18 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
     })
   const toComplete = countToComplete(meetings, now, timeZone)
   const panel = useSideEditor<'meeting'>(target => meetings.some(meeting => meeting.eventId === target.id))
+  function startAdding(start: AddMeetingStart) {
+    if (!panel.dirty) return setAdding(start)
+    setWaiting(start)
+    panel.request(null)
+  }
+  // The panel closed, its changes dropped: the dialog asked for opens now. Kept open (« Rester »): it is not.
+  useEffect(() => {
+    if (waiting == null) return
+    if (panel.target == null) setAdding(waiting)
+    else if (panel.discard.open) return
+    setWaiting(null)
+  }, [waiting, panel.target, panel.discard.open])
   const selected = panel.target ? meetings.find(meeting => meeting.eventId === panel.target?.id) : undefined
   // ↑ ↓ walk the meetings the list shows, in its order: never into a folded month.
   const order = months
@@ -89,10 +104,13 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
   const added = Number(params.get('meeting'))
   // biome-ignore lint/correctness/useExhaustiveDependencies: reacts to the address naming a meeting only
   useEffect(() => {
+    if (!params.has('meeting')) return
     const meeting = meetings.find(candidate => candidate.eventId === added)
-    if (meeting == null) return
-    setOpen(current => new Set([...current, meeting.day.slice(0, 7)]))
-    panel.open({ kind: 'meeting', id: meeting.eventId, trigger: null })
+    if (meeting != null) {
+      setOpen(current => new Set([...current, meeting.day.slice(0, 7)]))
+      // Asked first, like any other: counts typed in the open panel and not saved are never dropped silently.
+      panel.request({ kind: 'meeting', id: meeting.eventId, trigger: null })
+    }
     setParams(
       current => {
         current.delete('meeting')
@@ -126,7 +144,7 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
               <span className="max-sm:sr-only">{m.attendance_export()}</span>
             </Button>
             {canAdd && (
-              <Button size="sm" onClick={() => setAdding({})}>
+              <Button size="sm" onClick={() => startAdding({})}>
                 <Plus aria-hidden="true" />
                 <span className="max-sm:sr-only">{m.attendance_add_button()}</span>
               </Button>
@@ -227,7 +245,9 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
           open={open}
           onToggle={toggle}
           canComplete={props.viewer.canCorrect}
-          onAddOff={canAdd ? row => setAdding(suggestedMeeting(props.addable, row.kind, row.monday) ?? {}) : undefined}
+          onAddOff={
+            canAdd ? row => startAdding(suggestedMeeting(props.addable, row.kind, row.monday) ?? {}) : undefined
+          }
         />
       </ListWithPanel>
       {adding != null && (

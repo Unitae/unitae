@@ -19,14 +19,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 interface RemoveMeetingMenuProps {
   meeting: { eventId: number; inPerson: number | null; online: number | null; hasSchedules: boolean }
-  /** The meeting's day, as the panel writes it (« jeudi 15 octobre »). */
+  /** The meeting's long day, with its year (« jeudi 15 octobre 2026 »). */
   date: string
 }
 
 const shown = (count: number | null) => (count == null ? '—' : String(count))
 
 /**
- * The « … » of a meeting's panel on the attendance page, for whoever corrects attendance: « Supprimer la réunion »,
+ * The "…" menu of a meeting's panel on the attendance page, for whoever corrects attendance: "Remove this meeting",
  * confirmed in a dialog that says what goes. A meeting holding a schedule is not removed here: the dialog says to
  * delete its program first, from its page, which keeps its attendance.
  */
@@ -36,13 +36,14 @@ export function RemoveMeetingMenu({ meeting, date }: RemoveMeetingMenuProps) {
   const busy = fetcher.state !== 'idle'
   const counted = meeting.inPerson != null || meeting.online != null
 
-  // Removed: the page reloads without it, its panel closes and the layout says so. Refused: said here, it stays.
+  // Removed, or gone meanwhile: the page reloads without it, its panel closes and the layout says which. Refused (it
+  // holds a schedule since): said here, and it stays.
   const submitted = useRef(false)
   useEffect(() => {
-    if (fetcher.state !== 'idle' || !submitted.current || fetcher.data == null) return
+    if (fetcher.state !== 'idle' || !submitted.current) return
     submitted.current = false
     setConfirming(false)
-    if (!fetcher.data.ok) toast.error(fetcher.data.message)
+    if (fetcher.data != null && !fetcher.data.ok) toast.error(fetcher.data.message)
   }, [fetcher.state, fetcher.data])
 
   function remove() {

@@ -238,7 +238,10 @@ export async function listAttendanceServiceYears(
   return Array.from({ length: current - oldest + 1 }, (_, index) => current - index)
 }
 
-/** The types a meeting can be added of from the attendance page: those counted, with their repetitions for the hours. */
+/**
+ * The types a meeting can be added of from the attendance page: those counted, never a system type, with their
+ * repetitions for the hours.
+ */
 export async function listAddableKinds(db: TransactionClient, congregationId: number): Promise<AddableKind[]> {
   const kinds = await db.eventTemplate.findMany({
     where: { congregationId, ...COUNTED_KIND, key: { notIn: [...SYSTEM_TEMPLATE_KEYS] } },
