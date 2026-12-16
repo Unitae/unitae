@@ -21,7 +21,7 @@ const REMINDER_ASSIGNMENT = z.object({
   assignmentName: z.string(),
   room: z.object({ name: z.string().nullable(), isMain: z.boolean() }).nullish(),
   role: z.enum(PROGRAMME_ROLES),
-  // The group holding the duty, for a group's reminder: its line names it.
+  // The group holding the duty: set on the group's reminder only (remindTomorrowsAssignments), whose line names it.
   group: z.string().nullish(),
 })
 
@@ -53,7 +53,7 @@ function whenOf(assignment: ReminderAssignment, timeZone: string): string {
   return new Date(assignment.startsAt).toLocaleTimeString(getLocale(), { timeZone, hour: '2-digit', minute: '2-digit' })
 }
 
-/** In its room, or with its group ("Cleaning (NORTH)"). */
+/** In its room, or with its group ("Sample duty (NORTH)"). */
 function nameOf(assignment: ReminderAssignment): string {
   const name = noticePartName(assignment.assignmentName, assignment.room)
   return assignment.group == null
@@ -135,8 +135,9 @@ export const programmeAssignmentReminder = defineNotificationType({
   example: EXAMPLE,
 })
 
-// The same evening, to a group's overseer and assistant, for the duties their group holds tomorrow: its own choice, on
-// the page of who leads a group only. Same delay rule as above.
+// The same evening, to a group's overseer and assistant, for the duties their group holds tomorrow. Its own
+// preference, listed on the notifications page for group leaders only (`audience: { groupLeader: true }`). Same delay
+// rule as above.
 export const programmeGroupDutyReminder = defineNotificationType({
   type: GROUP_DUTY_REMINDER_TYPE,
   category: { key: 'programme', label: () => m.notification_category_programme() },

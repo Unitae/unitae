@@ -38,7 +38,9 @@ interface TomorrowsAssignment {
   event: { id: number; name: string; startDate: Date; allDay: boolean; templateId: number | null }
 }
 
-/** How many people a run reminded, and for how many the reminder could not be written (the job then fails). */
+/**
+ * How many reminders a run wrote (a person may get one of each kind), and how many it could not (the job then fails).
+ */
 export interface RemindersRun {
   sent: number
   failed: number
@@ -47,9 +49,10 @@ export interface RemindersRun {
 const NONE: RemindersRun = { sent: 0, failed: 0 }
 
 /**
- * The evening before, from 18:00 in the congregation's zone: one notice to each person given an assignment tomorrow,
- * listing them, of published schedules only; and one to the overseer and the assistant of each group holding a duty
- * tomorrow, listing its duties. An assignment its person was told of today is left out: they just heard. A person
+ * The evening before, from 18:00 in the congregation's zone, of published schedules only: one notice to each person
+ * given an assignment tomorrow, listing them; and one to each overseer and assistant of a group holding a duty
+ * tomorrow, listing the duties of the groups they lead (whoever leads the group that evening). An assignment its
+ * person was told of today is left out: they just heard. A person
  * reminded already this evening is not reminded again of the same kind, whatever became of that reminder (a delivery
  * that failed is not retried: the bell and the push may have gone), so the hourly job may run as often as it likes.
  */
@@ -76,9 +79,10 @@ export async function remindTomorrowsAssignments(
   const reminders = new Map<string, { kind: ReminderKind; recipientId: number; assignments: TomorrowsAssignment[] }>()
   for (const each of found) {
     const account = accounts.get(each.target.memberId)
+    if (account == null) continue
     const kind = each.target.group == null ? KINDS.own : KINDS.group
     const key = `${kind.type}:${account}`
-    if (account == null || reminded.has(key) || told.has(`${each.target.entityId}:${account}`)) continue
+    if (reminded.has(key) || told.has(`${each.target.entityId}:${account}`)) continue
     const reminder = reminders.get(key) ?? { kind, recipientId: account, assignments: [] }
     reminder.assignments.push(each)
     reminders.set(key, reminder)
