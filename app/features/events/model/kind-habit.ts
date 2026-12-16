@@ -47,3 +47,18 @@ export function kindHabit(rules: HabitRule[], today: string): KindHabit {
     endTime: latest?.endTime ?? DEFAULT_HOURS.endTime,
   }
 }
+
+/**
+ * The hours a kind's meeting had on a past `day` (`YYYY-MM-DD`): those of its repetition held that weekday on that day,
+ * else its habit on that day. « Ajouter une réunion » starts from them.
+ */
+export function hoursOn(rules: HabitRule[], day: string): { startTime: string; endTime: string } {
+  const weekDay = new Date(`${day}T12:00:00Z`).getUTCDay()
+  const [held] = rules
+    .filter(
+      rule => rule.weekDay === weekDay && rule.validFrom <= day && (rule.validUntil == null || rule.validUntil >= day),
+    )
+    .sort(latestFirst)
+  const { startTime, endTime } = held ?? kindHabit(rules, day)
+  return { startTime, endTime }
+}
