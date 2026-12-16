@@ -113,7 +113,9 @@ An event is the calendar entry:
 
 - `name`, `description`, `startDate`, `endDate` (a day, or first and last day), `allDay`;
 - `templateId`: its type (`null` for an event of no type, such as one from an old import);
-- `origin`: `job`, `manual` or `import`, who created it. Never inferred from a null author;
+- `origin`: how it came to be: `job`, `manual`, `import` or `attendance` (added afterwards to record its counts, see
+  [Meeting Attendance](./meeting-attendance.md#meetings-added-or-removed-from-attendance)). Never inferred from a null
+  author;
 - `createdById`: the account that created it (null for the job);
 - `recurrenceRuleId` and `occurrenceDay`, when it belongs to a repetition;
 - `changedOnce`, `contentChangedAt`, `restricted` (see [Audience](#audience));

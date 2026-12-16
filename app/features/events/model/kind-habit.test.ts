@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type HabitRule, kindHabit } from './kind-habit'
+import { type HabitRule, hoursOn, kindHabit } from './kind-habit'
 
 const TODAY = '2026-12-02'
 let id = 0
@@ -62,5 +62,54 @@ describe('kindHabit', () => {
     expect(kindHabit([ended, toCome], TODAY)).toMatchObject({ startTime: '10:00', usualDay: 1, count: 1 })
     // Stopped: its hours still fit a new one; it has no usual day any more.
     expect(kindHabit([ended], TODAY)).toMatchObject({ startTime: '08:00', usualDay: null, latestDay: 4, count: 0 })
+  })
+})
+
+describe('hoursOn', () => {
+  // Thursday 4 June 2026 and Sunday 7 June 2026.
+  const THURSDAY = '2026-06-04'
+  const SUNDAY = '2026-06-07'
+
+  it('is the hours of the repetition held that weekday on that day', () => {
+    const rules = [
+      rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-01-01' }),
+      rule({ weekDay: 0, startTime: '10:00', endTime: '11:45', validFrom: '2026-01-01' }),
+    ]
+    expect(hoursOn(rules, THURSDAY)).toEqual({ startTime: '19:00', endTime: '20:45' })
+    expect(hoursOn(rules, SUNDAY)).toEqual({ startTime: '10:00', endTime: '11:45' })
+  })
+
+  it('is the one in force on that day, not today’s', () => {
+    const rules = [
+      rule({ weekDay: 4, startTime: '18:30', endTime: '20:15', validFrom: '2025-09-01', validUntil: '2026-08-31' }),
+      rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-09-01' }),
+    ]
+    expect(hoursOn(rules, THURSDAY)).toEqual({ startTime: '18:30', endTime: '20:15' })
+  })
+
+  // A meeting added on another weekday than its type's, or of a type that never came back: nobody knows its hours.
+  it('is unknown when no repetition holds that weekday on that day', () => {
+    const rules = [rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-01-01' })]
+    expect(hoursOn(rules, SUNDAY)).toBeNull()
+    expect(hoursOn(rules, '2025-06-05')).toBeNull()
+    expect(hoursOn([], THURSDAY)).toBeNull()
+  })
+
+  it('counts a repetition’s first and last day in it', () => {
+    const rules = [
+      rule({ weekDay: 4, startTime: '18:30', endTime: '20:15', validFrom: '2025-09-04', validUntil: '2026-08-27' }),
+      rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-09-03' }),
+    ]
+    expect(hoursOn(rules, '2026-08-27')).toEqual({ startTime: '18:30', endTime: '20:15' })
+    expect(hoursOn(rules, '2026-09-03')).toEqual({ startTime: '19:00', endTime: '20:45' })
+    expect(hoursOn(rules, '2025-08-28')).toBeNull()
+  })
+
+  it('is the latest repetition’s when several hold that weekday', () => {
+    const rules = [
+      rule({ id: 901, weekDay: 4, startTime: '18:00', endTime: '19:45', validFrom: '2026-01-01' }),
+      rule({ id: 902, weekDay: 4, startTime: '19:30', endTime: '21:15', validFrom: '2026-03-01' }),
+    ]
+    expect(hoursOn(rules, THURSDAY)).toEqual({ startTime: '19:30', endTime: '21:15' })
   })
 })
