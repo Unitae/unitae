@@ -50,14 +50,30 @@ export function kindHabit(rules: HabitRule[], today: string): KindHabit {
 
 /**
  * The hours of a kind's meeting on `day` (`YYYY-MM-DD`): those of its repetition on that weekday in force that day, the
- * latest when several are. Null when none is: nobody knows them, and adding a meeting asks for them.
+ * latest when several are; else those of its repetition on that weekday closest in time, as a congregation arriving in
+ * Unitae repeats from then on the meetings it already held. Null when no repetition is on that weekday: nobody knows
+ * them, and adding a meeting asks for them.
  */
 export function hoursOn(rules: HabitRule[], day: string): { startTime: string; endTime: string } | null {
   const weekDay = new Date(`${day}T12:00:00Z`).getUTCDay()
-  const [held] = rules
+  const sameDay = rules.filter(rule => rule.weekDay === weekDay)
+  const closest =
+    heldOn(rules, day) ?? [...sameDay].sort((a, b) => distance(a, day) - distance(b, day) || latestFirst(a, b))[0]
+  return closest ? { startTime: closest.startTime, endTime: closest.endTime } : null
+}
+
+/** How many days lie between `day` and a repetition it falls outside of. */
+function distance(rule: HabitRule, day: string): number {
+  const days = (from: string, to: string) => Math.abs(Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`))
+  return day < rule.validFrom ? days(day, rule.validFrom) : days(rule.validUntil ?? day, day)
+}
+
+/** The kind's repetition on `day`'s weekday in force that day, the latest when several are; undefined when none is. */
+export function heldOn(rules: HabitRule[], day: string): HabitRule | undefined {
+  const weekDay = new Date(`${day}T12:00:00Z`).getUTCDay()
+  return rules
     .filter(
       rule => rule.weekDay === weekDay && rule.validFrom <= day && (rule.validUntil == null || rule.validUntil >= day),
     )
-    .sort(latestFirst)
-  return held ? { startTime: held.startTime, endTime: held.endTime } : null
+    .sort(latestFirst)[0]
 }

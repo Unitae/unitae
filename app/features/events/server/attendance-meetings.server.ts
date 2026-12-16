@@ -25,8 +25,8 @@ const counted = (attendanceKind: string | null | undefined) =>
 const WHOLE_DAY = { startTime: '', endTime: '' }
 
 /**
- * The meeting's hours: those given, else those its type's repetition had on that weekday that day (hoursOn). Asked for
- * when it had none, and refused under their field when wrong.
+ * The meeting's hours: those given, else those of its type's repetition on that weekday, in force that day or closest
+ * to it (hoursOn). Asked for when the type has none on that weekday, and refused under their field when wrong.
  */
 async function hoursOf(
   db: TransactionClient,
@@ -48,8 +48,8 @@ async function hoursOf(
 
 /**
  * "Add a meeting": a meeting of a counted type on `day` (a local day, today or before, however far back), to record its
- * attendance. At the hours given, else those its type's repetition had on that weekday that day, asked for when it had
- * none (hoursOf); a type lasting whole days takes none. Made without a schedule (a program can be created on its page
+ * attendance. At the hours given, else those of its type's repetition on that weekday, asked for when it has none
+ * (hoursOf); a type lasting whole days takes none. Made without a schedule (a program can be created on its page
  * later), for the type's audience, with `origin = 'attendance'`. A day the type already has a meeting on is refused,
  * naming it (ProgrammeExistsError), as "Create a new event" does. It is made outside any repetition; the job may later
  * link it to the one whose exact hours it has, but never moves it, re-anchors it or gives it schedules: it is not the
