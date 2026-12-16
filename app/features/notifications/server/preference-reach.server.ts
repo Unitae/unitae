@@ -9,8 +9,10 @@ import { NOTIFICATION_REGISTRY } from './registry.server'
 export interface NotificationReader {
   accountId: number
   congregationId: number
-  /** Its publisher record, if linked to one: the only accounts a part or a service can be attributed to. */
-  memberId: number | null
+  /** Linked to a publisher record: the only accounts a part or a service can be attributed to. */
+  hasMember: boolean
+  /** Its record is a group's overseer or assistant, who hold no permission for the group's duties. */
+  leadsGroup: boolean
   /** Its effective permissions, for types sent to whoever took an action. */
   permissions: ReadonlySet<Permission>
 }
@@ -39,32 +41,19 @@ export async function reachableNotificationTypes(
     return answer
   }
 
-  let leadsGroup: Promise<boolean> | undefined
-  const leads = () => {
-    leadsGroup ??=
-      reader.memberId == null
-        ? Promise.resolve(false)
-        : db.publisherGroup
-            .findFirst({
-              where: {
-                congregationId: reader.congregationId,
-                OR: [{ responsibleId: reader.memberId }, { deputyId: reader.memberId }],
-              },
-              select: { id: true },
-            })
-            .then(group => group != null)
-    return leadsGroup
-  }
-
   const reachable = new Set<string>()
   for (const definition of definitions) {
     const role = recipientRoleOf(definition)
     const audience = definition.audience
     let reaches = true
     if (role) reaches = await receives(role)
-    else if (audience && 'member' in audience) reaches = reader.memberId != null
-    else if (audience && 'groupLeader' in audience) reaches = await leads()
-    else if (audience) reaches = reader.permissions.has(audience.permission)
+    else if (audience && 'member' in audience) reaches = reader.hasMember
+    else if (audience && 'groupLeader' in audience) reaches = reader.leadsGroup
+    else if (audience && 'permission' in audience) reaches = reader.permissions.has(audience.permission)
+    else if (audience) {
+      const unknown: never = audience
+      throw new Error(`Audience not handled: ${JSON.stringify(unknown)}`)
+    }
     if (reaches) reachable.add(definition.type)
   }
   return reachable

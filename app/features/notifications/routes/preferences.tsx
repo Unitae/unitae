@@ -51,7 +51,8 @@ export function loader({ context }: Route.LoaderArgs) {
     const reachable = await reachableNotificationTypes(db, {
       accountId: account.id,
       congregationId: account.congregationId,
-      memberId: account.memberId,
+      hasMember: account.memberId != null,
+      leadsGroup: account.member?.responsibleFor != null || account.member?.deputyFor != null,
       permissions,
     })
     const noMail = new Set(preferences.filter(p => !p.enabled).map(p => p.notificationType))
