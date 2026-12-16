@@ -50,14 +50,41 @@ export function kindHabit(rules: HabitRule[], today: string): KindHabit {
 
 /**
  * The hours of a kind's meeting on `day` (`YYYY-MM-DD`): those of its repetition on that weekday in force that day, the
- * latest when several are. Null when none is: nobody knows them, and adding a meeting asks for them.
+ * latest when several are; else those of its repetition on that weekday closest in time, as a congregation arriving in
+ * Unitae repeats from then on the meetings it already held, or as it held them before it stopped. Null when no repetition
+ * is on that weekday: nobody knows them, and adding a meeting asks for them.
  */
 export function hoursOn(rules: HabitRule[], day: string): { startTime: string; endTime: string } | null {
+  const closest = closestOn(rules, day)
+  return closest ? { startTime: closest.rule.startTime, endTime: closest.rule.endTime } : null
+}
+
+/**
+ * The kind's repetition on `day`'s weekday that `day` is closest to, with how far it lies (0 when in force that day; in
+ * milliseconds, only ever compared): in force first, the latest when several are, else the nearest in time.
+ */
+export function closestOn(rules: HabitRule[], day: string): { rule: HabitRule; distance: number } | undefined {
+  const held = heldOn(rules, day)
+  if (held) return { rule: held, distance: 0 }
   const weekDay = new Date(`${day}T12:00:00Z`).getUTCDay()
-  const [held] = rules
+  const [rule] = rules
+    .filter(candidate => candidate.weekDay === weekDay)
+    .sort((a, b) => distance(a, day) - distance(b, day) || latestFirst(a, b))
+  return rule ? { rule, distance: distance(rule, day) } : undefined
+}
+
+/** How far `day` lies from a repetition it falls outside of, in milliseconds: only ever compared. */
+function distance(rule: HabitRule, day: string): number {
+  const apart = (from: string, to: string) => Math.abs(Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`))
+  return day < rule.validFrom ? apart(day, rule.validFrom) : apart(rule.validUntil ?? day, day)
+}
+
+/** The kind's repetition on `day`'s weekday in force that day, the latest when several are; undefined when none is. */
+function heldOn(rules: HabitRule[], day: string): HabitRule | undefined {
+  const weekDay = new Date(`${day}T12:00:00Z`).getUTCDay()
+  return rules
     .filter(
       rule => rule.weekDay === weekDay && rule.validFrom <= day && (rule.validUntil == null || rule.validUntil >= day),
     )
-    .sort(latestFirst)
-  return held ? { startTime: held.startTime, endTime: held.endTime } : null
+    .sort(latestFirst)[0]
 }

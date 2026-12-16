@@ -1,5 +1,5 @@
 import { Panel, SegmentedControl, Status, StatusIcon } from '@unitae/ui'
-import { ChevronRight, Pencil } from 'lucide-react'
+import { ChevronRight, Pencil, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type {
@@ -30,6 +30,8 @@ interface AttendanceMeetingListProps {
   onToggle: (key: string) => void
   /** Holds « Corriger l’assistance »: a meeting to complete offers « Compléter ». */
   canComplete: boolean
+  /** "Add" on a week without a meeting, for whoever may add one; absent otherwise. */
+  onAddOff?: (row: Extract<MonthRow, { type: 'off' }>) => void
 }
 
 const CELL = 'h-10 px-3.5 text-sm'
@@ -87,6 +89,7 @@ export function AttendanceMeetingList({
   open,
   onToggle,
   canComplete,
+  onAddOff,
 }: AttendanceMeetingListProps) {
   const locale = getLocale()
   const monthName = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -163,6 +166,7 @@ export function AttendanceMeetingList({
                           day={day}
                           count={count}
                           canComplete={canComplete}
+                          onAddOff={onAddOff}
                         />
                       ))}
                     </tbody>
@@ -216,9 +220,11 @@ function Row({
   day,
   count,
   canComplete,
+  onAddOff,
 }: {
   row: MonthRow
   canComplete: boolean
+  onAddOff: AttendanceMeetingListProps['onAddOff']
   selected: boolean
   onSelect: AttendanceMeetingListProps['onSelect']
   day: (date: Date | string) => string
@@ -228,15 +234,31 @@ function Row({
   const weekOf = (date: string) =>
     new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(date))
   if (row.type === 'off') {
+    const week = weekOf(`${row.monday}T12:00:00Z`)
     return (
-      <tr className="border-border border-t text-faint">
+      <tr className="group border-border border-t text-faint">
         <td className={cn(CELL, 'w-40 max-md:hidden')}>
           <StateCell state="off" />
         </td>
-        <td className={CELL} colSpan={5}>
-          {m.attendance_week_of({ date: weekOf(`${row.monday}T12:00:00Z`) })}
+        <td className={CELL} colSpan={onAddOff ? 4 : 5}>
+          {m.attendance_week_of({ date: week })}
           <span> · {kindLabel(row.kind)}</span>
         </td>
+        {onAddOff && (
+          <td className={cn(CELL, 'w-28 text-right max-md:h-auto max-md:py-1.5')}>
+            {/* On hover and keyboard focus on a desktop, always on a phone, where it is a 44 px button. */}
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={m.attendance_off_add_label({ date: week })}
+              className="max-md:h-11 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100"
+              onClick={() => onAddOff(row)}
+            >
+              <Plus aria-hidden="true" />
+              {m.attendance_off_add()}
+            </Button>
+          </td>
+        )}
       </tr>
     )
   }

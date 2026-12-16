@@ -15,7 +15,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:midweek-ahead-5>",
@@ -31,7 +32,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:weekend-ahead-4>",
@@ -47,7 +49,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:midweek-ahead-4>",
@@ -63,7 +66,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:weekend-ahead-3>",
@@ -79,7 +83,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:midweek-ahead-3>",
@@ -95,7 +100,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:weekend-ahead-2>",
@@ -111,7 +117,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:midweek-ahead-2>",
@@ -127,7 +134,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:weekend-ahead-1>",
@@ -143,7 +151,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": false
     },
     {
       "eventId": "<event:midweek-ahead-1>",
@@ -159,7 +168,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:weekend-3>",
@@ -175,7 +185,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:midweek-3>",
@@ -191,7 +202,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:memorial-1>",
@@ -207,7 +219,8 @@
       "online": 21,
       "onlineAt": "2027-03-03T09:00:00.000Z",
       "onlineBy": null,
-      "onlineById": "<account:admin>"
+      "onlineById": "<account:admin>",
+      "hasSchedules": true
     },
     {
       "eventId": "<event:weekend-2>",
@@ -223,7 +236,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:midweek-2>",
@@ -239,7 +253,8 @@
       "online": null,
       "onlineAt": null,
       "onlineBy": null,
-      "onlineById": null
+      "onlineById": null,
+      "hasSchedules": true
     },
     {
       "eventId": "<event:weekend-1>",
@@ -255,7 +270,8 @@
       "online": 9,
       "onlineAt": "2027-03-03T09:00:00.000Z",
       "onlineBy": null,
-      "onlineById": "<account:admin>"
+      "onlineById": "<account:admin>",
+      "hasSchedules": true
     },
     {
       "eventId": "<event:midweek-1>",
@@ -271,7 +287,8 @@
       "online": 12,
       "onlineAt": "2027-03-03T09:00:00.000Z",
       "onlineBy": null,
-      "onlineById": "<account:admin>"
+      "onlineById": "<account:admin>",
+      "hasSchedules": true
     }
   ],
   "lastWeek": [
@@ -304,7 +321,8 @@
       "online": 12,
       "onlineAt": "2027-03-03T09:00:00.000Z",
       "onlineBy": null,
-      "onlineById": "<account:admin>"
+      "onlineById": "<account:admin>",
+      "hasSchedules": true
     }
   ],
   "nextCounted": {

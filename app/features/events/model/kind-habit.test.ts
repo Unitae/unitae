@@ -87,12 +87,26 @@ describe('hoursOn', () => {
     expect(hoursOn(rules, THURSDAY)).toEqual({ startTime: '18:30', endTime: '20:15' })
   })
 
-  // A meeting added on another weekday than its type's, or of a type that never came back: nobody knows its hours.
-  it('is unknown when no repetition holds that weekday on that day', () => {
+  // A meeting added on a weekday its type never repeats on: nobody knows its hours.
+  it('is unknown when no repetition is on that weekday', () => {
     const rules = [rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-01-01' })]
     expect(hoursOn(rules, SUNDAY)).toBeNull()
-    expect(hoursOn(rules, '2025-06-05')).toBeNull()
     expect(hoursOn([], THURSDAY)).toBeNull()
+  })
+
+  // A congregation arriving in Unitae repeats its meetings from then on: those it held before had the same hours.
+  it('is the closest repetition on that weekday when none was in force that day', () => {
+    const rules = [
+      rule({ weekDay: 4, startTime: '18:30', endTime: '20:15', validFrom: '2026-01-01', validUntil: '2026-03-31' }),
+      rule({ weekDay: 4, startTime: '19:00', endTime: '20:45', validFrom: '2026-09-03', validUntil: '2026-12-31' }),
+    ]
+    // Before the first: the first.
+    expect(hoursOn(rules, '2025-06-05')).toEqual({ startTime: '18:30', endTime: '20:15' })
+    // Between them, nearer the first, then nearer the second.
+    expect(hoursOn(rules, '2026-04-02')).toEqual({ startTime: '18:30', endTime: '20:15' })
+    expect(hoursOn(rules, '2026-08-27')).toEqual({ startTime: '19:00', endTime: '20:45' })
+    // After the last: the last.
+    expect(hoursOn(rules, '2027-02-04')).toEqual({ startTime: '19:00', endTime: '20:45' })
   })
 
   it('counts a repetition’s first and last day in it', () => {
@@ -102,7 +116,8 @@ describe('hoursOn', () => {
     ]
     expect(hoursOn(rules, '2026-08-27')).toEqual({ startTime: '18:30', endTime: '20:15' })
     expect(hoursOn(rules, '2026-09-03')).toEqual({ startTime: '19:00', endTime: '20:45' })
-    expect(hoursOn(rules, '2025-08-28')).toBeNull()
+    // A Thursday before both: the first one's.
+    expect(hoursOn(rules, '2025-08-28')).toEqual({ startTime: '18:30', endTime: '20:15' })
   })
 
   it('is the latest repetition’s when several hold that weekday', () => {

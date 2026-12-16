@@ -4,6 +4,7 @@ import type { AttendanceViewer } from '~/features/events/model/attendance-entry'
 import { serviceYearFrom } from '~/features/events/model/attendance-overview'
 import {
   countsAnyMeeting,
+  listAddableKinds,
   listAttendanceServiceYears,
   listMeetingsUnderWay,
   listServiceYearAttendance,
@@ -65,6 +66,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
       })
       const counting = await countsAnyMeeting(db, congregationId)
       const exportYears = await listAttendanceServiceYears(db, { congregationId, timeZone: timezone, now })
+      // The types "Add a meeting" offers: only for whoever corrects attendance.
+      const addable = rights.canCorrect ? await listAddableKinds(db, congregationId) : []
       return {
         mode: 'year' as const,
         meetings,
@@ -76,6 +79,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
         viewer,
         counting,
         exportYears,
+        addable,
         canManageTemplates: permissions.has(Permission.CanManageProgramTemplates),
       }
     }
