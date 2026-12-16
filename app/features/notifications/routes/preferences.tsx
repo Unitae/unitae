@@ -97,36 +97,39 @@ export default function NotificationPreferencesPage({ loaderData }: Route.Compon
       {categories.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.account_notifications_empty()}</p>
       ) : (
-        <Panel className="overflow-x-auto" data-notification-choices="">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b text-faint text-xs uppercase tracking-wide">
-                <th scope="col" className="px-4.5 py-2.5 text-left font-medium">
-                  {m.push_column_notice()}
-                </th>
-                <th scope="col" className="w-20 px-2 py-2.5 text-center font-medium">
-                  {m.push_column_email()}
-                </th>
-                <th scope="col" className="w-20 px-2 py-2.5 text-center font-medium">
-                  {m.push_column_push()}
-                </th>
-              </tr>
-            </thead>
-            {categories.map(category => (
-              <tbody key={category.key}>
-                <tr className="border-b bg-sidebar">
-                  <th scope="rowgroup" colSpan={3} className="px-4.5 py-2 text-left font-semibold">
-                    {category.label}
-                    {category.hint && <span className="ml-2 font-normal text-faint">{category.hint}</span>}
+        // The help capture frames this: Panel passes no attribute through.
+        <div data-notification-choices="">
+          <Panel className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b text-faint text-xs uppercase tracking-wide">
+                  <th scope="col" className="px-4.5 py-2.5 text-left font-medium">
+                    {m.push_column_notice()}
+                  </th>
+                  <th scope="col" className="w-20 px-2 py-2.5 text-center font-medium">
+                    {m.push_column_email()}
+                  </th>
+                  <th scope="col" className="w-20 px-2 py-2.5 text-center font-medium">
+                    {m.push_column_push()}
                   </th>
                 </tr>
-                {category.types.map(type => (
-                  <PreferenceRow key={type.type} type={type} />
-                ))}
-              </tbody>
-            ))}
-          </table>
-        </Panel>
+              </thead>
+              {categories.map(category => (
+                <tbody key={category.key}>
+                  <tr className="border-b bg-sidebar">
+                    <th scope="rowgroup" colSpan={3} className="px-4.5 py-2 text-left font-semibold">
+                      {category.label}
+                      {category.hint && <span className="ml-2 font-normal text-faint">{category.hint}</span>}
+                    </th>
+                  </tr>
+                  {category.types.map(type => (
+                    <PreferenceRow key={type.type} type={type} />
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </Panel>
+        </div>
       )}
       <p className="text-faint text-sm leading-relaxed">
         {m.push_matrix_note()} {m.account_notifications_note()}
