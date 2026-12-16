@@ -28,7 +28,7 @@ Não aparece **As minhas próximas designações**? A sua conta não está assoc
 
 ## Um serviço do seu grupo
 
-Um serviço pode ser confiado ao seu grupo de serviço de campo. Aparece então em **As minhas próximas designações** de cada um dos membros, com **O seu grupo**, e no calendário. Só o superintendente e o ajudante do grupo recebem um e-mail, nunca o lembrete da véspera, e **Requer atenção** não o lembra.
+Um serviço pode ser confiado ao seu grupo de serviço de campo. Aparece então em **As minhas próximas designações** de cada um dos membros, com **O seu grupo**, e no calendário. Só o superintendente e o ajudante do grupo recebem um e-mail, mas não o lembrete da véspera, e **Requer atenção** não o assinala.
 
 ## Por e-mail
 

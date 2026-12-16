@@ -28,7 +28,7 @@ No **My upcoming assignments**? Your account is not linked to a record of the co
 
 ## A service of your group
 
-A service may be given to your field service group. It then shows in **My upcoming assignments** of each of its members, with **Your group**, and in their calendar. Only the group’s overseer and assistant get an e-mail, never the evening’s reminder, and **Needs attention** does not remind you of it.
+A service may be given to your field service group. It then shows in **My upcoming assignments** of each of its members, with **Your group**, and in their calendar. Only the group’s overseer and assistant get an e-mail, but not the evening reminder, and **Needs attention** does not show it.
 
 ## By e-mail
 

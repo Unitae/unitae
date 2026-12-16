@@ -172,11 +172,11 @@ each person's choices applying. Reminders are on by default.
 
 - **Tomorrow's assignments** (`programme.assignment.reminder`, `remindTomorrowsAssignments`). From 18:00 in the
   congregation's zone (`reminderEvening`), each person with an assignment of tomorrow's events in a published schedule
-  gets one notice listing them. Not a duty a group holds (its overseer and assistant get no reminder for it yet), nor an assignment
-  its person was told of since the day began (an `assigned` notice sent or still waiting, whatever the person's channels
-  for that type): they just heard. Its words are the reader's own assignments, each with its time (the title says
-  tomorrow), written out when read in the reader's language and the congregation's zone. Its payload is checked when
-  written, so one the bell could not read fails the job at once.
+  gets one notice listing them. Not a duty a group holds (its overseer and assistant get no reminder for it yet), nor
+  an assignment its person was told of since the day began (an `assigned` notice sent or still waiting, whatever the
+  person's channels for that type): they just heard. Its words are the reader's own assignments, each with its time
+  (the title says tomorrow), written out when read in the reader's language and the congregation's zone. Its payload
+  is checked when written, so one the bell could not read fails the job at once.
 - **Once an evening.** The notice is written as a waiting `NotificationEvent` (`leavesAt` now), keyed on its day
   (`AssignmentReminder` / `20261217`): each hourly run until midnight reads who was reminded already and reminds only
   the others, so a worker down at 18:00 still reminds that evening and a run that comes again sends nothing twice. Two

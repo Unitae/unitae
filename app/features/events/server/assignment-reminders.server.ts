@@ -20,7 +20,7 @@ const logger = createLogger('assignment-reminders')
  */
 const REMINDER_ENTITY = 'AssignmentReminder'
 /** Two runs of one congregation's evening (an old worker and a new one during a rollout) wait for each other. */
-const REMINDER_LOCK = 880
+const REMINDER_LOCK = 1_000_008
 const dayNumber = (day: string) => Number(day.replaceAll('-', ''))
 
 interface TomorrowsAssignment {
@@ -97,7 +97,12 @@ export async function remindTomorrowsAssignments(
       return true
     }).catch(error => {
       if (error instanceof SavepointLostError) throw error
-      logger.error('Assignment reminder not written', { congregationId, recipientId, error })
+      logger.error('Assignment reminder not written', {
+        congregationId,
+        recipientId,
+        error,
+        cause: error instanceof Error ? error.cause : undefined,
+      })
       return false
     })
     if (ok) run.sent++

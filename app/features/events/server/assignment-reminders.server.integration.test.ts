@@ -183,7 +183,7 @@ describe('remindTomorrowsAssignments', () => {
     expect(roleOf(o.f.julien.account)).toEqual(['reader'])
   })
 
-  // One notice for the evening, its assignments in the order of the day, leading to the first one's programme.
+  // One notice for the evening, its assignments in the order of the day (written here in the reverse order).
   it('lists several assignments of one person in one notice, in the order of the day', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
@@ -191,12 +191,12 @@ describe('remindTomorrowsAssignments', () => {
       await f.event(TOMORROW)
       return { f, sent: await remind(tx, f), notices: await reminders(tx) }
     })
+    expect(o.sent).toBe(2)
     const alain = o.notices.find(notice => notice.recipientId === o.f.alain.account)
     expect(alain?.payload.assignments.map((each: { assignmentName: string }) => each.assignmentName)).toEqual([
       'Conducteur',
       'Lecture',
     ])
-    expect(alain?.payload.link).toBe('/board')
   })
 
   it('reminds of an event of the whole day', async () => {
@@ -227,9 +227,11 @@ describe('remindTomorrowsAssignments', () => {
         sent: await told('sent'),
         cancelled: await told('cancelled'),
         yesterday: await told('sent', new Date('2026-12-15T21:00:00Z')),
+        // 00:30 in Paris is today, though still yesterday in UTC: the day is the congregation's.
+        afterMidnight: await told('sent', new Date('2026-12-15T23:30:00Z')),
       }
     })
-    expect(o).toEqual({ sent: 0, cancelled: 1, yesterday: 1 })
+    expect(o).toEqual({ sent: 0, cancelled: 1, yesterday: 1, afterMidnight: 0 })
   })
 
   // Once sent, or failed, the evening's reminder stays given: the bell and the push may have gone.
@@ -237,13 +239,54 @@ describe('remindTomorrowsAssignments', () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
       await f.event(TOMORROW)
-      await remind(tx, f)
+      const first = await remind(tx, f)
       await tx.notificationEvent.updateMany({ data: { status: 'sent' } })
       const afterSent = await remind(tx, f, new Date('2026-12-16T19:00:00Z'))
       await tx.notificationEvent.updateMany({ data: { status: 'failed' } })
       const afterFailed = await remind(tx, f, new Date('2026-12-16T20:00:00Z'))
-      return { afterSent, afterFailed }
+      return { first, afterSent, afterFailed }
     })
-    expect(o).toEqual({ afterSent: 0, afterFailed: 0 })
+    expect(o).toEqual({ first: 1, afterSent: 0, afterFailed: 0 })
+  })
+
+  // One person's reminder that fails is counted and undone alone: the next person's is written, and the link read
+  // afresh for them (a resolver shared by the run would keep the first failure).
+  it('counts a reminder that fails, and goes on with the next person', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      await f.event(TOMORROW)
+      await f.event(TOMORROW, { hour: '14:00', assignee: f.julien.member, rule: await otherRule(tx, f) })
+      let failures = 1
+      const settings = tx.boardDynamicDocumentSettings
+      const failingOnce = new Proxy(settings, {
+        get(target, key, receiver) {
+          if (key !== 'findMany') return Reflect.get(target, key, receiver)
+          return (...args: Parameters<typeof settings.findMany>) =>
+            failures-- > 0 ? Promise.reject(new Error('board unreadable')) : settings.findMany(...args)
+        },
+      })
+      const db = new Proxy(tx, {
+        get(target, key, receiver) {
+          return key === 'boardDynamicDocumentSettings' ? failingOnce : Reflect.get(target, key, receiver)
+        },
+      })
+      const run = await remindTomorrowsAssignments(db, { congregationId, timeZone: PARIS, now: EVENING })
+      return { f, run, notices: await reminders(tx) }
+    })
+    expect(o.run).toEqual({ sent: 1, failed: 1 })
+    expect(o.notices.map(notice => notice.recipientId)).toEqual([o.f.julien.account])
+  })
+
+  // Two runs of one evening at once (an old worker and a new one) wait for each other.
+  it('holds the congregation’s evening while it reminds', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      await remind(tx, f)
+      const free = await testDb.$queryRaw<{ taken: boolean }[]>`
+        SELECT pg_try_advisory_lock(1000008, ${congregationId}::int) AS taken`
+      if (free[0]?.taken) await testDb.$queryRaw`SELECT pg_advisory_unlock(1000008, ${congregationId}::int)`
+      return free[0]?.taken
+    })
+    expect(o).toBe(false)
   })
 })

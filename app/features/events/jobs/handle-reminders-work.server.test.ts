@@ -31,6 +31,8 @@ describe('handleRemindersWork', () => {
     await handleRemindersWork(job)
 
     expect(vi.mocked(withScope).mock.calls.map(call => call[0])).toEqual([1, 2])
+    // A large congregation's evening may hold its transaction for a minute.
+    expect(vi.mocked(withScope).mock.calls[0]?.[2]).toEqual({ timeout: 60_000 })
     expect(vi.mocked(remindTomorrowsAssignments).mock.calls.map(call => call[1].timeZone)).toEqual([
       'Europe/Paris',
       'America/Montreal',
