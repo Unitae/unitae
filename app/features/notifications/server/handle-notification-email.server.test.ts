@@ -51,7 +51,7 @@ const { handleDigestEmail, handleInstantEmail } = await import('./handle-notific
 const { unscopedDb } = await import('~/shared/infra/db.server')
 const { resolveCongregation } = await import('~/shared/domain/congregation.server')
 const { sendEmail } = await import('~/shared/infra/mailer.server')
-const { resolveRoleRecipients: resolveRecipients } = await import('./resolve-recipients.server')
+const { resolveRoleRecipients } = await import('./resolve-recipients.server')
 const { runInWorkerContext } = await import('~/shared/utils/worker-locale.server')
 const { getLocale } = await import('~/i18n/paraglide/runtime')
 
@@ -195,7 +195,7 @@ describe('handleInstantEmail — recipientId branch (targets a specific user)', 
 
 describe('handleInstantEmail — recipientRole branch (targets everyone with a permission)', () => {
   it('resolves recipients and sends one email per person', async () => {
-    vi.mocked(resolveRecipients).mockResolvedValue([
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
       { userId: 1, email: 'a@test.org', firstname: 'Alice' },
       { userId: 2, email: 'b@test.org', firstname: null },
     ] as never)
@@ -216,7 +216,9 @@ describe('handleInstantEmail — recipientRole branch (targets everyone with a p
   })
 
   it('sends nothing when the payload fails schema validation', async () => {
-    vi.mocked(resolveRecipients).mockResolvedValue([{ userId: 1, email: 'a@test.org', firstname: 'Alice' }] as never)
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 1, email: 'a@test.org', firstname: 'Alice' },
+    ] as never)
 
     // board.document.expiring requires a non-empty documents array
     await handleInstantEmail({
@@ -229,6 +231,8 @@ describe('handleInstantEmail — recipientRole branch (targets everyone with a p
     })
 
     expect(sendEmail).not.toHaveBeenCalled()
+    // Never behind the bell either: a row it could not word would count without showing.
+    expect(unscopedDb.inboxNotification.createMany).not.toHaveBeenCalled()
   })
 })
 
@@ -246,7 +250,7 @@ describe('handleInstantEmail — one language per recipient', () => {
   }
 
   it("writes each role recipient's email in that recipient's language", async () => {
-    vi.mocked(resolveRecipients).mockResolvedValue([
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
       { userId: 1, email: 'a@test.org', firstname: 'Alice', locale: 'fr', mailOff: false },
       { userId: 2, email: 'b@test.org', firstname: null, locale: null, mailOff: false },
     ])
@@ -314,7 +318,7 @@ describe('handleInstantEmail — transient mailer failures', () => {
   })
 
   it('recipientRole branch: one failure does not abort the fan-out or trigger a retry', async () => {
-    vi.mocked(resolveRecipients).mockResolvedValue([
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
       { userId: 1, email: 'a@test.org', firstname: 'Alice' },
       { userId: 2, email: 'b@test.org', firstname: 'Bob' },
       { userId: 3, email: 'c@test.org', firstname: 'Carol' },
@@ -452,7 +456,7 @@ describe('demo copies mail nobody, and keep their notices behind the bell', () =
 
   it('handleInstantEmail: does not send', async () => {
     vi.mocked(resolveCongregation).mockResolvedValue(COPY as never)
-    vi.mocked(resolveRecipients).mockResolvedValue([
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
       { userId: 9, email: 'visitor@demo.test', firstname: null, locale: null, mailOff: false },
     ])
 
@@ -473,6 +477,9 @@ describe('demo copies mail nobody, and keep their notices behind the bell', () =
 
   it('handleDigestEmail: does not send', async () => {
     vi.mocked(resolveCongregation).mockResolvedValue(COPY as never)
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 9, email: 'visitor@demo.test', firstname: null, locale: null, mailOff: false },
+    ])
 
     await handleDigestEmail({
       type: 'notification-digest',
@@ -490,6 +497,11 @@ describe('demo copies mail nobody, and keep their notices behind the bell', () =
     })
 
     expect(sendEmail).not.toHaveBeenCalled()
+    expect(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls[0]?.[0]).toMatchObject({
+      data: [{ userId: 9, source: 'event:11' }],
+    })
+    // Delivered, not died in the loop's catch: nothing marked failed.
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
   })
 })
 
@@ -527,7 +539,7 @@ describe('suspended congregations are gated out of the pipeline', () => {
       payload: JSON.stringify({ title: 'Removed doc' }),
     })
 
-    expect(resolveRecipients).not.toHaveBeenCalled()
+    expect(resolveRoleRecipients).not.toHaveBeenCalled()
     expect(sendEmail).not.toHaveBeenCalled()
   })
 
@@ -560,7 +572,9 @@ describe('suspended congregations are gated out of the pipeline', () => {
 
 describe('handleDigestEmail — success / failure partitioning', () => {
   it('marks nothing failed when every event renders (flush already marked them sent)', async () => {
-    vi.mocked(resolveRecipients).mockResolvedValue([{ userId: 1, email: 'a@test.org', firstname: 'Alice' }] as never)
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 1, email: 'a@test.org', firstname: 'Alice' },
+    ] as never)
 
     await handleDigestEmail({
       type: 'notification-digest',
@@ -590,7 +604,9 @@ describe('handleDigestEmail — success / failure partitioning', () => {
   })
 
   it('marks only the specific event IDs whose render failed as failed', async () => {
-    vi.mocked(resolveRecipients).mockResolvedValue([{ userId: 1, email: 'a@test.org', firstname: 'Alice' }] as never)
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 1, email: 'a@test.org', firstname: 'Alice' },
+    ] as never)
 
     await handleDigestEmail({
       type: 'notification-digest',
@@ -728,7 +744,7 @@ describe('handleDigestEmail — success / failure partitioning', () => {
 
 describe('handleDigestEmail — recipientId=0 role-fanout branch', () => {
   it('flips the event to failed when one role recipient mailer-fails, other recipients still receive it', async () => {
-    vi.mocked(resolveRecipients).mockResolvedValue([
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
       { userId: 1, email: 'a@test.org', firstname: 'Alice' },
       { userId: 2, email: 'b@test.org', firstname: 'Bob' },
       { userId: 3, email: 'c@test.org', firstname: 'Carol' },
@@ -787,7 +803,7 @@ describe('handleDigestEmail — recipientId=0 role-fanout branch', () => {
 
     // Drift between producer and NOTIFICATION_TYPES registry — treat as
     // permanent so it surfaces in ops rather than silently disappearing.
-    expect(resolveRecipients).not.toHaveBeenCalled()
+    expect(resolveRoleRecipients).not.toHaveBeenCalled()
     expect(sendEmail).not.toHaveBeenCalled()
     expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -901,6 +917,17 @@ describe('handleDigestEmail — several notices in one e-mail', () => {
       locale: null,
       member: null,
     } as never)
+  })
+
+  it('puts a batch behind the bell as one notice, keyed by all its events', async () => {
+    await digest([event('assigned'), event('assigned', { eventId: 2, eventDate: 'Sunday, 20 December' })])
+
+    const calls = vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls
+    expect(calls).toHaveLength(1)
+    const args = calls[0]?.[0] as unknown as { data: { payloads: unknown[]; source: string }[] } | undefined
+    const [row] = args?.data ?? []
+    expect(row?.payloads).toHaveLength(2)
+    expect(row?.source).toBe('event:100,101')
   })
 
   it('tells a batch’s assignments in one, the document they are all in its link', async () => {
@@ -1031,6 +1058,122 @@ describe('the bell gets every notice, whatever the reader chose for e-mail', () 
 
     expect(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls[0]?.[0]).toMatchObject({
       data: [{ source: 'event:501' }],
+    })
+  })
+})
+
+describe('who turned the e-mail off, by every path', () => {
+  const ON = { userId: 1, email: 'on@test.org', firstname: null, locale: null, mailOff: false }
+  const OFF = { userId: 2, email: 'off@test.org', firstname: null, locale: null, mailOff: true }
+  const rows = () =>
+    vi
+      .mocked(unscopedDb.inboxNotification.createMany)
+      .mock.calls.map(([args]) => (args as { data: { userId: number }[] }).data[0]?.userId)
+
+  it('instant, to a role: mails only who kept it, and puts it behind both bells', async () => {
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([ON, OFF])
+
+    await handleInstantEmail({
+      type: 'notification-instant',
+      congregationId: 42,
+      notificationType: 'board.document.deleted',
+      recipientId: null,
+      recipientRole: 'board-validator',
+      payload: JSON.stringify({ title: 'Doc' }),
+      deliveryId: 'd-1',
+    })
+
+    expect(vi.mocked(sendEmail).mock.calls.map(([mail]) => mail.to)).toEqual(['on@test.org'])
+    expect(rows()).toEqual([1, 2])
+  })
+
+  it('digest, to a role: the same', async () => {
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([ON, OFF])
+
+    await handleDigestEmail({
+      type: 'notification-digest',
+      congregationId: 42,
+      recipientId: 0,
+      events: [
+        {
+          type: 'board.document.created',
+          entityType: 'BoardDocument',
+          entityId: 1,
+          payload: '{"title":"A","documentId":1}',
+        },
+      ],
+      notificationEventIds: [5],
+    })
+
+    expect(vi.mocked(sendEmail).mock.calls.map(([mail]) => mail.to)).toEqual(['on@test.org'])
+    expect(rows()).toEqual([1, 2])
+  })
+
+  it('digest, to a named recipient: no e-mail, the bell still', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 2,
+      email: 'off@test.org',
+      firstname: null,
+      locale: null,
+      member: null,
+    } as never)
+    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 1 } as never)
+
+    await handleDigestEmail({
+      type: 'notification-digest',
+      congregationId: 42,
+      recipientId: 2,
+      events: [{ type: 'territory.sync.completed', entityType: 'X', entityId: 1, payload: '{}' }],
+      notificationEventIds: [6],
+    })
+
+    expect(sendEmail).not.toHaveBeenCalled()
+    expect(rows()).toEqual([2])
+  })
+
+  // The bell is then the only channel: a lost write must not pass for a delivery.
+  it('lets a failed bell write fail the delivery when no e-mail goes, for the job to retry', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 2,
+      email: 'off@test.org',
+      firstname: null,
+      locale: null,
+      member: null,
+    } as never)
+    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 1 } as never)
+    vi.mocked(unscopedDb.inboxNotification.createMany).mockRejectedValue(new Error('db blip'))
+
+    await expect(
+      handleInstantEmail({
+        type: 'notification-instant',
+        congregationId: 42,
+        notificationType: 'territory.sync.completed',
+        recipientId: 2,
+        recipientRole: null,
+        payload: '{}',
+        deliveryId: 'd-2',
+      }),
+    ).rejects.toThrow('db blip')
+  })
+
+  it('keys an instant notice by the delivery notify() named, whatever the queue calls the job', async () => {
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([ON])
+
+    await handleInstantEmail(
+      {
+        type: 'notification-instant',
+        congregationId: 42,
+        notificationType: 'board.document.deleted',
+        recipientId: null,
+        recipientRole: 'board-validator',
+        payload: JSON.stringify({ title: 'Doc' }),
+        deliveryId: 'd-3',
+      },
+      '17',
+    )
+
+    expect(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls[0]?.[0]).toMatchObject({
+      data: [{ source: 'job:d-3' }],
     })
   })
 })

@@ -14,22 +14,9 @@ export interface ResolvedRecipient {
   locale: string | null
 }
 
-/** A recipient of a role's notice, and whether they turned its e-mail off: the bell gets it either way. */
-export interface RoleRecipient extends ResolvedRecipient {
+/** A recipient of a notice, and whether they turned its e-mail off: the bell gets it either way. */
+export interface NoticeRecipient extends ResolvedRecipient {
   mailOff: boolean
-}
-
-// Resolves a recipientRole to actual users, filtering out those who opted out.
-// The finder already excludes deactivated accounts and left / anonymized
-// members at the WHERE — no post-fetch filtering needed for those.
-export async function resolveRecipients(
-  db: TransactionClient,
-  congregationId: number,
-  recipientRole: string,
-  notificationType: string,
-): Promise<ResolvedRecipient[]> {
-  const recipients = await resolveRoleRecipients(db, congregationId, recipientRole, notificationType)
-  return recipients.filter(recipient => !recipient.mailOff).map(({ mailOff: _, ...recipient }) => recipient)
 }
 
 /** Everyone a role's notice reaches, each with whether they turned its e-mail off. */
@@ -38,7 +25,7 @@ export async function resolveRoleRecipients(
   congregationId: number,
   recipientRole: string,
   notificationType: string,
-): Promise<RoleRecipient[]> {
+): Promise<NoticeRecipient[]> {
   const users = await findNotificationRecipientsWithPermission(db, congregationId, recipientRole as Permission)
 
   if (users.length === 0) return []
@@ -83,10 +70,10 @@ export function categoryWildcard(notificationType: string): string {
   return `${notificationType.substring(0, dotIndex)}.*`
 }
 
-// Single-user preference check. `resolveRecipients` handles this for the
+// Single-user preference check. `resolveRoleRecipients` reads it for the
 // role-based branch as part of its batched pipeline; the entity-user branch
-// (recipientId set, no role) needs its own single-row lookup so a publisher
-// who disabled a category still gets skipped.
+// (recipientId set, no role) reads it here through `namedRecipient`: a
+// publisher who disabled a category gets no e-mail, the bell still does.
 //
 // Returns true when the user has explicitly disabled either the exact type or
 // its category wildcard. Absence of a preference row means "enabled" (the
@@ -118,7 +105,7 @@ export async function namedRecipient(
   congregationId: number,
   recipientId: number,
   notificationType: string,
-): Promise<RoleRecipient | null> {
+): Promise<NoticeRecipient | null> {
   const user = await db.userAccount.findFirst({
     where: { id: recipientId, congregationId, ...notificationRecipientFilter },
     select: { id: true, email: true, firstname: true, locale: true, member: { select: { firstname: true } } },

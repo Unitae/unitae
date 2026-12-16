@@ -24,8 +24,8 @@ const logger = createLogger('notification-email')
 
 // Return value of the per-event send loop.
 // - `delivered`: sendEmail returned successfully, OR the send was a
-//   deliberate no-op (recipient not found, preference disabled). The DB row
-//   keeps its current status.
+//   deliberate no-op (recipient not found; e-mail turned off or a demo copy,
+//   the bell written). The DB row keeps its current status.
 // - `permanent-failure`: the render layer refused to emit (unregistered type
 //   or Zod-invalid payload). The digest tracks these ids and flips their DB
 //   row to `status: 'failed'`. Callers ALSO coerce transient mailer failures
@@ -51,7 +51,7 @@ type EventSendResult = 'delivered' | 'permanent-failure'
 // anyone. Judged on the copy itself, not on the demo mode's flag, so no setting can turn it into a relay.
 function isDemoCopy(congregation: Pick<CongregationInfo, 'demoExpiresAt'>, congregationId: number): boolean {
   if (congregation.demoExpiresAt == null) return false
-  logger.info('Notification suppressed: demo copy', { congregationId })
+  logger.info('Notification e-mail suppressed: demo copy (kept behind the bell)', { congregationId })
   return true
 }
 
@@ -112,8 +112,8 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
 }
 
 /**
- * `jobId`: the queue's id of the job, the same on each of its retries, so a retried delivery puts the notice behind the
- * bell once. Absent, each attempt writes its own.
+ * The notice is put behind the bell once per `deliveryId`, which notify() gives the job (the same on each retry). A job
+ * queued before it carries none: its queue id (`jobId`) stands in.
  */
 export async function handleInstantEmail(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
@@ -134,7 +134,7 @@ export async function handleInstantEmail(
   }
 
   const delivery = {
-    source: `job:${jobId ?? crypto.randomUUID()}`,
+    source: `job:${data.deliveryId ?? jobId ?? crypto.randomUUID()}`,
     mail: !isDemoCopy(congregation, data.congregationId),
   }
   await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
@@ -148,8 +148,8 @@ export async function handleInstantEmail(
 
 // Role fan-out: per-recipient try/catch so one transient mailer failure does
 // not abort the fan-out and trigger a BullMQ retry that re-mails the earlier
-// (successful) recipients. Instant notifications leave no DB row, so the
-// per-recipient error log is the only trace.
+// (successful) recipients. Instant notifications leave no NotificationEvent
+// row, so the per-recipient error log is the only trace.
 async function sendInstantToRole(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
   recipientRole: string,
@@ -298,11 +298,8 @@ async function renderAndSend(
   congregation: CongregationInfo,
   delivery: Delivery,
 ): Promise<EventSendResult> {
-  // Parse-and-render is the "permanent" surface: bad JSON, unregistered type,
-  // or invalid payload can never deliver — surface as errors and mark the
-  // event failed. A template callback throwing (`renderEmail: (ctx) => ...`
-  // dereferencing a nullable field) is a programmer bug — it propagates to
-  // BullMQ so the job goes red and the drift is visible.
+  // Parse-and-render is the "permanent" surface: bad JSON, unregistered type or invalid payload never delivers (marked
+  // failed). A template callback throwing is a programmer bug: it propagates to BullMQ, so the drift is visible.
   let payloads: unknown[]
   try {
     payloads = payloadsJson.map(json => JSON.parse(json))
@@ -315,14 +312,19 @@ async function renderAndSend(
     return 'permanent-failure'
   }
 
-  // Behind the bell first, whatever happens to the e-mail.
-  await keepForInbox(unscopedDb, {
-    congregationId: congregation.id,
-    userId: recipient.userId,
-    type: notificationType,
-    payloads,
-    source: delivery.source,
-  })
+  // Behind the bell first, whatever happens to the e-mail. A notice the bell cannot word is drift: it is never sent.
+  const kept = await keepForInbox(
+    unscopedDb,
+    {
+      congregationId: congregation.id,
+      userId: recipient.userId,
+      type: notificationType,
+      payloads,
+      source: delivery.source,
+    },
+    { alone: !delivery.mail },
+  )
+  if (!kept) return 'permanent-failure'
   if (!delivery.mail) return 'delivered'
 
   const { subject, react } =

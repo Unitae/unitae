@@ -1800,8 +1800,8 @@ model InboxNotification {
   type      String
   // The notices' payloads, one for a notice alone, several for a batch told together.
   payloads  Json
-  // What the row was written for (`event:<ids>` of a digest, `job:<id>` of an instant job): a delivery retried after a
-  // failure writes it once.
+  // What the row was written for (`event:<ids>` of a digest, `job:<deliveryId>` of an instant job): a delivery run
+  // again writes it once.
   source    String
   readAt    DateTime?
   createdAt DateTime  @default(now())

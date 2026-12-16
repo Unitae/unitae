@@ -4,7 +4,7 @@ export type InboxWhen = 'today' | 'week' | 'earlier'
 /** A notice behind the bell, worded in its reader's language. */
 export interface InboxItemView {
   id: number
-  /** Its definition's category (`programme`, `board`, `territory`), which picks its icon. */
+  /** Its definition's category key (`programme`, `board`, `territory`), which picks its icon. */
   category: string
   title: string
   text: string
@@ -18,3 +18,8 @@ export interface InboxItemView {
 
 /** How long the bell keeps a notice. */
 export const INBOX_KEPT_DAYS = 90
+
+/** The oldest moment a notice the bell still keeps arrived at. */
+export function inboxCutoff(now: Date): Date {
+  return new Date(now.getTime() - INBOX_KEPT_DAYS * 86_400_000)
+}

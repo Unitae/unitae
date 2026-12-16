@@ -16,8 +16,8 @@ export interface NotificationRecipient {
 
 /**
  * What the bell shows of a notice, in its reader's language: what happened, a line under it, and the page it opens (a
- * path in the app, as the e-mail's link). Never another person's name or an address: PR 2 pushes the same words to a
- * lock screen.
+ * path in the app, as the e-mail's link). No recipient's address and no person the payload does not name: push
+ * notifications will reuse these words on a lock screen.
  */
 export interface InboxLine {
   title: string

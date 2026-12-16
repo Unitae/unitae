@@ -8,7 +8,7 @@ vi.mock('~/shared/infra/logger.server', () => ({
 }))
 
 const { seedPermissions } = await import('~/shared/domain/setup.server')
-const { resolveRecipients } = await import('./resolve-recipients.server')
+const { resolveRoleRecipients } = await import('./resolve-recipients.server')
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -66,9 +66,9 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-describe('resolveRecipients (integration)', () => {
+describe('resolveRoleRecipients (integration)', () => {
   it('returns an account whose only permission source is a custom UserRoleAssignment', async () => {
-    const recipients = await resolveRecipients(
+    const recipients = await resolveRoleRecipients(
       testDb,
       congregationId,
       Permission.CanReviewBoardDocuments,

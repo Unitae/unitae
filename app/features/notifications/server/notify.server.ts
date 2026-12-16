@@ -141,6 +141,7 @@ async function pushToEmailQueue(params: NotifyParams): Promise<void> {
       recipientId: params.recipientId ?? null,
       recipientRole: params.recipientRole ?? null,
       payload: JSON.stringify(params.payload ?? {}),
+      deliveryId: crypto.randomUUID(),
     })
   } catch (error) {
     // Fire-and-forget: a missed notification email is less critical than a failed business write

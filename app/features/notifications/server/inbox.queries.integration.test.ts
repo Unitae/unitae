@@ -23,7 +23,7 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 }
 
 const { recordInbox } = await import('./inbox.server')
-const { inboxOf } = await import('./inbox.queries')
+const { inboxOf, unreadInboxCount } = await import('./inbox.queries')
 
 const ts = Date.now()
 let congregationId: number
@@ -172,5 +172,38 @@ describe('the bell’s notices, as read', () => {
         inboxOf(tx, { congregationId, userId: stranger }, { now: new Date(), timeZone: 'UTC' }),
       ),
     ).toEqual([])
+  })
+
+  // Late evening in New York is already tomorrow in UTC: the reader's day decides, and a week is six days back.
+  it('groups by the reader’s own day, across midnight in UTC', async () => {
+    const now = new Date('2026-12-17T15:00:00Z') // 10:00 on the 17th in New York
+    const at = {
+      yesterdayLate: '2026-12-17T04:30:00Z', // 23:30 on the 16th there
+      sixDays: '2026-12-11T15:00:00Z',
+      sevenDays: '2026-12-10T15:00:00Z',
+    }
+    await withScope(congregationId, async tx => {
+      for (const source of Object.keys(at))
+        await recordInbox(tx, { ...reach(), type: 'board.document.created', payloads: [created(source)], source })
+    })
+    for (const [source, date] of Object.entries(at))
+      await testDb.inboxNotification.updateMany({ where: { source }, data: { createdAt: new Date(date) } })
+
+    const items = await withScope(congregationId, tx => inboxOf(tx, reach(), { now, timeZone: 'America/New_York' }))
+
+    expect(items.map(item => item.when)).toEqual(['week', 'week', 'earlier'])
+  })
+
+  it('counts on the bell only what the list can show: the unread of the last 90 days', async () => {
+    await withScope(congregationId, async tx => {
+      await recordInbox(tx, { ...reach(), type: 'board.document.created', payloads: [created('Neuf')], source: 'new' })
+      await recordInbox(tx, { ...reach(), type: 'board.document.created', payloads: [created('Vieux')], source: 'old' })
+    })
+    await testDb.inboxNotification.updateMany({
+      where: { source: 'old' },
+      data: { createdAt: new Date(Date.now() - 91 * 86_400_000) },
+    })
+
+    expect(await withScope(congregationId, tx => unreadInboxCount(tx, reach()))).toBe(1)
   })
 })

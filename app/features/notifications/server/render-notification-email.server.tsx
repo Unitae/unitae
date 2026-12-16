@@ -78,20 +78,37 @@ export function renderBatchEmail(
   }
 }
 
+/** A page of the app: a path, never another site's address (`//host` included). */
+const APP_PATH = /^\/(?!\/)/
+
+/** What the bell shows of a notice, and the category that picks its icon. */
+export interface RenderedInboxLine extends InboxLine {
+  category: string
+}
+
 /**
  * What the bell shows of a notice, or of a batch told together, in the current language. Null when it can no longer be
- * worded: its type unregistered, a payload its definition no longer reads, or several of a type that tells none together.
+ * worded: its type unregistered, a payload its definition no longer reads, several of a type that tells none together,
+ * or its definition throwing. A link that is not a page of the app leads to the home page instead.
  */
-export function renderInboxLine(notificationType: string, payloads: unknown[]): InboxLine | null {
+export function renderInboxLine(notificationType: string, payloads: unknown[]): RenderedInboxLine | null {
   const def = NOTIFICATION_REGISTRY.get(notificationType)
-  if (def == null || payloads.length === 0) return null
-  const parsed = payloads.map(payload => def.payload.safeParse(payload))
-  const valid = parsed.flatMap(each => (each.success ? [each.data] : []))
-  if (valid.length !== payloads.length) {
-    logger.warn('Inbox notice can no longer be worded', { notificationType, count: payloads.length })
+  const parsed = payloads.map(payload => def?.payload.safeParse(payload))
+  const valid = parsed.flatMap(each => (each?.success ? [each.data] : []))
+  if (
+    def == null ||
+    valid.length === 0 ||
+    valid.length !== payloads.length ||
+    (valid.length > 1 && def.batch == null)
+  ) {
+    logger.warn('Inbox notice cannot be worded', { notificationType, count: payloads.length, registered: def != null })
     return null
   }
-  const [only] = valid
-  if (valid.length === 1) return def.inbox(only)
-  return def.batch == null ? null : def.batch.inbox(valid)
+  try {
+    const line = valid.length === 1 ? def.inbox(valid[0]) : (def.batch?.inbox(valid) as InboxLine)
+    return { ...line, link: APP_PATH.test(line.link) ? line.link : '/', category: def.category.key }
+  } catch (error) {
+    logger.error('Inbox notice could not be worded', { notificationType, count: payloads.length, error })
+    return null
+  }
 }

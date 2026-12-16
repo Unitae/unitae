@@ -1,4 +1,4 @@
-import { INBOX_KEPT_DAYS, type InboxItemView, type InboxWhen } from '~/features/notifications/model/inbox.type'
+import { type InboxItemView, type InboxWhen, inboxCutoff } from '~/features/notifications/model/inbox.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf, daysBetween } from '~/shared/utils/calendar-day'
@@ -21,7 +21,7 @@ export async function inboxOf(
     where: {
       userId: reader.userId,
       congregationId: reader.congregationId,
-      createdAt: { gte: new Date(now.getTime() - INBOX_KEPT_DAYS * 86_400_000) },
+      createdAt: { gte: inboxCutoff(now) },
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: SHOWN,
@@ -35,7 +35,6 @@ export async function inboxOf(
     return [
       {
         id: row.id,
-        category: row.type.split('.')[0] ?? row.type,
         ...line,
         when,
         time: timeOf(row.createdAt, when, timeZone),
@@ -45,10 +44,18 @@ export async function inboxOf(
   })
 }
 
-/** The number on the bell. */
-export function unreadInboxCount(db: TransactionClient, reader: InboxReader): Promise<number> {
+/**
+ * The number on the bell: the unread notices of the last 90 days, as the list shows them. The list shows the 100 newest
+ * only; "Mark all as read" clears what it leaves out.
+ */
+export function unreadInboxCount(db: TransactionClient, reader: InboxReader, now = new Date()): Promise<number> {
   return db.inboxNotification.count({
-    where: { userId: reader.userId, congregationId: reader.congregationId, readAt: null },
+    where: {
+      userId: reader.userId,
+      congregationId: reader.congregationId,
+      readAt: null,
+      createdAt: { gte: inboxCutoff(now) },
+    },
   })
 }
 
