@@ -26,7 +26,7 @@ A meeting that took place without being created in Unitae, for example before yo
 2. Choose the **Type of meeting** and the **Day**, today at the latest. The hours are those the type usually has that day; enter them when it had none.
 3. Click **Add**. The meeting opens beside the list: enter its two numbers and click **Save**.
 
-The meeting is added without a schedule, and nobody is notified. Its program can still be created from its page.
+The meeting is added without a schedule, and nobody is notified. Whoever prepares programs can still create its program from the meeting’s page.
 
 To remove a meeting added by mistake, open it, click **…** in its panel, then **Remove this meeting**. Its numbers are removed with it. A meeting that has a schedule is removed only once its program is deleted from its page, which keeps its attendance.
 

@@ -152,7 +152,9 @@ meetings apart from any schedule:
   counts.
 
 On the page, correctors get “Add a meeting” in the top bar, and “Add” on each “No meeting” week, which starts
-from the type of that kind whose repetition held that week, on its day (`suggestedMeeting`). Once added, the page
+from the day of that week whose repetition, of a type of that kind, is closest in time: held that week first, else
+the nearest before or after; else the first such type, on the Monday (`suggestedMeeting`, in
+`model/attendance-adding.ts`). Days before the first service year the page shows (2000) are refused. Once added, the page
 moves to the meeting's service year and opens it beside the list. “Remove this meeting” is in the “…” menu of the
 meeting's panel; a meeting holding a schedule gets a dialog pointing to its page instead.
 
