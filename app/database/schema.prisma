@@ -171,6 +171,7 @@ model Congregation {
   notificationEvents      NotificationEvent[]
   notificationPreferences NotificationPreference[]
   inboxNotifications      InboxNotification[]
+  pushDevices             PushDevice[]
 
   territoryCardOverlays TerritoryCardOverlay[]
   territoryPerimeter    TerritoryPerimeter?
@@ -380,6 +381,7 @@ model UserAccount {
   consentRecords          ConsentRecord[]
   notificationPreferences NotificationPreference[]
   inboxNotifications      InboxNotification[]
+  pushDevices             PushDevice[]
   buildingSyncs           BuildingSync[]
 
   createdAt DateTime  @default(now())
@@ -1812,10 +1814,50 @@ model InboxNotification {
   @@index([createdAt])
 }
 
+// A browser that receives the account's push notifications: its push service's address and keys (Web Push). The address
+// names the browser, not the account: subscribing again from it, as another account, moves it there. Removed when its
+// push service says it is gone.
+model PushDevice {
+  id Int @id @default(autoincrement())
+
+  congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
+  congregationId Int
+  user           UserAccount  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         Int
+
+  endpoint     String    @unique
+  // The endpoint's SHA-256, which the page compares with its own browser's: the endpoint never leaves the server.
+  endpointHash String    @unique
+  p256dh       String
+  auth         String
+  // Read from the browser that subscribed (`chrome`, `macos`…), worded on the page.
+  browser      String
+  os           String
+  // The public key it subscribed with: a device of another key can no longer be pushed to.
+  vapidKey     String
+  createdAt    DateTime  @default(now())
+  lastPushAt   DateTime?
+
+  @@unique([id, congregationId])
+  @@index([userId, congregationId])
+}
+
+// The instance's Web Push keys (VAPID), made the first time a push is set up, unless the environment gives them. One row,
+// named `vapid`; the private key is encrypted as the two-step seeds are.
+model PushKey {
+  name       String   @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
+}
+
 model NotificationPreference {
   id               Int     @id @default(autoincrement())
   notificationType String
+  // Whether the notice is e-mailed; the bell gets it either way.
   enabled          Boolean @default(true)
+  // Whether it is pushed to the account's devices.
+  push             Boolean @default(true)
 
   user   UserAccount @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId Int

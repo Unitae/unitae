@@ -4,6 +4,7 @@ import { createPasswordResetToken } from '~/features/authentication/server/inval
 import { revokeAccountSessions } from '~/features/authentication/server/revoke-account-sessions.server'
 import { sendResetAccountPasswordEmail } from '~/features/authentication/server/send-reset-account-password-email.server'
 import { commitSession, getSession } from '~/features/authentication/server/session.server'
+import { removeAccountPushDevices } from '~/features/notifications/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, requirePermission } from '~/shared/auth/route-context.server'
 import { assertMayActOnAccount } from '~/shared/domain/account-protection.server'
@@ -61,6 +62,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   // the attacker logged out even when the mail provider is down. Audit here too, so the
   // revocation is recorded whether or not the notification email goes out.
   await revokeAccountSessions(user.id)
+  // Nor are its notices pushed to the browsers it was used on any more: it subscribes again once signed in.
+  await removeAccountPushDevices(db, { userId: user.id, congregationId: user.congregationId })
 
   audit({
     action: AuditAction.PasswordResetRequested,

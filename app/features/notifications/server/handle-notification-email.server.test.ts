@@ -13,8 +13,9 @@ vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     userAccount: { findFirst: vi.fn() },
     notificationEvent: { updateMany: vi.fn() },
-    notificationPreference: { findFirst: vi.fn() },
-    inboxNotification: { createMany: vi.fn() },
+    notificationPreference: { findMany: vi.fn() },
+    inboxNotification: { createMany: vi.fn(), findUnique: vi.fn() },
+    pushDevice: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
   },
 }))
 
@@ -42,8 +43,7 @@ vi.mock('./resolve-recipients.server', async () => {
   return {
     ...actual,
     resolveRoleRecipients: vi.fn(),
-    // Keep the real isNotificationDisabledForUser so the mocked
-    // notificationPreference.findFirst above drives the branch under test.
+    // Keep the real namedRecipient so the mocked notificationPreference.findMany above drives the branch under test.
   }
 })
 
@@ -69,6 +69,8 @@ const CONGREGATION = {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(resolveCongregation).mockResolvedValue(CONGREGATION as never)
+  vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([] as never)
+  vi.mocked(unscopedDb.inboxNotification.createMany).mockResolvedValue({ count: 0 })
   // resetAllMocks clears the pass-through implementation; restore it so
   // handlers that reach the worker context actually execute their fn arg.
   vi.mocked(runInWorkerContext).mockImplementation(<T>(_locale: string, _timezone: string, fn: () => T | Promise<T>) =>
@@ -157,7 +159,9 @@ describe('handleInstantEmail — recipientId branch (targets a specific user)', 
       firstname: 'Jean',
       member: null,
     } as never)
-    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 100 } as never)
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([
+      { userId: 0, enabled: false, push: true },
+    ] as never)
 
     await handleInstantEmail({
       type: 'notification-instant',
@@ -178,7 +182,7 @@ describe('handleInstantEmail — recipientId branch (targets a specific user)', 
       firstname: 'Jean',
       member: null,
     } as never)
-    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue(null as never)
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([] as never)
 
     await handleInstantEmail({
       type: 'notification-instant',
@@ -251,8 +255,8 @@ describe('handleInstantEmail — one language per recipient', () => {
 
   it("writes each role recipient's email in that recipient's language", async () => {
     vi.mocked(resolveRoleRecipients).mockResolvedValue([
-      { userId: 1, email: 'a@test.org', firstname: 'Alice', locale: 'fr', mailOff: false },
-      { userId: 2, email: 'b@test.org', firstname: null, locale: null, mailOff: false },
+      { userId: 1, email: 'a@test.org', firstname: 'Alice', locale: 'fr', mailOff: false, pushOff: false },
+      { userId: 2, email: 'b@test.org', firstname: null, locale: null, mailOff: false, pushOff: false },
     ])
     const locales = recordLocalesSentIn()
 
@@ -367,7 +371,7 @@ describe('handleInstantEmail — missing recipient', () => {
 
     expect(sendEmail).not.toHaveBeenCalled()
     // No preference check either — we exit before that lookup.
-    expect(unscopedDb.notificationPreference.findFirst).not.toHaveBeenCalled()
+    expect(unscopedDb.notificationPreference.findMany).not.toHaveBeenCalled()
   })
 })
 
@@ -457,7 +461,7 @@ describe('demo copies mail nobody, and keep their notices behind the bell', () =
   it('handleInstantEmail: does not send', async () => {
     vi.mocked(resolveCongregation).mockResolvedValue(COPY as never)
     vi.mocked(resolveRoleRecipients).mockResolvedValue([
-      { userId: 9, email: 'visitor@demo.test', firstname: null, locale: null, mailOff: false },
+      { userId: 9, email: 'visitor@demo.test', firstname: null, locale: null, mailOff: false, pushOff: false },
     ])
 
     await handleInstantEmail({
@@ -478,7 +482,7 @@ describe('demo copies mail nobody, and keep their notices behind the bell', () =
   it('handleDigestEmail: does not send', async () => {
     vi.mocked(resolveCongregation).mockResolvedValue(COPY as never)
     vi.mocked(resolveRoleRecipients).mockResolvedValue([
-      { userId: 9, email: 'visitor@demo.test', firstname: null, locale: null, mailOff: false },
+      { userId: 9, email: 'visitor@demo.test', firstname: null, locale: null, mailOff: false, pushOff: false },
     ])
 
     await handleDigestEmail({
@@ -670,7 +674,9 @@ describe('handleDigestEmail — success / failure partitioning', () => {
       firstname: 'Jean',
       member: null,
     } as never)
-    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 100 } as never)
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([
+      { userId: 0, enabled: false, push: true },
+    ] as never)
 
     await handleDigestEmail({
       type: 'notification-digest',
@@ -1003,7 +1009,9 @@ describe('the bell gets every notice, whatever the reader chose for e-mail', () 
 
   it('puts behind the bell a notice whose e-mail its reader turned off, and mails nothing', async () => {
     vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(USER as never)
-    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 1 } as never)
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([
+      { userId: 0, enabled: false, push: true },
+    ] as never)
 
     await handleInstantEmail(INSTANT, '88')
 
@@ -1063,8 +1071,8 @@ describe('the bell gets every notice, whatever the reader chose for e-mail', () 
 })
 
 describe('who turned the e-mail off, by every path', () => {
-  const ON = { userId: 1, email: 'on@test.org', firstname: null, locale: null, mailOff: false }
-  const OFF = { userId: 2, email: 'off@test.org', firstname: null, locale: null, mailOff: true }
+  const ON = { userId: 1, email: 'on@test.org', firstname: null, locale: null, mailOff: false, pushOff: false }
+  const OFF = { userId: 2, email: 'off@test.org', firstname: null, locale: null, mailOff: true, pushOff: false }
   const rows = () =>
     vi
       .mocked(unscopedDb.inboxNotification.createMany)
@@ -1117,7 +1125,9 @@ describe('who turned the e-mail off, by every path', () => {
       locale: null,
       member: null,
     } as never)
-    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 1 } as never)
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([
+      { userId: 0, enabled: false, push: true },
+    ] as never)
 
     await handleDigestEmail({
       type: 'notification-digest',
@@ -1140,7 +1150,9 @@ describe('who turned the e-mail off, by every path', () => {
       locale: null,
       member: null,
     } as never)
-    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 1 } as never)
+    vi.mocked(unscopedDb.notificationPreference.findMany).mockResolvedValue([
+      { userId: 0, enabled: false, push: true },
+    ] as never)
     vi.mocked(unscopedDb.inboxNotification.createMany).mockRejectedValue(new Error('db blip'))
 
     await expect(
@@ -1175,5 +1187,38 @@ describe('who turned the e-mail off, by every path', () => {
     expect(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls[0]?.[0]).toMatchObject({
       data: [{ source: 'job:d-3' }],
     })
+  })
+
+  it('pushes only to who kept push on, never in a demo copy', async () => {
+    vi.mocked(unscopedDb.inboxNotification.createMany).mockResolvedValue({ count: 1 })
+    vi.mocked(unscopedDb.inboxNotification.findUnique).mockResolvedValue({ id: 5 } as never)
+    vi.mocked(unscopedDb.pushDevice.findMany).mockResolvedValue([] as never)
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { ...ON, pushOff: false },
+      { ...OFF, mailOff: false, pushOff: true },
+    ])
+    const instant = {
+      type: 'notification-instant' as const,
+      congregationId: 42,
+      notificationType: 'board.document.deleted',
+      recipientId: null,
+      recipientRole: 'board-validator',
+      payload: JSON.stringify({ title: 'Doc' }),
+    }
+
+    await handleInstantEmail({ ...instant, deliveryId: 'd-4' })
+
+    // Its devices are looked up for the one who kept push on only.
+    expect(
+      vi
+        .mocked(unscopedDb.pushDevice.findMany)
+        .mock.calls.map(([args]) => (args as { where: { userId: number } }).where.userId),
+    ).toEqual([1])
+
+    vi.mocked(unscopedDb.pushDevice.findMany).mockClear()
+    vi.mocked(resolveCongregation).mockResolvedValue({ ...CONGREGATION, demoExpiresAt: new Date() } as never)
+    await handleInstantEmail({ ...instant, deliveryId: 'd-5' })
+
+    expect(unscopedDb.pushDevice.findMany).not.toHaveBeenCalled()
   })
 })

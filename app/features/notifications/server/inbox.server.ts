@@ -20,9 +20,9 @@ export interface InboxDelivery extends InboxReader {
   source: string
 }
 
-/** Puts a delivered notice behind its reader's bell, once per source. */
-export async function recordInbox(db: TransactionClient, delivery: InboxDelivery): Promise<void> {
-  await db.inboxNotification.createMany({
+/** Puts a delivered notice behind its reader's bell, once per source: the new row's id, null when it was there. */
+export async function recordInbox(db: TransactionClient, delivery: InboxDelivery): Promise<number | null> {
+  const { count } = await db.inboxNotification.createMany({
     data: [
       {
         congregationId: delivery.congregationId,
@@ -34,34 +34,38 @@ export async function recordInbox(db: TransactionClient, delivery: InboxDelivery
     ],
     skipDuplicates: true,
   })
+  if (count === 0) return null
+  const row = await db.inboxNotification.findUnique({
+    where: { userId_source: { userId: delivery.userId, source: delivery.source } },
+    select: { id: true },
+  })
+  return row?.id ?? null
 }
 
 /**
  * As recordInbox, for the delivery worker. False, and nothing written, for a notice the bell cannot word (its type
- * unregistered, a payload its definition no longer reads): drift, never sent. When the e-mail goes too (`alone` false),
- * a failed write is logged and costs the bell this notice only; when the bell is the only channel, it throws, for the
- * delivery to be retried or marked failed.
+ * unregistered, a payload its definition no longer reads): drift, never sent. Else the new row's id, or null when the
+ * row was there already (a delivery run again) or could not be written: only a new row is pushed. When the e-mail goes
+ * too (`alone` false), a failed write is logged and costs the bell this notice only; when the bell is the only channel,
+ * it throws, for the delivery to be retried or marked failed.
  */
 export async function keepForInbox(
   db: TransactionClient,
   delivery: InboxDelivery,
   { alone }: { alone: boolean },
-): Promise<boolean> {
+): Promise<false | { inboxId: number | null }> {
   const context = { type: delivery.type, userId: delivery.userId, congregationId: delivery.congregationId }
   if (renderInboxLine(delivery.type, delivery.payloads) == null) {
     logger.error('Notification cannot be worded: not sent', { ...context, source: delivery.source })
     return false
   }
-  if (alone) {
-    await recordInbox(db, delivery)
-    return true
-  }
   try {
-    await recordInbox(db, delivery)
+    return { inboxId: await recordInbox(db, delivery) }
   } catch (error) {
+    if (alone) throw error
     logger.error('Notification not put behind the bell', { ...context, source: delivery.source, error })
+    return { inboxId: null }
   }
-  return true
 }
 
 /** Marks one of the reader's notices read; another person's is left as it is. */

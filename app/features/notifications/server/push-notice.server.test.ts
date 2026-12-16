@@ -1,0 +1,104 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+class FakeWebPushError extends Error {
+  constructor(public statusCode: number) {
+    super(`push service answered ${statusCode}`)
+  }
+}
+const sendNotification = vi.fn()
+vi.mock('web-push', () => ({
+  sendNotification: (...args: unknown[]) => sendNotification(...args),
+  WebPushError: FakeWebPushError,
+}))
+vi.mock('~/shared/infra/logger.server', () => ({
+  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+}))
+vi.mock('./push-keys.server', () => ({
+  pushKeys: async () => ({ publicKey: 'BCurrent', privateKey: 'secret' }),
+}))
+
+const { pushNotice } = await import('./push-notice.server')
+
+const db = {
+  pushDevice: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
+}
+const device = (id: number, overrides: Record<string, unknown> = {}) => ({
+  id,
+  endpoint: `https://fcm.googleapis.com/fcm/send/${id}`,
+  p256dh: 'p',
+  auth: 'a',
+  vapidKey: 'BCurrent',
+  ...overrides,
+})
+const NOTICE = {
+  congregationId: 1,
+  userId: 9,
+  type: 'board.document.created',
+  payloads: [{ title: 'Consignes', documentId: 4 }],
+  inboxId: 77,
+}
+const push = () => pushNotice(db as never, NOTICE, { baseUrl: 'https://lilas.unitae.app' })
+const forgotten = () =>
+  db.pushDevice.deleteMany.mock.calls.map(([args]) => (args as { where: { id: number } }).where.id)
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  db.pushDevice.findMany.mockResolvedValue([device(1), device(2)])
+  sendNotification.mockResolvedValue({ statusCode: 201 })
+})
+
+describe('pushing a notice to its reader’s devices', () => {
+  it('sends the bell’s words to every device, signed for the congregation, kept a day', async () => {
+    await push()
+
+    expect(sendNotification).toHaveBeenCalledTimes(2)
+    const [subscription, payload, options] = sendNotification.mock.calls[0] ?? []
+    expect(subscription).toEqual({
+      endpoint: 'https://fcm.googleapis.com/fcm/send/1',
+      keys: { p256dh: 'p', auth: 'a' },
+    })
+    expect(JSON.parse(payload as string)).toMatchObject({
+      body: '« Consignes »',
+      link: '/board/documents/4/edit',
+      inboxId: 77,
+    })
+    expect(options).toMatchObject({
+      TTL: 86_400,
+      vapidDetails: { subject: 'https://lilas.unitae.app', publicKey: 'BCurrent', privateKey: 'secret' },
+    })
+  })
+
+  it('forgets a device its push service no longer knows, and keeps one that failed otherwise', async () => {
+    sendNotification.mockRejectedValueOnce(new FakeWebPushError(410)).mockRejectedValueOnce(new FakeWebPushError(503))
+
+    await push()
+
+    expect(forgotten()).toEqual([1])
+  })
+
+  it('forgets a device subscribed with other keys, or at an address that is not a push service’s, unsent', async () => {
+    db.pushDevice.findMany.mockResolvedValue([
+      device(3, { vapidKey: 'BOld' }),
+      device(4, { endpoint: 'https://evil.example/hook' }),
+    ])
+
+    await push()
+
+    expect(sendNotification).not.toHaveBeenCalled()
+    expect(forgotten()).toEqual([3, 4])
+  })
+
+  it('never fails the delivery', async () => {
+    db.pushDevice.findMany.mockRejectedValue(new Error('db down'))
+
+    await expect(push()).resolves.toBeUndefined()
+  })
+
+  it('sends nothing to an account with no device', async () => {
+    db.pushDevice.findMany.mockResolvedValue([])
+
+    await push()
+
+    expect(sendNotification).not.toHaveBeenCalled()
+  })
+})
