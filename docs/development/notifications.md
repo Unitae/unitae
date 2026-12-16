@@ -221,9 +221,12 @@ words (`pushNotice`, `push-notice.server.ts`), from `deliverNotice` (`deliver-no
   notice.
 - **Hide details.** An account may hide what its pushes say (`UserAccount.pushHidesDetails`, "On the lock screen"):
   `pushNotice` then sends only the congregation's name and "New notification", with the same link and inbox id, so a
-  tap still opens the notice. The bell and the email keep the detail.
-- **iPhone.** Safari on an iPhone or iPad pushes only to a site added to the home screen and opened from there
-  (`needsHomeScreen`): the notifications page shows the steps instead of "Turn on", and the bell's offer leads there.
+  tap still opens the notice. The bell and the email keep the detail. An account that cannot be read hides. The section
+  is not shown where the instance pushes nothing.
+- **iPhone.** An iPhone or iPad (any browser there) pushes only to a site added to the home screen and opened from
+  there, from iOS 16.4 (`needsHomeScreen`, which leaves older ones unsupported). The notifications page shows a
+  home-screen panel (its "See how" opens the steps) instead of "Turn on", and the bell's offer leads there while the
+  account has no device. The home-screen app keeps its own cookies: its reader signs in again there.
 - **Leaving.** Signing out (the menu, or the sign-out link of the pages outside the app) tells the server this browser
   leaves and ends its subscription (`forgetBrowserPush`), so the next person on it gets nothing. A password an administrator
   invalidates removes all the account's devices.

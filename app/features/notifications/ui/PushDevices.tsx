@@ -252,7 +252,7 @@ function DeviceRow({ device, current, onRemoveCurrent }: DeviceRowProps) {
   )
 }
 
-/** On an iPhone in Safari: what to do once, before push can be turned on there. */
+/** On an iPhone or iPad not opened from the home screen: what to do once, before push can be turned on there. */
 function HomeScreenSteps() {
   const [open, setOpen] = useState(false)
   return (

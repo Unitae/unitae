@@ -8977,12 +8977,13 @@
     "push_hide_details_body": "Em todos os seus dispositivos, uma notificação passa a dizer apenas «Nova notificação» e o nome da congregação. O detalhe fica no sino.",
     "push_preview_label": "Pré-visualização",
     "push_preview_title": "Amanhã: Leitura da Bíblia",
-    "push_preview_body": "Reunião do meio de semana · quinta-feira, 19:00",
-    "push_install_title": "Num iPhone, adicione primeiro o Unitae ao ecrã principal",
-    "push_install_body": "O Safari só envia notificações a uma aplicação aberta a partir do ecrã principal. Três passos, uma única vez:",
+    "push_preview_body": "Reunião de semana · quinta-feira, 19:00",
+    "push_install_title": "Num iPhone ou iPad, adicione primeiro o Unitae ao ecrã principal",
+    "push_install_body": "Um iPhone ou iPad só envia notificações a uma aplicação aberta a partir do ecrã principal. Alguns passos, uma única vez:",
     "push_install_how": "Como fazer",
-    "push_install_step_share": "Toque em «Partilhar» na parte inferior do Safari.",
+    "push_install_step_share": "No Safari, toque em «Partilhar» (por vezes em «…»).",
     "push_install_step_add": "Escolha «Adicionar ao ecrã principal» e depois «Adicionar».",
-    "push_install_step_open": "Abra o Unitae a partir do novo ícone e depois A minha conta › Notificações › «Ativar».",
-    "push_install_note": "É necessário o iOS 16.4 ou posterior."
+    "push_install_step_open": "Abra o Unitae a partir do novo ícone, inicie sessão e depois A minha conta › Notificações › «Ativar».",
+    "push_install_note": "É necessário o iOS 16.4 ou posterior.",
+    "push_hide_failed": "A escolha não foi guardada. Tente novamente."
 }

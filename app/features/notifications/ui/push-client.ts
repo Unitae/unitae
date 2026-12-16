@@ -1,11 +1,13 @@
 /**
  * Where this browser stands with push, read after the page has loaded (never on the server). `unavailable`: the instance
- * offers no push (its keys cannot be had, or a visitor's demo copy). `install`: an iPhone or iPad in Safari, which pushes only
- * to a site added to the home screen and opened from there.
+ * offers no push (its keys cannot be had, or a visitor's demo copy). `install`: an iPhone or iPad (any browser there) not
+ * opened from the home screen, on a version that pushes once Unitae is added there and opened from it (16.4 or later).
  */
 export type PushState = 'unavailable' | 'install' | 'unsupported' | 'blocked' | 'off' | 'on'
 
 const APPLE_MOBILE = /iPhone|iPad|iPod/
+/** The system's version in an iPhone's user agent (`OS 18_2`), else Safari's (`Version/18.2`), which an iPad gives. */
+const IOS_VERSION = /OS (\d+)_(\d+)|Version\/(\d+)\.(\d+)/
 const DASHES = /-/g
 const UNDERSCORES = /_/g
 
@@ -22,16 +24,28 @@ export function pushSupported(): boolean {
   )
 }
 
-/** An iPhone or iPad not opened from the home screen: it can push only once added there. iPads say they are Macs. */
+/**
+ * An iPhone or iPad (any browser there) not opened from the home screen, recent enough to push once added there (iOS
+ * 16.4): it can push only from the home screen. iPads say they are Macs. Older ones never push: they stay unsupported.
+ */
 export function needsHomeScreen(): boolean {
   if (typeof window === 'undefined') return false
-  const apple =
-    APPLE_MOBILE.test(navigator.userAgent) ||
-    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+  const agent = navigator.userAgent
+  const apple = APPLE_MOBILE.test(agent) || (agent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+  if (!apple) return false
   const fromHomeScreen =
-    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia?.('(display-mode: standalone)').matches ||
     (navigator as { standalone?: boolean }).standalone === true
-  return apple && !fromHomeScreen
+  return !fromHomeScreen && pushesOnceInstalled(agent)
+}
+
+/** iOS 16.4 or later, read from the user agent; unknown counts as recent (the steps are then shown, as for most). */
+function pushesOnceInstalled(agent: string): boolean {
+  const found = IOS_VERSION.exec(agent)
+  if (found == null) return true
+  const major = Number(found[1] ?? found[3])
+  const minor = Number(found[2] ?? found[4])
+  return major > 16 || (major === 16 && minor >= 4)
 }
 
 /** The service worker, registered once for the whole site. */
@@ -46,7 +60,10 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return (await registration?.pushManager.getSubscription()) ?? null
 }
 
-/** Where this browser stands: no push at all, refused by its reader, not subscribed yet, or subscribed. */
+/**
+ * Where this browser stands: to be added to the home screen first, no push at all, refused by its reader, not subscribed
+ * yet, or subscribed.
+ */
 export async function pushStateOf(): Promise<PushState> {
   if (needsHomeScreen()) return 'install'
   if (!pushSupported()) return 'unsupported'

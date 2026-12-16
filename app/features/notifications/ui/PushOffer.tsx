@@ -18,20 +18,37 @@ function dismissed(): boolean {
 
 /**
  * At the top of the bell's panel, while this browser could receive pushes and was never asked: one line to turn them on.
- * The browser's own question comes only from the click on "Turn on". Gone once answered, or put off on this device.
+ * The browser's own question comes only from the click on "Turn on". On an iPhone or iPad not opened from the home
+ * screen, and for an account with no device yet, the line leads to the home-screen steps instead. Gone once answered,
+ * or put off on this device.
  */
-export function PushOffer({ publicKey }: { publicKey: string | null }) {
+interface PushOfferProps {
+  publicKey: string | null
+  /**
+   * Whether the account already has a device: on an iPhone, its Safari tabs then never offer the home-screen steps (its
+   * home-screen app keeps its own storage, so "Later" said there is not known here).
+   */
+  hasDevice: boolean
+}
+
+export function PushOffer({ publicKey, hasDevice }: PushOfferProps) {
   const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  /** An iPhone in Safari: the line leads to the steps on the notifications page instead. */
+  /** An iPhone or iPad not opened from the home screen: the line leads to the steps on the notifications page instead. */
   const [install, setInstall] = useState(false)
 
   useEffect(() => {
-    const askable = needsHomeScreen() || (pushSupported() && Notification.permission === 'default')
-    setShown(publicKey != null && askable && !dismissed())
-    setInstall(needsHomeScreen())
-  }, [publicKey])
+    // An optional line: whatever this browser lacks, it is not shown, never an error in the bell.
+    try {
+      const steps = needsHomeScreen()
+      const askable = (steps && !hasDevice) || (!steps && pushSupported() && Notification.permission === 'default')
+      setShown(publicKey != null && askable && !dismissed())
+      setInstall(steps)
+    } catch {
+      setShown(false)
+    }
+  }, [publicKey, hasDevice])
 
   if (!shown || publicKey == null) return null
 

@@ -8976,13 +8976,14 @@
     "push_hide_details": "Hide details",
     "push_hide_details_body": "On all your devices, a notification then only says “New notification” and the congregation’s name. The detail stays under the bell.",
     "push_preview_label": "Preview",
-    "push_preview_title": "Tomorrow: Bible reading",
+    "push_preview_title": "Tomorrow: Bible Reading",
     "push_preview_body": "Midweek meeting · Thursday, 7:00 PM",
-    "push_install_title": "On an iPhone, add Unitae to the home screen first",
-    "push_install_body": "Safari only sends notifications to an app opened from the home screen. Three steps, once:",
-    "push_install_how": "How to",
-    "push_install_step_share": "Tap “Share” at the bottom of Safari.",
+    "push_install_title": "On an iPhone or iPad, add Unitae to the home screen first",
+    "push_install_body": "An iPhone or iPad only sends notifications to an app opened from the home screen. A few steps, once:",
+    "push_install_how": "See how",
+    "push_install_step_share": "In Safari, tap “Share” (sometimes under “…”).",
     "push_install_step_add": "Choose “Add to Home Screen”, then “Add”.",
-    "push_install_step_open": "Open Unitae from its new icon, then My account › Notifications › “Turn on”.",
-    "push_install_note": "It takes iOS 16.4 or later."
+    "push_install_step_open": "Open Unitae from its new icon, sign in, then My account › Notifications › “Turn on”.",
+    "push_install_note": "It takes iOS 16.4 or later.",
+    "push_hide_failed": "The choice was not saved. Try again."
 }

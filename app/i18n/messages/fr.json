@@ -8978,11 +8978,12 @@
     "push_preview_label": "Aperçu",
     "push_preview_title": "Demain : Lecture de la Bible",
     "push_preview_body": "Réunion de semaine · jeudi, 19:00",
-    "push_install_title": "Sur iPhone, ajoutez d’abord Unitae à l’écran d’accueil",
-    "push_install_body": "Safari n’envoie de notifications qu’à une application ouverte depuis l’écran d’accueil. Trois gestes, une seule fois :",
+    "push_install_title": "Sur iPhone ou iPad, ajoutez d’abord Unitae à l’écran d’accueil",
+    "push_install_body": "Un iPhone ou un iPad n’envoie de notifications qu’à une application ouverte depuis l’écran d’accueil. Quelques gestes, une seule fois :",
     "push_install_how": "Comment faire",
-    "push_install_step_share": "Touchez « Partager » en bas de Safari.",
+    "push_install_step_share": "Dans Safari, touchez « Partager » (parfois sous « … »).",
     "push_install_step_add": "Choisissez « Sur l’écran d’accueil », puis « Ajouter ».",
-    "push_install_step_open": "Ouvrez Unitae depuis sa nouvelle icône, puis Mon compte › Notifications › « Activer ».",
-    "push_install_note": "Il faut iOS 16.4 ou plus récent."
+    "push_install_step_open": "Ouvrez Unitae depuis sa nouvelle icône, connectez-vous, puis Mon compte › Notifications › « Activer ».",
+    "push_install_note": "Il faut iOS 16.4 ou plus récent.",
+    "push_hide_failed": "Le choix n’a pas été enregistré. Réessayez."
 }
