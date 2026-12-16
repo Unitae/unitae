@@ -21,6 +21,10 @@ vi.mock('~/features/notifications/server/inbox.server', () => ({
   markAllInboxRead: (...args: unknown[]) => markAllInboxRead(...args),
 }))
 
+vi.mock('~/features/notifications/server/push-keys.server', () => ({
+  pushKeys: async () => ({ publicKey: 'BKey', privateKey: 'x' }),
+}))
+
 const { action, loader } = await import('./inbox')
 
 const context = {
@@ -73,7 +77,7 @@ describe('the bell’s route', () => {
   it('answers a list it could not read, without throwing', async () => {
     inboxOf.mockRejectedValue(new Error('db down'))
 
-    expect(await loader({ context } as never)).toEqual({ items: null })
+    expect(await loader({ context } as never)).toEqual({ items: null, publicKey: null })
   })
 
   it('answers a mark it could not save, without throwing', async () => {

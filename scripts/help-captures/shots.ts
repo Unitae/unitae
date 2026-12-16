@@ -224,11 +224,11 @@ export const HELP_SHOTS: HelpShot[] = [
     viewport: { width: 1000 },
   },
   {
-    // notifications: the emails of a subject, one switch each.
+    // notifications: the notifications of a subject, each with its Email and Push boxes.
     id: 'account-notifications',
     account: MAXIME,
     path: '/me/notifications',
-    frame: page => [page.locator('section[aria-labelledby^="notifications-"]').first()],
+    frame: page => [page.locator('[data-notification-choices]')],
     viewport: { width: 1000 },
   },
   {

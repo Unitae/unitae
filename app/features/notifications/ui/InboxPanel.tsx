@@ -5,6 +5,7 @@ import { Link, useFetcher, useLocation, useSearchParams } from 'react-router'
 import { HELP_PANEL_PARAM } from '~/features/help'
 import type { InboxItemView, InboxWhen } from '~/features/notifications/model/inbox.type'
 import { INBOX_PATH, useInbox } from '~/features/notifications/ui/InboxProvider'
+import { PushOffer } from '~/features/notifications/ui/PushOffer'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { useMediaQuery } from '~/shared/ui/hooks/use-media-query'
@@ -33,7 +34,7 @@ export function InboxPanel() {
 function OpenInboxPanel() {
   const { setOpen, unread, markRead, markAllRead } = useInbox()
   const docked = useMediaQuery(DOCKED) === true
-  const fetcher = useFetcher<{ items: InboxItemView[] | null }>()
+  const fetcher = useFetcher<{ items: InboxItemView[] | null; publicKey: string | null }>()
   const [params, setParams] = useSearchParams()
   const { pathname } = useLocation()
 
@@ -74,6 +75,7 @@ function OpenInboxPanel() {
       {m.inbox_mark_all_read()}
     </Button>
   )
+  const offer = <PushOffer publicKey={fetcher.data?.publicKey ?? null} />
   const body = (
     <InboxBody
       items={items}
@@ -99,6 +101,7 @@ function OpenInboxPanel() {
     return (
       <SidePanel title={m.inbox_title()} closeLabel={m.common_close()} onClose={close} actions={readAll}>
         <div className="flex min-h-full flex-col">
+          {offer}
           <div className="flex-1">{body}</div>
           {foot}
         </div>
@@ -113,6 +116,7 @@ function OpenInboxPanel() {
           <SheetTitle className="flex-1">{m.inbox_title()}</SheetTitle>
           {readAll}
         </SheetHeader>
+        {offer}
         <div className="flex-1 overflow-y-auto">{body}</div>
         {foot}
       </SheetContent>

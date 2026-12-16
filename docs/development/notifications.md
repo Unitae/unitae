@@ -196,6 +196,35 @@ never appears.
   beside the page.
 - **Retention.** `cleanupNotificationEvents` also deletes the rows older than 90 days (`deleteOldInbox`).
 
+## Push
+
+A notice the bell gets **new** (its row created, not found already) is pushed to the recipient's devices with the bell's
+words (`pushNotice`, `push-notice.server.ts`), from `deliverNotice` (`deliver-notice.server.ts`), before its email.
+
+- **Choices.** Each type has a push choice beside its email one (`NotificationPreference.push`, on by default; a
+  category's `*` row counts for every type of it). `resolveRoleRecipients` / `namedRecipient` give `pushOff` beside
+  `mailOff`. Demo copies push nothing; suspended congregations get nothing.
+- **Devices.** A `PushDevice` is a browser's Web Push subscription. Its endpoint names the browser, not the account:
+  subscribing again from it, as another account, moves it (`registerPushDevice`). Only the push services' hosts are
+  accepted (`isPushEndpoint`), at subscription and at send: the server never posts to an address a visitor chose. Ten
+  per account at most. The page matches its own browser by the endpoint's SHA-256 (`endpointHash`); the endpoint never
+  leaves the server.
+- **Keys.** `pushKeys` makes the instance's VAPID pair once (two processes asking at once make it once) and keeps it in
+  `PushKey`, the private key encrypted as the two-step seeds are; `UNITAE_PUSH_PUBLIC_KEY` / `UNITAE_PUSH_PRIVATE_KEY`
+  override it. A device subscribed with another key is forgotten at the next send; its browser subscribes again on the
+  notifications page.
+- **Sending.** One day of `TTL`, ten seconds of timeout per device. A device its push service no longer knows (404, 410)
+  is forgotten; any other failure is logged and the device kept. A push never fails the delivery: the bell and the email
+  have the notice.
+- **Leaving.** Signing out from the menu ends this browser's subscription (`forgetBrowserPush`), so the next person on
+  it gets nothing; the push service then refuses the next push and the device is forgotten. A password an administrator
+  invalidates removes all the account's devices.
+- **The browser.** `public/sw.js` shows each push (always, even unreadable: a browser may stop delivering to a site
+  whose pushes show nothing) and, on a tap, marks it read and opens its page, a path of the site only. It caches nothing
+  and handles no request. `ui/push-client.ts` asks the permission straight from the click (Safari forgets the gesture
+  across a wait), subscribes, and saves the device; `PushDevices` (the notifications page) and `PushOffer` (the top of
+  the bell's panel, once per device) use it.
+
 ## Debounce & Flush
 
 When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in PostgreSQL with `status: 'pending'` and `debounceUntil` set to `now + debounceMinutes`.

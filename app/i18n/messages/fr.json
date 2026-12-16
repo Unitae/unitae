@@ -1025,7 +1025,7 @@
     "privacy_operator_named": "Cette instance est exploitée par {operator}. Sa propre politique complète celle-ci : qui l’héberge, avec quels prestataires, et à qui écrire.",
     "privacy_operator_unnamed": "L’exploitant de cette instance publie sa propre politique, qui complète celle-ci : qui l’héberge, avec quels prestataires, et à qui écrire.",
     "privacy_operator_read": "Lire sa politique de confidentialité",
-    "privacy_last_updated": "Dernière mise à jour : 12 novembre 2026",
+    "privacy_last_updated": "Dernière mise à jour : 16 décembre 2026",
     "privacy_s1_title": "1. Responsable du traitement",
     "privacy_s1_p1": "Chaque assemblée locale (congrégation) utilisant Unitae est responsable du traitement de ses propres données au sens du Règlement Général sur la Protection des Données (RGPD).",
     "privacy_s1_p2": "MindsersIT, éditeur de la plateforme hébergée unitae.app, agit en qualité de sous-traitant (data processor) conformément à l’article 28 du RGPD. Un accord de traitement des données (DPA) est établi entre MindsersIT et chaque assemblée locale cliente.",
@@ -6012,7 +6012,7 @@
     "account_devices_done": "Vos autres appareils sont déconnectés.",
     "account_session_stale": "Votre session n’est plus valable : reconnectez-vous.",
     "account_notifications_subtitle": "Chaque notification arrive aussi dans la cloche. Choisissez celles envoyées par e-mail, à {email}, et sur vos appareils.",
-    "account_notifications_note": "Les e-mails de connexion (mot de passe oublié, vérification de l’adresse) partent toujours. Chaque interrupteur s’enregistre tout de suite.",
+    "account_notifications_note": "Les e-mails de connexion (mot de passe oublié, vérification de l’adresse) partent toujours.",
     "account_notifications_empty": "Aucune notification ne peut vous arriver pour l’instant.",
     "account_notifications_always": "Toujours envoyé",
     "notification_category_board_hint": "parce que vous relisez les documents",
@@ -8966,5 +8966,6 @@
     "push_push_for": "Push : {label}",
     "push_matrix_note": "« Push » vaut pour tous vos appareils. Ni l’un ni l’autre coché : la notification n’arrive que dans la cloche. Chaque case s’enregistre tout de suite.",
     "push_offer": "Recevez-les aussi sur cet appareil, même Unitae fermé.",
-    "push_offer_later": "Plus tard"
+    "push_offer_later": "Plus tard",
+    "privacy_s7_push": "Si vous activez les notifications sur un appareil, elles passent par le service de notification du navigateur que vous utilisez (Google pour Chrome et Android, Apple pour Safari et l’iPhone, Mozilla pour Firefox, Microsoft pour Edge sous Windows). Leur contenu est chiffré : ce service voit seulement qu’une notification part vers votre appareil. Rien n’y passe tant que vous ne les activez pas."
 }

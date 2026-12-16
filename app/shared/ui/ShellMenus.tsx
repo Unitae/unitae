@@ -16,6 +16,7 @@ import {
 } from '~/shared/ui/dropdown-menu'
 import { type ThemeChoice, useTheme } from '~/shared/ui/hooks/use-theme'
 import { useOptionalSidebar } from '~/shared/ui/sidebar'
+import { forgetBrowserPush } from '~/shared/utils/forget-browser-push'
 import { cn } from '~/shared/utils/utils'
 
 const THEMES: { value: ThemeChoice; label: () => string; icon: LucideIcon }[] = [
@@ -153,7 +154,11 @@ export function UserMenu({ name, compact = false }: { name: string; compact?: bo
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => submit(null, { method: 'post', action: '/logout' })}>
+        <DropdownMenuItem
+          onSelect={() => {
+            void forgetBrowserPush().then(() => submit(null, { method: 'post', action: '/logout' }))
+          }}
+        >
           <LogOut className="size-4 text-faint" aria-hidden="true" />
           {m.sidebar_logout()}
         </DropdownMenuItem>

@@ -74,6 +74,16 @@ Authentication rate limiting is backed by Redis (via a fail-fast `redisRateLimit
 | `RESEND_API_KEY`    | —                                                          | [Resend](https://resend.com/) API key for sending emails. Without this, the app works but cannot send password reset emails or notifications |
 | `UNITAE_EMAIL_FROM` | `Unitae <noreply@` + the domain of `UNITAE_BASE_URL` + `>` | Default sender address for outgoing emails. Must match a verified domain in your Resend account                                              |
 
+## Push Notifications
+
+Nothing to set: the instance makes its own Web Push keys the first time someone turns push on, and keeps them in the database (the private key encrypted with `UNITAE_SESSION_SECRET`). The worker posts each push to the browser's push service (Google, Apple, Mozilla or Microsoft) over HTTPS, so it needs outbound access on port 443.
+
+| Variable                  | Default                                                      | Description                                                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UNITAE_PUSH_PUBLIC_KEY`  | —                                                            | Your own Web Push (VAPID) public key, with `UNITAE_PUSH_PRIVATE_KEY`; both or neither. Changing the keys makes every device subscribe again: its next visit to the notifications page does it  |
+| `UNITAE_PUSH_PRIVATE_KEY` | —                                                            | The private half                                                                                                                                                                                  |
+| `UNITAE_PUSH_SUBJECT`     | The congregation's `https://` address, else the project's page | Who push services may contact about your pushes: an `https:` URL or a `mailto:` address. Apple refuses `localhost`                                                                                |
+
 ## File Storage
 
 By default, uploaded files are stored on the local filesystem. Set `S3_ENDPOINT` to switch to S3-compatible storage.

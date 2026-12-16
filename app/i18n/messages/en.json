@@ -1023,7 +1023,7 @@
     "privacy_operator_named": "This instance is run by {operator}. Its own policy complements this one: who hosts it, with which providers, and whom to write to.",
     "privacy_operator_unnamed": "The operator of this instance publishes its own policy, which complements this one: who hosts it, with which providers, and whom to write to.",
     "privacy_operator_read": "Read its privacy policy",
-    "privacy_last_updated": "Last updated: November 12, 2026",
+    "privacy_last_updated": "Last updated: December 16, 2026",
     "privacy_s1_title": "1. Data controller",
     "privacy_s1_p1": "Each local congregation using Unitae is the data controller for its own data within the meaning of the General Data Protection Regulation (GDPR).",
     "privacy_s1_p2": "MindsersIT, publisher of the hosted platform unitae.app, acts as a data processor in accordance with Article 28 of the GDPR. A Data Processing Agreement (DPA) is established between MindsersIT and each client congregation.",
@@ -6012,7 +6012,7 @@
     "account_devices_done": "Your other devices are signed out.",
     "account_session_stale": "Your session is no longer valid: sign in again.",
     "account_notifications_subtitle": "Every notification also appears under the bell. Choose which are emailed to {email}, and pushed to your devices.",
-    "account_notifications_note": "Sign-in emails (forgotten password, address check) are always sent. Each switch is saved at once.",
+    "account_notifications_note": "Sign-in emails (forgotten password, address check) are always sent.",
     "account_notifications_empty": "No notification can reach you for now.",
     "account_notifications_always": "Always sent",
     "notification_category_board_hint": "because you review the documents",
@@ -8966,5 +8966,6 @@
     "push_push_for": "Push: {label}",
     "push_matrix_note": "“Push” applies to all your devices. Neither ticked: the notification only arrives in the bell. Each box is saved at once.",
     "push_offer": "Get them on this device too, even with Unitae closed.",
-    "push_offer_later": "Later"
+    "push_offer_later": "Later",
+    "privacy_s7_push": "If you turn notifications on for a device, they go through the notification service of the browser you use (Google for Chrome and Android, Apple for Safari and the iPhone, Mozilla for Firefox, Microsoft for Edge on Windows). Their content is encrypted: that service only sees that a notification is sent to your device. Nothing goes through it until you turn them on."
 }
