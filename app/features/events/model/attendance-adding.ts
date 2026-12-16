@@ -46,5 +46,7 @@ export interface AddMeetingRefusal {
   existing?: string
 }
 
-/** What became of "Remove this meeting", for the panel to say. */
-export type RemoveMeetingResult = { ok: true } | { ok: false; message: string }
+/** Whether "Remove this meeting" removed it; the layout says what became of it, through the session. */
+export interface RemoveMeetingResult {
+  ok: boolean
+}

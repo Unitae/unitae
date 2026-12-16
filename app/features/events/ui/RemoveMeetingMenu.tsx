@@ -1,7 +1,6 @@
 import { Loader2, MoreHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
-import { toast } from 'sonner'
 
 import type { RemoveMeetingResult } from '~/features/events/model/attendance-adding'
 import * as m from '~/i18n/paraglide/messages'
@@ -19,7 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 interface RemoveMeetingMenuProps {
   meeting: { eventId: number; inPerson: number | null; online: number | null; hasSchedules: boolean }
-  /** The meeting's long day, with its year (« jeudi 15 octobre 2026 »). */
+  /** The meeting's long day, with its year ("Thursday, October 15, 2026"). */
   date: string
 }
 
@@ -36,15 +35,14 @@ export function RemoveMeetingMenu({ meeting, date }: RemoveMeetingMenuProps) {
   const busy = fetcher.state !== 'idle'
   const counted = meeting.inPerson != null || meeting.online != null
 
-  // Removed, or gone meanwhile: the page reloads without it, its panel closes and the layout says which. Refused (it
-  // holds a schedule since): said here, and it stays.
+  // Whatever became of it, the page reloads and the layout says it: removed or gone meanwhile, its panel closes with
+  // it; refused, the meeting stays (it holds a schedule since) or leaves the list (its type no longer counted).
   const submitted = useRef(false)
   useEffect(() => {
     if (fetcher.state !== 'idle' || !submitted.current) return
     submitted.current = false
     setConfirming(false)
-    if (fetcher.data != null && !fetcher.data.ok) toast.error(fetcher.data.message)
-  }, [fetcher.state, fetcher.data])
+  }, [fetcher.state])
 
   function remove() {
     submitted.current = true

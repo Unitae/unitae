@@ -21,7 +21,9 @@ export function loader(_args: Route.LoaderArgs) {
 
 /**
  * "Remove this meeting", from the meeting's panel on the attendance page, for whoever corrects attendance: the
- * meeting and its counts go, while it holds no schedule. Answers what became of it for the panel to say.
+ * meeting and its counts go, while it holds no schedule. What became of it is said by the layout once the page has
+ * reloaded, whether the menu is still there or not: a refusal can take the meeting off the list too (its type no
+ * longer counted).
  */
 export async function action({ request, params, context }: Route.ActionArgs) {
   if (!attendanceRights(context.get(permissionsContext)).canCorrect) throw redirect('/attendance')
@@ -29,18 +31,20 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const account = context.get(currentAccountContext)
   const { timezone } = context.get(congregationContext)
   const ctx = { congregationId: account.congregationId, timezone, actorId: account.id }
+  const session = await getSession(request.headers.get('Cookie'))
+  const say = async (result: RemoveMeetingResult, kind: 'success' | 'error', message: string) => {
+    session.flash(kind, message)
+    return data(result, { headers: { 'Set-Cookie': await commitSession(session) } })
+  }
   try {
     const removed = await withScopeFromContext(context, db => removeMeeting(db, eventId, ctx))
-    // Said by the layout once the page has reloaded: the panel holding the menu closes with the meeting gone, whether
-    // removed here or deleted meanwhile (said, never taken for a removal).
-    const session = await getSession(request.headers.get('Cookie'))
-    if (removed) session.flash('success', m.attendance_remove_success())
-    else session.flash('error', m.attendance_error_missing())
-    const result: RemoveMeetingResult = removed ? { ok: true } : { ok: false, message: m.attendance_error_missing() }
-    return data(result, { headers: { 'Set-Cookie': await commitSession(session) } })
+    // Deleted meanwhile: said, never taken for a removal.
+    if (!removed) return say({ ok: false }, 'error', m.attendance_error_missing())
+    return say({ ok: true }, 'success', m.attendance_remove_success())
   } catch (error) {
-    // Answered as a success, so the page reloads: what the menu offers follows what changed (a schedule given since).
-    if (error instanceof ConflictError) return { ok: false, message: error.message } satisfies RemoveMeetingResult
+    // Answered with a 200, not a 409, so the router revalidates: the menu then follows what changed (a schedule given
+    // since).
+    if (error instanceof ConflictError) return say({ ok: false }, 'error', error.message)
     throw error
   }
 }

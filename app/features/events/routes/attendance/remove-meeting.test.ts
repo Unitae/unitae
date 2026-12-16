@@ -50,6 +50,9 @@ async function settle(answer: Promise<unknown>) {
 
 // An answer as `data()` wraps it, or as returned plainly.
 const payload = (answer: unknown) => (answer as { data?: unknown }).data ?? answer
+// The session cookie the answer sets, without which the layout never says what became of the meeting.
+const cookieOf = (answer: unknown) =>
+  (answer as { init?: { headers?: Record<string, string> } }).init?.headers?.['Set-Cookie']
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -76,23 +79,30 @@ describe('removing a meeting from the attendance page', () => {
   it('says it is gone when it no longer exists, never that it was removed', async () => {
     removeMeeting.mockResolvedValue(false)
 
-    expect(payload(await settle(post()))).toMatchObject({ ok: false })
+    const answer = await settle(post())
+
+    expect(payload(answer)).toMatchObject({ ok: false })
     expect(flash.mock.calls.map(([kind]) => kind)).toEqual(['error'])
+    expect(cookieOf(answer)).toBe('session')
   })
 
   it('says it was removed once the page reloads', async () => {
-    await settle(post())
+    const answer = await settle(post())
 
     expect(flash.mock.calls.map(([kind]) => kind)).toEqual(['success'])
+    expect(cookieOf(answer)).toBe('session')
   })
 
-  // Answered as a success, so the page reloads: the menu then offers what the meeting now allows.
-  it('says why it is refused, and lets the page reload', async () => {
+  // Answered as a success, so the page reloads: the menu then offers what the meeting now allows. Said by the layout,
+  // since a refusal can take the meeting off the list and its menu with it (its type no longer counted).
+  it('says why it is refused once the page reloads', async () => {
     removeMeeting.mockRejectedValue(new ConflictError('Cette réunion a un planning.'))
 
     const answer = await settle(post())
 
-    expect(payload(answer)).toEqual({ ok: false, message: 'Cette réunion a un planning.' })
+    expect(payload(answer)).toEqual({ ok: false })
     expect((answer as { init?: { status?: number } }).init?.status ?? 200).toBe(200)
+    expect(flash.mock.calls).toEqual([['error', 'Cette réunion a un planning.']])
+    expect(cookieOf(answer)).toBe('session')
   })
 })
