@@ -13,6 +13,7 @@ vi.mock('~/shared/infra/db.server', () => ({
 
 vi.mock('~/shared/infra/logger.server', () => ({
   default: { info: vi.fn(), error: vi.fn() },
+  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
 
 import { unscopedDb } from '~/shared/infra/db.server'

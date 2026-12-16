@@ -15,6 +15,7 @@ vi.mock('~/features/notifications/server/notify.server', () => ({
 
 vi.mock('~/shared/infra/logger.server', () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
 }))
 
 import { notify } from '~/features/notifications/server/notify.server'

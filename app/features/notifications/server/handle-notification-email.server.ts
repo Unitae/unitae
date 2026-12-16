@@ -1,21 +1,15 @@
-import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import { type CongregationInfo, resolveCongregation } from '~/shared/domain/congregation.server'
 import { unscopedDb } from '~/shared/infra/db.server'
 import type { EmailJobData } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { sendEmail } from '~/shared/infra/mailer.server'
-import { displayFirstname } from '~/shared/utils/display-name'
 import { accountLocale, runWithLocale } from '~/shared/utils/locale-scope.server'
 import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
-import { batchesOf, type DigestEvent } from './digest-batches.server'
-import { recordInbox } from './inbox.server'
+import { batchesOf, type DigestEvent, digestSource } from './digest-batches.server'
+import { keepForInbox } from './inbox.server'
 import { NOTIFICATION_TYPES } from './notification-types.server'
 import { renderBatchEmail, renderNotificationEmail } from './render-notification-email.server'
-import {
-  isNotificationDisabledForUser,
-  type ResolvedRecipient,
-  resolveRoleRecipients,
-} from './resolve-recipients.server'
+import { namedRecipient, type ResolvedRecipient, resolveRoleRecipients } from './resolve-recipients.server'
 
 /**
  * How a notice reaches one recipient: always behind their bell, once per `source`; by e-mail unless `mail` is false
@@ -190,11 +184,7 @@ async function sendInstantToUser(
   congregation: CongregationInfo,
   delivery: Delivery,
 ): Promise<void> {
-  const user = await unscopedDb.userAccount.findFirst({
-    where: { id: recipientId, congregationId: data.congregationId, ...notificationRecipientFilter },
-    select: { id: true, email: true, firstname: true, locale: true, member: { select: { firstname: true } } },
-  })
-
+  const user = await namedRecipient(unscopedDb, data.congregationId, recipientId, data.notificationType)
   if (!user) {
     // Deactivated, deleted, or cross-congregation — no delivery target. Warn
     // (not debug) so an operator can distinguish this from a queue drop when
@@ -207,22 +197,12 @@ async function sendInstantToUser(
     return
   }
 
-  // The same preference the role branch reads (resolveRoleRecipients): it turns the e-mail off, never the bell.
-  const disabled = await isNotificationDisabledForUser(unscopedDb, user.id, data.congregationId, data.notificationType)
-
-  await sendNotificationToUser(
-    data.notificationType,
-    [data.payload],
-    { userId: user.id, email: user.email, firstname: displayFirstname(user), locale: user.locale },
-    congregation,
-    { ...delivery, mail: delivery.mail && !disabled },
-  )
-}
-
-/** The events' rows, which flush-settled marks sent once: written again on a retry, the notice stays one. */
-function digestSource(ids: number[], event: DigestEvent): string {
-  if (ids.length > 0) return `event:${ids.join(',')}`
-  return `event:${event.type}:${event.entityId}:${crypto.randomUUID()}`
+  // Its preference turns the e-mail off, never the bell.
+  const { mailOff, ...recipient } = user
+  await sendNotificationToUser(data.notificationType, [data.payload], recipient, congregation, {
+    ...delivery,
+    mail: delivery.mail && !mailOff,
+  })
 }
 
 async function sendEventsEmail(
@@ -273,11 +253,7 @@ async function sendEventsEmail(
     return result
   }
 
-  const user = await unscopedDb.userAccount.findFirst({
-    where: { id: recipientId, congregationId, ...notificationRecipientFilter },
-    select: { id: true, email: true, firstname: true, locale: true, member: { select: { firstname: true } } },
-  })
-
+  const user = await namedRecipient(unscopedDb, congregationId, recipientId, event.type)
   if (!user) {
     // Recipient was deactivated/deleted between flush-settled and the digest
     // job firing. Not a render failure — no row flip — but worth a warn so
@@ -290,15 +266,14 @@ async function sendEventsEmail(
     return 'delivered'
   }
 
-  // The same preference the role branch reads: it turns the e-mail off, never the bell.
-  const disabled = await isNotificationDisabledForUser(unscopedDb, user.id, congregationId, event.type)
-
+  // Its preference turns the e-mail off, never the bell.
+  const { mailOff, ...recipient } = user
   return await sendNotificationToUser(
     event.type,
     events.map(each => each.payload),
-    { userId: user.id, email: user.email, firstname: displayFirstname(user), locale: user.locale },
+    recipient,
     congregation,
-    { source, mail: mail && !disabled },
+    { source, mail: mail && !mailOff },
   )
 }
 
@@ -340,18 +315,14 @@ async function renderAndSend(
     return 'permanent-failure'
   }
 
-  // Behind the bell first, whatever happens to the e-mail. A failed write costs the bell this notice, never the e-mail.
-  try {
-    await recordInbox(unscopedDb, {
-      congregationId: congregation.id,
-      userId: recipient.userId,
-      type: notificationType,
-      payloads,
-      source: delivery.source,
-    })
-  } catch (error) {
-    logger.error('Notification not put behind the bell', { notificationType, userId: recipient.userId, error })
-  }
+  // Behind the bell first, whatever happens to the e-mail.
+  await keepForInbox(unscopedDb, {
+    congregationId: congregation.id,
+    userId: recipient.userId,
+    type: notificationType,
+    payloads,
+    source: delivery.source,
+  })
   if (!delivery.mail) return 'delivered'
 
   const { subject, react } =

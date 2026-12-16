@@ -1,5 +1,8 @@
 import { INBOX_KEPT_DAYS } from '~/features/notifications/model/inbox.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { createLogger } from '~/shared/infra/logger.server'
+
+const logger = createLogger('notification-inbox')
 
 /** Whose bell: an account of a congregation. */
 export interface InboxReader {
@@ -29,6 +32,15 @@ export async function recordInbox(db: TransactionClient, delivery: InboxDelivery
     ],
     skipDuplicates: true,
   })
+}
+
+/** As recordInbox, for the delivery worker: a failed write is logged and costs the bell this notice, never its e-mail. */
+export async function keepForInbox(db: TransactionClient, delivery: InboxDelivery): Promise<void> {
+  try {
+    await recordInbox(db, delivery)
+  } catch (error) {
+    logger.error('Notification not put behind the bell', { type: delivery.type, userId: delivery.userId, error })
+  }
 }
 
 /** Marks one of the reader's notices read; another person's is left as it is. */

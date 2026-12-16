@@ -1,4 +1,4 @@
-import { findNotificationRecipientsWithPermission } from '~/shared/auth/permissions.server'
+import { findNotificationRecipientsWithPermission, notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { Permission } from '~/shared/types/permission'
@@ -107,4 +107,28 @@ export async function isNotificationDisabledForUser(
     select: { id: true },
   })
   return disabled != null
+}
+
+/**
+ * The account a notice is addressed to (`recipientId`), with whether they turned its e-mail off; null when it can no
+ * longer receive notices (deactivated, deleted, of another congregation).
+ */
+export async function namedRecipient(
+  db: TransactionClient,
+  congregationId: number,
+  recipientId: number,
+  notificationType: string,
+): Promise<RoleRecipient | null> {
+  const user = await db.userAccount.findFirst({
+    where: { id: recipientId, congregationId, ...notificationRecipientFilter },
+    select: { id: true, email: true, firstname: true, locale: true, member: { select: { firstname: true } } },
+  })
+  if (!user) return null
+  return {
+    userId: user.id,
+    email: user.email,
+    firstname: displayFirstname(user),
+    locale: user.locale,
+    mailOff: await isNotificationDisabledForUser(db, user.id, congregationId, notificationType),
+  }
 }

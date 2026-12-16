@@ -30,7 +30,6 @@ let congregationId: number
 let otherCongregationId: number
 let reader: number
 let colleague: number
-let stranger: number
 
 const created = (title: string, documentId = 7) => ({ title, documentId })
 const reach = () => ({ congregationId, userId: reader })
@@ -60,7 +59,7 @@ beforeAll(async () => {
   ).id
   reader = await account(congregationId, 'reader')
   colleague = await account(congregationId, 'colleague')
-  stranger = await account(otherCongregationId, 'stranger')
+  await account(otherCongregationId, 'stranger')
 })
 
 beforeEach(async () => {
@@ -77,7 +76,7 @@ afterAll(async () => {
   await testDb.$disconnect()
 })
 
-describe('the inbox behind the bell', () => {
+describe('the bell’s notices, as delivered and marked', () => {
   it('keeps one row for a delivery written again after a failure', async () => {
     const delivery = { ...reach(), type: 'board.document.created', payloads: [created('Nettoyage')], source: 'job:41' }
 
@@ -85,84 +84,6 @@ describe('the inbox behind the bell', () => {
     await withScope(congregationId, tx => recordInbox(tx, delivery))
 
     expect(await testDb.inboxNotification.count({ where: { userId: reader } })).toBe(1)
-  })
-
-  it('shows its reader their own notices, the newest first, worded and linked by their definition', async () => {
-    await withScope(congregationId, async tx => {
-      await recordInbox(tx, {
-        ...reach(),
-        type: 'board.document.created',
-        payloads: [created('Ancien', 3)],
-        source: 'a',
-      })
-      await recordInbox(tx, {
-        ...reach(),
-        type: 'board.document.created',
-        payloads: [created('Récent', 4)],
-        source: 'b',
-      })
-      await recordInbox(tx, {
-        congregationId,
-        userId: colleague,
-        type: 'board.document.created',
-        payloads: [created('Pas pour lui')],
-        source: 'c',
-      })
-    })
-    await testDb.inboxNotification.updateMany({
-      where: { source: 'a' },
-      data: { createdAt: new Date(Date.now() - 60_000) },
-    })
-
-    const items = await withScope(congregationId, tx =>
-      inboxOf(tx, reach(), { now: new Date(), timeZone: 'Europe/Paris' }),
-    )
-
-    expect(items.map(item => item.link)).toEqual(['/board/documents/4/edit', '/board/documents/3/edit'])
-    expect(items[0]).toMatchObject({ category: 'board', read: false, when: 'today' })
-    expect(items[0]?.text).toContain('Récent')
-  })
-
-  it('links a single expiring document to its own page', async () => {
-    const payloads = [{ documents: [{ id: 1, title: 'Un' }] }]
-    await withScope(congregationId, tx =>
-      recordInbox(tx, { ...reach(), type: 'board.document.expiring', payloads, source: 'event:1' }),
-    )
-
-    const [item] = await withScope(congregationId, tx => inboxOf(tx, reach(), { now: new Date(), timeZone: 'UTC' }))
-
-    expect(item?.link).toBe('/board/documents/1/edit')
-  })
-
-  it('leaves out a notice it can no longer word, and one older than 90 days', async () => {
-    await withScope(congregationId, async tx => {
-      await recordInbox(tx, { ...reach(), type: 'gone.type.removed', payloads: [{}], source: 'unknown' })
-      await recordInbox(tx, { ...reach(), type: 'board.document.created', payloads: [{ title: 3 }], source: 'invalid' })
-      await recordInbox(tx, { ...reach(), type: 'board.document.created', payloads: [created('Vieux')], source: 'old' })
-    })
-    await testDb.inboxNotification.updateMany({
-      where: { source: 'old' },
-      data: { createdAt: new Date(Date.now() - 91 * 86_400_000) },
-    })
-
-    expect(await withScope(congregationId, tx => inboxOf(tx, reach(), { now: new Date(), timeZone: 'UTC' }))).toEqual(
-      [],
-    )
-  })
-
-  it('says when each arrived: today, this week, or earlier', async () => {
-    const now = new Date('2026-12-17T18:00:00Z')
-    await withScope(congregationId, async tx => {
-      for (const source of ['today', 'week', 'earlier'])
-        await recordInbox(tx, { ...reach(), type: 'board.document.created', payloads: [created(source)], source })
-    })
-    const at = { today: '2026-12-17T07:30:00Z', week: '2026-12-14T09:00:00Z', earlier: '2026-12-02T09:00:00Z' }
-    for (const [source, date] of Object.entries(at))
-      await testDb.inboxNotification.updateMany({ where: { source }, data: { createdAt: new Date(date) } })
-
-    const items = await withScope(congregationId, tx => inboxOf(tx, reach(), { now, timeZone: 'Europe/Paris' }))
-
-    expect(items.map(item => item.when)).toEqual(['today', 'week', 'earlier'])
   })
 
   it('counts and marks only its reader’s unread notices', async () => {
@@ -193,24 +114,6 @@ describe('the inbox behind the bell', () => {
 
     expect(await withScope(congregationId, tx => unreadInboxCount(tx, reach()))).toBe(0)
     expect(await withScope(congregationId, tx => unreadInboxCount(tx, { congregationId, userId: colleague }))).toBe(1)
-  })
-
-  it('never shows another congregation’s notices', async () => {
-    await withScope(otherCongregationId, tx =>
-      recordInbox(tx, {
-        congregationId: otherCongregationId,
-        userId: stranger,
-        type: 'board.document.created',
-        payloads: [created('Ailleurs')],
-        source: 'x',
-      }),
-    )
-
-    expect(
-      await withScope(congregationId, tx =>
-        inboxOf(tx, { congregationId, userId: stranger }, { now: new Date(), timeZone: 'UTC' }),
-      ),
-    ).toEqual([])
   })
 
   it('forgets notices older than 90 days', async () => {

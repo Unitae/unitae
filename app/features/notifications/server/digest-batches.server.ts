@@ -31,3 +31,9 @@ export function batchesOf(data: {
   })
   return [...batches.values()]
 }
+
+/** The events' rows, which flush-settled marks sent once: written again on a retry, the notice stays one. */
+export function digestSource(ids: number[], event: DigestEvent): string {
+  if (ids.length > 0) return `event:${ids.join(',')}`
+  return `event:${event.type}:${event.entityId}:${crypto.randomUUID()}`
+}
