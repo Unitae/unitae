@@ -7824,7 +7824,7 @@
     "attendance_add_error_type": "Choose a type of meeting whose attendance is counted.",
     "attendance_add_error_day": "Choose a day.",
     "attendance_add_error_exists": "This type already has a meeting on that day.",
-    "attendance_add_error_too_old": "Choose a day from 1 September 2000 on.",
+    "attendance_add_error_too_old": "Choose a day on or after September 1, 2000.",
     "attendance_add_open_existing": "Open that meeting",
     "attendance_off_add": "Add",
     "attendance_off_add_label": "Add a meeting in the week of {date}",

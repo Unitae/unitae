@@ -26,7 +26,7 @@ Uma reunião que se realizou sem ter sido criada no Unitae, por exemplo antes de
 2. Escolha o **Tipo de reunião** e o **Dia**, no máximo hoje. O horário é o habitual desse tipo nesse dia; indique-o quando não houver.
 3. Clique em **Adicionar**. A reunião abre-se ao lado da lista: introduza os dois números e clique em **Guardar**.
 
-A reunião é adicionada sem planeamento e ninguém é avisado. Quem prepara os programas pode criar o programa mais tarde na página da reunião.
+A reunião é adicionada sem planeamento e ninguém é avisado. Quem prepara os programas pode ainda criar o programa na página da reunião.
 
 Para remover uma reunião adicionada por engano, abra-a, clique em **…** no painel e depois em **Remover esta reunião**. Os números são removidos com ela. Uma reunião com planeamento só é removida depois de o programa ser eliminado na página da reunião, o que mantém a assistência.
 

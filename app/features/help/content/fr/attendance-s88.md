@@ -23,10 +23,10 @@ Une réunion n’entre dans les moyennes que lorsque ses deux nombres, en salle 
 Une réunion qui a eu lieu sans être créée dans Unitae, par exemple avant que l’assemblée ne l’utilise, peut être ajoutée pour saisir son assistance. Il faut pour cela le droit de corriger l’assistance.
 
 1. Sur **Réunions › Assistance**, cliquez sur **Ajouter une réunion**, ou sur **Ajouter** sur une semaine marquée **Pas de réunion**.
-2. Choisissez le **Type de réunion** et le **Jour**, aujourd’hui au plus tard. Les horaires sont ceux que ce type a d’habitude ce jour-là ; indiquez-les quand il n’en avait pas.
+2. Choisissez le **Type de réunion** et le **Jour**, aujourd’hui au plus tard. Les horaires sont ceux que ce type a d’habitude ce jour-là ; indiquez-les quand il n’en a pas.
 3. Cliquez sur **Ajouter**. La réunion s’ouvre à côté de la liste : saisissez ses deux nombres et cliquez sur **Enregistrer**.
 
-La réunion est ajoutée sans planning, et personne n’est prévenu. Qui prépare les programmes peut toujours créer le sien depuis la page de la réunion.
+La réunion est ajoutée sans planning, et personne n’est prévenu. Qui prépare les programmes peut toujours créer son programme depuis la page de la réunion.
 
 Pour supprimer une réunion ajoutée par erreur, ouvrez-la, cliquez sur **…** dans son panneau, puis sur **Supprimer la réunion**. Ses nombres sont supprimés avec elle. Une réunion qui a un planning n’est supprimée qu’une fois son programme supprimé depuis sa page, ce qui conserve son assistance.
 

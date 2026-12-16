@@ -30,7 +30,7 @@ function meetingPage(day: string, eventId: number): string {
 type Field = keyof AddMeetingRefusal['errors']
 const FIELDS: readonly string[] = ['templateId', 'day', 'startTime', 'endTime'] satisfies Field[]
 
-/** The dialog's field a refusal shows under: its own, else the type's (who it is for comes from the type). */
+/** The dialog's field a refusal shows under: its own, else the type's (e.g. `audience`, which the meeting takes from its type). */
 const fieldOf = (field: string | number | symbol | undefined): Field =>
   typeof field === 'string' && FIELDS.includes(field) ? (field as Field) : 'templateId'
 

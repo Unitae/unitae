@@ -85,7 +85,7 @@ export function AttendanceYearScreen(props: AttendanceYearScreenProps) {
     setWaiting(start)
     panel.request(null)
   }
-  // The panel closed, its changes dropped: the dialog asked for opens now. Kept open (« Rester »): it is not.
+  // The panel closed, its changes dropped: the dialog asked for opens now. Kept open ("Stay"): the dialog is not opened.
   useEffect(() => {
     if (waiting == null) return
     if (panel.target == null) setAdding(waiting)

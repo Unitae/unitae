@@ -51,7 +51,7 @@ export function kindHabit(rules: HabitRule[], today: string): KindHabit {
 /**
  * The hours of a kind's meeting on `day` (`YYYY-MM-DD`): those of its repetition on that weekday in force that day, the
  * latest when several are; else those of its repetition on that weekday closest in time, as a congregation arriving in
- * Unitae repeats from then on the meetings it already held, or held them so before it stopped. Null when no repetition
+ * Unitae repeats from then on the meetings it already held, or as it held them before it stopped. Null when no repetition
  * is on that weekday: nobody knows them, and adding a meeting asks for them.
  */
 export function hoursOn(rules: HabitRule[], day: string): { startTime: string; endTime: string } | null {

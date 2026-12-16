@@ -23,7 +23,7 @@ A meeting counts in the averages only once both its numbers, in the hall and onl
 A meeting that took place without being created in Unitae, for example before your congregation started using it, can be added to enter its attendance. This takes the right to correct attendance.
 
 1. On **Meetings › Attendance**, click **Add a meeting**, or **Add** on a week marked **No meeting**.
-2. Choose the **Type of meeting** and the **Day**, today at the latest. The hours are those the type usually has that day; enter them when it had none.
+2. Choose the **Type of meeting** and the **Day**, today at the latest. The hours are those the type usually has that day; enter them when it has none.
 3. Click **Add**. The meeting opens beside the list: enter its two numbers and click **Save**.
 
 The meeting is added without a schedule, and nobody is notified. Whoever prepares programs can still create its program from the meeting’s page.

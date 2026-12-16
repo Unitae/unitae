@@ -135,8 +135,8 @@ A congregation that starts using Unitae during the service year, or that never c
 their counts. `events/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) add and remove
 meetings apart from any schedule:
 
-- **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, however
-  far back. Its hours are the ones given, else those of its type's repetition on that weekday, the one in force that day or
+- **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, from
+  1 September 2000 (`FIRST_MEETING_DAY`, checked by the route's schema, not by `addMeeting`). Its hours are the ones given, else those of its type's repetition on that weekday, the one in force that day or
   else the closest in time, as a congregation arriving in Unitae repeats the meetings it already held (`hoursOn`, in
   `model/kind-habit.ts`); with no repetition on that weekday, they must be given. It is made with no schedule, takes its type's
   audience and has `origin = 'attendance'`. A program can still be created on its page. A day the type already has a
@@ -154,7 +154,7 @@ meetings apart from any schedule:
 On the page, correctors get “Add a meeting” in the top bar, and “Add” on each “No meeting” week, which starts
 from the day of that week whose repetition, of a type of that kind, is closest in time: held that week first, else
 the nearest before or after; else the first such type, on the Monday (`suggestedMeeting`, in
-`model/attendance-adding.ts`). Days before the first service year the page shows (2000) are refused. Once added, the page
+`model/attendance-adding.ts`). Days before the first service year the page shows (before 1 September 2000) are refused. Once added, the page
 moves to the meeting's service year and opens it beside the list. “Remove this meeting” is in the “…” menu of the
 meeting's panel; a meeting holding a schedule gets a dialog pointing to its page instead.
 
