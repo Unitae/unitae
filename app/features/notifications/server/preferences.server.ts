@@ -51,8 +51,9 @@ export async function togglePreference(
 }
 
 /**
- * Whether the account's pushes hide their detail ("Hide details"); null when the account cannot be read, for each
- * caller to choose: a push then hides (a privacy choice unknown is kept), the page shows the switch off.
+ * Whether the account's pushes hide their detail ("Hide details"); null when the account is not found (in this
+ * congregation), for each caller to choose: a push then hides (a privacy choice unknown is kept), the page shows the
+ * switch off.
  */
 export async function pushHidesDetailsOf(db: TransactionClient, reader: InboxReader): Promise<boolean | null> {
   const account = await db.userAccount.findFirst({

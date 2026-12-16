@@ -21,7 +21,10 @@ vi.mock('~/features/notifications/server/inbox.server', () => ({
   markAllInboxRead: (...args: unknown[]) => markAllInboxRead(...args),
 }))
 
-vi.mock('~/features/notifications/server/push-devices.queries', () => ({ pushDevicesOf: async () => [] }))
+const hasApplePushDevice = vi.fn(async () => false)
+vi.mock('~/features/notifications/server/push-devices.queries', () => ({
+  hasApplePushDevice: () => hasApplePushDevice(),
+}))
 vi.mock('~/features/notifications/server/push-keys.server', () => ({
   pushKeys: async () => ({ publicKey: 'BKey', privateKey: 'x' }),
 }))
@@ -87,5 +90,15 @@ describe('the bell’s route', () => {
     const answer = (await post({ intent: 'read', id: '41' })) as { init: { status: number } }
 
     expect(answer.init.status).toBe(500)
+  })
+
+  // A device that cannot be read only keeps the iPhone steps out of the bell: the list still shows.
+  it('keeps the list when the devices cannot be read', async () => {
+    hasApplePushDevice.mockRejectedValueOnce(new Error('db down'))
+
+    const answer = await loader({ context } as never)
+
+    expect(answer.hasDevice).toBe(true)
+    expect(answer.items).not.toBeNull()
   })
 })

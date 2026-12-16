@@ -11,7 +11,7 @@ describe('this browser among the account’s devices', () => {
   })
 })
 
-describe('an iPhone in Safari', () => {
+describe('an iPhone or iPad not opened from the home screen', () => {
   const IPHONE =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Version/18.2 Mobile Safari/604.1'
   const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.2 Safari/605.1.15'

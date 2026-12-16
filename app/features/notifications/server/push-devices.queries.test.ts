@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { pushDevicesOf, pushTargetsOf } from './push-devices.queries'
+import { hasApplePushDevice, pushDevicesOf, pushTargetsOf } from './push-devices.queries'
 
 const reader = { congregationId: 3, userId: 9 }
 
@@ -39,5 +39,19 @@ describe('the reader’s devices', () => {
     await pushTargetsOf({ pushDevice: { findMany } } as never, reader)
 
     expect(findMany.mock.calls[0]?.[0]?.where).toEqual({ userId: 9, congregationId: 3 })
+  })
+
+  // The bell's iPhone steps stop once the reader pushes to Apple's service, never on another reader's device.
+  it('knows whether the reader pushes to an Apple device', async () => {
+    const findFirst = vi.fn().mockResolvedValueOnce({ id: 1 }).mockResolvedValueOnce(null)
+    const db = { pushDevice: { findFirst } } as never
+
+    expect(await hasApplePushDevice(db, reader)).toBe(true)
+    expect(await hasApplePushDevice(db, reader)).toBe(false)
+    expect(findFirst.mock.calls[0]?.[0]?.where).toEqual({
+      userId: 9,
+      congregationId: 3,
+      endpoint: { contains: '.push.apple.com/' },
+    })
   })
 })

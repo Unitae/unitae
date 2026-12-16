@@ -2,6 +2,7 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { Callout, Panel, SectionHeading } from '@unitae/ui'
 import { data, useFetcher } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
+import { HIDDEN_PUSH_TITLE } from '~/features/notifications/model/push-device'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -227,7 +228,7 @@ function LockScreen({ hidden }: { hidden: boolean }) {
             U
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="font-semibold">{shown ? 'Unitae' : m.push_preview_title()}</span>
+            <span className="font-semibold">{shown ? HIDDEN_PUSH_TITLE : m.push_preview_title()}</span>
             <span className="text-muted-foreground">{shown ? m.push_hidden_body() : m.push_preview_body()}</span>
           </span>
         </figure>

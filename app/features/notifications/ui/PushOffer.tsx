@@ -16,21 +16,21 @@ function dismissed(): boolean {
   }
 }
 
-/**
- * At the top of the bell's panel, while this browser could receive pushes and was never asked: one line to turn them on.
- * The browser's own question comes only from the click on "Turn on". On an iPhone or iPad not opened from the home
- * screen, and for an account with no device yet, the line leads to the home-screen steps instead. Gone once answered,
- * or put off on this device.
- */
 interface PushOfferProps {
   publicKey: string | null
   /**
-   * Whether the account already has a device: on an iPhone, its Safari tabs then never offer the home-screen steps (its
-   * home-screen app keeps its own storage, so "Later" said there is not known here).
+   * Whether the account already pushes to an Apple device: an iPhone or iPad tab then never offers the home-screen steps
+   * (the home-screen app keeps its own storage, so the tab can tell neither that it is set up nor a "Later" said there).
    */
   hasDevice: boolean
 }
 
+/**
+ * At the top of the bell's panel, while this browser could receive pushes and was never asked: one line to turn them on.
+ * The browser's own question comes only from the click on "Turn on". On an iPhone or iPad not opened from the home
+ * screen, and for an account with no Apple device yet, the line leads to the home-screen steps instead. Gone once answered,
+ * or put off on this device.
+ */
 export function PushOffer({ publicKey, hasDevice }: PushOfferProps) {
   const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)

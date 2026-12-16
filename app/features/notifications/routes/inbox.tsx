@@ -3,7 +3,7 @@ import type { InboxItemView } from '~/features/notifications/model/inbox.type'
 import { inboxActionSchema } from '~/features/notifications/schemas/inbox.schema'
 import { inboxOf } from '~/features/notifications/server/inbox.queries'
 import { markAllInboxRead, markInboxRead } from '~/features/notifications/server/inbox.server'
-import { pushDevicesOf } from '~/features/notifications/server/push-devices.queries'
+import { hasApplePushDevice } from '~/features/notifications/server/push-devices.queries'
 import { pushKeys } from '~/features/notifications/server/push-keys.server'
 import { congregationContext, currentAccountContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import { isDemoCongregation } from '~/shared/domain/demo-mode.server'
@@ -23,14 +23,14 @@ const logger = createLogger('notification-inbox')
 export async function loader({ context }: Route.LoaderArgs): Promise<{
   items: InboxItemView[] | null
   publicKey: string | null
+  /** Whether the account already pushes to an Apple device: the bell then never offers the home-screen steps. */
   hasDevice: boolean
 }> {
   const account = context.get(currentAccountContext)
   const congregation = context.get(congregationContext)
   const { timezone } = congregation
   try {
-    return await withScopeFromContext(context, async db => ({
-      hasDevice: (await pushDevicesOf(db, { congregationId: account.congregationId, userId: account.id })).length > 0,
+    const listed = await withScopeFromContext(context, async db => ({
       items: await inboxOf(
         db,
         { congregationId: account.congregationId, userId: account.id },
@@ -43,6 +43,11 @@ export async function loader({ context }: Route.LoaderArgs): Promise<{
             .then(keys => keys.publicKey)
             .catch(() => null),
     }))
+    // Read apart: an unread answer only leaves the iPhone steps out of the bell, never the list.
+    const hasDevice = await withScopeFromContext(context, db =>
+      hasApplePushDevice(db, { congregationId: account.congregationId, userId: account.id }),
+    ).catch(() => true)
+    return { ...listed, hasDevice }
   } catch (error) {
     logger.error('Inbox could not be listed', { userId: account.id, error })
     return { items: null, publicKey: null, hasDevice: false }

@@ -51,3 +51,6 @@ export interface PushDeviceView {
   createdAt: string
   lastPushAt: string | null
 }
+
+/** What a push says instead of its title when its account hides details ("Unitae"): pushes and the page's preview. */
+export const HIDDEN_PUSH_TITLE = 'Unitae'
