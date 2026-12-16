@@ -1,8 +1,9 @@
 import { unscopedDb } from '~/shared/infra/db.server'
 import logger from '~/shared/infra/logger.server'
+import { deleteOldInbox } from './inbox.server'
 
 // Cleans up old notification events to keep the table small.
-// sent/cancelled: 7 days, failed: 30 days.
+// sent/cancelled: 7 days, failed: 30 days. The bell's notices go after 90 days (deleteOldInbox).
 export async function cleanupNotificationEvents(): Promise<number> {
   const sevenDaysAgo = new Date()
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
@@ -24,10 +25,12 @@ export async function cleanupNotificationEvents(): Promise<number> {
     },
   })
 
-  const total = sentCancelled.count + failed.count
+  const inbox = await deleteOldInbox(unscopedDb, new Date())
+
+  const total = sentCancelled.count + failed.count + inbox
   if (total > 0) {
     logger.info(
-      `Cleaned up ${total} notification events (${sentCancelled.count} sent/cancelled, ${failed.count} failed)`,
+      `Cleaned up ${total} notification events (${sentCancelled.count} sent/cancelled, ${failed.count} failed, ${inbox} behind the bell)`,
     )
   }
 

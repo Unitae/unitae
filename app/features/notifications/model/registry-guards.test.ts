@@ -23,6 +23,7 @@ function fake(
     payload: z.object({}),
     subject: () => 'Subject',
     renderEmail: () => null,
+    inbox: () => ({ title: '', text: '', link: '/' }),
     example: {},
     ...extras,
   }

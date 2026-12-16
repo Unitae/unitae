@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { InboxLine } from '~/features/notifications/model/notification-definition'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { NOTIFICATION_REGISTRY } from './registry.server'
@@ -75,4 +76,22 @@ export function renderBatchEmail(
     subject: def.batch.subject(valid),
     react: def.batch.renderEmail({ payloads: valid, recipient, congregation }),
   }
+}
+
+/**
+ * What the bell shows of a notice, or of a batch told together, in the current language. Null when it can no longer be
+ * worded: its type unregistered, a payload its definition no longer reads, or several of a type that tells none together.
+ */
+export function renderInboxLine(notificationType: string, payloads: unknown[]): InboxLine | null {
+  const def = NOTIFICATION_REGISTRY.get(notificationType)
+  if (def == null || payloads.length === 0) return null
+  const parsed = payloads.map(payload => def.payload.safeParse(payload))
+  const valid = parsed.flatMap(each => (each.success ? [each.data] : []))
+  if (valid.length !== payloads.length) {
+    logger.warn('Inbox notice can no longer be worded', { notificationType, count: payloads.length })
+    return null
+  }
+  const [only] = valid
+  if (valid.length === 1) return def.inbox(only)
+  return def.batch == null ? null : def.batch.inbox(valid)
 }

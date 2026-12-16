@@ -8909,5 +8909,34 @@
     "programs_workbook_error_language": "Ce cahier est dans une langue que l’application ne lit pas encore. Déposez l’édition française, anglaise ou portugaise.",
     "programs_workbook_error_no_week": "Aucune semaine n’a pu être lue dans ce cahier.",
     "programs_workbook_error_upload": "Le cahier n’a pas pu être gardé. Réessayez.",
-    "programs_workbook_unplaced_hint": "Faites un choix. Unitae le retient et ne devrait pas vous le redemander la prochaine fois."
+    "programs_workbook_unplaced_hint": "Faites un choix. Unitae le retient et ne devrait pas vous le redemander la prochaine fois.",
+    "inbox_assignment_line": "{assignment} · {date} · {eventName}",
+    "inbox_list_item": "{assignment}, {date}",
+    "inbox_moved_item": "{assignment} : {before} → {after}",
+    "inbox_document": "« {title} »",
+    "inbox_title": "Notifications",
+    "inbox_bell": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Notifications, {count} non lue",
+                "countPlural=*": "Notifications, {count} non lues"
+            }
+        }
+    ],
+    "inbox_bell_none": "Notifications",
+    "inbox_mark_all_read": "Tout marquer comme lu",
+    "inbox_empty": "Aucune notification. Celles des 90 derniers jours s’affichent ici.",
+    "inbox_kept": "Gardées 90 jours",
+    "inbox_settings": "Réglages des notifications",
+    "inbox_today": "Aujourd’hui",
+    "inbox_this_week": "Cette semaine",
+    "inbox_earlier": "Plus tôt",
+    "inbox_unread": "Non lue",
+    "inbox_error": "Les notifications n’ont pas pu être chargées.",
+    "inbox_retry": "Réessayer"
 }

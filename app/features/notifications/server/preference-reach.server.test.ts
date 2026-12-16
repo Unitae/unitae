@@ -20,6 +20,7 @@ function def(type: string, rest: Partial<NotificationTypeDefinition>): Notificat
     payload: {} as never,
     subject: () => type,
     renderEmail: () => null,
+    inbox: () => ({ title: '', text: '', link: '/' }),
     example: {},
     ...rest,
   }

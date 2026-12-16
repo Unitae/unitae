@@ -5,6 +5,7 @@
 
 export {
   defineNotificationType,
+  type InboxLine,
   manifest,
   type NotificationRecipient,
   type NotificationRenderContext,

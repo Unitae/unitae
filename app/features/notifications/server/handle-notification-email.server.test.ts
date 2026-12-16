@@ -14,6 +14,7 @@ vi.mock('~/shared/infra/db.server', () => ({
     userAccount: { findFirst: vi.fn() },
     notificationEvent: { updateMany: vi.fn() },
     notificationPreference: { findFirst: vi.fn() },
+    inboxNotification: { createMany: vi.fn() },
   },
 }))
 
@@ -40,7 +41,7 @@ vi.mock('./resolve-recipients.server', async () => {
   const actual = await vi.importActual<typeof import('./resolve-recipients.server')>('./resolve-recipients.server')
   return {
     ...actual,
-    resolveRecipients: vi.fn(),
+    resolveRoleRecipients: vi.fn(),
     // Keep the real isNotificationDisabledForUser so the mocked
     // notificationPreference.findFirst above drives the branch under test.
   }
@@ -50,7 +51,7 @@ const { handleDigestEmail, handleInstantEmail } = await import('./handle-notific
 const { unscopedDb } = await import('~/shared/infra/db.server')
 const { resolveCongregation } = await import('~/shared/domain/congregation.server')
 const { sendEmail } = await import('~/shared/infra/mailer.server')
-const { resolveRecipients } = await import('./resolve-recipients.server')
+const { resolveRoleRecipients: resolveRecipients } = await import('./resolve-recipients.server')
 const { runInWorkerContext } = await import('~/shared/utils/worker-locale.server')
 const { getLocale } = await import('~/i18n/paraglide/runtime')
 
@@ -246,8 +247,8 @@ describe('handleInstantEmail — one language per recipient', () => {
 
   it("writes each role recipient's email in that recipient's language", async () => {
     vi.mocked(resolveRecipients).mockResolvedValue([
-      { userId: 1, email: 'a@test.org', firstname: 'Alice', locale: 'fr' },
-      { userId: 2, email: 'b@test.org', firstname: null, locale: null },
+      { userId: 1, email: 'a@test.org', firstname: 'Alice', locale: 'fr', mailOff: false },
+      { userId: 2, email: 'b@test.org', firstname: null, locale: null, mailOff: false },
     ])
     const locales = recordLocalesSentIn()
 
@@ -446,11 +447,14 @@ describe('handleDigestEmail — transient mailer failures partition per event', 
 
 // A visitor's demo copy holds whatever addresses they typed: it never mails
 // anyone, whatever triggered the notification.
-describe('demo copies are gated out of the pipeline', () => {
+describe('demo copies mail nobody, and keep their notices behind the bell', () => {
   const COPY = { ...CONGREGATION, demoExpiresAt: new Date('2026-11-20T11:00:00Z') }
 
   it('handleInstantEmail: does not send', async () => {
     vi.mocked(resolveCongregation).mockResolvedValue(COPY as never)
+    vi.mocked(resolveRecipients).mockResolvedValue([
+      { userId: 9, email: 'visitor@demo.test', firstname: null, locale: null, mailOff: false },
+    ])
 
     await handleInstantEmail({
       type: 'notification-instant',
@@ -462,6 +466,9 @@ describe('demo copies are gated out of the pipeline', () => {
     })
 
     expect(sendEmail).not.toHaveBeenCalled()
+    expect(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls[0]?.[0]).toMatchObject({
+      data: [{ userId: 9, type: 'board.document.deleted', payloads: [{ title: 'Removed doc' }] }],
+    })
   })
 
   it('handleDigestEmail: does not send', async () => {
@@ -953,5 +960,77 @@ describe('handleDigestEmail — several notices in one e-mail', () => {
     expect(sent()).toHaveLength(1)
     const call = vi.mocked(unscopedDb.notificationEvent.updateMany).mock.calls[0][0]
     expect(call?.where).toEqual({ id: { in: [101] } })
+  })
+})
+
+describe('the bell gets every notice, whatever the reader chose for e-mail', () => {
+  const USER = { id: 7, email: 'user@test.org', firstname: 'Ana', locale: null, member: null }
+  const INSTANT = {
+    type: 'notification-instant' as const,
+    congregationId: 42,
+    notificationType: 'territory.sync.completed',
+    recipientId: 7,
+    recipientRole: null,
+    payload: JSON.stringify({ created: 1, missing: 2 }),
+  }
+
+  it('puts behind the bell a notice whose e-mail its reader turned off, and mails nothing', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(USER as never)
+    vi.mocked(unscopedDb.notificationPreference.findFirst).mockResolvedValue({ id: 1 } as never)
+
+    await handleInstantEmail(INSTANT, '88')
+
+    expect(sendEmail).not.toHaveBeenCalled()
+    expect(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls[0]?.[0]).toEqual({
+      data: [
+        {
+          congregationId: 42,
+          userId: 7,
+          type: 'territory.sync.completed',
+          payloads: [{ created: 1, missing: 2 }],
+          source: 'job:88',
+        },
+      ],
+      skipDuplicates: true,
+    })
+  })
+
+  it('writes the bell once for a job retried after a failed e-mail', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(USER as never)
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend down'))
+
+    await expect(handleInstantEmail(INSTANT, '88')).rejects.toThrow('Resend down')
+    await handleInstantEmail(INSTANT, '88')
+
+    const sources = vi
+      .mocked(unscopedDb.inboxNotification.createMany)
+      .mock.calls.map(([args]) => (args as { data: { source: string }[] }).data[0]?.source)
+    // The same source both times: the unique key keeps one row.
+    expect(sources).toEqual(['job:88', 'job:88'])
+  })
+
+  it('still mails when the bell cannot be written', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(USER as never)
+    vi.mocked(unscopedDb.inboxNotification.createMany).mockRejectedValue(new Error('db blip'))
+
+    await handleInstantEmail(INSTANT, '89')
+
+    expect(sendEmail).toHaveBeenCalledOnce()
+  })
+
+  it('keys a digest’s notice by its events, so a retried digest writes it once', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue(USER as never)
+
+    await handleDigestEmail({
+      type: 'notification-digest',
+      congregationId: 42,
+      recipientId: 7,
+      events: [{ type: 'territory.sync.completed', entityType: 'X', entityId: 1, payload: '{}' }],
+      notificationEventIds: [501],
+    })
+
+    expect(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls[0]?.[0]).toMatchObject({
+      data: [{ source: 'event:501' }],
+    })
   })
 })

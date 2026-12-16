@@ -7,6 +7,9 @@ import BoardDocumentUpdated from '../emails/board-document-updated'
 import DocumentsExpiring from '../emails/documents-expiring'
 import NewDocumentInBoard from '../emails/new-document-in-board'
 
+/** Where a document's notice leads, as its e-mail's button does. */
+const documentLink = (documentId: number) => `/board/documents/${documentId}/edit`
+
 const BOARD_CATEGORY = {
   key: 'board',
   label: () => m.notification_category_board(),
@@ -38,6 +41,11 @@ const boardDocumentCreated = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title: m.email_board_new_document_subject(),
+    text: m.inbox_document({ title: payload.title }),
+    link: documentLink(payload.documentId),
+  }),
   example: { title: 'Sample doc', documentId: 42 },
 })
 
@@ -66,6 +74,11 @@ const boardDocumentUpdated = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title: m.email_board_updated_document_subject(),
+    text: m.inbox_document({ title: payload.title }),
+    link: documentLink(payload.documentId),
+  }),
   example: { title: 'Sample doc', documentId: 42 },
 })
 
@@ -96,6 +109,11 @@ const boardDocumentDeleted = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title: m.email_board_deleted_document_subject(),
+    text: m.inbox_document({ title: payload.title }),
+    link: '/board/documents',
+  }),
   example: { title: 'Sample doc' },
 })
 
@@ -123,6 +141,11 @@ const boardDocumentExpiring = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
+  inbox: payload => ({
+    title: m.email_board_expiration_subject({ count: payload.documents.length }),
+    text: payload.documents.map(document => m.inbox_document({ title: document.title })).join(' · '),
+    link: payload.documents.length === 1 ? documentLink(payload.documents[0].id) : '/board/documents',
+  }),
   example: { documents: [{ id: 1, title: 'Sample doc' }] },
 })
 

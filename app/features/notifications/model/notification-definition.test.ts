@@ -14,6 +14,7 @@ describe('defineNotificationType', () => {
       payload: payloadSchema,
       subject: () => 'Test Subject',
       renderEmail: () => null,
+      inbox: () => ({ title: '', text: '', link: '/' }),
       example: { id: 42 },
     })
 
@@ -32,6 +33,7 @@ describe('defineNotificationType', () => {
       payload: z.object({ name: z.string() }),
       subject: payload => `Hello ${payload.name}`,
       renderEmail: ({ payload }) => `<span>${payload.name}</span>`,
+      inbox: () => ({ title: '', text: '', link: '/' }),
       example: { name: 'Marie' },
     })
 
@@ -57,6 +59,7 @@ describe('defineNotificationType', () => {
       payload: z.object({ name: z.string(), count: z.number() }),
       subject: payload => `${payload.name} x${payload.count}`,
       renderEmail: () => null,
+      inbox: () => ({ title: '', text: '', link: '/' }),
       example: { name: 'Marie', count: 3 },
     })
 
@@ -77,6 +80,7 @@ describe('manifest', () => {
     payload: z.object({ a: z.string() }),
     subject: () => 'a',
     renderEmail: () => null,
+    inbox: () => ({ title: '', text: '', link: '/' }),
     example: { a: 'x' },
   }
   const defB: NotificationTypeDefinition<{ b: number }> = {
@@ -87,6 +91,7 @@ describe('manifest', () => {
     payload: z.object({ b: z.number() }),
     subject: () => 'b',
     renderEmail: () => null,
+    inbox: () => ({ title: '', text: '', link: '/' }),
     example: { b: 1 },
   }
 
@@ -118,6 +123,7 @@ describe('defineNotificationType: examples are checked against the schema', () =
       payload: z.object({ id: z.number() }),
       subject: () => 'x',
       renderEmail: () => null,
+      inbox: () => ({ title: '', text: '', link: '/' }),
       // biome-ignore lint/suspicious/noExplicitAny: intentional bad example for the assertion
       example: { id: 'not a number' as any },
     }
