@@ -9000,5 +9000,13 @@
     "reminder_group_titles": "{day}, votre groupe : {count} attributions",
     "email_programme_group_reminder_preview": "Les attributions de votre groupe demain…",
     "email_programme_group_reminder_heading": "Demain, pour votre groupe.",
-    "email_programme_group_reminder_body": "Pour rappel, voici les attributions de votre groupe demain :"
+    "email_programme_group_reminder_body": "Pour rappel, voici les attributions de votre groupe demain :",
+    "notification_territory_reminder": "Rappel d’un territoire à rendre",
+    "notification_territory_reminder_description": "Une semaine avant la date à rendre, à 9:00.",
+    "territory_reminder_title": "Territoire {number} : à rendre {when}",
+    "territory_reminder_titles": "{count} territoires : à rendre {when}",
+    "email_territory_reminder_preview": "Un territoire à rendre dans une semaine…",
+    "email_territory_reminder_heading": "À rendre dans une semaine.",
+    "email_territory_reminder_body": "Pour rappel, à rendre le {date} :",
+    "email_territory_reminder_button": "Ouvrir mes territoires"
 }

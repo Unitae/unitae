@@ -9000,5 +9000,13 @@
     "reminder_group_titles": "{day}, o seu grupo: {count} designações",
     "email_programme_group_reminder_preview": "As designações do seu grupo amanhã…",
     "email_programme_group_reminder_heading": "Amanhã, para o seu grupo.",
-    "email_programme_group_reminder_body": "Como lembrete, eis as designações do seu grupo amanhã:"
+    "email_programme_group_reminder_body": "Como lembrete, eis as designações do seu grupo amanhã:",
+    "notification_territory_reminder": "Lembrete de um território a devolver",
+    "notification_territory_reminder_description": "Uma semana antes da data de devolução, às 9:00.",
+    "territory_reminder_title": "Território {number}: a devolver {when}",
+    "territory_reminder_titles": "{count} territórios: a devolver {when}",
+    "email_territory_reminder_preview": "Um território a devolver daqui a uma semana…",
+    "email_territory_reminder_heading": "A devolver daqui a uma semana.",
+    "email_territory_reminder_body": "Como lembrete, a devolver até {date}:",
+    "email_territory_reminder_button": "Abrir os meus territórios"
 }
