@@ -121,4 +121,54 @@ describe('tellCampaignReturns', () => {
       },
     ])
   })
+
+  // Only that campaign's territories still out: not one already handed back, nor another campaign's.
+  it('lists only the territories the end takes back, and tells once however often it is ended', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const campaign = (name: string) =>
+        tx.campaign.create({
+          data: {
+            name,
+            startDate: new Date('2026-12-01T00:00:00Z'),
+            endDate: new Date('2026-12-22T00:00:00Z'),
+            activatedAt: new Date('2026-12-01T00:00:00Z'),
+            congregationId,
+          },
+        })
+      const ending = await campaign('Mémorial')
+      const other = await campaign('Assemblée')
+      const loan = async (campaignId: number, endDate: Date | null = null) => {
+        const territory = await tx.territory.create({
+          data: { number: `L${campaignId}-${Math.random()}`, congregationId },
+        })
+        await tx.attribution.create({
+          data: {
+            publisherId: f.alain.member,
+            territoryId: territory.id,
+            campaignId,
+            startDate: new Date('2026-12-02T00:00:00Z'),
+            lateDate: new Date('2026-12-23T00:00:00Z'),
+            endDate,
+            congregationId,
+          },
+        })
+        return territory
+      }
+      const out = await loan(ending.id)
+      await loan(ending.id, new Date('2026-12-10T10:00:00Z'))
+      await loan(other.id)
+      // Both ends read the campaign before either ended it, as the job and « end now » racing would.
+      const stale = await getCampaign(tx, ending.id, congregationId)
+      if (stale == null) throw new Error('campaign missing')
+      const first = await endCampaign(tx, stale, congregationId, f.actorId, NOW)
+      const again = await endCampaign(tx, { ...stale, endedAt: null }, congregationId, f.actorId, NOW)
+      return { out, first, again, notices: await noticesOf(tx) }
+    })
+    expect(o.first.notices).toEqual({ sent: 1, failed: 0 })
+    expect(o.again.notices).toEqual({ sent: 0, failed: 0 })
+    expect(o.notices.map(notice => notice.payload.territories)).toEqual([
+      [{ territoryId: o.out.id, number: o.out.number }],
+    ])
+  })
 })

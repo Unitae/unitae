@@ -29,7 +29,13 @@ beforeEach(() => {
   vi.mocked(queries.getCampaignsDueToActivate).mockResolvedValue([])
   vi.mocked(queries.getCampaignsDueToEnd).mockResolvedValue([])
   vi.mocked(workflow.activateCampaign).mockResolvedValue({ activated: true, paused: 0, closed: 0, reassigned: 0 })
-  vi.mocked(workflow.endCampaign).mockResolvedValue({ ended: true, closedCampaign: 0, resumed: 0, closedRegulars: 0 })
+  vi.mocked(workflow.endCampaign).mockResolvedValue({
+    ended: true,
+    closedCampaign: 0,
+    resumed: 0,
+    closedRegulars: 0,
+    notices: { sent: 2, failed: 1 },
+  })
   vi.mocked(withScope).mockImplementation(((_id: number, fn: (tx: never) => unknown) =>
     Promise.resolve(fn(db))) as never)
 })
@@ -44,7 +50,7 @@ describe('runCampaignLifecycleSweep', () => {
 
     expect(workflow.activateCampaign).toHaveBeenCalledWith(db, { id: 1 }, 10, 0, now)
     expect(workflow.endCampaign).toHaveBeenCalledWith(db, { id: 2 }, 10, 0, now)
-    expect(result).toEqual({ activated: 1, ended: 1 })
+    expect(result).toEqual({ activated: 1, ended: 1, noticesFailed: 1 })
   })
 
   it('counts only transitions that actually ran (idempotent re-runs report zero)', async () => {

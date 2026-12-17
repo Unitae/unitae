@@ -90,7 +90,8 @@ async function _reassignIntoCampaign(
 /**
  * Campaign end transition. Stamps `endedAt` FIRST (mode off, guard set), then
  * applies the configured cleanup. `endRegularAction` only ever touches rows
- * with `pausedByCampaignId = campaign.id`.
+ * with `pausedByCampaignId = campaign.id`. A campaign that returns its territories
+ * on its own tells their holders (`notices`: how many were written, how many not).
  */
 export async function endCampaign(
   db: TransactionClient,
@@ -100,7 +101,7 @@ export async function endCampaign(
   now: Date = new Date(),
 ) {
   if (campaign.endedAt != null || campaign.activatedAt == null) {
-    return { ended: false, closedCampaign: 0, resumed: 0, closedRegulars: 0 }
+    return { ended: false, closedCampaign: 0, resumed: 0, closedRegulars: 0, notices: { sent: 0, failed: 0 } }
   }
 
   await campaignAggregate.markEnded(db, campaign.id, congregationId, actorId, now)
@@ -110,11 +111,13 @@ export async function endCampaign(
   let closedCampaign = 0
   let resumed = 0
   let closedRegulars = 0
+  let notices = { sent: 0, failed: 0 }
   if (campaign.endCloseCampaign) {
+    // Read before closing: once closed, they are no longer out.
     const loans = await listOpenCampaignLoans(db, campaign.id, congregationId)
     closedCampaign = await pauseAggregate.closeOpenCampaignAttributions(db, transition)
     // Their holders hear that the campaign took them back: there is nothing left for them to hand back.
-    await tellCampaignReturns(db, { congregationId, campaign, loans, now })
+    notices = await tellCampaignReturns(db, { congregationId, campaign, loans, now })
   }
   if (campaign.endRegularAction === CampaignRegularEndAction.Resume) {
     resumed = await pauseAggregate.resumePausedBy(db, transition)
@@ -123,7 +126,7 @@ export async function endCampaign(
   }
   // KeepPaused: released later by the manual resume action.
 
-  return { ended: true, closedCampaign, resumed, closedRegulars }
+  return { ended: true, closedCampaign, resumed, closedRegulars, notices }
 }
 
 /**
