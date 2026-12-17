@@ -87,7 +87,7 @@ describe('the evening reminder’s words', () => {
     expect(text).toContain('Nettoyage (NORD)')
   })
 
-  // Kept in the bell, a reminder read later says the day from the day it is read, never a « Demain » gone stale.
+  // Kept in the bell, a reminder read later says the day from the day it is read, never a stale "Tomorrow".
   it('says the day from the day it is read', () => {
     const at = (iso: string, locale: 'fr' | 'en' = 'fr') => {
       vi.setSystemTime(new Date(iso))

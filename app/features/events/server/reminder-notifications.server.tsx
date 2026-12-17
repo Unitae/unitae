@@ -3,8 +3,9 @@ import { noticePartName } from '~/features/events/model/part-rooms'
 import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { dayOf, daysBetween } from '~/shared/utils/calendar-day'
+import { dayOf } from '~/shared/utils/calendar-day'
 import { formatGroupName } from '~/shared/utils/format-group-name'
+import { formatRelativeDay, upperFirst } from '~/shared/utils/relative-time'
 import ProgrammeAssignmentsList from '../emails/event-parts-list'
 import { PROGRAMME_ROLES } from '../model/template-role'
 
@@ -69,30 +70,11 @@ const lines = (payload: ReminderPayload) =>
     date: m.email_programme_list_line({ eventName: assignment.eventName, date: whenOf(assignment, payload.timeZone) }),
   }))
 
-/** Within a week, the day is said from today ("Tomorrow", "Yesterday", "In 3 days"); further, as a date. */
-const RELATIVE_DAYS = 7
-
-/**
- * The reminded day as the reader reads it, in the congregation's zone: "Tomorrow" the evening it is sent, "Today" the
- * next morning, "Yesterday" after; a date once more than a week away. Worded when read, so a notice read late stays
- * true. Its assignments are all of one day.
- */
-function dayWord(payload: ReminderPayload): string {
-  const locale = getLocale()
-  const now = new Date()
-  const startsAt = payload.assignments[0]?.startsAt ?? now.toISOString()
-  const days = daysBetween(dayOf(now, payload.timeZone), dayOf(startsAt, payload.timeZone))
-  const word =
-    Math.abs(days) < RELATIVE_DAYS
-      ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
-      : new Date(startsAt).toLocaleDateString(locale, {
-          timeZone: payload.timeZone,
-          weekday: 'long',
-          day: 'numeric',
-          month: 'short',
-        })
-  return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1)
-}
+/** The reminded day said from the reader's today, in the congregation's zone; its assignments are all of one day. */
+const dayWord = (payload: ReminderPayload) =>
+  upperFirst(
+    formatRelativeDay(dayOf(payload.assignments[0]?.startsAt ?? new Date(), payload.timeZone), payload.timeZone),
+  )
 
 /** "Tomorrow: <assignment>", or how many when there are several. */
 function titleOf(payload: ReminderPayload): string {
