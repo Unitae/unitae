@@ -172,10 +172,11 @@ each person's choices applying. Reminders are on by default.
 
 - **Tomorrow's assignments** (`programme.assignment.reminder`, `remindTomorrowsAssignments`). From 18:00 in the
   congregation's zone (`reminderEvening`), each person with an assignment of tomorrow's events in a published schedule
-  gets one notice listing them. A duty a group holds is reminded separately, to its overseer and assistant (below).
-  Left out: an assignment its person was told of since the day began (an `assigned` notice sent or still waiting,
-  whatever the person's channels for that type): they just heard. Its words are the reader's own assignments, each with
-  its time (the title says tomorrow), written out when read in the reader's language and the congregation's zone. Its
+  gets one notice listing them. A duty a group holds is reminded separately, to its overseer and assistant (below). Left
+  out: an assignment its person was told of since the day began (an `assigned` notice sent or still waiting, whatever
+  the person's channels for that type): they just heard. Its words are the reader's own assignments, each with its time
+  (the title says the day from the day it is read: "Tomorrow" the evening it is sent, "Today" the next morning,
+  a date once more than a week away), written out when read in the reader's language and the congregation's zone. Its
   payload is checked when written, so one the bell could not read fails the job at once.
 - **Tomorrow's duties of a group** (`programme.group-duty.reminder`, the same run). Its overseer and its assistant get
   one notice listing the duties their group holds tomorrow, each line naming the group, under the same rules. It goes
