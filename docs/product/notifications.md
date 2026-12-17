@@ -18,7 +18,7 @@ Unitae sends email notifications to keep congregation members informed about eve
 | **Your assignments are cancelled** | A repetition is stopped, or an event type is deleted                                              | Each person losing published assignments                                   | 30 minutes, one e-mail per person                                    |
 | **Reminder of your assignments the next day** | The evening before, from 6:00 PM in the congregation's time zone, for published schedules | Each person with assignments the next day, except those told of them that same day | Instant, one notice per person |
 | **Reminder of your group's assignments the next day** | The evening before, from 6:00 PM, for a duty a group holds in a published schedule | The group overseer and assistant | Instant, one notice per person |
-| **A reminder of your territories due back** | Within a week of a territory's due date, from 9:00 AM in the congregation's time zone (most a week before); not for a paused territory, nor one given less than a week before its due date | The publisher holding it (account linked to their publisher record) | Instant, one notice per person and due date |
+| **A reminder of your territories due back** | Within a week of a territory's due date, from 9:00 AM in the congregation's time zone (most a week before); not for a paused territory, one out for a campaign that returns it at its end, nor one given less than a week before its due date | The publisher holding it (account linked to their publisher record) | Instant, one notice per person and due date |
 
 All types respect user notification preferences and can be individually toggled off.
 

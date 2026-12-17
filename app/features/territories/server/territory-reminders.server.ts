@@ -39,13 +39,13 @@ interface Reminder {
 
 /**
  * From 09:00 in the congregation's zone, each holder of a territory due back within a week (from tomorrow to a week
- * from today, the due day as My territories shows it) gets one notice per due day, listing their territories due
- * that day. Most are reminded on the morning a week before; one whose due day moved closer since, or that a worker
- * down that day missed, on the next morning. A territory is reminded of once per due day: a holder reminded already
- * gets a new notice only for one that joined that day since (it lists them all). A due day moved since (extended,
- * resumed) is a new day to remind of. Left out: a paused territory (its due day moves when it resumes), one given
- * less than a week before its due day (they just got it), one returned. A delivery that failed is not retried: the
- * bell and the push may have gone.
+ * from today, the due day as My territories shows it) gets one notice per due day, listing their territories due that
+ * day. Most are reminded on the morning a week before; one whose due day moved closer since, or that a worker down that
+ * day missed, on the next morning. A territory is reminded of once per due day: a holder reminded already gets a new
+ * notice only for one that joined that day since (it lists them all). A due day moved since (extended, resumed) is a
+ * new day to remind of. Left out: a paused territory (its due day moves when it resumes), one of a campaign that closes
+ * on its own (taken back at its end), one given less than a week before its due day (they just got it), one returned. A
+ * delivery that failed is not retried: the bell and the push may have gone.
  */
 export async function remindTerritoriesDue(
   db: TransactionClient,
@@ -151,6 +151,8 @@ async function dueWithinTheWeek(
       congregationId,
       endDate: null,
       pausedAt: null,
+      // A campaign that closes on its own takes it back at its end: nothing to return.
+      NOT: { campaign: { endCloseCampaign: true } },
       lateDate: { gte: startOfDay(addDays(morning.today, 1), timeZone), lte: endOfDay(morning.until, timeZone) },
     },
     orderBy: [{ lateDate: 'asc' }, { id: 'asc' }],

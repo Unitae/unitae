@@ -196,14 +196,15 @@ each person's choices applying. Reminders are on by default. Each kind has its o
 - **A territory due back** (`territory.attribution.reminder`, `remindTerritoriesDue`, a sweep of its own in the same
   job). From 09:00 in the congregation's zone (`reminderMorning`), each holder of a territory due back within a week
   (from tomorrow to a week from today; the day of its `lateDate` in that zone, as **My territories** shows it) gets one
-  notice per due day listing them, keyed on that day (`TerritoryReminder` / `20261224`). Most are reminded the morning
-  a week before; one whose due day moved closer since (extended, resumed after a pause), or that a worker down that
-  day missed, the next morning. A territory is reminded of once per due day: the territories of earlier reminders are
-  read from their payloads, and a holder gets a new notice, listing them all, only when one joined that day since. Left
-  out: a paused territory, a returned one, one given less than a week before its due day (its start is the day
-  entered, at the server's midnight, `parseLocalDate`, and read back with `formatLocalDate`). Its title says the due
-  day from the day it is read. A failed run is retried the next hour, except the day's last. Its own category, **My
-  territories**, for any account linked to a publisher record (`audience: { member: true }`).
+  notice per due day listing them, keyed on that day (`TerritoryReminder` / `20261224`). Most are reminded the morning a
+  week before; one whose due day moved closer since (extended, resumed after a pause), or that a worker down that day
+  missed, the next morning. A territory is reminded of once per due day: the territories of earlier reminders are read
+  from their payloads, and a holder gets a new notice, listing them all, only when one joined that day since. Left out:
+  a paused territory, a returned one, one out for a campaign that returns it at its end (`endCloseCampaign`), one given
+  less than a week before its due day (its start is the day entered, at the server's midnight, `parseLocalDate`, and
+  read back with `formatLocalDate`). Its title says the due day from the day it is read. A failed run is retried the
+  next hour, except the day's last. Its own category, **My territories**, for any account linked to a publisher record
+  (`audience: { member: true }`).
 
 The worker gives the job its sweeps (`ASSIGNMENT_SWEEP` from events, the territories' from territories), each run for
 each congregation in a transaction of its own: one that fails never undoes another's reminders.

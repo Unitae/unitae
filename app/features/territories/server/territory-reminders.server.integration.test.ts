@@ -231,6 +231,36 @@ describe('remindTerritoriesDue', () => {
     expect(o.notices.map(notice => notice.recipientId)).toEqual([o.f.julien.account])
   })
 
+  // A campaign that closes on its own takes its territories back at its end: nothing for their holders to return.
+  it('leaves out a territory of a campaign that closes on its own', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const campaign = (endCloseCampaign: boolean) =>
+        tx.campaign.create({
+          data: {
+            name: `C${++seq}`,
+            startDate: new Date('2026-09-01T00:00:00Z'),
+            endDate: new Date('2026-12-22T00:00:00Z'),
+            endCloseCampaign,
+            congregationId,
+          },
+        })
+      const closing = await loan(tx, f, f.alain.member)
+      const manual = await loan(tx, f, f.julien.member)
+      await tx.attribution.update({
+        where: { id: closing.attribution.id },
+        data: { campaignId: (await campaign(true)).id },
+      })
+      await tx.attribution.update({
+        where: { id: manual.attribution.id },
+        data: { campaignId: (await campaign(false)).id },
+      })
+      return { f, sent: await remind(tx, f), notices: await noticesOf(tx) }
+    })
+    expect(o.sent).toBe(1)
+    expect(o.notices.map(notice => notice.recipientId)).toEqual([o.f.julien.account])
+  })
+
   it('reminds nobody without an active account', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
