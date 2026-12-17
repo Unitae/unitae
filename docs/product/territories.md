@@ -29,7 +29,7 @@ The personal list shows all territories currently attributed to the member as a 
 - **Due date** — Displayed as relative time
 - **PDF download** — Download the territory card directly from the list
 
-A week before a territory's due date, at 9:00 AM, its holder gets a reminder (not for a paused territory, nor one out for a campaign that returns it at its end); see [Notifications](notifications.md).
+A week before a territory's due date, at 9:00 AM, its holder gets a reminder (not for a paused territory, nor one a campaign returns on its own before its due date); see [Notifications](notifications.md).
 
 ### Territory Detail
 
@@ -170,7 +170,7 @@ A **campaign** is a special preaching drive run over a defined period — a memo
 
 A campaign has a name, optional notes, a **first and last day** (both inclusive — the last day is the campaign's last day; the form shows the resulting length), an optional **post-campaign rest period**, and an optional **scope**.
 
-The scope is picked in a two-panel transfer list with search and bulk add/remove — click a territory to move it across. **No territory selected means the whole territory of the local congregation.** The scope can be edited while the campaign runs: territories added to an active campaign's scope go through the start behavior at that moment, removed ones go through the end behavior.
+The scope is picked in a two-panel transfer list with search and bulk add/remove — click a territory to move it across. **No territory selected means the whole territory of the local congregation.** The scope can be edited while the campaign runs: territories added to an active campaign's scope go through the start behavior at that moment, removed ones go through the end behavior (without the holders' notice, which only the campaign's end sends).
 
 Two option groups, presented as choice cards with their consequences spelled out, define how the campaign interacts with ongoing regular assignments. A live summary (_What will happen_) restates the chosen behavior before saving.
 
@@ -182,7 +182,7 @@ Two option groups, presented as choice cards with their consequences spelled out
 
 **At end** —
 
-- **Return the territories still out for the campaign** (default on) — still-open campaign assignments are returned when the campaign ends.
+- **Return the territories still out for the campaign** (default on) — still-open campaign assignments are returned when the campaign ends; each holder gets one notice listing them (see [Notifications](notifications.md)).
 - For the assignments the campaign paused (under _Paused assignments_, shown only with _Pause them_): **Resume them** (default — each publisher gets their territory back, with the due date pushed back by the time spent paused), **Keep them paused** (to be released manually), or **Return them**.
 
 Once a campaign has started, its first day and its start options are frozen (the transition already ran); the last day, end options, rest period, name, notes, and scope remain editable.

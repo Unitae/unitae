@@ -201,16 +201,18 @@ each person's choices applying. Reminders are on by default. Each kind has its o
   week before; one whose due day moved closer since (extended, resumed after a pause), or that a worker down that day
   missed, the next morning. A territory is reminded of once per due day: the territories of earlier reminders are read
   from their payloads, and a holder gets a new notice, listing them all, only when one joined that day since. Left out:
-  a paused territory, a returned one, one out for a campaign that returns it at its end (`endCloseCampaign`), one given
-  less than a week before its due day (its start is the day entered, at the server's midnight, `parseLocalDate`, and
-  read back with `formatLocalDate`). Its title says the due day from the day it is read. A failed run is retried the
+  a paused territory, a returned one, one a campaign returns on its own (`endCloseCampaign`) before its due day, one
+  given less than a week before its due day (its start is the day entered, at the server's midnight, `parseLocalDate`,
+  and read back with `formatLocalDate`). Its title says the due day from the day it is read. A failed run is retried the
   next hour, except the day's last. Its own category, **My territories**, for any account linked to a publisher record
   (`audience: { member: true }`).
 
 A campaign that returns its territories on its own (`endCloseCampaign`) tells their holders when it ends, by its date
 or by hand (`endCampaign` → `tellCampaignReturns`): `territory.campaign.returned`, one notice per holder listing their
 territories, written as a waiting notice in the ending's transaction (`Campaign` / its id), under **My territories**.
-A notice that cannot be written is logged and never stops the campaign from ending.
+A notice that cannot be written is logged, counted in the lifecycle job's line (`noticesFailed`) and never stops the
+campaign from ending. A territory removed from a running campaign's scope is closed without a notice
+(`applyScopeChange`).
 
 The worker gives the job its sweeps (`ASSIGNMENT_SWEEP` from events, the territories' from territories), each run for
 each congregation in a transaction of its own: one that fails never undoes another's reminders.

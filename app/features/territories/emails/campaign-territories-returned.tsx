@@ -1,7 +1,7 @@
 import * as m from '~/i18n/paraglide/messages'
 import { EmailButton, EmailLayout, EmailText } from '~/shared/emails/EmailLayout'
 
-/** A campaign is over and took back, on its own, the territories a holder had out for it. */
+/** A campaign is over and returned, on its own, the territories a holder had out for it. */
 export default function CampaignTerritoriesReturned({
   email = 'test@email.com',
   firstname = 'Jean',

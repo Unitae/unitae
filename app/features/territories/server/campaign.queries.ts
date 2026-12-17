@@ -65,7 +65,7 @@ export function getUpcomingCampaign(db: TransactionClient, congregationId: numbe
   })
 }
 
-/** The campaign's own territories still out, and who holds them: those its end takes back when it closes on its own. */
+/** The campaign's own territories still out, and who holds them: those its end takes back when it returns its territories on its own. */
 export async function listOpenCampaignLoans(db: TransactionClient, campaignId: number, congregationId: number) {
   const rows = await db.attribution.findMany({
     where: { campaignId, congregationId, endDate: null },

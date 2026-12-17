@@ -15,9 +15,10 @@ export interface CampaignLoan {
 }
 
 /**
- * Tells each holder whose territories a campaign took back on its own at its end: one notice each, listing them, so
- * they know there is nothing to hand back. A notice that cannot be written is logged and skipped: it never stops the
- * campaign from ending.
+ * Tells each holder whose territories a campaign returned on its own at its end: one notice each, listing them, so
+ * they know there is nothing to hand back. A holder without an account that may receive notices is skipped. A notice
+ * that cannot be written is logged, counted and skipped, so it never stops the campaign from ending; only a lost
+ * transaction (`SavepointLostError`) is thrown again.
  */
 export async function tellCampaignReturns(
   db: TransactionClient,

@@ -3,7 +3,7 @@ import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import CampaignTerritoriesReturned from '../emails/campaign-territories-returned'
 
-/** To a holder whose territories a campaign took back on its own at its end. */
+/** To a holder whose territories a campaign returned on its own at its end. */
 export const CAMPAIGN_RETURNED_TYPE = 'territory.campaign.returned'
 
 /** What the notice carries; checked when it is written (tellCampaignReturns) and when it is read. */

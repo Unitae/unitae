@@ -229,7 +229,7 @@ export const HELP_SHOTS: HelpShot[] = [
     account: MAXIME,
     path: '/me/notifications',
     frame: page => [page.locator('[data-notification-choices]')],
-    // Tall enough for every row in French and Portuguese, whose words run longer.
+    // Tall enough for every row of the list; Portuguese, whose labels wrap most, is the tallest.
     viewport: { width: 1000, height: 1200 },
   },
   {

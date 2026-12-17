@@ -18,7 +18,7 @@ Uma campanha de pregação define um período e os territórios que abrange. Dur
 2. Indique um **Nome** e escolha o **Primeiro dia** e o **Último dia**.
 3. Indique o **Período de descanso após a campanha**, em dias: o tempo que os territórios têm de aguardar antes de poderem ser atribuídos novamente.
 4. Em **No início**, escolha o que acontece às **Designações regulares de território em curso**.
-5. Em **No fim**, assinale **Devolver os territórios ainda atribuídos para a campanha** se quiser que sejam devolvidos no dia seguinte ao último dia: cada publicador que tinha um é avisado de que não tem nada a devolver. Se puser as designações em pausa no início, escolha também o que acontece às **Designações em pausa**: retomá-las, mantê-las em pausa ou devolvê-las.
+5. Em **No fim**, assinale **Devolver os territórios ainda atribuídos para a campanha** se quiser que sejam devolvidos no dia seguinte ao último dia: cada publicador que ainda tinha um, se tiver uma conta, é avisado de que não tem nada a devolver. Se puser as designações em pausa no início, escolha também o que acontece às **Designações em pausa**: retomá-las, mantê-las em pausa ou devolvê-las.
 
    ![As secções “No início” e “No fim” do formulário da campanha](capture:campaign-start-end)
 
