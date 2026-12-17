@@ -9,6 +9,18 @@ export function dayOf(date: Date | string, timeZone: string): string {
   return formatDateForInput(date, timeZone)
 }
 
+const HOUR = new Map<string, Intl.DateTimeFormat>()
+
+/** The hour (0–23) an instant falls in, in `timeZone`. */
+export function hourOf(date: Date, timeZone: string): number {
+  let format = HOUR.get(timeZone)
+  if (format == null) {
+    format = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', hourCycle: 'h23' })
+    HOUR.set(timeZone, format)
+  }
+  return Number(format.formatToParts(date).find(part => part.type === 'hour')?.value ?? '0')
+}
+
 /** The first instant of a day in `timeZone`. */
 export function startOfDay(day: string, timeZone: string): Date {
   return combineLocalDateTime(day, '00:00', timeZone)
