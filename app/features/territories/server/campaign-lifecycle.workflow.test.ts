@@ -13,7 +13,8 @@ vi.mock('./campaign.aggregate', () => ({
   markEnded: vi.fn(),
   replaceScope: vi.fn(),
 }))
-vi.mock('./campaign.queries', () => ({ listAllTerritoryIds: vi.fn() }))
+vi.mock('./campaign.queries', () => ({ listAllTerritoryIds: vi.fn(), listOpenCampaignLoans: vi.fn() }))
+vi.mock('./campaign-returns.server', () => ({ tellCampaignReturns: vi.fn() }))
 
 const pauseAggregate = await import('./attribution-pause.aggregate')
 const attributionAggregate = await import('./attribution.aggregate')

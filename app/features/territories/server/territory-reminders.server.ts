@@ -39,13 +39,13 @@ interface Reminder {
 
 /**
  * From 09:00 in the congregation's zone, each holder of a territory due back within a week (from tomorrow to a week
- * from today, the due day as My territories shows it) gets one notice per due day, listing their territories due
- * that day. Most are reminded on the morning a week before; one whose due day moved closer since, or that a worker
- * down that day missed, on the next morning. A territory is reminded of once per due day: a holder reminded already
- * gets a new notice only for one that joined that day since (it lists them all). A due day moved since (extended,
- * resumed) is a new day to remind of. Left out: a paused territory (its due day moves when it resumes), one given
- * less than a week before its due day (they just got it), one returned. A delivery that failed is not retried: the
- * bell and the push may have gone.
+ * from today, the due day as My territories shows it) gets one notice per due day, listing their territories due that
+ * day. Most are reminded on the morning a week before; one whose due day moved closer since, or that a worker down that
+ * day missed, on the next morning. A territory is reminded of once per due day: a holder reminded already gets a new
+ * notice only for one that joined that day since (it lists them all). A due day moved since (extended, resumed) is a
+ * new day to remind of. Left out: a paused territory (its due day moves when it resumes), one a campaign returns on its
+ * own before its due day, one given less than a week before its due day (they just got it), one returned. A
+ * delivery that failed is not retried: the bell and the push may have gone.
  */
 export async function remindTerritoriesDue(
   db: TransactionClient,
@@ -154,11 +154,18 @@ async function dueWithinTheWeek(
       lateDate: { gte: startOfDay(addDays(morning.today, 1), timeZone), lte: endOfDay(morning.until, timeZone) },
     },
     orderBy: [{ lateDate: 'asc' }, { id: 'asc' }],
-    select: { publisherId: true, startDate: true, lateDate: true, territory: { select: { id: true, number: true } } },
+    select: {
+      publisherId: true,
+      startDate: true,
+      lateDate: true,
+      territory: { select: { id: true, number: true } },
+      campaign: { select: { endCloseCampaign: true, endDate: true } },
+    },
   })
   return rows.flatMap(row => {
     const dueDay = dayOf(row.lateDate, timeZone)
     if (formatLocalDate(row.startDate) >= addDays(dueDay, -DAYS_BEFORE_DUE)) return []
+    if (returnedByItsCampaign(row)) return []
     return [
       {
         publisherId: row.publisherId,
@@ -167,6 +174,18 @@ async function dueWithinTheWeek(
       },
     ]
   })
+}
+
+/**
+ * A campaign that returns its territories on its own (`endCloseCampaign`) takes them back the day after its last day:
+ * a loan due after that day has nothing left to return. One due by then (its due day edited, or the option turned on
+ * while the campaign ran) is still to be returned by its holder. Both days are written as the day entered at the
+ * server's midnight (`parseLocalDate`), so they are compared as such.
+ */
+function returnedByItsCampaign(row: { lateDate: Date; campaign: { endCloseCampaign: boolean; endDate: Date } | null }) {
+  return (
+    row.campaign?.endCloseCampaign === true && formatLocalDate(row.lateDate) > formatLocalDate(row.campaign.endDate)
+  )
 }
 
 /** The account a notice to each holder goes to, among those that may receive one: record → account. */

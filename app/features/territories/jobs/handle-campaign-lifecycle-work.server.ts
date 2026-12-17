@@ -20,6 +20,7 @@ const SYSTEM_ACTOR_ID = 0
 export async function runCampaignLifecycleSweep(db: TransactionClient, congregationId: number, now: Date) {
   let activated = 0
   let ended = 0
+  let noticesFailed = 0
 
   const dueToActivate = await getCampaignsDueToActivate(db, congregationId, now)
   for (const campaign of dueToActivate) {
@@ -31,9 +32,10 @@ export async function runCampaignLifecycleSweep(db: TransactionClient, congregat
   for (const campaign of dueToEnd) {
     const result = await endCampaign(db, campaign, congregationId, SYSTEM_ACTOR_ID, now)
     if (result.ended) ended++
+    noticesFailed += result.notices.failed
   }
 
-  return { activated, ended }
+  return { activated, ended, noticesFailed }
 }
 
 /**
@@ -65,6 +67,8 @@ export async function handleCampaignLifecycleWork(job: Job<CampaignLifecycleJobD
           slug: cong.slug,
           activated: result.activated,
           ended: result.ended,
+          // Holders not told that the end took their territories back (each logged with its cause).
+          noticesFailed: result.noticesFailed,
         })
       }
     } catch (error) {

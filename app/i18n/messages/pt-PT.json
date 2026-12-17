@@ -9009,5 +9009,14 @@
     "email_territory_reminder_heading": "A devolver {when}.",
     "email_territory_reminder_body": "Como lembrete, eis os territórios a devolver até {date}:",
     "email_territory_reminder_button": "Abrir os meus territórios",
-    "email_territory_reminder_button_one": "Abrir o território"
+    "email_territory_reminder_button_one": "Abrir o território",
+    "notification_territory_campaign_returned": "Os seus territórios devolvidos no fim de uma campanha",
+    "notification_territory_campaign_returned_description": "Quando uma campanha termina e os devolve automaticamente.",
+    "territory_campaign_returned_title": "Território {number}: a campanha «{campaign}» terminou",
+    "territory_campaign_returned_titles": "{count} territórios: a campanha «{campaign}» terminou",
+    "territory_campaign_returned_text": "Devolvido automaticamente: não tem nada a devolver.",
+    "territory_campaign_returned_texts": "{territories} · Devolvidos automaticamente: não tem nada a devolver.",
+    "email_territory_campaign_returned_preview": "A campanha «{campaign}» terminou…",
+    "email_territory_campaign_returned_heading": "A campanha terminou.",
+    "email_territory_campaign_returned_body": "A campanha «{campaign}» terminou. Estes territórios, atribuídos para a campanha, foram devolvidos automaticamente: não tem nada a devolver."
 }

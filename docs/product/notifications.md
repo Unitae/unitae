@@ -18,7 +18,8 @@ Unitae sends email notifications to keep congregation members informed about eve
 | **Your assignments are cancelled** | A repetition is stopped, or an event type is deleted                                              | Each person losing published assignments                                   | 30 minutes, one e-mail per person                                    |
 | **Reminder of your assignments the next day** | The evening before, from 6:00 PM in the congregation's time zone, for published schedules | Each person with assignments the next day, except those told of them that same day | Instant, one notice per person |
 | **Reminder of your group's assignments the next day** | The evening before, from 6:00 PM, for a duty a group holds in a published schedule | The group overseer and assistant | Instant, one notice per person |
-| **A reminder of your territories due back** | Within a week of a territory's due date, from 9:00 AM in the congregation's time zone (most a week before); not for a paused territory, nor one given less than a week before its due date | The publisher holding it (account linked to their publisher record) | Instant, one notice per person and due date |
+| **A reminder of your territories due back** | Within a week of a territory's due date, from 9:00 AM in the congregation's time zone (most a week before); not for a paused territory, one a campaign returns on its own before its due date, nor one given less than a week before its due date | The publisher holding it (account linked to their publisher record) | Instant, one notice per person and due date |
+| **End of a campaign: your territories returned** | A campaign that returns its territories at its end ends (the day after its last day, or by hand with **End campaign**) | Each publisher who still had one of its territories (account linked to their publisher record) | Instant, one notice per person listing their territories |
 
 All types respect user notification preferences and can be individually toggled off.
 
@@ -53,7 +54,7 @@ Some actions cancel pending notifications. When a document is deleted shortly af
 
 ## Notification Preferences
 
-Users manage their notification preferences in **My account → Notifications**, which lists only the emails that can reach them: board notifications for those who receive board reviews, sync notifications for those allowed to start a sync, program notifications and territory reminders for accounts linked to a publisher record, group reminders for group overseers and assistants. Each notification type is switched on or off on its own, and saved at once. Sign-in emails (forgotten password, address check) are always sent.
+Users manage their notification preferences in **My account → Notifications**, which lists only the emails that can reach them: board notifications for those who receive board reviews, sync notifications for those allowed to start a sync, program notifications, territory reminders and campaign returns for accounts linked to a publisher record, group reminders for group overseers and assistants. Each notification type is switched on or off on its own, and saved at once. Sign-in emails (forgotten password, address check) are always sent.
 
 Users with a notification type disabled are skipped: no email is sent.
 

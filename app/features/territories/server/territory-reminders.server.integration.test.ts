@@ -231,6 +231,50 @@ describe('remindTerritoriesDue', () => {
     expect(o.notices.map(notice => notice.recipientId)).toEqual([o.f.julien.account])
   })
 
+  // A campaign that returns its territories on its own takes them back the day after its last day: a loan due then
+  // has nothing to return. One due before that day (its due day edited, or the option turned on while it ran) is
+  // still reminded, as are a regular loan and one of a campaign returned by hand.
+  it('leaves out a territory a campaign returns on its own by its due day', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const other = await tx.member.create({ data: { firstname: 'C', lastname: 'Autre', congregationId } })
+      const otherAccount = await tx.userAccount.create({
+        data: { email: `other-${++seq}@test.invalid`, password: 'x', memberId: other.id, congregationId },
+      })
+      const campaign = (endCloseCampaign: boolean, lastDay: string) =>
+        tx.campaign.create({
+          data: {
+            name: `C${++seq}`,
+            startDate: parseLocalDate('2026-09-01'),
+            endDate: parseLocalDate(lastDay),
+            endCloseCampaign,
+            congregationId,
+          },
+        })
+      const inCampaign = async (holder: number, campaignId: number) => {
+        const { attribution } = await loan(tx, f, holder)
+        // As a campaign loan is written: due the day after its last day, at the server's midnight.
+        await tx.attribution.update({
+          where: { id: attribution.id },
+          data: { campaignId, lateDate: parseLocalDate(DUE) },
+        })
+      }
+      await inCampaign(f.alain.member, (await campaign(true, '2026-12-22')).id)
+      await inCampaign(f.julien.member, (await campaign(false, '2026-12-22')).id)
+      // Due on the 23rd, though its campaign returns it only after the 30th.
+      await inCampaign(other.id, (await campaign(true, '2026-12-30')).id)
+      const regular = await tx.member.create({ data: { firstname: 'D', lastname: 'Régulier', congregationId } })
+      const regularAccount = await tx.userAccount.create({
+        data: { email: `regular-${++seq}@test.invalid`, password: 'x', memberId: regular.id, congregationId },
+      })
+      await loan(tx, f, regular.id)
+      return { f, otherAccount, regularAccount, sent: await remind(tx, f), notices: await noticesOf(tx) }
+    })
+    expect(o.notices.map(notice => notice.recipientId).sort()).toEqual(
+      [o.f.julien.account, o.otherAccount.id, o.regularAccount.id].sort(),
+    )
+  })
+
   it('reminds nobody without an active account', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)

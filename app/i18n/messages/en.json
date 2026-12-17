@@ -9009,5 +9009,14 @@
     "email_territory_reminder_heading": "Due back {when}.",
     "email_territory_reminder_body": "As a reminder, due back on {date}:",
     "email_territory_reminder_button": "Open my territories",
-    "email_territory_reminder_button_one": "Open the territory"
+    "email_territory_reminder_button_one": "Open the territory",
+    "notification_territory_campaign_returned": "Your territories returned at the end of a campaign",
+    "notification_territory_campaign_returned_description": "When a campaign ends and returns them on its own.",
+    "territory_campaign_returned_title": "Territory {number}: the “{campaign}” campaign is over",
+    "territory_campaign_returned_titles": "{count} territories: the “{campaign}” campaign is over",
+    "territory_campaign_returned_text": "Returned automatically: you have nothing to hand back.",
+    "territory_campaign_returned_texts": "{territories} · Returned automatically: you have nothing to hand back.",
+    "email_territory_campaign_returned_preview": "The “{campaign}” campaign is over…",
+    "email_territory_campaign_returned_heading": "The campaign is over.",
+    "email_territory_campaign_returned_body": "The “{campaign}” campaign is over. These territories, out for it, were returned automatically: you have nothing to hand back."
 }
