@@ -18,7 +18,7 @@ A preaching campaign sets a period and the territories it covers. During the cam
 2. Give it a **Name**, then choose the **First day** and the **Last day**.
 3. Enter the **Rest after the campaign**, in days: the wait before its territories can be assigned again.
 4. At the start, choose what happens to the **Ongoing regular territory assignments**.
-5. At end, tick **Return the territories still out for the campaign** if you want them back the day after the last day. If you pause the assignments at the start, also choose what happens to the **Paused assignments**: resume them, keep them paused or return them.
+5. At end, tick **Return the territories still out for the campaign** if you want them back the day after the last day: each publisher who had one is told there is nothing to hand back. If you pause the assignments at the start, also choose what happens to the **Paused assignments**: resume them, keep them paused or return them.
 
    ![The “At the start” and “At end” sections of the campaign form](capture:campaign-start-end)
 

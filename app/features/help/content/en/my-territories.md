@@ -10,7 +10,7 @@ related: create-territory
 order: 1
 ---
 
-The territories assigned to you are listed under **My territories**. Each row gives the number and the date it is due back. A week before that date, at 9:00 AM, a reminder tells you again, except for a paused territory or one out for a campaign that returns it at its end. You choose whether it also comes by e-mail or to your devices in **My account**, on the **Notifications** page, under **My territories**.
+The territories assigned to you are listed under **My territories**. Each row gives the number and the date it is due back. A week before that date, at 9:00 AM, a reminder tells you again, except for a paused territory or one out for a campaign that returns it at its end: when it ends, a message tells you it was returned and you have nothing to hand back. You choose whether it also comes by e-mail or to your devices in **My account**, on the **Notifications** page, under **My territories**.
 
 ## See a territory
 

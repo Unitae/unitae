@@ -5,6 +5,7 @@ import { Permission } from '~/shared/types/permission'
 import BuildingSyncDone from '../emails/buildings-sync-done'
 import BuildingSyncFailed from '../emails/buildings-sync-failed'
 import { buildingSyncErrorLabel } from '../model/building-sync-error-label'
+import { territoryCampaignReturned } from './campaign-return-notifications.server'
 import { territoryAttributionReminder } from './territory-reminder-notifications.server'
 
 // Both are sent to whoever started the sync (`recipientId` at notify time), which takes CanManageBuildings.
@@ -85,4 +86,5 @@ export const territoryNotifications = manifest(
   territorySyncCompleted,
   territorySyncFailed,
   territoryAttributionReminder,
+  territoryCampaignReturned,
 )

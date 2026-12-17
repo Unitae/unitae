@@ -10,7 +10,8 @@ import { formatLocalDate } from '~/shared/utils/date.server'
 import * as attributionAggregate from './attribution.aggregate'
 import * as pauseAggregate from './attribution-pause.aggregate'
 import * as campaignAggregate from './campaign.aggregate'
-import { listAllTerritoryIds } from './campaign.queries'
+import { listAllTerritoryIds, listOpenCampaignLoans } from './campaign.queries'
+import { tellCampaignReturns } from './campaign-returns.server'
 
 export type CampaignWithScope = Campaign & { scope: { territoryId: number }[] }
 
@@ -110,7 +111,10 @@ export async function endCampaign(
   let resumed = 0
   let closedRegulars = 0
   if (campaign.endCloseCampaign) {
+    const loans = await listOpenCampaignLoans(db, campaign.id, congregationId)
     closedCampaign = await pauseAggregate.closeOpenCampaignAttributions(db, transition)
+    // Their holders hear that the campaign took them back: there is nothing left for them to hand back.
+    await tellCampaignReturns(db, { congregationId, campaign, loans, now })
   }
   if (campaign.endRegularAction === CampaignRegularEndAction.Resume) {
     resumed = await pauseAggregate.resumePausedBy(db, transition)

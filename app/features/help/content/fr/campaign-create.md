@@ -18,7 +18,7 @@ Une campagne de prédication fixe une période et les territoires qu’elle couv
 2. Donnez-lui un **Nom**, puis choisissez le **Premier jour** et le **Dernier jour**.
 3. Indiquez le **Repos après la campagne**, en jours : le délai avant que ses territoires puissent être attribués de nouveau.
 4. Au début, choisissez ce que deviennent les **Attributions régulières en cours**.
-5. À la fin, cochez **Rendre les territoires encore sortis pour la campagne** si vous voulez qu’ils reviennent le lendemain du dernier jour. Si vous mettez les attributions en pause au début, choisissez aussi ce que deviennent **Les attributions mises en pause** : les reprendre, les laisser en pause ou les rendre.
+5. À la fin, cochez **Rendre les territoires encore sortis pour la campagne** si vous voulez qu’ils reviennent le lendemain du dernier jour : chaque proclamateur qui en avait un est prévenu qu’il n’a rien à rendre. Si vous mettez les attributions en pause au début, choisissez aussi ce que deviennent **Les attributions mises en pause** : les reprendre, les laisser en pause ou les rendre.
 
    ![Les sections « Au début » et « À la fin » du formulaire de campagne](capture:campaign-start-end)
 

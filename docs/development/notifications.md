@@ -116,6 +116,7 @@ Failure handling (worker side):
 | `app/features/events/server/reminder-notifications.server.tsx` | `programme.assignment.reminder`, `programme.group-duty.reminder` |
 | `app/features/territories/server/notifications.server.tsx`   | `territory.sync.{completed,failed}`                 |
 | `app/features/territories/server/territory-reminder-notifications.server.tsx` | `territory.attribution.reminder` |
+| `app/features/territories/server/campaign-return-notifications.server.tsx` | `territory.campaign.returned` |
 
 Templates live alongside definitions under `app/features/<feature>/emails/`.
 
@@ -205,6 +206,11 @@ each person's choices applying. Reminders are on by default. Each kind has its o
   read back with `formatLocalDate`). Its title says the due day from the day it is read. A failed run is retried the
   next hour, except the day's last. Its own category, **My territories**, for any account linked to a publisher record
   (`audience: { member: true }`).
+
+A campaign that returns its territories on its own (`endCloseCampaign`) tells their holders when it ends, by its date
+or by hand (`endCampaign` → `tellCampaignReturns`): `territory.campaign.returned`, one notice per holder listing their
+territories, written as a waiting notice in the ending's transaction (`Campaign` / its id), under **My territories**.
+A notice that cannot be written is logged and never stops the campaign from ending.
 
 The worker gives the job its sweeps (`ASSIGNMENT_SWEEP` from events, the territories' from territories), each run for
 each congregation in a transaction of its own: one that fails never undoes another's reminders.
