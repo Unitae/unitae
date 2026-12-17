@@ -71,10 +71,12 @@ const lines = (payload: ReminderPayload) =>
   }))
 
 /** The reminded day said from the reader's today, in the congregation's zone; its assignments are all of one day. */
-const dayWord = (payload: ReminderPayload) =>
-  upperFirst(
-    formatRelativeDay(dayOf(payload.assignments[0]?.startsAt ?? new Date(), payload.timeZone), payload.timeZone),
-  )
+function dayWord(payload: ReminderPayload): string {
+  const [first] = payload.assignments
+  // The payload lists one at least (checked when written and when read).
+  if (first == null) throw new RangeError('A reminder without assignments')
+  return upperFirst(formatRelativeDay(dayOf(first.startsAt, payload.timeZone), payload.timeZone))
+}
 
 /** "Tomorrow: <assignment>", or how many when there are several. */
 function titleOf(payload: ReminderPayload): string {

@@ -114,6 +114,10 @@ describe('formatRelativeDay', () => {
     expect(say('2026-12-09', 'fr')).toBe('mercredi 9 déc.')
   })
 
+  it('refuses what is not a calendar day', () => {
+    expect(() => say('2026-13-40')).toThrow(RangeError)
+  })
+
   it('opens a title with a capital', () => {
     expect(upperFirst(say('2026-12-17', 'fr'), 'fr')).toBe('Aujourd’hui')
   })

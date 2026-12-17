@@ -1,5 +1,5 @@
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { dayOf, daysBetween } from '~/shared/utils/calendar-day'
+import { dayOf, daysBetween, isCalendarDay } from '~/shared/utils/calendar-day'
 
 const MINUTE = 60
 const HOUR = 3600
@@ -37,7 +37,7 @@ export function formatAbsoluteDate(date: Date | string, locale: string = getLoca
 const RELATIVE_DAYS = 7
 
 /**
- * A calendar day said from the reader's today, in `timeZone`: "today", "tomorrow", "yesterday", "in 3 days", and the
+ * A calendar day (`YYYY-MM-DD`) said from the reader's today, in `timeZone`: "today", "tomorrow", "yesterday", "in 3 days", and the
  * date ("Thursday, Dec 17") once more than a week away. Lower case, to sit inside a sentence (see `upperFirst`). For
  * words kept and read later, as a notice in the bell: worded when read, they stay true.
  */
@@ -47,6 +47,7 @@ export function formatRelativeDay(
   locale: string = getLocale(),
   now: Date = new Date(),
 ): string {
+  if (!isCalendarDay(day)) throw new RangeError(`Not a calendar day: ${day}`)
   const days = daysBetween(dayOf(now, timeZone), day)
   if (Math.abs(days) <= RELATIVE_DAYS)
     return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
