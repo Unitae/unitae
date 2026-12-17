@@ -5,7 +5,7 @@ import http from 'node:http'
 import { Worker } from 'bullmq'
 import { handleThumbnailWork } from '~/features/display-board/jobs/handle-thumbnail-work.server'
 import { handleRecurringEventsWork } from '~/features/events/jobs/handle-recurring-events-work.server'
-import { handleRemindersWork } from '~/features/events/jobs/handle-reminders-work.server'
+import { ASSIGNMENT_SWEEP, handleRemindersWork } from '~/features/events/jobs/handle-reminders-work.server'
 import { recurringEventsQueue } from '~/features/events/server/recurring-events-queue.server'
 import { remindersQueue } from '~/features/events/server/reminders-queue.server'
 import { handleEmailWork } from '~/features/notifications/jobs/handle-email-work.server'
@@ -17,6 +17,7 @@ import { retentionQueue } from '~/features/settings/server/retention-queue.serve
 import { handleCampaignLifecycleWork } from '~/features/territories/jobs/handle-campaign-lifecycle-work.server'
 import { handleSyncWork } from '~/features/territories/jobs/handle-sync-work.server'
 import { campaignQueue } from '~/features/territories/server/campaign-queue.server'
+import { remindTerritoriesDue } from '~/features/territories/server/territory-reminders.server'
 import {
   CAMPAIGN_CRON_HOUR_UTC,
   RECURRING_EVENTS_CRON_HOUR_UTC,
@@ -141,7 +142,9 @@ const recurringEventsWorker = new Worker(QUEUE_NAMES.recurringEvents, handleRecu
   removeOnFail: { count: 30 },
 })
 
-const remindersWorker = new Worker(QUEUE_NAMES.reminders, handleRemindersWork, {
+// The evening's assignments and the morning's territories due, each congregation in its own zone.
+const REMINDER_SWEEPS = [ASSIGNMENT_SWEEP, { name: 'territories', run: remindTerritoriesDue }]
+const remindersWorker = new Worker(QUEUE_NAMES.reminders, job => handleRemindersWork(job, REMINDER_SWEEPS), {
   connection: getBullMQConnection(),
   concurrency: 1,
   removeOnComplete: { count: 30 },
