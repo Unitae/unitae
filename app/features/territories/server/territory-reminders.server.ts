@@ -1,15 +1,16 @@
 import { notify } from '~/features/notifications/index.server'
-import { reminderMorning } from '~/features/territories/model/reminder-morning'
+import { DAYS_BEFORE_DUE, type ReminderMorning, reminderMorning } from '~/features/territories/model/reminder-morning'
 import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
-import { endOfDay, startOfDay } from '~/shared/utils/calendar-day'
+import { addDays, dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
+import { formatLocalDate } from '~/shared/utils/date.server'
 import { TERRITORY_REMINDER_PAYLOAD, TERRITORY_REMINDER_TYPE } from './territory-reminder-notifications.server'
 
 const logger = createLogger('territory-reminders')
 
-/** Keyed on its due day as its id (`2026-12-24` gives `20261224`): one per person per due day. */
+/** Keyed per holder on the due day as its id (`2026-12-24` gives `20261224`). */
 const REMINDER_ENTITY = 'TerritoryReminder'
 /** Two runs of one congregation's morning (an old worker and a new one during a rollout) wait for each other. */
 const REMINDER_LOCK = 1_000_009
@@ -28,12 +29,23 @@ interface DueTerritory {
   number: string
 }
 
+interface Reminder {
+  recipientId: number
+  dueDay: string
+  territories: DueTerritory[]
+  /** One of them not reminded of yet for that day. */
+  news: boolean
+}
+
 /**
- * A week before the day a territory is due back, from 09:00 in the congregation's zone: one notice to each holder
- * listing their territories due that day. Not a paused one (its due day moves when it resumes, and is then reminded
- * of), nor one given today: they just got it. A person reminded already of that due day is not reminded again,
- * whatever became of that reminder (a delivery that failed is not retried: the bell and the push may have gone), so
- * the hourly job may run as often as it likes. A due day moved since (extended, resumed) is reminded of again.
+ * From 09:00 in the congregation's zone, each holder of a territory due back within a week (from tomorrow to a week
+ * from today, the due day as My territories shows it) gets one notice per due day, listing their territories due
+ * that day. Most are reminded on the morning a week before; one whose due day moved closer since, or that a worker
+ * down that day missed, on the next morning. A territory is reminded of once per due day: a holder reminded already
+ * gets a new notice only for one that joined that day since (it lists them all). A due day moved since (extended,
+ * resumed) is a new day to remind of. Left out: a paused territory (its due day moves when it resumes), one given
+ * less than a week before its due day (they just got it), one returned. A delivery that failed is not retried: the
+ * bell and the push may have gone.
  */
 export async function remindTerritoriesDue(
   db: TransactionClient,
@@ -43,17 +55,7 @@ export async function remindTerritoriesDue(
   if (morning == null) return NONE
   const { congregationId, timeZone } = ctx
   await db.$executeRaw`SELECT pg_advisory_xact_lock(${REMINDER_LOCK}::int, ${congregationId}::int)`
-  const due = await db.attribution.findMany({
-    where: {
-      congregationId,
-      endDate: null,
-      pausedAt: null,
-      startDate: { lt: startOfDay(morning.today, timeZone) },
-      lateDate: { gte: startOfDay(morning.dueDay, timeZone), lte: endOfDay(morning.dueDay, timeZone) },
-    },
-    orderBy: [{ lateDate: 'asc' }, { id: 'asc' }],
-    select: { publisherId: true, territory: { select: { id: true, number: true } } },
-  })
+  const due = await dueWithinTheWeek(db, congregationId, timeZone, morning)
   if (due.length === 0) return NONE
 
   const accounts = await accountsOf(
@@ -61,54 +63,110 @@ export async function remindTerritoriesDue(
     congregationId,
     due.map(each => each.publisherId),
   )
-  const entityId = dayNumber(morning.dueDay)
-  const reminded = await alreadyReminded(db, congregationId, entityId)
-
-  const reminders = new Map<number, DueTerritory[]>()
+  const reminded = await remindedOf(
+    db,
+    congregationId,
+    due.map(each => each.dueDay),
+  )
+  const reminders = new Map<string, Reminder>()
+  let withoutAccount = 0
   for (const each of due) {
-    const account = accounts.get(each.publisherId)
-    if (account == null || reminded.has(account)) continue
-    const territories = reminders.get(account) ?? []
-    territories.push({ territoryId: each.territory.id, number: each.territory.number })
-    reminders.set(account, territories)
+    const recipientId = accounts.get(each.publisherId)
+    if (recipientId == null) {
+      withoutAccount++
+      continue
+    }
+    const key = `${recipientId}:${each.dueDay}`
+    const reminder = reminders.get(key) ?? { recipientId, dueDay: each.dueDay, territories: [], news: false }
+    reminder.territories.push(each.territory)
+    reminder.news ||= !reminded.get(key)?.has(each.territory.territoryId)
+    reminders.set(key, reminder)
   }
 
   const run = { sent: 0, failed: 0 }
-  for (const [recipientId, territories] of reminders) {
-    const ok = await inSavepoint(db, async () => {
-      const [only, ...others] = territories
-      // Checked here, as the bell will read it: a payload it cannot read fails now, loudly, not at delivery.
-      const payload = TERRITORY_REMINDER_PAYLOAD.parse({
-        timeZone,
-        dueDay: morning.dueDay,
-        territories,
-        link: others.length === 0 && only != null ? `/me/territories/${only.territoryId}` : '/me/territories',
-      })
-      await notify(db, {
-        type: TERRITORY_REMINDER_TYPE,
-        entityType: REMINDER_ENTITY,
-        entityId,
-        congregationId,
-        recipientId,
-        // Leaves with the next pass of the notices: written as a waiting notice so the day's next run finds it.
-        leavesAt: ctx.now,
-        payload,
-      })
-      return true
-    }).catch(error => {
-      if (error instanceof SavepointLostError) throw error
-      logger.error('Territory reminder not written', {
-        congregationId,
-        recipientId,
-        error,
-        cause: error instanceof Error ? error.cause : undefined,
-      })
-      return false
-    })
+  for (const reminder of reminders.values()) {
+    if (!reminder.news) continue
+    const ok = await remind(db, congregationId, timeZone, ctx.now, reminder)
     if (ok) run.sent++
     else run.failed++
   }
+  // Said each morning something is due: a congregation whose holders never get one shows as such, not as quiet.
+  logger.info('Territory reminders', { congregationId, due: due.length, withoutAccount, ...run })
   return run
+}
+
+function remind(
+  db: TransactionClient,
+  congregationId: number,
+  timeZone: string,
+  now: Date,
+  { recipientId, dueDay, territories }: Reminder,
+): Promise<boolean> {
+  return inSavepoint(db, async () => {
+    const [only, ...others] = territories
+    // Checked here, as the bell will read it: a payload it cannot read fails now, loudly, not at delivery.
+    const payload = TERRITORY_REMINDER_PAYLOAD.parse({
+      timeZone,
+      dueDay,
+      territories,
+      link: others.length === 0 && only != null ? `/me/territories/${only.territoryId}` : '/me/territories',
+    })
+    await notify(db, {
+      type: TERRITORY_REMINDER_TYPE,
+      entityType: REMINDER_ENTITY,
+      entityId: dayNumber(dueDay),
+      congregationId,
+      recipientId,
+      // Leaves with the next pass of the notices: written as a waiting notice so the day's next run finds it.
+      leavesAt: now,
+      payload,
+    })
+    return true
+  }).catch(error => {
+    if (error instanceof SavepointLostError) throw error
+    logger.error('Territory reminder not written', {
+      congregationId,
+      recipientId,
+      dueDay,
+      error,
+      cause: error instanceof Error ? error.cause : undefined,
+    })
+    return false
+  })
+}
+
+/**
+ * The open territories due from tomorrow to the morning's last day, in the zone, held a week at least before their
+ * reminder's morning. A loan's start is written as the day entered at the server's midnight (`parseLocalDate`), so it
+ * is read back the same way; its due day is read in the congregation's zone, as My territories shows it.
+ */
+async function dueWithinTheWeek(
+  db: TransactionClient,
+  congregationId: number,
+  timeZone: string,
+  morning: ReminderMorning,
+) {
+  const rows = await db.attribution.findMany({
+    where: {
+      congregationId,
+      endDate: null,
+      pausedAt: null,
+      lateDate: { gte: startOfDay(addDays(morning.today, 1), timeZone), lte: endOfDay(morning.until, timeZone) },
+    },
+    orderBy: [{ lateDate: 'asc' }, { id: 'asc' }],
+    select: { publisherId: true, startDate: true, lateDate: true, territory: { select: { id: true, number: true } } },
+  })
+  return rows.flatMap(row => {
+    const dueDay = dayOf(row.lateDate, timeZone)
+    if (formatLocalDate(row.startDate) >= addDays(dueDay, -DAYS_BEFORE_DUE)) return []
+    return [
+      {
+        publisherId: row.publisherId,
+        dueDay,
+        territory: { territoryId: row.territory.id, number: row.territory.number },
+      },
+    ]
+  })
 }
 
 /** The account a notice to each holder goes to, among those that may receive one: record → account. */
@@ -125,11 +183,32 @@ async function accountsOf(
   return new Map(accounts.flatMap(account => (account.memberId == null ? [] : [[account.memberId, account.id]])))
 }
 
-/** Who was reminded already of that due day, whatever became of the notice since. */
-async function alreadyReminded(db: TransactionClient, congregationId: number, entityId: number): Promise<Set<number>> {
+/**
+ * The territories each holder was reminded of already for each due day, whatever became of the notice since:
+ * `account:day` → territory ids.
+ */
+async function remindedOf(
+  db: TransactionClient,
+  congregationId: number,
+  days: string[],
+): Promise<Map<string, Set<number>>> {
   const rows = await db.notificationEvent.findMany({
-    where: { congregationId, type: TERRITORY_REMINDER_TYPE, entityType: REMINDER_ENTITY, entityId },
-    select: { recipientId: true },
+    where: {
+      congregationId,
+      type: TERRITORY_REMINDER_TYPE,
+      entityType: REMINDER_ENTITY,
+      entityId: { in: [...new Set(days)].map(dayNumber) },
+    },
+    select: { recipientId: true, payload: true },
   })
-  return new Set(rows.flatMap(row => (row.recipientId == null ? [] : [row.recipientId])))
+  const reminded = new Map<string, Set<number>>()
+  for (const row of rows) {
+    const payload = TERRITORY_REMINDER_PAYLOAD.safeParse(JSON.parse(String(row.payload)))
+    if (row.recipientId == null || !payload.success) continue
+    const key = `${row.recipientId}:${payload.data.dueDay}`
+    const ids = reminded.get(key) ?? new Set<number>()
+    for (const territory of payload.data.territories) ids.add(territory.territoryId)
+    reminded.set(key, ids)
+  }
+  return reminded
 }
