@@ -10,7 +10,7 @@ related: create-territory
 order: 1
 ---
 
-Os territórios que lhe foram atribuídos aparecem em **Os meus territórios**. Cada linha indica o número e a data prevista de devolução.
+Os territórios que lhe foram atribuídos aparecem em **Os meus territórios**. Cada linha indica o número e a data prevista de devolução. Uma semana antes dessa data, às 9:00, um lembrete repete-o, exceto para um território em pausa. Pode escolher se também lhe chega por e-mail ou aos seus dispositivos em **A minha conta**, na página **Notificações**, em **Os meus territórios**.
 
 ## Ver um território
 

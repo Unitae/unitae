@@ -4,6 +4,7 @@ import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { dayOf } from '~/shared/utils/calendar-day'
+import { isValidTimezone } from '~/shared/utils/event-time'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatRelativeDay, upperFirst } from '~/shared/utils/relative-time'
 import ProgrammeAssignmentsList from '../emails/event-parts-list'
@@ -31,14 +32,7 @@ const REMINDER_ASSIGNMENT = z.object({
 export type ReminderAssignment = z.infer<typeof REMINDER_ASSIGNMENT>
 
 /** A zone this runtime can write dates in: an unknown one would fail each time the bell reads the notice. */
-const TIME_ZONE = z.string().refine(timeZone => {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone })
-    return true
-  } catch {
-    return false
-  }
-})
+const TIME_ZONE = z.string().refine(isValidTimezone)
 
 /** What a reminder carries; checked when it is written (remindTomorrowsAssignments) and when it is read. */
 export const REMINDER_PAYLOAD = z.object({

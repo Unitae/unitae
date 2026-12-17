@@ -9,7 +9,11 @@ vi.mock('~/features/events/server/assignment-reminders.server', () => ({ remindT
 
 const { unscopedDb, withScope } = await import('~/shared/infra/db.server')
 const { remindTomorrowsAssignments } = await import('~/features/events/server/assignment-reminders.server')
-const { handleRemindersWork } = await import('./handle-reminders-work.server')
+const { ASSIGNMENT_SWEEP, handleRemindersWork } = await import('./handle-reminders-work.server')
+
+// Another feature's sweep, as the worker adds it.
+const remindTerritoriesDue = vi.fn()
+const SWEEPS = [ASSIGNMENT_SWEEP, { name: 'territories', run: remindTerritoriesDue }]
 
 const job = { id: 'j1', data: { triggeredAt: '2026-12-16T17:00:00Z' } } as Job<{ triggeredAt: string }>
 const db = {} as never
@@ -22,21 +26,22 @@ beforeEach(() => {
     { id: 1, slug: 'lilas', timezone: 'Europe/Paris', locale: 'fr' },
     { id: 2, slug: 'cedres', timezone: 'America/Montreal', locale: 'fr' },
   ] as never)
+  remindTerritoriesDue.mockResolvedValue({ sent: 0, failed: 0 })
 })
 
 describe('handleRemindersWork', () => {
   it('reminds each active congregation in its own zone, within its own scope', async () => {
     vi.mocked(remindTomorrowsAssignments).mockResolvedValue({ sent: 2, failed: 0 })
 
-    await handleRemindersWork(job)
+    await handleRemindersWork(job, SWEEPS)
 
-    expect(vi.mocked(withScope).mock.calls.map(call => call[0])).toEqual([1, 2])
+    // Each sweep in its own scope: the evening's assignments, then the territories due.
+    expect(vi.mocked(withScope).mock.calls.map(call => call[0])).toEqual([1, 1, 2, 2])
     // A large congregation's evening may hold its transaction for a minute.
     expect(vi.mocked(withScope).mock.calls[0]?.[2]).toEqual({ timeout: 60_000 })
-    expect(vi.mocked(remindTomorrowsAssignments).mock.calls.map(call => call[1].timeZone)).toEqual([
-      'Europe/Paris',
-      'America/Montreal',
-    ])
+    for (const sweep of [remindTomorrowsAssignments, remindTerritoriesDue]) {
+      expect(vi.mocked(sweep).mock.calls.map(call => call[1].timeZone)).toEqual(['Europe/Paris', 'America/Montreal'])
+    }
     expect(vi.mocked(unscopedDb.congregation.findMany).mock.calls[0]?.[0]?.where).toEqual({
       active: true,
       suspendedAt: null,
@@ -49,15 +54,26 @@ describe('handleRemindersWork', () => {
       .mockRejectedValueOnce(new Error('db down'))
       .mockResolvedValueOnce({ sent: 1, failed: 0 })
 
-    await expect(handleRemindersWork(job)).rejects.toThrow('1 of 2')
+    await expect(handleRemindersWork(job, SWEEPS)).rejects.toThrow('failed 1 times over 2 congregations')
 
     expect(remindTomorrowsAssignments).toHaveBeenCalledTimes(2)
+  })
+
+  // The territories' sweep failing never stops the evening's, nor the next congregation's.
+  it('goes on after a sweep that fails', async () => {
+    vi.mocked(remindTomorrowsAssignments).mockResolvedValue({ sent: 1, failed: 0 })
+    remindTerritoriesDue.mockRejectedValueOnce(new Error('db down'))
+
+    await expect(handleRemindersWork(job, SWEEPS)).rejects.toThrow('failed 1 times over 2 congregations')
+
+    expect(remindTomorrowsAssignments).toHaveBeenCalledTimes(2)
+    expect(remindTerritoriesDue).toHaveBeenCalledTimes(2)
   })
 
   // A reminder that could not be written is a failure too, not a line in a log under a job that succeeded.
   it('fails the job when a reminder could not be written', async () => {
     vi.mocked(remindTomorrowsAssignments).mockResolvedValue({ sent: 1, failed: 1 })
 
-    await expect(handleRemindersWork(job)).rejects.toThrow('2 reminders could not be written')
+    await expect(handleRemindersWork(job, SWEEPS)).rejects.toThrow('2 reminders could not be written')
   })
 })

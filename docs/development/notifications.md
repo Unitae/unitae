@@ -114,7 +114,8 @@ Failure handling (worker side):
 | `app/features/display-board/server/notifications.server.tsx` | `board.document.{created,updated,deleted,expiring}` |
 | `app/features/events/server/notifications.server.tsx`        | `programme.assignment.{assigned,unassigned,moved,cancelled}`  |
 | `app/features/events/server/reminder-notifications.server.tsx` | `programme.assignment.reminder`, `programme.group-duty.reminder` |
-| `app/features/territories/server/notifications.server.tsx`   | `territory.sync.completed`                          |
+| `app/features/territories/server/notifications.server.tsx`   | `territory.sync.{completed,failed}`                 |
+| `app/features/territories/server/territory-reminder-notifications.server.tsx` | `territory.attribution.reminder` |
 
 Templates live alongside definitions under `app/features/<feature>/emails/`.
 
@@ -168,7 +169,8 @@ A duty held by a publisher group sends the same notices to the group's overseer 
 
 A reminder is a notice no action writes: the reminders job (`handle-reminders-work.server.ts`, hourly, the `reminders`
 queue) writes it when its time comes, and it then goes through the pipeline as any other: the bell, push and email,
-each person's choices applying. Reminders are on by default.
+each person's choices applying. Reminders are on by default. Each kind has its own hour and window: the evening, from
+18:00, for assignments; the day, from 09:00, for territories; both until midnight in the congregation's zone.
 
 - **Tomorrow's assignments** (`programme.assignment.reminder`, `remindTomorrowsAssignments`). From 18:00 in the
   congregation's zone (`reminderEvening`), each person with an assignment of tomorrow's events in a published schedule
@@ -176,14 +178,14 @@ each person's choices applying. Reminders are on by default.
   out: an assignment its person was told of since the day began (an `assigned` notice sent or still waiting, whatever
   the person's channels for that type): they just heard. Its words are the reader's own assignments, each with its time
   (the title says the day from the day it is read: "Tomorrow" the evening it is sent, "Today" the next morning,
-  a date once more than a week away), written out when read in the reader's language and the congregation's zone. Its
+  "Yesterday" or "3 days ago" after, a date once more than a week has passed), written out when read in the reader's language and the congregation's zone. Its
   payload is checked when written, so one the bell could not read fails the job at once.
 - **Tomorrow's duties of a group** (`programme.group-duty.reminder`, the same run). Its overseer and its assistant get
   one notice listing the duties their group holds tomorrow, each line naming the group, under the same rules. It goes
   to whoever leads the group that evening, so an overseer who took over after the duty was published is reminded too.
   Its own preference, shown only to whoever leads a group (`audience: { groupLeader: true }`: the session's account
   is a group's `responsibleId` or `deputyId`). One's own assignments and one's group's never share a notice.
-- **Once an evening.** The notice is written as a waiting `NotificationEvent` (`leavesAt` now), keyed on its day
+- **Once an evening** (assignments and group duties). The notice is written as a waiting `NotificationEvent` (`leavesAt` now), keyed on its day
   (`AssignmentReminder` or `GroupDutyReminder` / `20261217`): each hourly run until midnight reads who was reminded
   already of that kind and reminds only the others, so a worker down at 18:00 still reminds that evening and a run
   that comes again sends nothing twice. Two runs at once (an old worker and a new one) wait for each other on a lock
@@ -191,6 +193,20 @@ each person's choices applying. Reminders are on by default.
   leaves with the next pass of
   `/cron/process-notifications`, a few minutes later. A failed run is retried the next hour, except the evening's last.
   The type's delay must stay above 0: only a delayed type is written as a waiting row.
+- **A territory due back** (`territory.attribution.reminder`, `remindTerritoriesDue`, a sweep of its own in the same
+  job). From 09:00 in the congregation's zone (`reminderMorning`), each holder of a territory due back within a week
+  (from tomorrow to a week from today; the day of its `lateDate` in that zone, as **My territories** shows it) gets one
+  notice per due day listing them, keyed on that day (`TerritoryReminder` / `20261224`). Most are reminded the morning
+  a week before; one whose due day moved closer since (extended, resumed after a pause), or that a worker down that
+  day missed, the next morning. A territory is reminded of once per due day: the territories of earlier reminders are
+  read from their payloads, and a holder gets a new notice, listing them all, only when one joined that day since. Left
+  out: a paused territory, a returned one, one given less than a week before its due day (its start is the day
+  entered, at the server's midnight, `parseLocalDate`, and read back with `formatLocalDate`). Its title says the due
+  day from the day it is read. A failed run is retried the next hour, except the day's last. Its own category, **My
+  territories**, for any account linked to a publisher record (`audience: { member: true }`).
+
+The worker gives the job its sweeps (`ASSIGNMENT_SWEEP` from events, the territories' from territories), each run for
+each congregation in a transaction of its own: one that fails never undoes another's reminders.
 
 ## The bell
 

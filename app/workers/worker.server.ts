@@ -25,6 +25,7 @@ import {
 import { createLogger } from '~/shared/infra/logger.server'
 import { QUEUE_NAMES } from '~/shared/infra/queues.server'
 import { getBullMQConnection } from '~/shared/infra/redis.server'
+import { REMINDER_SWEEPS } from './reminder-sweeps.server'
 import {
   createWorkerReadiness,
   registerWithRetry,
@@ -141,7 +142,7 @@ const recurringEventsWorker = new Worker(QUEUE_NAMES.recurringEvents, handleRecu
   removeOnFail: { count: 30 },
 })
 
-const remindersWorker = new Worker(QUEUE_NAMES.reminders, handleRemindersWork, {
+const remindersWorker = new Worker(QUEUE_NAMES.reminders, job => handleRemindersWork(job, REMINDER_SWEEPS), {
   connection: getBullMQConnection(),
   concurrency: 1,
   removeOnComplete: { count: 30 },
@@ -210,9 +211,10 @@ recurringEventsQueue
   .add('recurring-events-sweep', { triggeredAt: new Date().toISOString() })
   .catch(err => logger.error('Failed to enqueue recurring events catch-up', { error: err.message }))
 
-// Hourly reminders, at the top of each hour in UTC: each congregation acts from 18:00 in its own zone, so a zone not a
-// whole number of hours from UTC reminds at its first whole UTC hour after (18:30 in India, 18:45 in Nepal). Plus one
-// sweep at boot, so a worker that comes back mid-evening reminds at once rather than at the next hour.
+// Hourly reminders, at the top of each hour in UTC: each congregation acts from 18:00 (assignments) and from 09:00
+// (territories) in its own zone, so a zone not a whole number of hours from UTC reminds at its first whole UTC hour
+// after (18:30 and 09:30 in India, 18:45 and 09:45 in Nepal). Plus one sweep at boot, so a worker that comes back later
+// in the day reminds at once rather than at the next hour.
 registerScheduler(REMINDERS_SCHEDULER, () =>
   remindersQueue.upsertJobScheduler(
     REMINDERS_SCHEDULER,

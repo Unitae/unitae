@@ -5,8 +5,8 @@ import { getBullMQConnection } from '~/shared/infra/redis.server'
 export const remindersQueue = new Queue(QUEUE_NAMES.reminders, {
   connection: getBullMQConnection(),
   defaultJobOptions: {
-    // Hourly and idempotent: a missed or failed run converges on the next hour of the evening, unless it was the
-    // evening's last: that evening's reminders are then lost.
+    // Hourly and idempotent: a missed or failed run converges on the next hour, unless it was the last of its window
+    // (the evening's for assignments, the day's for territories): those reminders are then lost.
     attempts: 1,
     removeOnComplete: { count: 30 },
     removeOnFail: { count: 30 },

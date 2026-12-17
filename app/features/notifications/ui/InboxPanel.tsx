@@ -16,7 +16,12 @@ import { cn } from '~/shared/utils/utils'
 /** From this width the notices dock beside the page, as a row-opened panel does; below, they rise as a sheet. */
 const DOCKED = '(min-width: 1280px)'
 
-const ICONS: Record<string, LucideIcon> = { programme: CalendarDays, board: FileText, territory: MapPin }
+const ICONS: Record<string, LucideIcon> = {
+  programme: CalendarDays,
+  board: FileText,
+  territory: MapPin,
+  'my-territories': MapPin,
+}
 
 const GROUPS: { when: InboxWhen; label: () => string }[] = [
   { when: 'today', label: m.inbox_today },

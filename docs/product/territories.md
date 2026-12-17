@@ -29,6 +29,8 @@ The personal list shows all territories currently attributed to the member as a 
 - **Due date** — Displayed as relative time
 - **PDF download** — Download the territory card directly from the list
 
+A week before a territory's due date, at 9:00 AM, its holder gets a reminder (not for a paused territory); see [Notifications](notifications.md).
+
 ### Territory Detail
 
 Clicking a territory opens a detail page with two tabs:
