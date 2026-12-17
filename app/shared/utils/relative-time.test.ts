@@ -108,9 +108,10 @@ describe('formatRelativeDay', () => {
     expect(say('2026-12-17', 'en', 'UTC')).toBe('tomorrow')
   })
 
-  it('gives the date of a day a week away or more', () => {
-    expect(say('2026-12-24')).toBe('Thursday, Dec 24')
-    expect(say('2026-12-10', 'fr')).toBe('jeudi 10 déc.')
+  it('says a week away from today, and gives the date of a day further', () => {
+    expect(say('2026-12-24')).toBe('in 7 days')
+    expect(say('2026-12-25')).toBe('Friday, Dec 25')
+    expect(say('2026-12-09', 'fr')).toBe('mercredi 9 déc.')
   })
 
   it('opens a title with a capital', () => {

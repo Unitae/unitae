@@ -33,12 +33,12 @@ export function formatAbsoluteDate(date: Date | string, locale: string = getLoca
   return target.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-/** Within a week, a day is said from today ("tomorrow", "in 3 days"); further, as a date. */
+/** Up to a week, a day is said from today ("tomorrow", "in 7 days"); further, as a date. */
 const RELATIVE_DAYS = 7
 
 /**
  * A calendar day said from the reader's today, in `timeZone`: "today", "tomorrow", "yesterday", "in 3 days", and the
- * date ("Thursday, Dec 17") once a week away or more. Lower case, to sit inside a sentence (see `upperFirst`). For
+ * date ("Thursday, Dec 17") once more than a week away. Lower case, to sit inside a sentence (see `upperFirst`). For
  * words kept and read later, as a notice in the bell: worded when read, they stay true.
  */
 export function formatRelativeDay(
@@ -48,7 +48,7 @@ export function formatRelativeDay(
   now: Date = new Date(),
 ): string {
   const days = daysBetween(dayOf(now, timeZone), day)
-  if (Math.abs(days) < RELATIVE_DAYS)
+  if (Math.abs(days) <= RELATIVE_DAYS)
     return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
   return new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, {
     timeZone: 'UTC',
