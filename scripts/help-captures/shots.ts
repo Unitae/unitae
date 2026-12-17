@@ -229,7 +229,8 @@ export const HELP_SHOTS: HelpShot[] = [
     account: MAXIME,
     path: '/me/notifications',
     frame: page => [page.locator('[data-notification-choices]')],
-    viewport: { width: 1000 },
+    // Tall enough for every row in French and Portuguese, whose words run longer.
+    viewport: { width: 1000, height: 1200 },
   },
   {
     // language: the Langue and Thème rows of Préférences.
