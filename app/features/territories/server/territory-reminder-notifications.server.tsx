@@ -3,6 +3,7 @@ import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { isCalendarDay } from '~/shared/utils/calendar-day'
+import { isValidTimezone } from '~/shared/utils/event-time'
 import { formatRelativeDay, upperFirst } from '~/shared/utils/relative-time'
 import TerritoriesDue from '../emails/territories-due'
 
@@ -10,19 +11,12 @@ import TerritoriesDue from '../emails/territories-due'
 export const TERRITORY_REMINDER_TYPE = 'territory.attribution.reminder'
 
 /** A zone this runtime can write dates in: an unknown one would fail each time the bell reads the notice. */
-const TIME_ZONE = z.string().refine(timeZone => {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone })
-    return true
-  } catch {
-    return false
-  }
-})
+const TIME_ZONE = z.string().refine(isValidTimezone)
 
 /** What a territory reminder carries; checked when it is written (remindTerritoriesDue) and when it is read. */
 export const TERRITORY_REMINDER_PAYLOAD = z.object({
   timeZone: TIME_ZONE,
-  // The day they are due back, in the congregation's zone, as « Mes territoires » shows it.
+  // The day they are due back, in the congregation's zone, as My territories shows it.
   dueDay: z.string().refine(isCalendarDay),
   territories: z.array(z.object({ territoryId: z.number().int().positive(), number: z.string() })).min(1),
   link: z.string(),
@@ -70,6 +64,7 @@ export const territoryAttributionReminder = defineNotificationType({
     <TerritoriesDue
       email={recipient.email}
       firstname={recipient.firstname ?? undefined}
+      when={formatRelativeDay(payload.dueDay, payload.timeZone)}
       date={dueDate(payload)}
       territories={names(payload)}
       link={payload.link}
@@ -77,7 +72,7 @@ export const territoryAttributionReminder = defineNotificationType({
       platformName={congregation.displayName}
     />
   ),
-  // The reader's own territories only.
+  // Names only the reader's own territories: nothing about another person reaches a lock screen.
   inbox: payload => ({
     title: titleOf(payload),
     text: `${names(payload).join(', ')} · ${m.my_territories_due_on({ date: dueDate(payload) })}`,

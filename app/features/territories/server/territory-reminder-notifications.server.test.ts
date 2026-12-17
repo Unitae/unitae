@@ -66,5 +66,7 @@ describe('the territory reminder’s words', () => {
     })
     expect(text).toContain('Pour rappel, à rendre le mercredi 23 décembre : Territoire 12')
     expect(text).toContain('https://test.org/me/territories/1')
+    expect(text).toContain('À RENDRE DANS 7 JOURS.')
+    expect(text).toContain('Ouvrir le territoire')
   })
 })

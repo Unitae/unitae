@@ -4,7 +4,7 @@ export type InboxWhen = 'today' | 'week' | 'earlier'
 /** A notice behind the bell, worded in its reader's language. */
 export interface InboxItemView {
   id: number
-  /** Its definition's category key (`programme`, `board`, `territory`), which picks its icon. */
+  /** Its definition's category key (`programme`, `board`, `territory`, `my-territories`), which picks its icon. */
   category: string
   title: string
   text: string

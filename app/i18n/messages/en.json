@@ -9001,12 +9001,13 @@
     "email_programme_group_reminder_preview": "Your group’s assignments tomorrow…",
     "email_programme_group_reminder_heading": "Tomorrow, for your group.",
     "email_programme_group_reminder_body": "As a reminder, here are your group’s assignments tomorrow:",
-    "notification_territory_reminder": "Reminder of a territory due back",
-    "notification_territory_reminder_description": "A week before it is due back, at 9:00 AM.",
+    "notification_territory_reminder": "A reminder of your territories due back",
+    "notification_territory_reminder_description": "A week before they are due back, at 9:00 AM.",
     "territory_reminder_title": "Territory {number}: due back {when}",
     "territory_reminder_titles": "{count} territories: due back {when}",
-    "email_territory_reminder_preview": "A territory due back in a week…",
-    "email_territory_reminder_heading": "Due back in a week.",
+    "email_territory_reminder_preview": "Due back {when}…",
+    "email_territory_reminder_heading": "Due back {when}.",
     "email_territory_reminder_body": "As a reminder, due back on {date}:",
-    "email_territory_reminder_button": "Open my territories"
+    "email_territory_reminder_button": "Open my territories",
+    "email_territory_reminder_button_one": "Open the territory"
 }
