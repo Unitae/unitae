@@ -7,10 +7,10 @@ import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
 
 const logger = createLogger('reminders-worker')
 
-// A large congregation's evening, a few queries per person: more than a transaction's usual five seconds may hold.
+// A large congregation's sweep, a few queries per person: more than a transaction's usual five seconds may hold.
 const SWEEP_TRANSACTION = { timeout: 60_000 }
 
-/** What a sweep is told: the congregation, its zone, and the hour it runs at. */
+/** What a sweep is told: the congregation, its zone, and the instant it runs at. */
 export interface Reminding {
   congregationId: number
   timeZone: string
@@ -23,21 +23,18 @@ export interface ReminderSweep {
   run: (db: TransactionClient, ctx: Reminding) => Promise<{ sent: number; failed: number }>
 }
 
-/** Tomorrow's assignments and group duties, from 18:00. Other features' sweeps are added where the worker is made. */
+/** Tomorrow's assignments and group duties, from 18:00. The worker lists every sweep (`REMINDER_SWEEPS`). */
 export const ASSIGNMENT_SWEEP: ReminderSweep = { name: 'assignments', run: remindTomorrowsAssignments }
 
 /**
  * Each hour: every active congregation whose evening it is (from 18:00 in its own zone) reminds its people of
- * tomorrow's assignments, and its group leaders of their groups' duties; whose morning it is (from 09:00), the holders
+ * tomorrow's assignments, and its group leaders of their groups' duties; whose morning it is (from 09:00 until midnight), the holders
  * of territories due back a week later. Each one is reminded once of each kind, so a run that comes again changes
  * nothing. `reminded` counts reminders, not people. A sweep that fails for a congregation, and reminders that could not
  * be written, are logged and the sweep goes on; the job then fails, so the failure shows where failed jobs are
  * monitored.
  */
-export async function handleRemindersWork(
-  job: Job<RemindersJobData>,
-  sweeps: readonly ReminderSweep[] = [ASSIGNMENT_SWEEP],
-): Promise<void> {
+export async function handleRemindersWork(job: Job<RemindersJobData>, sweeps: readonly ReminderSweep[]): Promise<void> {
   const now = new Date()
   const congregations = await unscopedDb.congregation.findMany({
     where: { active: true, suspendedAt: null },
