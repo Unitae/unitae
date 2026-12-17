@@ -1,5 +1,5 @@
 import { render } from 'react-email'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import { runWithLocale } from '~/shared/utils/locale-scope.server'
 import {
@@ -21,7 +21,16 @@ const payload = (...assignments: ReminderAssignment[]) => ({ timeZone: 'Europe/P
 const inbox = (locale: 'fr' | 'en', data: ReturnType<typeof payload>) =>
   runWithLocale(locale, () => programmeAssignmentReminder.inbox?.(data))
 
+// Read the evening it is sent: 20:00 in Paris, the day before the meeting.
+const EVENING = new Date('2026-12-16T19:00:00Z')
+
 describe('the evening reminder’s words', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(EVENING)
+  })
+  afterEach(() => vi.useRealTimers())
+
   it('names the one assignment, with its time in the congregation’s zone, in the reader’s language', () => {
     expect(inbox('fr', payload(LECTURE))).toEqual({
       title: 'Demain : Lecture',
@@ -76,5 +85,19 @@ describe('the evening reminder’s words', () => {
     })
     expect(text).toContain('Pour rappel, voici les attributions de votre groupe demain :')
     expect(text).toContain('Nettoyage (NORD)')
+  })
+
+  // Kept in the bell, a reminder read later says the day from the day it is read, never a stale "Tomorrow".
+  it('says the day from the day it is read', () => {
+    const at = (iso: string, locale: 'fr' | 'en' = 'fr') => {
+      vi.setSystemTime(new Date(iso))
+      return inbox(locale, payload(LECTURE))?.title
+    }
+    expect(at('2026-12-16T22:59:00Z')).toBe('Demain : Lecture')
+    expect(at('2026-12-16T23:00:00Z')).toBe('Aujourd’hui : Lecture')
+    expect(at('2026-12-17T08:00:00Z', 'en')).toBe('Today: Lecture')
+    expect(at('2026-12-18T08:00:00Z')).toBe('Hier : Lecture')
+    expect(at('2026-12-20T08:00:00Z')).toBe('Il y a 3 jours : Lecture')
+    expect(at('2027-01-05T08:00:00Z')).toBe('Jeudi 17 déc. : Lecture')
   })
 })

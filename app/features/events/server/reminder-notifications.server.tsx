@@ -3,7 +3,9 @@ import { noticePartName } from '~/features/events/model/part-rooms'
 import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { dayOf } from '~/shared/utils/calendar-day'
 import { formatGroupName } from '~/shared/utils/format-group-name'
+import { formatRelativeDay, upperFirst } from '~/shared/utils/relative-time'
 import ProgrammeAssignmentsList from '../emails/event-parts-list'
 import { PROGRAMME_ROLES } from '../model/template-role'
 
@@ -47,7 +49,7 @@ export const REMINDER_PAYLOAD = z.object({
 
 type ReminderPayload = z.infer<typeof REMINDER_PAYLOAD>
 
-/** When it starts tomorrow ("09:30"), or "all day": the title already says tomorrow. In the reader's language. */
+/** When it starts ("09:30"), or "all day": the title says the day. In the reader's language. */
 function whenOf(assignment: ReminderAssignment, timeZone: string): string {
   if (assignment.allDay) return m.reminder_all_day()
   return new Date(assignment.startsAt).toLocaleTimeString(getLocale(), { timeZone, hour: '2-digit', minute: '2-digit' })
@@ -68,20 +70,30 @@ const lines = (payload: ReminderPayload) =>
     date: m.email_programme_list_line({ eventName: assignment.eventName, date: whenOf(assignment, payload.timeZone) }),
   }))
 
+/** The reminded day said from the reader's today, in the congregation's zone; its assignments are all of one day. */
+function dayWord(payload: ReminderPayload): string {
+  const [first] = payload.assignments
+  // The payload lists one at least (checked when written and when read).
+  if (first == null) throw new RangeError('A reminder without assignments')
+  return upperFirst(formatRelativeDay(dayOf(first.startsAt, payload.timeZone), payload.timeZone))
+}
+
 /** "Tomorrow: <assignment>", or how many when there are several. */
 function titleOf(payload: ReminderPayload): string {
   const [only, ...others] = payload.assignments
+  const day = dayWord(payload)
   return others.length === 0 && only != null
-    ? m.reminder_assignment_title({ assignment: nameOf(only) })
-    : m.reminder_assignments_title({ count: payload.assignments.length })
+    ? m.reminder_assignment_title({ day, assignment: nameOf(only) })
+    : m.reminder_assignments_title({ day, count: payload.assignments.length })
 }
 
 /** "Tomorrow, your group: <duty>", or how many when there are several. */
 function groupTitleOf(payload: ReminderPayload): string {
   const [only, ...others] = payload.assignments
+  const day = dayWord(payload)
   return others.length === 0 && only != null
-    ? m.reminder_group_title({ assignment: noticePartName(only.assignmentName, only.room) })
-    : m.reminder_group_titles({ count: payload.assignments.length })
+    ? m.reminder_group_title({ day, assignment: noticePartName(only.assignmentName, only.room) })
+    : m.reminder_group_titles({ day, count: payload.assignments.length })
 }
 
 /** The reader's lines under the bell, one after the other. */

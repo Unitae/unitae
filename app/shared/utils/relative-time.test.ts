@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatAbsoluteDate, formatRelativeTime } from './relative-time'
+import { formatAbsoluteDate, formatRelativeDay, formatRelativeTime, upperFirst } from './relative-time'
 
 // The reader's language, as the locale middleware sets it for the request.
 vi.mock('~/i18n/paraglide/runtime', () => ({ getLocale: () => 'en' }))
@@ -91,5 +91,34 @@ describe('without a language', () => {
 
   it('writes the absolute date in the reader’s language', () => {
     expect(formatAbsoluteDate(new Date(2025, 3, 14, 12, 0, 0))).toBe('April 14, 2025')
+  })
+})
+
+describe('formatRelativeDay', () => {
+  // 00:30 on 17 December in Paris, still the 16th in UTC: the day is counted in the zone.
+  const NOW = new Date('2026-12-16T23:30:00Z')
+  const say = (day: string, locale = 'en', timeZone = 'Europe/Paris') => formatRelativeDay(day, timeZone, locale, NOW)
+
+  it('says a day near today from today, in the zone', () => {
+    expect(say('2026-12-17')).toBe('today')
+    expect(say('2026-12-18')).toBe('tomorrow')
+    expect(say('2026-12-16')).toBe('yesterday')
+    expect(say('2026-12-20')).toBe('in 3 days')
+    expect(say('2026-12-23', 'fr')).toBe('dans 6 jours')
+    expect(say('2026-12-17', 'en', 'UTC')).toBe('tomorrow')
+  })
+
+  it('says a week away from today, and gives the date of a day further', () => {
+    expect(say('2026-12-24')).toBe('in 7 days')
+    expect(say('2026-12-25')).toBe('Friday, Dec 25')
+    expect(say('2026-12-09', 'fr')).toBe('mercredi 9 déc.')
+  })
+
+  it('refuses what is not a calendar day', () => {
+    expect(() => say('2026-13-40')).toThrow(RangeError)
+  })
+
+  it('opens a title with a capital', () => {
+    expect(upperFirst(say('2026-12-17', 'fr'), 'fr')).toBe('Aujourd’hui')
   })
 })
