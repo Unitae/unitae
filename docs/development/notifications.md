@@ -114,7 +114,8 @@ Failure handling (worker side):
 | `app/features/display-board/server/notifications.server.tsx` | `board.document.{created,updated,deleted,expiring}` |
 | `app/features/events/server/notifications.server.tsx`        | `programme.assignment.{assigned,unassigned,moved,cancelled}`  |
 | `app/features/events/server/reminder-notifications.server.tsx` | `programme.assignment.reminder`, `programme.group-duty.reminder` |
-| `app/features/territories/server/notifications.server.tsx`   | `territory.sync.completed`                          |
+| `app/features/territories/server/notifications.server.tsx`   | `territory.sync.{completed,failed}`                 |
+| `app/features/territories/server/territory-reminder-notifications.server.tsx` | `territory.attribution.reminder` |
 
 Templates live alongside definitions under `app/features/<feature>/emails/`.
 
@@ -191,6 +192,15 @@ each person's choices applying. Reminders are on by default.
   leaves with the next pass of
   `/cron/process-notifications`, a few minutes later. A failed run is retried the next hour, except the evening's last.
   The type's delay must stay above 0: only a delayed type is written as a waiting row.
+- **A territory due back** (`territory.attribution.reminder`, `remindTerritoriesDue`, a sweep of its own in the same
+  job). From 09:00 in the congregation's zone (`reminderMorning`), each holder of a territory due back a week later
+  (the day of its `lateDate` in that zone, as **My territories** shows it) gets one notice listing them, keyed on that
+  day (`TerritoryReminder` / `20261223`): a due day moved since (extended, resumed) is reminded of again. Left out: a
+  paused territory, a returned one, one given that same day. Its title says the due day from the day it is read. Its
+  own category, **My territories**, for any account linked to a record.
+
+The worker gives the job its sweeps (`ASSIGNMENT_SWEEP` from events, the territories' from territories), each run for
+each congregation in a transaction of its own: one that fails never undoes another's reminders.
 
 ## The bell
 

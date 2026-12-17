@@ -10,7 +10,7 @@ related: create-territory
 order: 1
 ---
 
-Les territoires qui vous sont attribués se trouvent dans **Mes territoires**. Chaque ligne donne le numéro et la date à laquelle il faut le rendre.
+Les territoires qui vous sont attribués se trouvent dans **Mes territoires**. Chaque ligne donne le numéro et la date à laquelle il faut le rendre. Une semaine avant cette date, à 9:00, un rappel vous le redit, sauf pour un territoire en pause ; vous pouvez le couper dans **Notifications**, sous **Mes territoires**.
 
 ## Voir un territoire
 

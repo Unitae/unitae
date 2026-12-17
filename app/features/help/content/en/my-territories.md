@@ -10,7 +10,7 @@ related: create-territory
 order: 1
 ---
 
-The territories assigned to you are listed under **My territories**. Each row gives the number and the date it is due back.
+The territories assigned to you are listed under **My territories**. Each row gives the number and the date it is due back. A week before that date, at 9:00 AM, a reminder tells you again, except for a paused territory; you can turn it off in **Notifications**, under **My territories**.
 
 ## See a territory
 
