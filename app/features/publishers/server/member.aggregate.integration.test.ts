@@ -55,6 +55,7 @@ const congregationInfo = { id: 0, maxMembers: null, maxTerritories: null }
 
 const memberAggregate = await import('./member.aggregate')
 const { ConflictError, NotFoundError } = await import('~/shared/errors/app-error.server')
+const { LastAdminError } = await import('~/shared/auth/permissions.server')
 const { seedBuiltInRoles } = await import('~/shared/domain/setup.server')
 
 beforeAll(async () => {
@@ -171,6 +172,37 @@ describe('member.aggregate — integration', () => {
     const rolesAfter = await testDb.memberRoleAssignment.count({ where: { memberId: member.id } })
     expect(rolesAfter).toBe(0)
     expect(auditMock).toHaveBeenCalledWith(expect.objectContaining({ action: 'member.left' }))
+  })
+
+  // Leaving takes the login's roles: without this, the congregation would have no administrator, and the nightly sweep
+  // would later erase the account.
+  it('setLifecycle(left) refuses the last administrator, and changes nothing', async () => {
+    const { memberId, spareRole } = await withScope(congId, async tx => {
+      const permission = await tx.permission.findFirstOrThrow({ where: { key: 'can-do-anything' } })
+      const role = await tx.role.create({ data: { key: `admins-${ts}`, name: `Admins ${ts}`, congregationId: congId } })
+      await tx.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id, congregationId: congId } })
+      const member = await tx.member.create({ data: { firstname: 'Last', lastname: 'ADMIN', congregationId: congId } })
+      const account = await tx.userAccount.create({
+        data: { email: `last-admin-${ts}@test.com`, password: 'x', memberId: member.id, congregationId: congId },
+      })
+      await tx.userRoleAssignment.create({ data: { userId: account.id, roleId: role.id, congregationId: congId } })
+      return { memberId: member.id as MemberId, spareRole: role.id }
+    })
+    const leave = () => withScope(congId, tx => memberAggregate.setLifecycle(tx, memberId, congId, 1, 'left'))
+
+    await expect(leave()).rejects.toBeInstanceOf(LastAdminError)
+    expect((await testDb.member.findUniqueOrThrow({ where: { id: memberId } })).leftAt).toBeNull()
+    expect(await testDb.userRoleAssignment.count({ where: { roleId: spareRole } })).toBe(1)
+
+    // With another administrator, they may leave.
+    await withScope(congId, async tx => {
+      const other = await tx.userAccount.create({
+        data: { email: `other-admin-${ts}@test.com`, password: 'x', congregationId: congId },
+      })
+      await tx.userRoleAssignment.create({ data: { userId: other.id, roleId: spareRole, congregationId: congId } })
+    })
+    await leave()
+    expect((await testDb.member.findUniqueOrThrow({ where: { id: memberId } })).leftAt).not.toBeNull()
   })
 
   it('setLifecycle(returned) clears leftAt and re-attaches built-in role assignments', async () => {

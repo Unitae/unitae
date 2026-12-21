@@ -1,3 +1,4 @@
+import { requireNotLastAdmin } from '~/shared/auth/permissions.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { syncBuiltInRoleAssignments } from '~/shared/domain/built-in-roles.server'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
@@ -166,6 +167,9 @@ export async function setLifecycle(
 
   const currentValue = current[spec.field]
   if (spec.setNull ? currentValue == null : currentValue != null) return current
+  // Leaving takes the login's roles, below: never the last administrator's. Checked before any write.
+  const account = (current as { account?: { id: number } | null }).account
+  if (state === 'left' && account) await requireNotLastAdmin(account.id, congregationId, db)
 
   const updated = await db.member.update({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
@@ -179,7 +183,6 @@ export async function setLifecycle(
   // Leaving means losing the roles given by hand, on the record and on the login (identity roles fell with the sync).
   if (state === 'left') {
     await takeGivenRolesOfRecord(db, memberId, congregationId)
-    const account = (current as { account?: { id: number } | null }).account
     if (account) await db.userRoleAssignment.deleteMany({ where: { userId: account.id, congregationId } })
   }
 
