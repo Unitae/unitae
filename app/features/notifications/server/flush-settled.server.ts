@@ -13,7 +13,10 @@ export interface FlushResult {
 export type NotificationEventRow = NotificationEvent
 
 interface Digest {
-  /** Deterministic: the same events make the same job, so a queue that already holds it takes no second copy. */
+  /**
+   * Deterministic: the same events make the same job, so a queue that already holds it takes no second copy. No colon:
+   * BullMQ refuses the job.
+   */
   jobId: string
   eventIds: number[]
   data: EmailJobData & { type: 'notification-digest' }
@@ -56,7 +59,7 @@ function digestOf(events: NotificationEventRow[]): Digest {
   const first = events[0]
   const eventIds = events.map(e => e.id)
   return {
-    jobId: `notification-digest:${eventIds.join('-')}`,
+    jobId: `notification-digest-${eventIds.join('-')}`,
     eventIds,
     data: {
       type: 'notification-digest',

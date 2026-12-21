@@ -49,16 +49,22 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 
-vi.mock('~/shared/infra/email-queue.server', () => ({
-  emailQueue: {
-    add: (_name: string, _data: unknown, options: { jobId: string }) => {
-      if (fake.failAddFor(options.jobId)) return Promise.reject(new Error('redis unavailable'))
-      fake.added.push(options.jobId)
-      fake.log.push('enqueue')
-      return Promise.resolve({})
+// The queue refuses what BullMQ itself refuses: a job id holding a colon, for one, which a plain fake would take.
+vi.mock('~/shared/infra/email-queue.server', async () => {
+  const { Job } = await vi.importActual<typeof import('bullmq')>('bullmq')
+  const validate = (Job.prototype as unknown as { validateOptions(this: unknown, job: unknown): void }).validateOptions
+  return {
+    emailQueue: {
+      add: async (name: string, data: unknown, options: { jobId: string }) => {
+        validate.call({ name, opts: options }, { data: JSON.stringify(data) })
+        if (fake.failAddFor(options.jobId)) throw new Error('redis unavailable')
+        fake.added.push(options.jobId)
+        fake.log.push('enqueue')
+        return {}
+      },
     },
-  },
-}))
+  }
+})
 
 function row(overrides: Partial<NotificationEventRow>): NotificationEventRow {
   return {
@@ -213,7 +219,7 @@ describe('flushSettledNotifications', () => {
   })
 
   it('sends a digest once: a failed queue puts its events back, and the next pass queues it under the same job id', async () => {
-    fake.failAddFor = jobId => jobId === 'notification-digest:2'
+    fake.failAddFor = jobId => jobId === 'notification-digest-2'
 
     const first = await flushSettledNotifications()
     expect(first.emailsEnqueued).toBe(1)
@@ -224,6 +230,6 @@ describe('flushSettledNotifications', () => {
 
     expect(second.emailsEnqueued).toBe(1)
     expect(pendingRows()).toEqual([])
-    expect(fake.added).toEqual(['notification-digest:1', 'notification-digest:2'])
+    expect(fake.added).toEqual(['notification-digest-1', 'notification-digest-2'])
   })
 })
