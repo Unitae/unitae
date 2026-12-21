@@ -27,11 +27,11 @@ export const meta: Route.MetaFunction = () => {
 
 /**
  * The account the link confirms, or null when the link can't be used here: unknown or expired token,
- * deactivated account, or an address that belongs to another congregation.
+ * deactivated account, address already verified, or a host that belongs to another congregation.
  */
 async function resolveConfirmableAccount(request: Request, token: string) {
   const user = await verifyEmailVerificationToken(token)
-  if (user == null || !user.active) return null
+  if (user == null || !user.active || user.emailVerifiedAt != null) return null
 
   const urlCongregation = await resolveCongregationFromRequest(request)
   if (urlCongregation != null && urlCongregation.id !== user.congregationId) return null

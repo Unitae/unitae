@@ -168,6 +168,27 @@ describe('updateAccount (integration)', () => {
     expect(user?.active).toBe(false)
   })
 
+  it('ends the links sent to the old address when the e-mail changes, and only then', async () => {
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000)
+    const pendingLinks = async () => [
+      await testDb.emailVerificationToken.count({ where: { userId: actorId } }),
+      await testDb.passwordResetToken.count({ where: { userId: actorId } }),
+    ]
+    const saveEmail = (email: string) =>
+      withScope(primaryCongId, tx =>
+        updateAccount(tx, actorId, primaryCongId, primaryUserId, { email, active: true }, ADMIN_ACTOR),
+      )
+    await testDb.emailVerificationToken.create({ data: { token: `verify-${ts}`, userId: actorId, expiresAt } })
+    await testDb.passwordResetToken.create({ data: { token: `reset-${ts}`, userId: actorId, expiresAt } })
+
+    // Saved as it was, in another case: the same address.
+    await saveEmail(`Update-User-Actor-${ts}@test.com`)
+    expect(await pendingLinks()).toEqual([1, 1])
+
+    await saveEmail(`update-user-actor-new-${ts}@test.com`)
+    expect(await pendingLinks()).toEqual([0, 0])
+  })
+
   it("leaves the account's role assignments untouched", async () => {
     // Editing identity must not disturb access. Since #149 this service has no
     // permission arm at all; granting and revoking live in

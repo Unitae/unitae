@@ -133,14 +133,18 @@ describe('consumeEmailVerificationToken', () => {
     })
   })
 
-  it('only accepts an unexpired token of an active account', async () => {
+  it('only accepts an unexpired token of an active, unverified account', async () => {
     vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue(null as never)
 
     expect(await consumeEmailVerificationToken('refused-token')).toBe(false)
 
     expect(db.emailVerificationToken.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { token: sha256('refused-token'), expiresAt: { gt: expect.any(Date) }, user: { active: true } },
+        where: {
+          token: sha256('refused-token'),
+          expiresAt: { gt: expect.any(Date) },
+          user: { active: true, emailVerifiedAt: null },
+        },
       }),
     )
     expect(db.userAccount.update).not.toHaveBeenCalled()

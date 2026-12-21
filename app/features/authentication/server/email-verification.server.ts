@@ -37,10 +37,15 @@ export async function verifyEmailVerificationToken(token: string) {
 /**
  * Burns the token and marks its account's address as verified. Returns whether this call is the one
  * that did it: the caller signs the person in on that answer, so of two simultaneous presses only
- * one may get `true`, and an expired token or a deactivated account gets `false`.
+ * one may get `true`. An expired token or a deactivated account gets `false`, and so does an address
+ * already verified: a password reset verifies it too, and must end every older link.
  */
 export async function consumeEmailVerificationToken(token: string): Promise<boolean> {
-  const where = { token: hashToken(token), expiresAt: { gt: new Date() }, user: { active: true } }
+  const where = {
+    token: hashToken(token),
+    expiresAt: { gt: new Date() },
+    user: { active: true, emailVerifiedAt: null },
+  }
 
   return db.$transaction(async tx => {
     const verificationToken = await tx.emailVerificationToken.findFirst({ where, select: { id: true, userId: true } })

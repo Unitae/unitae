@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // In-memory token "database": verify reads it, consume removes the row — so tests assert on
 // observable token state (still valid vs. burnt) rather than on spy call counts.
-type Account = { id: number; email: string; active: boolean; congregationId: number }
+type Account = { id: number; email: string; active: boolean; emailVerifiedAt: Date | null; congregationId: number }
 
 const { tokenStore, sessionData, state, audit } = vi.hoisted(() => ({
   tokenStore: new Map<string, Account>(),
@@ -43,7 +43,7 @@ const { action, isConfirmable, loader } = await import('./verify-email-confirm')
 const { verifyEmailVerificationToken } = await import('~/features/authentication/server/email-verification.server')
 
 const request = new Request('https://unitae.app/verify-email/abc')
-const account: Account = { id: 7, email: 'user@example.com', active: true, congregationId: 3 }
+const account: Account = { id: 7, email: 'user@example.com', active: true, emailVerifiedAt: null, congregationId: 3 }
 
 beforeEach(() => {
   tokenStore.clear()
@@ -88,6 +88,7 @@ describe('verify-email-confirm loader', () => {
 describe('a link that cannot be used here', () => {
   it.each([
     ['a deactivated account', { ...account, active: false }, null],
+    ['an address already verified', { ...account, emailVerifiedAt: new Date() }, null],
     ["another congregation's address", account, { id: 4, slug: 'other' }],
   ])('is refused for %s, without burning it', async (_case, holder, urlCongregation) => {
     tokenStore.set('good', holder)

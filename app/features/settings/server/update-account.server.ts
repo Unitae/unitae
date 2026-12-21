@@ -36,7 +36,7 @@ export async function updateAccount(
   // userAccount.update round-trip that the previous shape did.
   const existing = await db.userAccount.findUnique({
     where: { id_congregationId: { id: userId, congregationId } },
-    select: { memberId: true, active: true },
+    select: { memberId: true, active: true, email: true },
   })
   const hasLinkedMember = existing?.memberId != null
   const deactivating = !params.active && existing?.active !== false
@@ -53,6 +53,8 @@ export async function updateAccount(
   })
   if (deactivating) await requireNotLastAdmin(userId, congregationId)
 
+  const email = params.email.toLocaleLowerCase()
+
   await db.userAccount.update({
     where: {
       id_congregationId: { id: userId, congregationId },
@@ -64,10 +66,16 @@ export async function updateAccount(
         : renaming
           ? { firstname: params.firstname, lastname: params.lastname }
           : {}),
-      email: params.email.toLocaleLowerCase(),
+      email,
       active: params.active,
     },
   })
+
+  // The links already sent went to the old address, and either kind lets its holder into the account.
+  if (existing != null && existing.email !== email) {
+    await db.emailVerificationToken.deleteMany({ where: { userId } })
+    await db.passwordResetToken.deleteMany({ where: { userId } })
+  }
 
   if (existing?.memberId != null && params.firstname !== undefined && params.lastname !== undefined) {
     await memberAggregate.updateAccountName(
