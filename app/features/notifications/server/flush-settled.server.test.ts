@@ -218,11 +218,19 @@ describe('flushSettledNotifications', () => {
     expect(pendingRows().map(row => row.id)).toEqual([1, 2])
   })
 
+  it('queues one job for several events of one reader', async () => {
+    fake.rows.set(3, row({ id: 3, recipientId: 10 }))
+
+    expect((await flushSettledNotifications()).emailsEnqueued).toBe(2)
+    expect(fake.added).toEqual(['notification-digest-1-3', 'notification-digest-2'])
+  })
+
   it('sends a digest once: a failed queue puts its events back, and the next pass queues it under the same job id', async () => {
     fake.failAddFor = jobId => jobId === 'notification-digest-2'
 
     const first = await flushSettledNotifications()
     expect(first.emailsEnqueued).toBe(1)
+    expect(first.digestsRefused).toBe(1)
     expect(pendingRows().map(row => row.id)).toEqual([2])
 
     fake.failAddFor = () => false

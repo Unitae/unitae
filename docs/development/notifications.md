@@ -298,10 +298,12 @@ When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in Post
 
 The `/cron/process-notifications` endpoint calls `flushSettledNotifications()`, which:
 
-1. Fetches up to 500 pending events where `debounceUntil <= now` (with `FOR UPDATE SKIP LOCKED`)
+1. Fetches the pending events where `debounceUntil <= now` (with `FOR UPDATE SKIP LOCKED`), in pages of 500, 20 at most
 2. Groups events by congregation, recipient, and type category
-3. Pushes `notification-digest` jobs to the email queue
-4. Marks events as `status: 'sent'`
+3. Marks events as `status: 'sent'`, and commits
+4. Pushes `notification-digest` jobs to the email queue
+
+A digest the queue refuses puts its events back to `pending` for the next pass, and the endpoint answers 500 so that the scheduled job shows the failure.
 
 This endpoint should be called every 5–10 minutes. See [Cron Jobs](../self-hosting/cron-jobs.md).
 
