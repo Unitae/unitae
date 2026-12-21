@@ -8,12 +8,17 @@ const logger = createLogger('notifications')
 export interface FlushResult {
   eventsProcessed: number
   emailsEnqueued: number
+  /** Digests the queue refused: their events are pending again, and the next pass tries them. */
+  digestsRefused: number
 }
 
 export type NotificationEventRow = NotificationEvent
 
 interface Digest {
-  /** Deterministic: the same events make the same job, so a queue that already holds it takes no second copy. */
+  /**
+   * Deterministic: the same events make the same job, so a queue that already holds it takes no second copy. No colon:
+   * BullMQ refuses the job.
+   */
   jobId: string
   eventIds: number[]
   data: EmailJobData & { type: 'notification-digest' }
@@ -44,19 +49,20 @@ export async function flushSettledNotifications(): Promise<FlushResult> {
   })
 
   const emailsEnqueued = await enqueueDigests(digests)
+  const digestsRefused = digests.length - emailsEnqueued
 
   if (eventsProcessed > 0) {
-    logger.info('Flushed settled notifications', { eventsProcessed, emailsEnqueued })
+    logger.info('Flushed settled notifications', { eventsProcessed, emailsEnqueued, digestsRefused })
   }
 
-  return { eventsProcessed, emailsEnqueued }
+  return { eventsProcessed, emailsEnqueued, digestsRefused }
 }
 
 function digestOf(events: NotificationEventRow[]): Digest {
   const first = events[0]
   const eventIds = events.map(e => e.id)
   return {
-    jobId: `notification-digest:${eventIds.join('-')}`,
+    jobId: `notification-digest-${eventIds.join('-')}`,
     eventIds,
     data: {
       type: 'notification-digest',
@@ -82,6 +88,7 @@ async function enqueueDigests(digests: Digest[]): Promise<number> {
     } catch (error) {
       logger.error('Could not queue a notification digest; its events wait for the next pass', {
         error,
+        jobId: digest.jobId,
         eventCount: digest.eventIds.length,
       })
       refused.push(digest)
@@ -125,7 +132,7 @@ export async function settledRows(tx: Pick<Tx, '$queryRaw'>, now: Date): Promise
         AND "debounceUntil" IS NOT NULL
         AND "debounceUntil" <= ${now}
         AND NOT ("id" = ANY(${taken}))
-      ORDER BY "congregationId", "createdAt"
+      ORDER BY "congregationId", "createdAt", "id"
       LIMIT ${PAGE}
       FOR UPDATE SKIP LOCKED
     `

@@ -49,16 +49,22 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 
-vi.mock('~/shared/infra/email-queue.server', () => ({
-  emailQueue: {
-    add: (_name: string, _data: unknown, options: { jobId: string }) => {
-      if (fake.failAddFor(options.jobId)) return Promise.reject(new Error('redis unavailable'))
-      fake.added.push(options.jobId)
-      fake.log.push('enqueue')
-      return Promise.resolve({})
+// The queue refuses what BullMQ itself refuses: a job id holding a colon, for one, which a plain fake would take.
+vi.mock('~/shared/infra/email-queue.server', async () => {
+  const { Job } = await vi.importActual<typeof import('bullmq')>('bullmq')
+  const validate = (Job.prototype as unknown as { validateOptions(this: unknown, job: unknown): void }).validateOptions
+  return {
+    emailQueue: {
+      add: async (name: string, data: unknown, options: { jobId: string }) => {
+        validate.call({ name, opts: options }, { data: JSON.stringify(data) })
+        if (fake.failAddFor(options.jobId)) throw new Error('redis unavailable')
+        fake.added.push(options.jobId)
+        fake.log.push('enqueue')
+        return {}
+      },
     },
-  },
-}))
+  }
+})
 
 function row(overrides: Partial<NotificationEventRow>): NotificationEventRow {
   return {
@@ -212,11 +218,19 @@ describe('flushSettledNotifications', () => {
     expect(pendingRows().map(row => row.id)).toEqual([1, 2])
   })
 
+  it('queues one job for several events of one reader', async () => {
+    fake.rows.set(3, row({ id: 3, recipientId: 10 }))
+
+    expect((await flushSettledNotifications()).emailsEnqueued).toBe(2)
+    expect(fake.added).toEqual(['notification-digest-1-3', 'notification-digest-2'])
+  })
+
   it('sends a digest once: a failed queue puts its events back, and the next pass queues it under the same job id', async () => {
-    fake.failAddFor = jobId => jobId === 'notification-digest:2'
+    fake.failAddFor = jobId => jobId === 'notification-digest-2'
 
     const first = await flushSettledNotifications()
     expect(first.emailsEnqueued).toBe(1)
+    expect(first.digestsRefused).toBe(1)
     expect(pendingRows().map(row => row.id)).toEqual([2])
 
     fake.failAddFor = () => false
@@ -224,6 +238,6 @@ describe('flushSettledNotifications', () => {
 
     expect(second.emailsEnqueued).toBe(1)
     expect(pendingRows()).toEqual([])
-    expect(fake.added).toEqual(['notification-digest:1', 'notification-digest:2'])
+    expect(fake.added).toEqual(['notification-digest-1', 'notification-digest-2'])
   })
 })

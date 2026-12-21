@@ -14,8 +14,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   const result = await flushSettledNotifications()
 
-  return Response.json({
-    ok: true,
-    ...result,
-  })
+  // A refused digest is a fault to notice (the job fails): its events are pending again, so calling again is safe.
+  const ok = result.digestsRefused === 0
+  return Response.json({ ok, ...result }, { status: ok ? 200 : 500 })
 }
