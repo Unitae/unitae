@@ -25,6 +25,12 @@ const mockDb = {
 
   userRoleAssignment: { deleteMany: vi.fn() },
   passwordResetToken: { deleteMany: vi.fn() },
+  emailVerificationToken: { deleteMany: vi.fn() },
+  calendarFeedToken: { deleteMany: vi.fn() },
+  pushDevice: { deleteMany: vi.fn() },
+  inboxNotification: { deleteMany: vi.fn() },
+  notificationPreference: { deleteMany: vi.fn() },
+  consentRecord: { updateMany: vi.fn() },
   boardDocumentVersion: { updateMany: vi.fn() },
   dataDeletionRecord: { create: vi.fn() },
 }

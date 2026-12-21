@@ -4857,7 +4857,7 @@
     "publishers_record_left_tag": "Saiu",
     "publishers_record_left_tag_f": "Saiu",
     "publishers_record_left_since": "Deixou a congregação em {date}",
-    "publishers_record_left_anonymised": "O registo será anonimizado em {date}: o nome, os contactos e os contactos de emergência serão apagados, mas os relatórios serão mantidos sem o nome. Se regressar antes dessa data, nada se perde.",
+    "publishers_record_left_anonymised": "O registo será anonimizado em {date}: o nome, os contactos e os contactos de emergência serão apagados e a conta de acesso será encerrada e apagada, mas os relatórios serão mantidos sem o nome. Se regressar antes dessa data, nada se perde.",
     "publishers_record_inactive_since": "Inativo desde {date}",
     "publishers_record_inactive_note": "Esta pessoa deixa de aparecer nos documentos do quadro de anúncios e nas estatísticas da congregação. O estado é removido quando for entregue o próximo relatório com horas.",
     "publishers_record_left_title": "{name} deixou a congregação?",
@@ -4871,8 +4871,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "O registo será anonimizado em {date}, daqui a {count} mês, a menos que regresse antes dessa data.",
-                "countPlural=*": "O registo será anonimizado em {date}, daqui a {count} meses, a menos que regresse antes dessa data."
+                "countPlural=one": "O registo será anonimizado e a conta de acesso apagada em {date}, daqui a {count} mês, a menos que regresse antes dessa data.",
+                "countPlural=*": "O registo será anonimizado e a conta de acesso apagada em {date}, daqui a {count} meses, a menos que regresse antes dessa data."
             }
         }
     ],

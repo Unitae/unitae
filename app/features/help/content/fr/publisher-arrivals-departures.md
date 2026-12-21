@@ -30,7 +30,7 @@ Avec le droit de changer le statut des proclamateurs, ouvrez sa fiche, puis le m
 
 ![La fenêtre qui note le départ d’un proclamateur, et ce que deviendra sa fiche](capture:publisher-departure)
 
-Il quitte les listes et perd ses responsabilités de groupe. Sa fiche reste six mois sous le statut **Partis** de la liste des proclamateurs ; elle est ensuite anonymisée : son nom, ses coordonnées et ses contacts d’urgence sont effacés, ses rapports restent sans nom.
+Il quitte les listes et perd ses responsabilités de groupe. Sa fiche reste six mois sous le statut **Partis** de la liste des proclamateurs ; elle est ensuite anonymisée : son nom, ses coordonnées et ses contacts d’urgence sont effacés, ses rapports restent sans nom. Son compte de connexion est fermé et effacé aussi, sauf s’il est le seul administrateur de l’assemblée.
 
 Il revient ? Ouvrez sa fiche et cliquez sur **Marquer comme revenu**. Avant l’anonymisation, rien n’est perdu.
 

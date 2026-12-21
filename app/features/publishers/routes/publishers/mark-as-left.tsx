@@ -1,6 +1,7 @@
 import { memberAggregate } from '~/features/publishers/index.server'
 import { type DepartureRefusal, departureRefusal } from '~/features/publishers/model/departure-date'
 import * as m from '~/i18n/paraglide/messages'
+import { LastAdminError } from '~/shared/auth/permissions.server'
 import { congregationContext } from '~/shared/auth/route-context.server'
 import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
 
@@ -38,6 +39,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         day ? startOfDay(day, timeZone) : undefined,
       ),
     successMessage: name => m.publishers_view_mark_as_left_success({ name }),
+    refusalOf: error => (error instanceof LastAdminError ? m.settings_user_last_admin() : null),
     errorMessage: name => m.publishers_view_mark_as_left_error({ name }),
   })
 }

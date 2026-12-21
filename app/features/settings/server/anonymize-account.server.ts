@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { requireNotLastAdmin } from '~/shared/auth/permissions.server'
 import { assertMayActOnAccount } from '~/shared/domain/account-protection.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
@@ -6,13 +5,11 @@ import type { ActorPermissions } from '~/shared/domain/role-grant-limits.server'
 import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { AccountId } from '~/shared/types/branded'
+import { scrubAccount } from './erase-account-data.server'
 
 /**
- * Anonymize a UserAccount: scramble the email, clear password and display
- * name, mark inactive, stamp `anonymizedAt`. Strips role assignments — which
- * since #149 is what actually revokes access — and password-reset tokens. Detaches from board document version uploads
- * (FK is `onDelete: SetNull` on delete, but anonymization keeps the row, so
- * we null the FK explicitly).
+ * Anonymize a UserAccount at someone's request: checks they may, then empties the account (`scrubAccount`: e-mail, name,
+ * password, second factor, roles, tokens, devices, notices) and marks it inactive.
  *
  * The optional 1:1 link to a `Member` is preserved — call `anonymizeMember`
  * separately to scrub the person side. This split lets admins anonymize an
@@ -38,38 +35,7 @@ export async function anonymizeAccount(
   await assertMayActOnAccount({ accountId, actorId, congregationId, actorPermissions, action: 'anonymise' })
   await requireNotLastAdmin(accountId, congregationId)
 
-  const anonymizedEmail = `deleted-${randomUUID()}@anonymized.local`
-
-  await db.userAccount.update({
-    where: { id_congregationId: { id: accountId, congregationId } },
-    data: {
-      firstname: null,
-      lastname: null,
-      email: anonymizedEmail,
-      password: '',
-      active: false,
-      anonymizedAt: new Date(),
-    },
-  })
-
-  await db.userRoleAssignment.deleteMany({ where: { userId: accountId, congregationId } })
-  // PasswordResetToken has no congregationId column (account-bound); scoped via the verified account above.
-  await db.passwordResetToken.deleteMany({ where: { userId: accountId } })
-
-  await db.boardDocumentVersion.updateMany({
-    where: { uploadedById: accountId, congregationId },
-    data: { uploadedById: null },
-  })
-
-  await db.dataDeletionRecord.create({
-    data: {
-      entityType: 'UserAccount',
-      entityId: accountId,
-      congregationId,
-      requestedBy: `admin:${actorId}`,
-      completedAt: new Date(),
-    },
-  })
+  await scrubAccount(db, accountId, congregationId, actorId)
 
   audit({
     action: AuditAction.UserAnonymized,

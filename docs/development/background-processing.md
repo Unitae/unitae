@@ -139,7 +139,7 @@ Runs the daily data-retention sweep that auto-anonymises members who left the co
 - **Concurrency**: 1
 - **Retries**: None (1 attempt only)
 - **Schedule**: A single repeating job registered at worker startup via `retentionQueue.upsertJobScheduler('retention-daily', { pattern: '0 <RETENTION_CRON_HOUR_UTC> * * *', tz: 'UTC' })` — runs daily at 03:00 UTC by default. `upsertJobScheduler` is idempotent, so restarts don't pile up duplicate schedules.
-- **Behaviour**: Iterates every active congregation and calls `autoAnonymizeRetentionCandidates(db, congregationId, DEFAULT_RETENTION_MONTHS, ...)`, which anonymises members whose `leftAt` is older than the window. Group responsibles are skipped with a warning (they must be reassigned by an admin first).
+- **Behaviour**: Iterates every active congregation and calls `autoAnonymizeRetentionCandidates(db, congregationId, DEFAULT_RETENTION_MONTHS, ...)`, which anonymises members whose `leftAt` is older than the window. Group responsibles are skipped with a warning (they must be reassigned by an admin first). It then calls `eraseLeftAccounts`, in a transaction of its own: every account whose record is anonymised is erased (`scrubAccount`), whichever night anonymised the record, and accounts anonymised earlier lose whatever they still held. The congregation's last administrator is skipped with a warning until there is another.
 
 This is distinct from the `/cron/retention` HTTP endpoint (expired-token / withdrawn-consent cleanup), which is triggered by an external scheduler — see [Cron Jobs](../self-hosting/cron-jobs.md).
 

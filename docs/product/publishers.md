@@ -103,7 +103,7 @@ Inactive and left are orthogonal: a publisher can technically be both, though th
 
 Anonymization happens in two ways:
 
-- **Automatically**: a daily job runs at 03:00 UTC and anonymizes members who left more than six months earlier and have not come back. The six months is the code's default, and the app has no setting to change it. The publisher's record shows the date it will be anonymized from, and coming back before then loses nothing.
+- **Automatically**: a daily job runs at 03:00 UTC and anonymizes members who left more than six months earlier and have not come back. The six months is the code's default, and the app has no setting to change it. The publisher's record shows the date it will be anonymized from, and coming back before then loses nothing. The person's login account goes with the record: closed, its e-mail, name, password, roles, second factor, calendar link and devices erased. The congregation's last administrator keeps their account until there is another one.
 - **By hand**: in **Settings → Users**, the account's menu offers **Anonymise…** (for anyone with *Can anonymise a person’s account and record*). Mark someone as left first, then anonymize once you've decided you no longer need their identifying data.
 
 ## Emergency-Preparedness Information

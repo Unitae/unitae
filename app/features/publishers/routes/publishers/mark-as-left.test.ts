@@ -30,6 +30,7 @@ vi.mock('~/features/publishers/index.server', () => ({
 const { formRequest, respond, routeContext } = await import('~/tests/helpers/route-action')
 const { Permission } = await import('~/shared/types/permission')
 const { ConflictError } = await import('~/shared/errors/app-error.server')
+const { LastAdminError } = await import('~/shared/auth/permissions.server')
 const route = await import('./mark-as-left')
 
 function leave(fields: Record<string, string>) {
@@ -78,6 +79,13 @@ describe('marking a publisher as left', () => {
     await leave({ leftOn: '2027-02-30' })
     expect(calls).toEqual([])
     expect(flashes[0]?.[0]).toBe('error')
+  })
+
+  it('says why the last administrator cannot leave', async () => {
+    thrown.error = new LastAdminError()
+
+    await leave({ leftOn: '2027-03-01' })
+    expect(flashes).toEqual([['error', expect.stringContaining('dernier administrateur')]])
   })
 
   // Only a service that refuses before writing may have its conflict shown as a message: a departure's could come after
