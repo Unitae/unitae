@@ -34,6 +34,9 @@ interface LifecycleActionConfig<T> {
   // for a service that throws them before it writes anything: the error is caught inside the
   // transaction, which then commits whatever was already written.
   refusesByThrowing?: boolean
+  // The message for one refusal the service throws before it writes anything; null for any other error,
+  // which fails the request.
+  refusalOf?: (error: unknown) => string | null
 }
 
 /**
@@ -114,6 +117,8 @@ async function runService<T>(run: () => Promise<T>, config: LifecycleActionConfi
     if (config.refusesByThrowing && (error instanceof ConflictError || error instanceof ValidationError)) {
       return { kind: 'refused', message: error.message }
     }
+    const refusal = config.refusalOf?.(error)
+    if (refusal) return { kind: 'refused', message: refusal }
     if (!(error instanceof NotFoundError)) throw error
     return { kind: 'failed' }
   }

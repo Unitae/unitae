@@ -1,5 +1,6 @@
 import type { Job } from 'bullmq'
 import { autoAnonymizeRetentionCandidates, causeOf } from '~/features/settings/server/anonymize-retention.server'
+import { eraseLeftAccounts } from '~/features/settings/server/erase-left-accounts.server'
 import type { RetentionJobData } from '~/features/settings/server/retention-queue.server'
 import { DEFAULT_RETENTION_MONTHS } from '~/shared/constants/limits'
 import { unscopedDb, withScope } from '~/shared/infra/db.server'
@@ -9,7 +10,8 @@ const logger = createLogger('retention-worker')
 
 /**
  * Iterates every active congregation and runs the auto-anonymize pass
- * for members past the retention window. Errors on a per-congregation
+ * for members past the retention window, then erases the accounts of
+ * anonymised records. Errors on a per-congregation
  * basis are logged and swallowed — one tenant's failure does not stop
  * the sweep.
  */
@@ -24,6 +26,8 @@ export async function handleRetentionWork(job: Job<RetentionJobData>): Promise<v
 
   let totalAnonymized = 0
   let totalSkipped = 0
+  let totalAccountsErased = 0
+  let totalAccountsSkipped = 0
   let failedCongregations = 0
 
   for (const cong of congregations) {
@@ -45,6 +49,13 @@ export async function handleRetentionWork(job: Job<RetentionJobData>): Promise<v
           skipped: result.skipped,
         })
       }
+      // In a transaction of its own: a failure here does not undo the records already anonymised.
+      const accounts = await withScope(cong.id, db => eraseLeftAccounts(db, cong.id, 0), { timeout: 60_000 })
+      totalAccountsErased += accounts.erased
+      totalAccountsSkipped += accounts.skipped
+      if (accounts.erased > 0 || accounts.skipped > 0 || accounts.cleaned > 0) {
+        logger.info('Accounts of anonymised records erased', { congregationId: cong.id, slug: cong.slug, ...accounts })
+      }
     } catch (error) {
       failedCongregations++
       logger.error('Retention sweep failed for congregation', {
@@ -61,6 +72,8 @@ export async function handleRetentionWork(job: Job<RetentionJobData>): Promise<v
     congregations: congregations.length,
     totalAnonymized,
     totalSkipped,
+    totalAccountsErased,
+    totalAccountsSkipped,
     failedCongregations,
   })
 }

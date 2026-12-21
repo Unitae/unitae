@@ -30,7 +30,7 @@ Com o direito de alterar a situação dos publicadores, abra o registo e depois 
 
 ![A janela que regista a saída de um publicador e o que vai acontecer ao seu registo](capture:publisher-departure)
 
-O publicador sai das listas e perde qualquer responsabilidade de grupo. O registo mantém-se durante seis meses na situação **Saiu** da lista de publicadores; depois é anonimizado: o nome, os contactos e os contactos de emergência são apagados, e os relatórios são mantidos sem nome.
+O publicador sai das listas e perde qualquer responsabilidade de grupo. O registo mantém-se durante seis meses na situação **Saiu** da lista de publicadores; depois é anonimizado: o nome, os contactos e os contactos de emergência são apagados, e os relatórios são mantidos sem nome. A conta de acesso também é encerrada e apagada, exceto se for o único administrador da congregação.
 
 Voltou? Abra o registo e clique em **Registar como tendo regressado**. Antes da anonimização, nada se perde.
 
