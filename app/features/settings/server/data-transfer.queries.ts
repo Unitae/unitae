@@ -1,4 +1,5 @@
 import type { Job } from 'bullmq'
+import { EXPORT_ARCHIVE_KEPT_MS } from '~/shared/constants/limits'
 import { createLogger } from '~/shared/infra/logger.server'
 import { type DataCheckJobData, dataCheckQueue } from './data-check-queue.server'
 import type { ImportSummary } from './data-transfer.type'
@@ -59,6 +60,19 @@ export async function getOwnedDataTransferJob(
   }
 
   return job as Job<DataTransferJobData>
+}
+
+/** The congregation's exports whose archive is still kept, the newest first. */
+export async function listKeptExports(
+  congregationId: number,
+  now: number = Date.now(),
+): Promise<{ id: string; finishedOn: number }[]> {
+  const jobs = await dataTransferQueue.getJobs(['completed'])
+  return jobs
+    .filter(job => job.data.type === 'export' && job.data.congregationId === congregationId)
+    .map(job => ({ id: String(job.id), finishedOn: job.finishedOn ?? 0 }))
+    .filter(archive => archive.finishedOn > now - EXPORT_ARCHIVE_KEPT_MS)
+    .sort((a, b) => b.finishedOn - a.finishedOn)
 }
 
 /**

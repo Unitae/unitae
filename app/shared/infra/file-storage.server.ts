@@ -101,6 +101,21 @@ async function s3Delete(key: string): Promise<void> {
   }
 }
 
+async function s3List(prefix: string): Promise<StoredFile[]> {
+  const { ListObjectsV2Command } = await import('@aws-sdk/client-s3')
+  const s3 = await getS3Client()
+  const files: StoredFile[] = []
+  let next: string | undefined
+  do {
+    const page = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix, ContinuationToken: next }))
+    for (const object of page.Contents ?? []) {
+      if (object.Key && object.LastModified) files.push({ key: object.Key, modifiedAt: object.LastModified })
+    }
+    next = page.IsTruncated ? page.NextContinuationToken : undefined
+  } while (next)
+  return files
+}
+
 // --- Local filesystem driver ---
 
 /**
@@ -230,7 +245,36 @@ async function localDelete(key: string): Promise<void> {
   }
 }
 
+async function localList(prefix: string): Promise<StoredFile[]> {
+  const folder = localPath(prefix)
+  let names: string[]
+  try {
+    names = await fs.readdir(folder)
+  } catch (error) {
+    if (isNotFound(error)) return []
+    throw error
+  }
+  const files: StoredFile[] = []
+  for (const name of names) {
+    if (name.endsWith('.meta')) continue
+    const stat = await fs.stat(path.join(folder, name))
+    if (stat.isFile()) files.push({ key: `${prefix}${name}`, modifiedAt: stat.mtime })
+  }
+  return files
+}
+
 // --- Public API (delegates to active driver) ---
+
+export interface StoredFile {
+  key: string
+  modifiedAt: Date
+}
+
+/** The files of one of a congregation's folders (the `feature` of `buildStorageKey`), in no particular order. */
+export function listFiles(congregationId: number, feature: string): Promise<StoredFile[]> {
+  const prefix = buildStorageKey(congregationId, feature, '')
+  return useS3 ? s3List(prefix) : localList(prefix)
+}
 
 export function uploadFile(key: string, body: ArrayBuffer | Buffer | Uint8Array, contentType: string): Promise<void> {
   return useS3 ? s3Upload(key, body, contentType) : localUpload(key, body, contentType)

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./data-transfer-queue.server', () => ({
   dataTransferQueue: {
     getJob: vi.fn(),
+    getJobs: vi.fn(),
   },
 }))
 
@@ -16,7 +17,7 @@ vi.mock('./data-check-queue.server', () => ({
   },
 }))
 
-const { getOwnedDataCheckJob, getOwnedDataTransferJob } = await import('./data-transfer.queries')
+const { getOwnedDataCheckJob, getOwnedDataTransferJob, listKeptExports } = await import('./data-transfer.queries')
 const { dataCheckQueue } = await import('./data-check-queue.server')
 const { dataTransferQueue } = await import('./data-transfer-queue.server')
 
@@ -123,5 +124,28 @@ describe('getOwnedDataCheckJob', () => {
     vi.mocked(dataCheckQueue.getJob).mockResolvedValue(undefined)
 
     await expect(getOwnedDataCheckJob('missing', OWNER_CONGREGATION, ACTOR_ID)).resolves.toBeNull()
+  })
+})
+
+describe('listKeptExports', () => {
+  it('lists the congregation’s exports still kept, the newest first', async () => {
+    const now = Date.parse('2026-12-21T12:00:00Z')
+    const daysAgo = (days: number) => now - days * 24 * 60 * 60 * 1000
+    const job = (id: string, finishedOn: number, data: object = {}) => ({
+      id,
+      finishedOn,
+      data: { type: 'export', congregationId: OWNER_CONGREGATION, ...data },
+    })
+    vi.mocked(dataTransferQueue.getJobs).mockResolvedValue([
+      job('older', daysAgo(29)),
+      job('expired', daysAgo(31)),
+      job('newest', daysAgo(1)),
+      job('import', daysAgo(1), { type: 'import' }),
+      job('foreign', daysAgo(1), { congregationId: OTHER_CONGREGATION }),
+    ] as never)
+
+    const exports = await listKeptExports(OWNER_CONGREGATION, now)
+
+    expect(exports.map(archive => archive.id)).toEqual(['newest', 'older'])
   })
 })

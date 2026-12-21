@@ -1,4 +1,5 @@
 import type { Job } from 'bullmq'
+import { deleteFileFromStorage } from '~/shared/infra/file-storage.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { DataTransferJobData } from '../server/data-transfer-queue.server'
 import { runExport } from '../server/export-congregation.server'
@@ -14,6 +15,12 @@ export function handleDataTransferWork(job: Job<DataTransferJobData>): Promise<s
     case 'export':
       return runExport(job as Job<Extract<DataTransferJobData, { type: 'export' }>>)
     case 'import':
-      return runImport(job as Job<Extract<DataTransferJobData, { type: 'import' }>>)
+      return importThenDelete(job as Job<Extract<DataTransferJobData, { type: 'import' }>>)
   }
+}
+
+/** The uploaded archive has served once imported. A failed import keeps it, to be started again from the page. */
+async function importThenDelete(job: Job<Extract<DataTransferJobData, { type: 'import' }>>): Promise<void> {
+  await runImport(job)
+  await deleteFileFromStorage(job.data.storageKey)
 }

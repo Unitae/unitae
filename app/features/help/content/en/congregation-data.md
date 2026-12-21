@@ -21,7 +21,7 @@ order: 4
 
 3. When it is ready, click **Download archive**.
 
-Earlier archives stay under **Previous exports**, to download them again.
+Earlier archives stay under **Previous exports** for 30 days, to download them again. They are then deleted: keep the file you downloaded.
 
 ## Import
 

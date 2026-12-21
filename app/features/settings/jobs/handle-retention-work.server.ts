@@ -1,6 +1,7 @@
 import type { Job } from 'bullmq'
 import { autoAnonymizeRetentionCandidates, causeOf } from '~/features/settings/server/anonymize-retention.server'
 import { eraseLeftAccounts } from '~/features/settings/server/erase-left-accounts.server'
+import { purgeExpiredArchives } from '~/features/settings/server/purge-archives.server'
 import type { RetentionJobData } from '~/features/settings/server/retention-queue.server'
 import { DEFAULT_RETENTION_MONTHS } from '~/shared/constants/limits'
 import { unscopedDb, withScope } from '~/shared/infra/db.server'
@@ -14,6 +15,8 @@ const logger = createLogger('retention-worker')
  * anonymised records. Errors on a per-congregation
  * basis are logged and swallowed — one tenant's failure does not stop
  * the sweep.
+ *
+ * Then deletes every congregation's expired archives.
  */
 export async function handleRetentionWork(job: Job<RetentionJobData>): Promise<void> {
   const now = new Date()
@@ -76,4 +79,21 @@ export async function handleRetentionWork(job: Job<RetentionJobData>): Promise<v
     totalAccountsSkipped,
     failedCongregations,
   })
+
+  await purgeArchives(now)
+}
+
+/** Every congregation's, a suspended or inactive one's too: its archives are personal data all the same. */
+async function purgeArchives(now: Date): Promise<void> {
+  const congregations = await unscopedDb.congregation.findMany({ select: { id: true } })
+  for (const { id } of congregations) {
+    try {
+      const deleted = await purgeExpiredArchives(id, now)
+      if (deleted.exports > 0 || deleted.imports > 0) {
+        logger.info('Expired archives deleted', { congregationId: id, ...deleted })
+      }
+    } catch (error) {
+      logger.error('Expired archives not deleted', { congregationId: id, error })
+    }
+  }
 }

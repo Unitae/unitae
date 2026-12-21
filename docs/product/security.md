@@ -94,6 +94,8 @@ The retention cleanup deletes, and clears, only the following:
 - **Document view tracking** — the list of who viewed a board document is emptied once the document has been expired for more than a year.
 - **Notification events** — sent or cancelled ones after 7 days, failed ones after 30 days.
 
+The background worker's daily job also deletes export archives 30 days after they were made, and uploaded import archives once imported or after a day.
+
 Nothing else is removed by this cleanup: publisher records, activity and documents remain until someone deletes or anonymises them.
 
 ## For technical readers

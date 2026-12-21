@@ -2,7 +2,7 @@ import { redirect } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import { type DataFollowView, withLiveProgress } from '~/features/settings/model/data-follow'
 import { dataRightsOf, readFollowedDataState } from '~/features/settings/server/data-page-state.server'
-import { dataTransferQueue } from '~/features/settings/server/data-transfer-queue.server'
+import { listKeptExports } from '~/features/settings/server/data-transfer.queries'
 import { DataExportSection } from '~/features/settings/ui/DataExportSection'
 import { DataImportSection, type ImportCheckView } from '~/features/settings/ui/DataImportSection'
 import { SettingsHeader } from '~/features/settings/ui/SettingsHeader'
@@ -23,14 +23,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const currentUser = context.get(currentAccountContext)
   const { congregationId } = currentUser
 
-  let history: { id: string; finishedOn: number | null }[] = []
-  if (canExport) {
-    const jobs = await dataTransferQueue.getJobs(['completed'])
-    history = jobs
-      .filter(job => job.data.type === 'export' && job.data.congregationId === congregationId)
-      .sort((a, b) => (b.finishedOn ?? 0) - (a.finishedOn ?? 0))
-      .map(job => ({ id: String(job.id), finishedOn: job.finishedOn ?? null }))
-  }
+  const history = canExport ? await listKeptExports(congregationId) : []
 
   // The jobs the page follows are read by the same code as its progress route. Nothing is read from an archive here,
   // so a page load never inflates it.

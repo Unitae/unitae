@@ -4409,6 +4409,8 @@
     "export_history_title": "Exports précédents",
     "export_history_empty": "Aucun export précédent disponible.",
     "export_history_download": "Télécharger",
+    "export_history_kept": "Une archive est supprimée {days} jours après son export.",
+    "export_archive_gone": "Cette archive n’est plus disponible. Lancez un nouvel export.",
     "export_status_title": "Export en cours",
     "export_status_waiting": "En attente de traitement…",
     "export_status_progress": "Progression : {progress}%",
