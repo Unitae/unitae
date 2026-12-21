@@ -998,7 +998,6 @@
     "verify_email_resent": "A new link is on its way.",
     "verify_email_rate_limited": "A link was just sent: wait a minute before asking for another.",
     "verify_email_logout": "Log out",
-    "verify_email_confirmed": "Address confirmed. You can sign in.",
     "verify_email_confirm_title": "Confirm your address",
     "verify_email_invalid_token": "It has already been used, or it is more than 24 hours old. Sign in to receive a new one.",
     "verify_email_try_again": "Get a new link",

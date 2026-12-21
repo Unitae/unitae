@@ -86,7 +86,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   const congregation = await getCongregationBrand(request)
 
-  // A password just changed or an address just confirmed: said here, where the person signs in next.
+  // A password just changed: said here, where the person signs in next.
   return data(
     { error: session.get('error'), success: session.get('success'), congregation, redirectTo },
     {

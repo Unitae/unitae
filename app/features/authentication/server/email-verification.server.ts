@@ -34,17 +34,28 @@ export async function verifyEmailVerificationToken(token: string) {
   return verificationToken.user
 }
 
-export async function consumeEmailVerificationToken(token: string) {
-  const verificationToken = await db.emailVerificationToken.findUnique({ where: { token: hashToken(token) } })
-  if (verificationToken == null) return
+/**
+ * Burns the token and marks its account's address as verified. Returns whether this call is the one
+ * that did it: the caller signs the person in on that answer, so of two simultaneous presses only
+ * one may get `true`, and an expired token or a deactivated account gets `false`.
+ */
+export async function consumeEmailVerificationToken(token: string): Promise<boolean> {
+  const where = { token: hashToken(token), expiresAt: { gt: new Date() }, user: { active: true } }
 
-  await db.$transaction([
-    db.userAccount.update({
+  return db.$transaction(async tx => {
+    const verificationToken = await tx.emailVerificationToken.findFirst({ where, select: { id: true, userId: true } })
+    if (verificationToken == null) return false
+
+    // The row's deletion decides the race: a second transaction waits on it, then finds nothing left to delete.
+    const { count } = await tx.emailVerificationToken.deleteMany({ where: { id: verificationToken.id } })
+    if (count === 0) return false
+
+    await tx.userAccount.update({
       where: { id: verificationToken.userId },
       data: { emailVerifiedAt: new Date() },
-    }),
-    db.emailVerificationToken.delete({ where: { id: verificationToken.id } }),
-  ])
+    })
+    return true
+  })
 }
 
 export function getLatestVerificationToken(userId: number) {

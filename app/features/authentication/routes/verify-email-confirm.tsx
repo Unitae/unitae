@@ -4,9 +4,16 @@ import {
   consumeEmailVerificationToken,
   verifyEmailVerificationToken,
 } from '~/features/authentication/server/email-verification.server'
-import { commitSession, getSession } from '~/features/authentication/server/session.server'
+import { buildTwoFactorChallengeUrl } from '~/features/authentication/server/post-login-redirect.server'
+import {
+  commitSession,
+  establishAuthenticatedSession,
+  getSession,
+} from '~/features/authentication/server/session.server'
+import { isTwoFactorEnabled } from '~/features/authentication/server/two-factor-status.server'
 import * as m from '~/i18n/paraglide/messages'
-import { getCongregationBrand } from '~/shared/domain/congregation.server'
+import { AuditAction, audit } from '~/shared/domain/audit.server'
+import { getCongregationBrand, resolveCongregationFromRequest } from '~/shared/domain/congregation.server'
 import { AuthShell } from '~/shared/ui/AuthShell'
 import { AUTH_SUBMIT } from '~/shared/ui/auth-parts'
 import { Button } from '~/shared/ui/button'
@@ -18,37 +25,63 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: `${m.verify_email_title()} - Unitae` }]
 }
 
+/**
+ * The account the link confirms, or null when the link can't be used here: unknown or expired token,
+ * deactivated account, or an address that belongs to another congregation.
+ */
+async function resolveConfirmableAccount(request: Request, token: string) {
+  const user = await verifyEmailVerificationToken(token)
+  if (user == null || !user.active) return null
+
+  const urlCongregation = await resolveCongregationFromRequest(request)
+  if (urlCongregation != null && urlCongregation.id !== user.congregationId) return null
+
+  return user
+}
+
 // The GET only validates the token — it never consumes it, so link-prefetchers can't burn it.
 // Consumption happens in the POST action, triggered by the user clicking the confirm button.
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await verifyEmailVerificationToken(params.token ?? '')
+  const user = await resolveConfirmableAccount(request, params.token ?? '')
 
   return { valid: user != null, email: user?.email ?? null, congregation: await getCongregationBrand(request) }
 }
 
+// Confirming also signs the person in: opening the link proves they hold the mailbox, the same proof a
+// password reset asks for. Two-step verification still applies, since the mailbox is only one step.
 export async function action({ request, params }: Route.ActionArgs) {
   const token = params.token ?? ''
-  const user = await verifyEmailVerificationToken(token)
+  const user = await resolveConfirmableAccount(request, token)
 
-  if (user == null) {
+  if (user == null || !(await consumeEmailVerificationToken(token))) {
     return { valid: false }
   }
 
-  await consumeEmailVerificationToken(token)
-
-  // If the user has an active session, redirect home
   const session = await getSession(request.headers.get('Cookie'))
-  const sessionUserId = Number(session.get('userId'))
 
-  if (sessionUserId === user.id) {
+  if (Number(session.get('userId')) === user.id) {
     throw redirect('/')
   }
 
-  // Otherwise redirect to the login page
-  session.flash('success', m.verify_email_confirmed())
-  throw redirect('/login', {
-    headers: { 'Set-Cookie': await commitSession(session) },
+  if (await isTwoFactorEnabled(user.id)) {
+    session.unset('userId')
+    session.set('pending2faUserId', String(user.id))
+    throw redirect(buildTwoFactorChallengeUrl('/'), { headers: { 'Set-Cookie': await commitSession(session) } })
+  }
+
+  session.unset('pending2faUserId')
+  await establishAuthenticatedSession(session, user.id)
+
+  audit({
+    action: AuditAction.UserLogin,
+    congregationId: user.congregationId,
+    actorId: user.id,
+    actorEmail: user.email,
+    entityType: 'User',
+    entityId: user.id,
   })
+
+  throw redirect('/', { headers: { 'Set-Cookie': await commitSession(session) } })
 }
 
 /**

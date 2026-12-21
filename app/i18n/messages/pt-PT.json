@@ -998,7 +998,6 @@
     "verify_email_resent": "Está a caminho uma nova ligação.",
     "verify_email_rate_limited": "Acabámos de enviar uma ligação. Aguarde um minuto antes de pedir outra.",
     "verify_email_logout": "Terminar sessão",
-    "verify_email_confirmed": "Endereço confirmado. Pode iniciar sessão.",
     "verify_email_confirm_title": "Confirmar o seu endereço",
     "verify_email_invalid_token": "Já foi usada ou tem mais de 24 horas. Inicie sessão para receber uma nova.",
     "verify_email_try_again": "Obter uma nova ligação",
