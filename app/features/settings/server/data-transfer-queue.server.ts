@@ -1,13 +1,17 @@
 import { Queue } from 'bullmq'
+import { EXPORT_ARCHIVE_KEPT_MS, MS_PER_DAY } from '~/shared/constants/limits'
 import { QUEUE_NAMES } from '~/shared/infra/queues.server'
 import { getBullMQConnection } from '~/shared/infra/redis.server'
 import type { ExportOptions } from './data-transfer.type'
+
+// A finished transfer is remembered as long as an export's archive is kept: "Previous exports" reads it from here.
+export const TRANSFER_KEPT = { age: (EXPORT_ARCHIVE_KEPT_MS + MS_PER_DAY) / 1000 }
 
 export const dataTransferQueue = new Queue(QUEUE_NAMES.dataTransfer, {
   connection: getBullMQConnection(),
   defaultJobOptions: {
     attempts: 1,
-    removeOnComplete: 10,
+    removeOnComplete: TRANSFER_KEPT,
     removeOnFail: 10,
   },
 })

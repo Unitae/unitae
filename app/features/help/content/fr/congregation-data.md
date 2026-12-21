@@ -21,7 +21,7 @@ order: 4
 
 3. Quand elle est prête, cliquez sur **Télécharger l’archive**.
 
-Les archives précédentes restent dans **Exports précédents**, pour les télécharger de nouveau.
+Les archives précédentes restent 30 jours dans **Exports précédents**, pour les télécharger de nouveau. Elles sont ensuite supprimées : conservez le fichier téléchargé.
 
 ## Importer
 

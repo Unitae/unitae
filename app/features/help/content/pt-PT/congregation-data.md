@@ -21,7 +21,7 @@ order: 4
 
 3. Quando estiver pronto, clique em **Transferir arquivo**.
 
-Os arquivos anteriores ficam em **Exportações anteriores**, para os transferir de novo.
+Os arquivos anteriores ficam 30 dias em **Exportações anteriores**, para os transferir de novo. Depois são eliminados: guarde o ficheiro que transferiu.
 
 ## Importar
 

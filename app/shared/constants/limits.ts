@@ -28,6 +28,13 @@ export const IMPORT_PROGRESS_CAP = 95
 // Export streams NDJSON up to 90%; the trailing 10% is packaging + upload.
 export const EXPORT_PROGRESS_CAP = 90
 
+// How long a congregation's archives stay in storage: each is a full copy of its personal data. The help article
+// (congregation-data.md, in each language) and the export_* messages state the export's: change them together.
+export const EXPORT_ARCHIVE_KEPT_DAYS = 30
+export const EXPORT_ARCHIVE_KEPT_MS = EXPORT_ARCHIVE_KEPT_DAYS * MS_PER_DAY
+// An upload is deleted once imported; one never confirmed, or whose import failed, goes the night after a day.
+export const IMPORT_ARCHIVE_KEPT_MS = MS_PER_DAY
+
 // Number of alternate results kept on a geocoder hit (top match + N).
 export const GEOCODER_MAX_ALTERNATES = 2
 

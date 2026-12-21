@@ -4404,6 +4404,8 @@
     "export_history_title": "Previous exports",
     "export_history_empty": "No previous exports available.",
     "export_history_download": "Download",
+    "export_history_kept": "An archive is deleted {days} days after its export.",
+    "export_archive_gone": "This archive is no longer available. Start a new export.",
     "export_status_title": "Export in progress",
     "export_status_waiting": "Waiting for processing…",
     "export_status_progress": "Progress: {progress}%",

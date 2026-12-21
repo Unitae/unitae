@@ -13,6 +13,7 @@ import { handleDataCheckWork } from '~/features/settings/jobs/handle-data-check-
 import { handleDataTransferWork } from '~/features/settings/jobs/handle-data-transfer-work.server'
 import { handleRetentionWork } from '~/features/settings/jobs/handle-retention-work.server'
 import { CHECK_RESULT_SECONDS } from '~/features/settings/server/data-check-queue.server'
+import { TRANSFER_KEPT } from '~/features/settings/server/data-transfer-queue.server'
 import { retentionQueue } from '~/features/settings/server/retention-queue.server'
 import { handleCampaignLifecycleWork } from '~/features/territories/jobs/handle-campaign-lifecycle-work.server'
 import { handleSyncWork } from '~/features/territories/jobs/handle-sync-work.server'
@@ -108,7 +109,7 @@ const thumbnailWorker = new Worker(QUEUE_NAMES.thumbnail, handleThumbnailWork, {
 const dataTransferWorker = new Worker(QUEUE_NAMES.dataTransfer, handleDataTransferWork, {
   connection: getBullMQConnection(),
   concurrency: 1,
-  removeOnComplete: { count: 10 },
+  removeOnComplete: TRANSFER_KEPT,
   removeOnFail: { count: 10 },
 })
 

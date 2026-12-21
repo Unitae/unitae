@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { Form } from 'react-router'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
+import { EXPORT_ARCHIVE_KEPT_DAYS } from '~/shared/constants/limits'
 import { Button } from '~/shared/ui/button'
 import { SettingRow } from '~/shared/ui/SettingRow'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
@@ -12,7 +13,7 @@ import { type TransferJob, TransferProgress } from './TransferProgress'
 interface DataExportSectionProps {
   /** The export just started, while it runs or once it ended. */
   job: (TransferJob & { id: string }) | null
-  history: { id: string; finishedOn: number | null }[]
+  history: { id: string; finishedOn: number }[]
   timeZone: string
 }
 
@@ -54,9 +55,7 @@ export function DataExportSection({ job, history, timeZone }: DataExportSectionP
             <div className="overflow-hidden rounded-lg border bg-card">
               {history.map(archive => (
                 <div key={archive.id} className="flex items-center gap-3 border-t px-4 py-2 first:border-t-0">
-                  <span className="flex-1 text-sm tabular-nums">
-                    {archive.finishedOn ? format.format(new Date(archive.finishedOn)) : '—'}
-                  </span>
+                  <span className="flex-1 text-sm tabular-nums">{format.format(new Date(archive.finishedOn))}</span>
                   <Button asChild variant="ghost" size="sm">
                     <a href={`/settings/data/export/${archive.id}/download`}>
                       <Download aria-hidden="true" />
@@ -66,6 +65,9 @@ export function DataExportSection({ job, history, timeZone }: DataExportSectionP
                 </div>
               ))}
             </div>
+          )}
+          {history.length > 0 && (
+            <p className="text-faint text-sm">{m.export_history_kept({ days: EXPORT_ARCHIVE_KEPT_DAYS })}</p>
           )}
         </div>
       </div>

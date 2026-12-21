@@ -146,7 +146,7 @@ The page follows its jobs through `/settings/data/progress` (`routes/data/progre
 
 ## Storage
 
-Archives land in the configured file storage (S3 or local) under `{congregationId}/exports/{jobId}.unitae`. Cleanup of old archives is currently the host's responsibility — there is no scheduled retention for export files yet.
+Archives land in the configured file storage (S3 or local) under `{congregationId}/exports/{jobId}.unitae`. Uploads land under `{congregationId}/imports/{uuid}.unitae`. The daily retention job (`purge-archives.server.ts`) deletes exports after 30 days and uploads after one, reading the storage itself, so archives the queue has forgotten go too; an upload also goes as soon as its import succeeds. With S3, the storage credentials need the right to list the bucket.
 
 ## Limits
 
