@@ -4855,7 +4855,7 @@
     "publishers_record_left_tag": "Parti",
     "publishers_record_left_tag_f": "Partie",
     "publishers_record_left_since": "A quitté l’assemblée le {date}",
-    "publishers_record_left_anonymised": "Sa fiche sera anonymisée à partir du {date} : nom, coordonnées et contacts d’urgence effacés, rapports gardés sans nom. Un retour avant cette date ne perd rien.",
+    "publishers_record_left_anonymised": "Sa fiche sera anonymisée à partir du {date} : nom, coordonnées et contacts d’urgence effacés, compte de connexion fermé et effacé, rapports gardés sans nom. Un retour avant cette date ne perd rien.",
     "publishers_record_inactive_since": "Statut inactif depuis {date}",
     "publishers_record_inactive_note": "Cette personne n’apparaît plus sur les documents du tableau ni dans les chiffres de l’assemblée. Le statut se lève au prochain rapport où elle a prêché.",
     "publishers_record_left_title": "{name} a quitté l’assemblée ?",
@@ -4869,8 +4869,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Sa fiche sera anonymisée à partir du {date}, {count} mois plus tard, sans retour d’ici là.",
-                "countPlural=*": "Sa fiche sera anonymisée à partir du {date}, {count} mois plus tard, sans retour d’ici là."
+                "countPlural=one": "Sa fiche sera anonymisée et son compte de connexion effacé à partir du {date}, {count} mois plus tard, sans retour d’ici là.",
+                "countPlural=*": "Sa fiche sera anonymisée et son compte de connexion effacé à partir du {date}, {count} mois plus tard, sans retour d’ici là."
             }
         }
     ],

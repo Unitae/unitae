@@ -198,8 +198,16 @@ export async function isAccountAdmin(accountId: number, congregationId: number):
   return admins.some(a => a.id === accountId)
 }
 
-export async function requireNotLastAdmin(accountId: number, congregationId: number): Promise<void> {
-  const admins = await findAccountsWithPermission(unscopedDb, congregationId, Permission.CanDoAnything)
+/**
+ * Refuses taking the account's access away when it is the congregation's last administrator. A caller removing several
+ * in one transaction passes it, so that each check sees the ones already gone.
+ */
+export async function requireNotLastAdmin(
+  accountId: number,
+  congregationId: number,
+  db: DbClient = unscopedDb,
+): Promise<void> {
+  const admins = await findAccountsWithPermission(db, congregationId, Permission.CanDoAnything)
   const isAdmin = admins.some(a => a.id === accountId)
   if (!isAdmin) return
 

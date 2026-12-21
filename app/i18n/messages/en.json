@@ -4855,7 +4855,7 @@
     "publishers_record_left_tag": "Left",
     "publishers_record_left_tag_f": "Left",
     "publishers_record_left_since": "Left the congregation on {date}",
-    "publishers_record_left_anonymised": "Their record will be anonymised from {date}: name, contact details and emergency contacts erased, reports kept without a name. Coming back before then loses nothing.",
+    "publishers_record_left_anonymised": "Their record will be anonymised from {date}: name, contact details and emergency contacts erased, their login account closed and erased, reports kept without a name. Coming back before then loses nothing.",
     "publishers_record_inactive_since": "Inactive since {date}",
     "publishers_record_inactive_note": "This person no longer appears on board documents or in the congregation’s figures. The status lifts with the next report where they preached.",
     "publishers_record_left_title": "{name} left the congregation?",
@@ -4869,8 +4869,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Their record will be anonymised from {date}, {count} month later, unless they come back by then.",
-                "countPlural=*": "Their record will be anonymised from {date}, {count} months later, unless they come back by then."
+                "countPlural=one": "Their record will be anonymised and their login account erased from {date}, {count} month later, unless they come back by then.",
+                "countPlural=*": "Their record will be anonymised and their login account erased from {date}, {count} months later, unless they come back by then."
             }
         }
     ],
