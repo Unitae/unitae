@@ -12,7 +12,7 @@ vi.mock('~/shared/infra/db.server', () => ({
       deleteMany: vi.fn(),
       delete: vi.fn(),
     },
-    userAccount: { update: vi.fn() },
+    userAccount: { update: vi.fn(), findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
 }))
@@ -35,6 +35,7 @@ const {
   verifyEmailVerificationToken,
   consumeEmailVerificationToken,
   getLatestVerificationToken,
+  isEmailVerified,
 } = await import('./email-verification.server')
 
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
@@ -170,5 +171,18 @@ describe('getLatestVerificationToken', () => {
       where: { userId: 42 },
       orderBy: { createdAt: 'desc' },
     })
+  })
+})
+
+describe('isEmailVerified', () => {
+  it('answers whether the address of the account is verified', async () => {
+    vi.mocked(db.userAccount.findUnique).mockResolvedValueOnce({ emailVerifiedAt: new Date() } as never)
+    expect(await isEmailVerified(42)).toBe(true)
+
+    vi.mocked(db.userAccount.findUnique).mockResolvedValueOnce({ emailVerifiedAt: null } as never)
+    expect(await isEmailVerified(42)).toBe(false)
+
+    vi.mocked(db.userAccount.findUnique).mockResolvedValueOnce(null)
+    expect(await isEmailVerified(42)).toBe(false)
   })
 })

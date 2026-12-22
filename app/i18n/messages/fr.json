@@ -1000,6 +1000,7 @@
     "verify_email_resent": "Un nouveau lien est parti.",
     "verify_email_rate_limited": "Un lien vient de partir : patientez une minute avant d’en demander un autre.",
     "verify_email_logout": "Se déconnecter",
+    "verify_email_confirmed": "Adresse confirmée. Vous pouvez vous connecter.",
     "verify_email_confirm_title": "Confirmer votre adresse",
     "verify_email_invalid_token": "Il a déjà servi, ou il a plus de 24 heures. Connectez-vous : vous pourrez en recevoir un nouveau.",
     "verify_email_try_again": "Recevoir un nouveau lien",

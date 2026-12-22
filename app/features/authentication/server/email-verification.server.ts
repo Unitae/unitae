@@ -40,7 +40,7 @@ export async function verifyEmailVerificationToken(token: string) {
  * one may get `true`. An expired token or a deactivated account gets `false`, and so does an address
  * already verified: a password reset verifies it too, and must end every older link.
  */
-export async function consumeEmailVerificationToken(token: string): Promise<boolean> {
+export function consumeEmailVerificationToken(token: string): Promise<boolean> {
   const where = {
     token: hashToken(token),
     expiresAt: { gt: new Date() },
@@ -61,6 +61,11 @@ export async function consumeEmailVerificationToken(token: string): Promise<bool
     })
     return true
   })
+}
+
+export async function isEmailVerified(userId: number): Promise<boolean> {
+  const account = await db.userAccount.findUnique({ where: { id: userId }, select: { emailVerifiedAt: true } })
+  return account?.emailVerifiedAt != null
 }
 
 export function getLatestVerificationToken(userId: number) {

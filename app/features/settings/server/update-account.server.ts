@@ -31,9 +31,9 @@ export async function updateAccount(
   params: UpdateAccountParams,
   actorPermissions: ActorPermissions,
 ) {
-  // Look up the linked member ID up front so the single account update can
-  // null the display-name fields when a Member owns the name. Saves a second
-  // userAccount.update round-trip that the previous shape did.
+  // Read the account up front: the linked member ID lets the single account update null the
+  // display-name fields when a Member owns the name (saving a second round-trip), the active flag
+  // feeds the deactivation guard, and the current address tells whether pending links must end.
   const existing = await db.userAccount.findUnique({
     where: { id_congregationId: { id: userId, congregationId } },
     select: { memberId: true, active: true, email: true },

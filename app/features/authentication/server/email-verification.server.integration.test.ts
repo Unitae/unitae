@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { hashToken } from '~/shared/auth/crypto.server'
 import { unscopedDb } from '~/shared/infra/db.server'
-import { consumeEmailVerificationToken, createEmailVerificationToken } from './email-verification.server'
+import {
+  consumeEmailVerificationToken,
+  createEmailVerificationToken,
+  isEmailVerified,
+} from './email-verification.server'
 import { resetAccountPassword } from './reset-account-password.server'
 import { revokeAccountSessions } from './revoke-account-sessions.server'
 
@@ -38,8 +42,8 @@ describe('consumeEmailVerificationToken against PostgreSQL', () => {
     const answers = await Promise.all(Array.from({ length: 5 }, () => consumeEmailVerificationToken(token)))
 
     expect(answers.filter(Boolean)).toHaveLength(1)
-    const account = await unscopedDb.userAccount.findUniqueOrThrow({ where: { id: userId } })
-    expect(account.emailVerifiedAt).not.toBeNull()
+    expect(await isEmailVerified(userId)).toBe(true)
+    expect(await unscopedDb.emailVerificationToken.count({ where: { userId } })).toBe(0)
   })
 
   it('refuses an expired token', async () => {
@@ -52,14 +56,14 @@ describe('consumeEmailVerificationToken against PostgreSQL', () => {
     expect(await consumeEmailVerificationToken(token)).toBe(false)
   })
 
-  it('refuses a token older than a revocation of the sessions', async () => {
+  it('refuses a token once the sessions are revoked, which deletes it', async () => {
     const token = await createEmailVerificationToken(userId)
     await revokeAccountSessions(userId)
 
     expect(await consumeEmailVerificationToken(token)).toBe(false)
   })
 
-  it('refuses a token older than a password reset', async () => {
+  it('refuses a token once a password reset verified the address', async () => {
     const token = await createEmailVerificationToken(userId)
     await resetAccountPassword(userId, 'a-new-password-1234')
 

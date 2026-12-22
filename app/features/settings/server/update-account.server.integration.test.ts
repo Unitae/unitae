@@ -181,7 +181,7 @@ describe('updateAccount (integration)', () => {
     await testDb.emailVerificationToken.create({ data: { token: `verify-${ts}`, userId: actorId, expiresAt } })
     await testDb.passwordResetToken.create({ data: { token: `reset-${ts}`, userId: actorId, expiresAt } })
 
-    // Saved as it was, in another case: the same address.
+    // The same address in another letter case: not a change, so the links survive.
     await saveEmail(`Update-User-Actor-${ts}@test.com`)
     expect(await pendingLinks()).toEqual([1, 1])
 

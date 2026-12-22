@@ -4,28 +4,42 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // observable token state (still valid vs. burnt) rather than on spy call counts.
 type Account = { id: number; email: string; active: boolean; emailVerifiedAt: Date | null; congregationId: number }
 
-const { tokenStore, sessionData, state, audit } = vi.hoisted(() => ({
+const { tokenStore, sessionData, state, audit, logger } = vi.hoisted(() => ({
   tokenStore: new Map<string, Account>(),
   sessionData: new Map<string, string>(),
-  state: { twoFactor: false, urlCongregation: null as { id: number; slug: string } | null, lostRace: false },
+  state: {
+    twoFactor: false,
+    urlCongregation: null as { id: number; slug: string } | null,
+    lostRace: false,
+    verified: true,
+    signInFails: false,
+  },
   audit: vi.fn(),
+  logger: { info: vi.fn(), error: vi.fn() },
 }))
 
 vi.mock('~/features/authentication/server/email-verification.server', () => ({
   verifyEmailVerificationToken: vi.fn(async (token: string) => tokenStore.get(token) ?? null),
   consumeEmailVerificationToken: vi.fn(async (token: string) => tokenStore.delete(token) && !state.lostRace),
+  isEmailVerified: vi.fn(async () => state.verified),
 }))
+
+vi.mock('~/shared/infra/logger.server', () => ({ default: logger }))
 
 vi.mock('~/features/authentication/server/session.server', () => ({
   getSession: vi.fn(async () => ({
     get: (key: string) => sessionData.get(key),
     set: (key: string, value: string) => sessionData.set(key, value),
     unset: (key: string) => sessionData.delete(key),
+    flash: (key: string, value: string) => sessionData.set(key, value),
   })),
-  commitSession: vi.fn(async () => '__session=committed'),
-  establishAuthenticatedSession: vi.fn(async (session: { set: (k: string, v: string) => void }, userId: number) =>
-    session.set('userId', String(userId)),
-  ),
+  // The cookie carries what the session held when committed, so a test can tell what the browser got.
+  commitSession: vi.fn(async () => `__session=${JSON.stringify(Object.fromEntries(sessionData))}`),
+  establishAuthenticatedSession: vi.fn((session: { set: (k: string, v: string) => void }, userId: number) => {
+    if (state.signInFails) return Promise.reject(new Error('connection lost'))
+    session.set('userId', String(userId))
+    return Promise.resolve()
+  }),
 }))
 
 vi.mock('~/features/authentication/server/two-factor-status.server', () => ({
@@ -39,6 +53,7 @@ vi.mock('~/shared/domain/congregation.server', () => ({
   resolveCongregationFromRequest: vi.fn(async () => state.urlCongregation),
 }))
 
+const m = await import('~/i18n/paraglide/messages')
 const { action, isConfirmable, loader } = await import('./verify-email-confirm')
 const { verifyEmailVerificationToken } = await import('~/features/authentication/server/email-verification.server')
 
@@ -48,12 +63,16 @@ const account: Account = { id: 7, email: 'user@example.com', active: true, email
 beforeEach(() => {
   tokenStore.clear()
   sessionData.clear()
-  Object.assign(state, { twoFactor: false, urlCongregation: null, lostRace: false })
+  Object.assign(state, { twoFactor: false, urlCongregation: null, lostRace: false, verified: true, signInFails: false })
   vi.clearAllMocks()
 })
 
 function confirm(token: string) {
   return action({ request, params: { token } } as Parameters<typeof action>[0])
+}
+
+function cookieOf(response: Response): string {
+  return (response.headers.get('Set-Cookie') ?? '').replace('__session=', '')
 }
 
 // Redirects are thrown Responses in react-router; capture the Response so tests can inspect it.
@@ -122,6 +141,8 @@ describe('verify-email-confirm action', () => {
   it('signs the person in and opens the app', async () => {
     tokenStore.set('good', account)
     state.urlCongregation = { id: 3, slug: 'lilas' }
+    // Left by someone else's unfinished two-step sign-in on this browser.
+    sessionData.set('pending2faUserId', '99')
 
     const response = await captureRedirect(() => confirm('good'))
 
@@ -129,6 +150,7 @@ describe('verify-email-confirm action', () => {
     expect(response.headers.get('Location')).toBe('/')
     expect(response.headers.get('Set-Cookie')).toContain('__session=')
     expect(sessionData.get('userId')).toBe('7')
+    expect(sessionData.has('pending2faUserId')).toBe(false)
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'user.login', congregationId: 3, actorId: 7, entityId: 7 }),
     )
@@ -153,9 +175,9 @@ describe('verify-email-confirm action', () => {
     const response = await captureRedirect(() => confirm('good'))
 
     expect(response.headers.get('Location')).toBe('/login/2fa')
-    expect(sessionData.get('pending2faUserId')).toBe('7')
-    expect(sessionData.has('userId')).toBe(false)
+    expect(JSON.parse(cookieOf(response))).toEqual({ pending2faUserId: '7' })
     expect(audit).not.toHaveBeenCalled()
+    expect(tokenStore.has('good')).toBe(false)
   })
 
   it('redirects home without a new sign-in when the owner is already signed in', async () => {
@@ -169,12 +191,51 @@ describe('verify-email-confirm action', () => {
     expect(audit).not.toHaveBeenCalled()
   })
 
-  it('does not sign in when another press used the link first', async () => {
-    tokenStore.set('good', account)
-    state.lostRace = true
+  describe('when another press used the link first', () => {
+    it('sends the person to sign in, saying the address is confirmed', async () => {
+      tokenStore.set('good', account)
+      sessionData.set('userId', '99')
+      state.lostRace = true
 
-    expect(await confirm('good')).toEqual({ valid: false })
-    expect(sessionData.size).toBe(0)
+      const response = await captureRedirect(() => confirm('good'))
+
+      expect(response.headers.get('Location')).toBe('/login')
+      expect(JSON.parse(cookieOf(response))).toEqual({ success: m.verify_email_confirmed() })
+      expect(audit).not.toHaveBeenCalled()
+      expect(logger.info).toHaveBeenCalled()
+    })
+
+    it('opens the app when the owner is already signed in', async () => {
+      tokenStore.set('good', account)
+      sessionData.set('userId', '7')
+      state.lostRace = true
+
+      const response = await captureRedirect(() => confirm('good'))
+
+      expect(response.headers.get('Location')).toBe('/')
+      expect(response.headers.get('Set-Cookie')).toBeNull()
+    })
+
+    it('says the link is spent when the address is still not verified', async () => {
+      tokenStore.set('good', account)
+      state.lostRace = true
+      state.verified = false
+
+      expect(await confirm('good')).toEqual({ valid: false })
+      expect(sessionData.size).toBe(0)
+    })
+  })
+
+  it('sends the person to sign in when signing in fails after the link was spent', async () => {
+    tokenStore.set('good', account)
+    state.signInFails = true
+
+    const response = await captureRedirect(() => confirm('good'))
+
+    expect(response.headers.get('Location')).toBe('/login')
+    expect(JSON.parse(cookieOf(response))).toEqual({ success: m.verify_email_confirmed() })
+    expect(logger.error).toHaveBeenCalled()
+    expect(audit).not.toHaveBeenCalled()
   })
 
   it('does not consume an invalid token', async () => {
