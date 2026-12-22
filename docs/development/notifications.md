@@ -299,9 +299,10 @@ When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in Post
 The `/cron/process-notifications` endpoint calls `flushSettledNotifications()`, which:
 
 1. Fetches the pending events where `debounceUntil <= now` (with `FOR UPDATE SKIP LOCKED`), in pages of 500, 20 at most
-2. Groups events by congregation, recipient, and type category
-3. Marks events as `status: 'sent'`, and commits
-4. Pushes `notification-digest` jobs to the email queue
+2. Marks `cancelled` those past the moment they stop being true (their definition's `expiresAt`), with a warning in the log
+3. Groups the others by congregation, recipient, and type category
+4. Marks them `status: 'sent'`, and commits
+5. Pushes `notification-digest` jobs to the email queue
 
 A digest the queue refuses puts its events back to `pending` for the next pass, and the endpoint answers 500 so that the scheduled job shows the failure.
 
@@ -403,6 +404,11 @@ The generic `T` flows from the Zod schema into `subject`, `renderEmail`, and `ex
 
 Its `inbox` (and `batch.inbox` if it has a `batch`) is what the bell shows, in three strings. The contract test renders
 both from `example`.
+
+A notice that speaks of a day ("tomorrow", "due back in a week") declares `expiresAt`: the moment it stops being true.
+One that is still waiting then (the cron stopped, the queue or the worker fell behind) is dropped as `cancelled`, both
+when the flush reads it and when its e-mail job runs: no e-mail, no push, nothing behind the bell. The reminders expire
+as the day they speak of begins (assignments, group duties) or the due day (territories), in the congregation's zone.
 
 ### 4. Colocate a test
 

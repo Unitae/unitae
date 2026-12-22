@@ -90,6 +90,10 @@ export interface NotificationTypeDefinition<T = unknown> {
   // Colocating the example with the schema/renderer avoids fixture drift.
   example: T
 
+  // Optional: the moment the notice stops being true, for one that speaks of a day ("tomorrow"). One still waiting then
+  // is dropped (`cancelled`), never sent: no e-mail, no push, nothing behind the bell. Without it, a notice keeps.
+  expiresAt?: (payload: T) => Date
+
   // Optional: when true, the preferences toggle appears but is disabled —
   // users can't opt out of critical notifications (e.g. account security).
   critical?: boolean

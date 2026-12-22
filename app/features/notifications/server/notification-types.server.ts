@@ -12,3 +12,20 @@ import { NOTIFICATION_REGISTRY } from './registry.server'
 export const NOTIFICATION_TYPES: Record<string, NotificationTypeConfig> = Object.fromEntries(
   [...NOTIFICATION_REGISTRY].map(([type, def]) => [type, def.routing]),
 )
+
+/**
+ * When a waiting notice stops being true (its definition's `expiresAt`), or null when it keeps: a type without one, or a
+ * payload it cannot read (delivery then fails on it loudly, as before).
+ */
+export function noticeExpiresAt(type: string, payload: string): Date | null {
+  const definition = NOTIFICATION_REGISTRY.get(type)
+  if (definition?.expiresAt == null) return null
+  let raw: unknown
+  try {
+    raw = JSON.parse(payload)
+  } catch {
+    return null
+  }
+  const parsed = definition.payload.safeParse(raw)
+  return parsed.success ? definition.expiresAt(parsed.data) : null
+}

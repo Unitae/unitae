@@ -5,7 +5,7 @@ import { createLogger } from '~/shared/infra/logger.server'
 import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
 import { deliverNotice, type EventSendResult } from './deliver-notice.server'
 import { batchesOf, type DigestEvent, digestSource } from './digest-batches.server'
-import { NOTIFICATION_TYPES } from './notification-types.server'
+import { NOTIFICATION_TYPES, noticeExpiresAt } from './notification-types.server'
 import { namedRecipient, resolveRoleRecipients } from './resolve-recipients.server'
 
 const logger = createLogger('notification-email')
@@ -57,9 +57,10 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
   const failedEventIds: number[] = []
   // A demo copy's visitor finds their notices behind the bell; nothing is mailed or pushed.
   const sent = !isDemoCopy(congregation, data.congregationId)
+  const { live, expiredIds } = dropExpired(data, new Date())
 
   await runInWorkerContext(congregation.locale, congregation.timezone, async () => {
-    for (const batch of batchesOf(data)) {
+    for (const batch of batchesOf(live)) {
       const [event] = batch.events
       let result: EventSendResult
       try {
@@ -93,6 +94,41 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
       data: { status: 'failed', processedAt: new Date() },
     })
   }
+  if (expiredIds.length > 0) {
+    await unscopedDb.notificationEvent.updateMany({
+      where: { id: { in: expiredIds } },
+      data: { status: 'cancelled', processedAt: new Date() },
+    })
+  }
+}
+
+type DigestData = Extract<EmailJobData, { type: 'notification-digest' }>
+
+/**
+ * The digest without its notices past the moment they stop being true: queued in time, it waited in the queue (a
+ * stopped worker) until a reminder of "tomorrow" became false. flush-settled drops those it finds; these are the rest.
+ */
+function dropExpired(data: DigestData, now: Date): { live: DigestData; expiredIds: number[] } {
+  const events: DigestEvent[] = []
+  const ids: number[] = []
+  const expiredIds: number[] = []
+  data.events.forEach((event, index) => {
+    const id = data.notificationEventIds[index]
+    const expiresAt = noticeExpiresAt(event.type, event.payload)
+    if (expiresAt != null && expiresAt <= now) {
+      if (typeof id === 'number') expiredIds.push(id)
+      return
+    }
+    events.push(event)
+    if (typeof id === 'number') ids.push(id)
+  })
+  if (events.length < data.events.length) {
+    logger.warn('Dropped notices that waited in the queue past the moment they stop being true', {
+      congregationId: data.congregationId,
+      dropped: data.events.length - events.length,
+    })
+  }
+  return { live: { ...data, events, notificationEventIds: ids }, expiredIds }
 }
 
 /**

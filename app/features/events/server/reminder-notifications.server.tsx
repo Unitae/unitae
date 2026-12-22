@@ -3,7 +3,7 @@ import { noticePartName } from '~/features/events/model/part-rooms'
 import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { dayOf } from '~/shared/utils/calendar-day'
+import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
 import { isValidTimezone } from '~/shared/utils/event-time'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatRelativeDay, upperFirst } from '~/shared/utils/relative-time'
@@ -66,11 +66,19 @@ const lines = (payload: ReminderPayload) =>
 
 /** The reminded day said from the reader's today, in the congregation's zone; its assignments are all of one day. */
 function dayWord(payload: ReminderPayload): string {
+  return upperFirst(formatRelativeDay(remindedDay(payload), payload.timeZone))
+}
+
+/** The reminded day, in the congregation's zone: its assignments are all of one day. */
+function remindedDay(payload: ReminderPayload): string {
   const [first] = payload.assignments
   // The payload lists one at least (checked when written and when read).
   if (first == null) throw new RangeError('A reminder without assignments')
-  return upperFirst(formatRelativeDay(dayOf(first.startsAt, payload.timeZone), payload.timeZone))
+  return dayOf(first.startsAt, payload.timeZone)
 }
+
+/** A reminder says "tomorrow": once that day has begun, it is false and no longer leaves. */
+const expiresAt = (payload: ReminderPayload) => startOfDay(remindedDay(payload), payload.timeZone)
 
 /** "Tomorrow: <assignment>", or how many when there are several. */
 function titleOf(payload: ReminderPayload): string {
@@ -122,6 +130,7 @@ export const programmeAssignmentReminder = defineNotificationType({
   description: () => m.notification_programme_assignment_reminder_description(),
   audience: { member: true },
   routing: { debounceMinutes: 1, recipientStrategy: 'entity-user' },
+  expiresAt,
   payload: REMINDER_PAYLOAD,
   subject: payload => titleOf(payload),
   renderEmail: ({ payload, recipient, congregation }) => (
@@ -151,6 +160,7 @@ export const programmeGroupDutyReminder = defineNotificationType({
   description: () => m.notification_programme_group_duty_reminder_description(),
   audience: { groupLeader: true },
   routing: { debounceMinutes: 1, recipientStrategy: 'entity-user' },
+  expiresAt,
   payload: REMINDER_PAYLOAD,
   subject: payload => groupTitleOf(payload),
   renderEmail: ({ payload, recipient, congregation }) => (

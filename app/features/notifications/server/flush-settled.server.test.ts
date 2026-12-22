@@ -9,6 +9,12 @@ const fake = vi.hoisted(() => ({
   added: [] as string[],
   failCommit: false,
   failAddFor: (_jobId: string): boolean => false,
+  /** When each type stops being true: none unless a test says so. */
+  expiry: new Map<string, Date>(),
+}))
+
+vi.mock('./notification-types.server', () => ({
+  noticeExpiresAt: (type: string) => fake.expiry.get(type) ?? null,
 }))
 
 function updateStatus(ids: number[], data: { status: string; processedAt: Date | null }) {
@@ -199,6 +205,7 @@ describe('flushSettledNotifications', () => {
     fake.added.length = 0
     fake.failCommit = false
     fake.failAddFor = () => false
+    fake.expiry.clear()
     fake.rows.set(1, row({ id: 1, recipientId: 10 }))
     fake.rows.set(2, row({ id: 2, recipientId: 20 }))
   })
@@ -239,5 +246,54 @@ describe('flushSettledNotifications', () => {
     expect(second.emailsEnqueued).toBe(1)
     expect(pendingRows()).toEqual([])
     expect(fake.added).toEqual(['notification-digest-1', 'notification-digest-2'])
+  })
+
+  describe('a notice that waited past the moment it stops being true', () => {
+    const REMINDER = 'programme.assignment.reminder'
+
+    beforeEach(() => {
+      fake.rows.set(3, row({ id: 3, recipientId: 10, type: REMINDER }))
+      fake.rows.set(4, row({ id: 4, recipientId: 30, type: REMINDER }))
+    })
+
+    it('is dropped, never queued, while the others leave', async () => {
+      fake.expiry.set(REMINDER, new Date(Date.now() - 60_000))
+
+      const result = await flushSettledNotifications()
+
+      expect(result).toMatchObject({ eventsProcessed: 4, eventsExpired: 2, emailsEnqueued: 2 })
+      expect(fake.added).toEqual(['notification-digest-1', 'notification-digest-2'])
+      expect(fake.rows.get(3)?.status).toBe('cancelled')
+      expect(fake.rows.get(4)?.status).toBe('cancelled')
+      expect(fake.rows.get(1)?.status).toBe('sent')
+    })
+
+    it('still leaves when it is still true', async () => {
+      fake.expiry.set(REMINDER, new Date(Date.now() + 60_000))
+
+      const result = await flushSettledNotifications()
+
+      expect(result.eventsExpired).toBe(0)
+      expect(fake.added).toEqual([
+        'notification-digest-1',
+        'notification-digest-2',
+        'notification-digest-3',
+        'notification-digest-4',
+      ])
+    })
+
+    it('queues nothing when every settled notice has expired', async () => {
+      fake.rows.delete(1)
+      fake.rows.delete(2)
+      fake.expiry.set(REMINDER, new Date(Date.now() - 60_000))
+
+      expect(await flushSettledNotifications()).toMatchObject({
+        eventsProcessed: 2,
+        eventsExpired: 2,
+        emailsEnqueued: 0,
+      })
+      expect(fake.added).toEqual([])
+      expect(pendingRows()).toEqual([])
+    })
   })
 })

@@ -453,6 +453,66 @@ describe('handleDigestEmail — transient mailer failures partition per event', 
   })
 })
 
+// A job that waited in the queue (a stopped worker) past the day its reminder speaks of: the reminder would be false.
+describe('handleDigestEmail — a notice past the moment it stops being true', () => {
+  it('drops it, sends the rest, and marks it cancelled', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 7,
+      email: 'user@test.org',
+      firstname: 'Jean',
+      member: null,
+    } as never)
+    vi.mocked(sendEmail).mockResolvedValue({} as never)
+
+    await handleDigestEmail({
+      type: 'notification-digest',
+      congregationId: 42,
+      recipientId: 7,
+      events: [
+        {
+          type: 'programme.assignment.reminder',
+          entityType: 'AssignmentReminder',
+          entityId: 20260720,
+          payload: JSON.stringify({
+            timeZone: 'UTC',
+            assignments: [
+              {
+                eventId: 1,
+                eventName: 'meeting',
+                startsAt: '2026-07-20T18:00:00.000Z',
+                allDay: false,
+                assignmentName: 'A',
+                role: 'speaker',
+              },
+            ],
+            link: '/board',
+          }),
+        },
+        {
+          type: 'programme.assignment.assigned',
+          entityType: 'EventPart',
+          entityId: 502,
+          payload: JSON.stringify({
+            eventId: 1,
+            eventName: 'meeting',
+            eventDate: '2026-07-20',
+            assignmentName: 'B',
+            role: 'speaker',
+            link: '/board',
+          }),
+        },
+      ],
+      notificationEventIds: [11, 22],
+    })
+
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect(unscopedDb.inboxNotification.createMany).toHaveBeenCalledTimes(1)
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [11] } }, data: expect.objectContaining({ status: 'cancelled' }) }),
+    )
+  })
+})
+
 // A visitor's demo copy holds whatever addresses they typed: it never mails
 // anyone, whatever triggered the notification.
 describe('demo copies mail nobody, and keep their notices behind the bell', () => {
