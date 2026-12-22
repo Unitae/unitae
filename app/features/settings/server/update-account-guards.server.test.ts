@@ -22,9 +22,7 @@ const accounts = new Map<number, { email: string; active: boolean }>()
 const db = {
   userAccount: {
     findUnique: vi.fn(async ({ where }: { where: { id_congregationId: { id: number } } }) =>
-      accounts.has(where.id_congregationId.id)
-        ? { memberId: null, active: accounts.get(where.id_congregationId.id)?.active }
-        : null,
+      accounts.has(where.id_congregationId.id) ? { memberId: null, ...accounts.get(where.id_congregationId.id) } : null,
     ),
     update: vi.fn(
       async ({
@@ -38,6 +36,8 @@ const db = {
       },
     ),
   },
+  emailVerificationToken: { deleteMany: vi.fn() },
+  passwordResetToken: { deleteMany: vi.fn() },
 }
 
 const { updateAccount } = await import('./update-account.server')

@@ -12,8 +12,8 @@ vi.mock('~/shared/infra/db.server', () => ({
       deleteMany: vi.fn(),
       delete: vi.fn(),
     },
-    userAccount: { update: vi.fn() },
-    $transaction: vi.fn((fns: Promise<unknown>[]) => Promise.all(fns)),
+    userAccount: { update: vi.fn(), findUnique: vi.fn() },
+    $transaction: vi.fn(),
   },
 }))
 
@@ -35,12 +35,14 @@ const {
   verifyEmailVerificationToken,
   consumeEmailVerificationToken,
   getLatestVerificationToken,
+  isEmailVerified,
 } = await import('./email-verification.server')
 
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(db.$transaction).mockImplementation((run: unknown) => (run as (tx: typeof db) => Promise<unknown>)(db))
 })
 
 describe('createEmailVerificationToken', () => {
@@ -119,32 +121,42 @@ describe('verifyEmailVerificationToken', () => {
 })
 
 describe('consumeEmailVerificationToken', () => {
-  it('met à jour emailVerifiedAt et supprime le token', async () => {
-    vi.mocked(db.emailVerificationToken.findUnique).mockResolvedValue({
-      id: 1,
-      token: 'valid-token',
-      userId: 42,
-      expiresAt: new Date(),
-      createdAt: new Date(),
-    } as never)
+  it('burns the token and marks the address as verified', async () => {
+    vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue({ id: 1, userId: 42 } as never)
+    vi.mocked(db.emailVerificationToken.deleteMany).mockResolvedValue({ count: 1 } as never)
 
-    await consumeEmailVerificationToken('valid-token')
+    expect(await consumeEmailVerificationToken('valid-token')).toBe(true)
 
-    expect(db.emailVerificationToken.findUnique).toHaveBeenCalledWith({ where: { token: sha256('valid-token') } })
-    expect(db.$transaction).toHaveBeenCalled()
+    expect(db.emailVerificationToken.deleteMany).toHaveBeenCalledWith({ where: { id: 1 } })
     expect(db.userAccount.update).toHaveBeenCalledWith({
       where: { id: 42 },
       data: { emailVerifiedAt: expect.any(Date) },
     })
-    expect(db.emailVerificationToken.delete).toHaveBeenCalledWith({ where: { id: 1 } })
   })
 
-  it("ne fait rien si le token n'existe pas", async () => {
-    vi.mocked(db.emailVerificationToken.findUnique).mockResolvedValue(null as never)
+  it('only accepts an unexpired token of an active, unverified account', async () => {
+    vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue(null as never)
 
-    await consumeEmailVerificationToken('nonexistent-token')
+    expect(await consumeEmailVerificationToken('refused-token')).toBe(false)
 
-    expect(db.$transaction).not.toHaveBeenCalled()
+    expect(db.emailVerificationToken.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          token: sha256('refused-token'),
+          expiresAt: { gt: expect.any(Date) },
+          user: { active: true, emailVerifiedAt: null },
+        },
+      }),
+    )
+    expect(db.userAccount.update).not.toHaveBeenCalled()
+  })
+
+  it('answers false when another press burnt the token first', async () => {
+    vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue({ id: 1, userId: 42 } as never)
+    vi.mocked(db.emailVerificationToken.deleteMany).mockResolvedValue({ count: 0 } as never)
+
+    expect(await consumeEmailVerificationToken('valid-token')).toBe(false)
+    expect(db.userAccount.update).not.toHaveBeenCalled()
   })
 })
 
@@ -159,5 +171,18 @@ describe('getLatestVerificationToken', () => {
       where: { userId: 42 },
       orderBy: { createdAt: 'desc' },
     })
+  })
+})
+
+describe('isEmailVerified', () => {
+  it('answers whether the address of the account is verified', async () => {
+    vi.mocked(db.userAccount.findUnique).mockResolvedValueOnce({ emailVerifiedAt: new Date() } as never)
+    expect(await isEmailVerified(42)).toBe(true)
+
+    vi.mocked(db.userAccount.findUnique).mockResolvedValueOnce({ emailVerifiedAt: null } as never)
+    expect(await isEmailVerified(42)).toBe(false)
+
+    vi.mocked(db.userAccount.findUnique).mockResolvedValueOnce(null)
+    expect(await isEmailVerified(42)).toBe(false)
   })
 })

@@ -8,7 +8,7 @@ import { hashToken } from '../../shared/auth/crypto.server'
 // French UI strings rendered by the confirm route.
 const CONFIRM_BUTTON_RE = /confirmer mon adresse/i
 const INVALID_TOKEN_RE = /plus valable/i
-const LOGIN_URL_RE = /\/login/
+const CONSENT_URL_RE = /\/consent$/
 
 const connectionString = process.env.DB_RUNTIME_URL ?? process.env.DB_URL
 const ts = Date.now()
@@ -92,7 +92,7 @@ test.describe('Email verification confirm flow', () => {
       expect(stillValid).not.toBeNull()
     })
 
-    test('clicking Confirm consumes the token and verifies the email', async ({ page }) => {
+    test('clicking Confirm verifies the email and signs the person in', async ({ page }) => {
       test.skip(!seeded, 'no database connection to seed a verification token')
       if (!db || userId == null) return
 
@@ -101,8 +101,9 @@ test.describe('Email verification confirm flow', () => {
       await page.goto(`/verify-email/${token}`)
       await page.getByRole('button', { name: CONFIRM_BUTTON_RE }).click()
 
-      // An anonymous confirmation redirects to the login page.
-      await page.waitForURL(LOGIN_URL_RE, { timeout: 10_000 })
+      // Signed in, with no login page in between: a new account is first asked for its consent, a
+      // page only a signed-in person gets.
+      await page.waitForURL(CONSENT_URL_RE, { timeout: 10_000 })
 
       // The token is burnt and the account is now verified.
       const consumed = await db.emailVerificationToken.findUnique({ where: { token: hashToken(token) } })

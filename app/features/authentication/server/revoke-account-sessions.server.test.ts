@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     userAccount: { update: vi.fn(), updateMany: vi.fn() },
+    emailVerificationToken: { deleteMany: vi.fn() },
+    $transaction: vi.fn(),
   },
 }))
 
@@ -22,6 +24,12 @@ describe('revokeAccountSessions', () => {
       where: { id: 7 },
       data: { sessionEpoch: { increment: 1 } },
     })
+  })
+
+  it('ends the pending verification links, which open a session', async () => {
+    await revokeAccountSessions(7)
+
+    expect(db.emailVerificationToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 7 } })
   })
 
   it("ne lance pas d'erreur en fonctionnement normal", async () => {
