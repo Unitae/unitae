@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { defineNotificationType } from '~/features/notifications'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
-import { isCalendarDay } from '~/shared/utils/calendar-day'
+import { isCalendarDay, startOfDay } from '~/shared/utils/calendar-day'
 import { isValidTimezone } from '~/shared/utils/event-time'
 import { formatRelativeDay, upperFirst } from '~/shared/utils/relative-time'
 import TerritoriesDue from '../emails/territories-due'
@@ -58,6 +58,8 @@ export const territoryAttributionReminder = defineNotificationType({
   description: () => m.notification_territory_reminder_description(),
   audience: { member: true },
   routing: { debounceMinutes: 1, recipientStrategy: 'entity-user' },
+  // Sent a week before: one that waited until the due day has missed its point.
+  expiresAt: payload => startOfDay(payload.dueDay, payload.timeZone),
   payload: TERRITORY_REMINDER_PAYLOAD,
   subject: payload => titleOf(payload),
   renderEmail: ({ payload, recipient, congregation }) => (

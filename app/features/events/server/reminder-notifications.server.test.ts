@@ -101,3 +101,12 @@ describe('the evening reminder’s words', () => {
     expect(at('2027-01-05T08:00:00Z')).toBe('Jeudi 17 déc. : Lecture')
   })
 })
+
+describe('when a reminder stops being true', () => {
+  it('expires as the day it reminds of begins, in the congregation’s zone', () => {
+    // 17 December 19:00 in Paris: the day begins at 23:00 UTC on the 16th.
+    const expected = new Date('2026-12-16T23:00:00.000Z')
+    expect(programmeAssignmentReminder.expiresAt?.(payload(LECTURE))).toEqual(expected)
+    expect(programmeGroupDutyReminder.expiresAt?.(payload(LECTURE))).toEqual(expected)
+  })
+})

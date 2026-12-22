@@ -70,3 +70,9 @@ describe('the territory reminder’s words', () => {
     expect(text).toContain('Ouvrir le territoire')
   })
 })
+
+describe('when a territory reminder stops being true', () => {
+  it('expires as its due day begins, in the congregation’s zone', () => {
+    expect(territoryAttributionReminder.expiresAt?.(payload('12'))).toEqual(new Date('2026-12-22T23:00:00.000Z'))
+  })
+})

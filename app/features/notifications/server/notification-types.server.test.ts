@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isCancellationType } from '../model/notification-event.type'
-import { NOTIFICATION_TYPES } from './notification-types.server'
+import { NOTIFICATION_TYPES, noticeExpiresAt } from './notification-types.server'
 
 describe('NOTIFICATION_TYPES config', () => {
   it('has a config for every board.document.* event that notify() may emit', () => {
@@ -40,5 +40,42 @@ describe('NOTIFICATION_TYPES config', () => {
         expect(config.recipientRole, `${key} declares 'role' but has no recipientRole`).toBeDefined()
       }
     }
+  })
+})
+
+describe('noticeExpiresAt', () => {
+  const reminder = JSON.stringify({
+    timeZone: 'Europe/Paris',
+    assignments: [
+      {
+        eventId: 1,
+        eventName: 'Meeting',
+        startsAt: '2026-12-17T18:00:00.000Z',
+        allDay: false,
+        assignmentName: 'Reading',
+        role: 'speaker',
+      },
+    ],
+    link: '/board',
+  })
+
+  const REMINDER = 'programme.assignment.reminder'
+
+  it('reads when a dated notice expires from its own definition', () => {
+    expect(noticeExpiresAt({ type: REMINDER, payload: reminder })).toEqual(new Date('2026-12-16T23:00:00.000Z'))
+  })
+
+  it('answers null for a type that never expires, or a payload it cannot read', () => {
+    expect(noticeExpiresAt({ type: 'board.document.created', payload: '{}' })).toBeNull()
+    expect(noticeExpiresAt({ type: REMINDER, payload: '{' })).toBeNull()
+    expect(noticeExpiresAt({ type: REMINDER, payload: '{}' })).toBeNull()
+    expect(noticeExpiresAt({ type: 'unknown.type', payload: reminder })).toBeNull()
+  })
+
+  it('keeps a notice whose expiry cannot be worked out, rather than throw', () => {
+    // A year the schema takes but the zone arithmetic cannot write: the definition's expiresAt throws.
+    const ancient = reminder.replace('2026-12-17T18:00:00.000Z', '0050-06-01T18:00:00.000Z')
+
+    expect(noticeExpiresAt({ id: 9, type: REMINDER, payload: ancient })).toBeNull()
   })
 })
