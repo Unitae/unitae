@@ -8,7 +8,7 @@ const logger = createLogger('notifications')
 
 export interface FlushResult {
   eventsProcessed: number
-  /** Of those, the ones that waited past the moment they stop being true: dropped, not sent. */
+  /** Of those, the ones that waited until they were no longer worth sending (`expiresAt`): dropped, not sent. */
   eventsExpired: number
   emailsEnqueued: number
   /** Digests the queue refused: their events are pending again, and the next pass tries them. */
@@ -64,10 +64,13 @@ export async function flushSettledNotifications(): Promise<FlushResult> {
   })
 
   if (expired.length > 0) {
-    // Only a pass that fell behind (the queue stopped, a crash) finds any: worth seeing.
-    logger.warn('Dropped notices that waited past the moment they stop being true', {
+    // Normally only a pass that fell behind (the cron stopped, refused digests back to pending) finds any: worth seeing.
+    // `cancelled` is also what a newer notice does to an older one, so this line is what tells an expiry apart.
+    logger.warn('Dropped notices that waited until they were no longer worth sending', {
       eventsExpired: expired.length,
       types: [...new Set(expired.map(e => e.type))],
+      congregationIds: [...new Set(expired.map(e => e.congregationId))],
+      eventIds: expired.map(e => e.id),
     })
   }
 
@@ -86,7 +89,7 @@ export async function flushSettledNotifications(): Promise<FlushResult> {
   return { eventsProcessed, eventsExpired: expired.length, emailsEnqueued, digestsRefused }
 }
 
-/** The settled notices still true at `now`, and those past the moment they stop being true (`expiresAt`). */
+/** The settled notices still worth sending at `now`, and those past their definition's `expiresAt`. */
 function splitExpired(
   events: NotificationEventRow[],
   now: Date,
@@ -94,7 +97,7 @@ function splitExpired(
   const live: NotificationEventRow[] = []
   const expired: NotificationEventRow[] = []
   for (const event of events) {
-    const expiresAt = noticeExpiresAt(event.type, event.payload)
+    const expiresAt = noticeExpiresAt(event)
     if (expiresAt != null && expiresAt <= now) expired.push(event)
     else live.push(event)
   }

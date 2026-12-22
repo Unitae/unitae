@@ -77,7 +77,10 @@ function remindedDay(payload: ReminderPayload): string {
   return dayOf(first.startsAt, payload.timeZone)
 }
 
-/** A reminder says "tomorrow": once that day has begun, it is false and no longer leaves. */
+/**
+ * A reminder is for the evening before: its e-mail says "tomorrow". Once that day has begun it comes too late, even for
+ * an evening meeting, so one that waited until then never leaves.
+ */
 const expiresAt = (payload: ReminderPayload) => startOfDay(remindedDay(payload), payload.timeZone)
 
 /** "Tomorrow: <assignment>", or how many when there are several. */

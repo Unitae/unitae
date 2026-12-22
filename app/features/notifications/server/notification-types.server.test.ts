@@ -59,14 +59,23 @@ describe('noticeExpiresAt', () => {
     link: '/board',
   })
 
-  it('reads the moment a dated notice stops being true from its own definition', () => {
-    expect(noticeExpiresAt('programme.assignment.reminder', reminder)).toEqual(new Date('2026-12-16T23:00:00.000Z'))
+  const REMINDER = 'programme.assignment.reminder'
+
+  it('reads when a dated notice expires from its own definition', () => {
+    expect(noticeExpiresAt({ type: REMINDER, payload: reminder })).toEqual(new Date('2026-12-16T23:00:00.000Z'))
   })
 
   it('answers null for a type that never expires, or a payload it cannot read', () => {
-    expect(noticeExpiresAt('board.document.created', '{}')).toBeNull()
-    expect(noticeExpiresAt('programme.assignment.reminder', '{')).toBeNull()
-    expect(noticeExpiresAt('programme.assignment.reminder', '{}')).toBeNull()
-    expect(noticeExpiresAt('unknown.type', reminder)).toBeNull()
+    expect(noticeExpiresAt({ type: 'board.document.created', payload: '{}' })).toBeNull()
+    expect(noticeExpiresAt({ type: REMINDER, payload: '{' })).toBeNull()
+    expect(noticeExpiresAt({ type: REMINDER, payload: '{}' })).toBeNull()
+    expect(noticeExpiresAt({ type: 'unknown.type', payload: reminder })).toBeNull()
+  })
+
+  it('keeps a notice whose expiry cannot be worked out, rather than throw', () => {
+    // A year the schema takes but the zone arithmetic cannot write: the definition's expiresAt throws.
+    const ancient = reminder.replace('2026-12-17T18:00:00.000Z', '0050-06-01T18:00:00.000Z')
+
+    expect(noticeExpiresAt({ id: 9, type: REMINDER, payload: ancient })).toBeNull()
   })
 })

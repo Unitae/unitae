@@ -90,8 +90,9 @@ export interface NotificationTypeDefinition<T = unknown> {
   // Colocating the example with the schema/renderer avoids fixture drift.
   example: T
 
-  // Optional: the moment the notice stops being true, for one that speaks of a day ("tomorrow"). One still waiting then
-  // is dropped (`cancelled`), never sent: no e-mail, no push, nothing behind the bell. Without it, a notice keeps.
+  // Optional: the moment the notice is no longer worth sending, for one that speaks of a day ("tomorrow"). One still
+  // waiting then is dropped (`cancelled`), never sent: no e-mail, no push, nothing behind the bell. Without it, a notice
+  // keeps. Read on the delayed path only (the flush and the digest job): an instant type's is ignored.
   expiresAt?: (payload: T) => Date
 
   // Optional: when true, the preferences toggle appears but is disabled —

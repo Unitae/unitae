@@ -92,7 +92,7 @@ Failure handling (worker side):
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `app/features/notifications/model/notification-definition.ts`            | `NotificationTypeDefinition<T>` interface + `defineNotificationType` helper |
 | `app/features/notifications/server/registry.server.ts`                   | Central registry — one-line-per-feature aggregation                         |
-| `app/features/notifications/server/notification-types.server.ts`         | Derived routing config map                                                  |
+| `app/features/notifications/server/notification-types.server.ts`         | Derived routing config map; reads when a waiting notice expires             |
 | `app/features/notifications/server/notify.server.ts`                     | `notify()` entry point                                                      |
 | `app/features/notifications/server/flush-settled.server.ts`              | Cron batch processor for debounced events                                   |
 | `app/features/notifications/server/resolve-recipients.server.ts`         | Recipient lookup, each with whether they turned the email off               |
@@ -193,7 +193,8 @@ each person's choices applying. Reminders are on by default. Each kind has its o
   per congregation. A reminder whose delivery failed is not written again (the bell and the push may have gone). It
   leaves with the next pass of
   `/cron/process-notifications`, a few minutes later. A failed run is retried the next hour, except the evening's last.
-  The type's delay must stay above 0: only a delayed type is written as a waiting row.
+  The type's delay must stay above 0: only a delayed type is written as a waiting row. One still waiting when its day
+  begins (the cron or the worker fell behind) is dropped as `cancelled`: it would come too late (`expiresAt`, below).
 - **A territory due back** (`territory.attribution.reminder`, `remindTerritoriesDue`, a sweep of its own in the same
   job). From 09:00 in the congregation's zone (`reminderMorning`), each holder of a territory due back within a week
   (from tomorrow to a week from today; the day of its `lateDate` in that zone, as **My territories** shows it) gets one
@@ -299,7 +300,7 @@ When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in Post
 The `/cron/process-notifications` endpoint calls `flushSettledNotifications()`, which:
 
 1. Fetches the pending events where `debounceUntil <= now` (with `FOR UPDATE SKIP LOCKED`), in pages of 500, 20 at most
-2. Marks `cancelled` those past the moment they stop being true (their definition's `expiresAt`), with a warning in the log
+2. Marks `cancelled` those past their definition's `expiresAt` (no longer worth sending), with a warning in the log
 3. Groups the others by congregation, recipient, and type category
 4. Marks them `status: 'sent'`, and commits
 5. Pushes `notification-digest` jobs to the email queue
@@ -405,10 +406,12 @@ The generic `T` flows from the Zod schema into `subject`, `renderEmail`, and `ex
 Its `inbox` (and `batch.inbox` if it has a `batch`) is what the bell shows, in three strings. The contract test renders
 both from `example`.
 
-A notice that speaks of a day ("tomorrow", "due back in a week") declares `expiresAt`: the moment it stops being true.
-One that is still waiting then (the cron stopped, the queue or the worker fell behind) is dropped as `cancelled`, both
-when the flush reads it and when its e-mail job runs: no e-mail, no push, nothing behind the bell. The reminders expire
-as the day they speak of begins (assignments, group duties) or the due day (territories), in the congregation's zone.
+A notice that speaks of a day ("tomorrow", "due back in a week") declares `expiresAt`: the moment it is no longer worth
+sending. One that is still waiting then (the cron stopped, the queue or the worker fell behind) is dropped as
+`cancelled`, both when the flush reads it and when its e-mail job runs: no e-mail, no push, nothing behind the bell, and
+a warning in the log naming the notices. The reminders expire when the day they speak of begins (assignments, group
+duties) or when the due day begins (territories), in the congregation's zone. Only a delayed type's `expiresAt` is
+read: an instant notice has no waiting row. An `expiresAt` that throws keeps the notice, logged as an error.
 
 ### 4. Colocate a test
 
@@ -454,7 +457,7 @@ Done. The preferences UI toggle, the routing config, the render dispatch, and th
 ## Anti-patterns
 
 - **Do not** put email templates in `notifications/emails/`. Templates live with the domain that owns the event.
-- **Do not** hand-edit `notification-types.server.ts` — it is derived from the registry. The preferences UI shape is derived server-side by `derivePreferenceCategories()`; `notification-preference.type.ts` holds only the view interfaces used to type the loader's return.
+- **Do not** hand-maintain entries in `NOTIFICATION_TYPES` (`notification-types.server.ts`): it is derived from the registry. The preferences UI shape is derived server-side by `derivePreferenceCategories()`; `notification-preference.type.ts` holds only the view interfaces used to type the loader's return.
 - **Do not** use side-effect registration (`import for effect; register()`). Module load order is unreliable; the explicit registry import list stays auditable and testable.
 - **Do not** call `notify()` from a route action. Wrap it in a service function, same rule as `audit()`.
 

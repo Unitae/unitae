@@ -9,12 +9,12 @@ const fake = vi.hoisted(() => ({
   added: [] as string[],
   failCommit: false,
   failAddFor: (_jobId: string): boolean => false,
-  /** When each type stops being true: none unless a test says so. */
+  /** When each payload expires: none unless a test says so. */
   expiry: new Map<string, Date>(),
 }))
 
 vi.mock('./notification-types.server', () => ({
-  noticeExpiresAt: (type: string) => fake.expiry.get(type) ?? null,
+  noticeExpiresAt: (notice: { payload: string }) => fake.expiry.get(notice.payload) ?? null,
 }))
 
 function updateStatus(ids: number[], data: { status: string; processedAt: Date | null }) {
@@ -248,16 +248,17 @@ describe('flushSettledNotifications', () => {
     expect(fake.added).toEqual(['notification-digest-1', 'notification-digest-2'])
   })
 
-  describe('a notice that waited past the moment it stops being true', () => {
+  describe('a notice that waited past its expiry', () => {
     const REMINDER = 'programme.assignment.reminder'
+    const DATED = '{"dated":true}'
 
     beforeEach(() => {
-      fake.rows.set(3, row({ id: 3, recipientId: 10, type: REMINDER }))
-      fake.rows.set(4, row({ id: 4, recipientId: 30, type: REMINDER }))
+      fake.rows.set(3, row({ id: 3, recipientId: 10, type: REMINDER, payload: DATED }))
+      fake.rows.set(4, row({ id: 4, recipientId: 30, type: REMINDER, payload: DATED }))
     })
 
     it('is dropped, never queued, while the others leave', async () => {
-      fake.expiry.set(REMINDER, new Date(Date.now() - 60_000))
+      fake.expiry.set(DATED, new Date(Date.now() - 60_000))
 
       const result = await flushSettledNotifications()
 
@@ -269,7 +270,7 @@ describe('flushSettledNotifications', () => {
     })
 
     it('still leaves when it is still true', async () => {
-      fake.expiry.set(REMINDER, new Date(Date.now() + 60_000))
+      fake.expiry.set(DATED, new Date(Date.now() + 60_000))
 
       const result = await flushSettledNotifications()
 
@@ -285,7 +286,7 @@ describe('flushSettledNotifications', () => {
     it('queues nothing when every settled notice has expired', async () => {
       fake.rows.delete(1)
       fake.rows.delete(2)
-      fake.expiry.set(REMINDER, new Date(Date.now() - 60_000))
+      fake.expiry.set(DATED, new Date(Date.now() - 60_000))
 
       expect(await flushSettledNotifications()).toMatchObject({
         eventsProcessed: 2,
