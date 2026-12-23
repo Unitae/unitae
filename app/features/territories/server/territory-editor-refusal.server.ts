@@ -4,8 +4,7 @@ import { ConflictError } from '~/shared/errors/app-error.server'
 import { EntranceTakenError, type TakenEntrance } from './territory-entrances.server'
 
 export type EditorRefusal =
-  | { kind: 'number-taken'; message: string }
-  | { kind: 'entrance-taken'; message: string; entrances: TakenEntrance[] }
+  { kind: 'number-taken'; message: string } | { kind: 'entrance-taken'; message: string; entrances: TakenEntrance[] }
 
 /**
  * What the territory editor says when a save is refused: the number belongs to another territory, or entrances were

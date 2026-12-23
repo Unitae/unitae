@@ -25,8 +25,7 @@ export interface PioneerAuxiliaryRow extends PioneerRosterRowBase {
 
 // Exactly one kind — a member is either an annual or an auxiliary pioneer, never both.
 export type PioneerActivity =
-  | { kind: 'annual'; row: PioneerAnnualRow }
-  | { kind: 'auxiliary'; row: PioneerAuxiliaryRow }
+  { kind: 'annual'; row: PioneerAnnualRow } | { kind: 'auxiliary'; row: PioneerAuxiliaryRow }
 
 export interface PioneerActivityTotals {
   onTrack: number

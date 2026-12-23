@@ -16,8 +16,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // (Item_assignee_check): either clears the person and the other. No absence and no cadence for them.
 
 type Outcome =
-  | { error: string }
-  | { assignment: { id: number }; previousAssigneeId: number | null; previous: PreviousHolder }
+  { error: string } | { assignment: { id: number }; previousAssigneeId: number | null; previous: PreviousHolder }
 
 /** Gives a duty to who its form names: a person, a group, a text, or nobody. */
 export function giveDuty(

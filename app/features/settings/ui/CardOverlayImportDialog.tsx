@@ -14,7 +14,7 @@ export const GEOJSON_FILE_ACCEPT = '.geojson,application/geo+json,application/js
 export async function readGeoJsonFileText(files: FileList | null): Promise<string | null> {
   const file = files?.[0]
   if (file == null) return null
-  return file.text()
+  return await file.text()
 }
 
 /** Whether the pasted or chosen file carries a perimeter, which would replace the congregation's. */

@@ -1,5 +1,5 @@
 {
-    "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+    "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
     "vcs": {
         "enabled": true,
         "clientKind": "git",
@@ -116,7 +116,8 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.integration.test.ts",
-                "**/*.spec.ts"
+                "**/*.spec.ts",
+                "app/tests/**"
             ],
             "linter": {
                 "rules": {
@@ -124,7 +125,8 @@
                         "useNamingConvention": "off",
                         "noNonNullAssertion": "off"
                     },
-                    "correctness": { "useHookAtTopLevel": "off" }
+                    "correctness": { "useHookAtTopLevel": "off" },
+                    "suspicious": { "useAwait": "off" }
                 }
             }
         }

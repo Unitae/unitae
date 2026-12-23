@@ -9,8 +9,7 @@ import { cn } from '~/shared/utils/utils'
 // adjoints, and personal roles, are named on the organigram — the cell shows the seat and leads there.
 
 export type TeamToggleResult =
-  | { ok: true; intent: 'add' | 'remove'; person: string; role: string }
-  | { ok: false; error: string }
+  { ok: true; intent: 'add' | 'remove'; person: string; role: string } | { ok: false; error: string }
 
 interface CellProps {
   member: MatrixMember

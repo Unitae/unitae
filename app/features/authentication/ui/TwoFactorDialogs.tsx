@@ -11,8 +11,7 @@ import { Label } from '~/shared/ui/label'
 
 /** What the security action answers to the two-step intents. */
 export type TwoFactorResult =
-  | { ok: true }
-  | { ok: false; setup?: { secret: string; qrDataUrl: string }; error?: string }
+  { ok: true } | { ok: false; setup?: { secret: string; qrDataUrl: string }; error?: string }
 
 const EVERY_FOUR = /(.{4})(?=.)/g
 

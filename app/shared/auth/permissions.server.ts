@@ -104,7 +104,7 @@ export interface AccountWithPermission {
   member: { firstname: string | null } | null
 }
 
-export async function findAccountsWithPermission(
+export function findAccountsWithPermission(
   db: DbClient,
   congregationId: number,
   permissionKey: Permission,

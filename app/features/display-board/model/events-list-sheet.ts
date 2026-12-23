@@ -71,8 +71,7 @@ export interface EventsListRow {
 
 /** A block of the text under the list: a paragraph, or the consecutive list lines as one list. `id` is its place. */
 export type EventsListTextBlock =
-  | { id: number; kind: 'paragraph'; text: string }
-  | { id: number; kind: 'list'; items: string[] }
+  { id: number; kind: 'paragraph'; text: string } | { id: number; kind: 'list'; items: string[] }
 
 export interface EventsListPlan {
   /** Every event of the chosen types in the window, in date order. Restricted ones included: paper drops them. */

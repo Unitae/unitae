@@ -167,7 +167,7 @@ docker compose -f docker/docker-compose.dev.yml up -d
 
 ## Code Style Guidelines
 
-Enforced by **Biome 2.6.9** (`pnpm build:format` auto-fixes most issues):
+Enforced by **Biome 2.6.11** (`pnpm build:format` auto-fixes most issues):
 
 - **Quotes:** Single quotes in JS/TS, double quotes in JSX attributes
 - **Line width:** 120 characters

@@ -5,13 +5,7 @@ import { ForbiddenError } from '~/shared/errors/app-error.server'
 import { type ActorPermissions, assertMayChangeAccountAccess } from './role-grant-limits.server'
 
 export type AccountAction =
-  | 'edit'
-  | 'deactivate'
-  | 'remove-roles'
-  | 'reset-two-factor'
-  | 'send-password-link'
-  | 'anonymise'
-  | 'delete'
+  'edit' | 'deactivate' | 'remove-roles' | 'reset-two-factor' | 'send-password-link' | 'anonymise' | 'delete'
 
 /** What nobody may do to their own account. */
 export const REFUSED_ON_OWN_ACCOUNT: readonly AccountAction[] = ['deactivate', 'remove-roles', 'anonymise', 'delete']
