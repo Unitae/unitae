@@ -205,7 +205,7 @@ Files have soft (warning) and hard (CI failure) line limits. See [Architecture C
 
 | Pattern                         | Soft | Hard |
 | ------------------------------- | ---- | ---- |
-| `*.server.ts`, `*.aggregate.ts` | 200  | 350  |
+| `*.server.ts(x)`, `*.aggregate.ts`, any file in `server/` or `jobs/` | 200  | 350  |
 | Route `*.tsx`                   | 150  | 300  |
 | Component `*.tsx`               | 200  | 400  |
 

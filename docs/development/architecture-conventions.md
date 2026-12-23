@@ -319,7 +319,8 @@ Files have soft (CI warning) and hard (CI failure) line limits.
 
 | File pattern                                                   | Soft      | Hard      |
 | -------------------------------------------------------------- | --------- | --------- |
-| `*.server.ts`, `*.aggregate.ts`, `*.queries.ts`, `*.policy.ts` | 200 lines | 350 lines |
+| `*.server.ts(x)`, `*.aggregate.ts`, `*.queries.ts`, `*.policy.ts`, `*.workflow.ts` | 200 lines | 350 lines |
+| Other `*.ts(x)` in a `server/` or `jobs/` folder                | 200 lines | 350 lines |
 | Route `*.tsx` (in `app/features/*/routes/`)                    | 150 lines | 300 lines |
 | Component `*.tsx` (in `ui/` or `shared/ui/`)                   | 200 lines | 400 lines |
 | Feature model `*.ts` (in `model/`)                              | 200 lines | 400 lines |
