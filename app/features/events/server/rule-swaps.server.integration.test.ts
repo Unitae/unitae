@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { absenceWindow } from '~/features/events/model/absence'
+import { absenceWindow } from '~/features/absences/model/absence'
 import { turnAt } from '~/features/events/model/rule-rotation'
 import { readRuleAssignees } from '~/features/events/model/rule-values'
 

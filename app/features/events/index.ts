@@ -1,6 +1,5 @@
 // Public client-safe surface of the events feature.
 
-export { absenceDays, absenceLength, formatAbsencePeriod } from './model/absence'
 export {
   MANAGED_ROLE_SLOTS_FIELD,
   type PartRoleSlot,
@@ -49,7 +48,8 @@ export {
   normalisedLine,
 } from './model/kind-field.type'
 export { closestOn, type HabitRule, hoursOn, type KindHabit, kindHabit } from './model/kind-habit'
-export type { MemberAbsence, MemberAssignment } from './model/member-engagement.type'
+export { type ListPeriod, listPeriod, type PeriodPreset, selectedPreset } from './model/list-period'
+export type { MemberAssignment } from './model/member-engagement.type'
 export { resolvePartCapability } from './model/part-capability'
 export { type PartPlaces, type PartRoom, roomLabel } from './model/part-places'
 export { PartPresetKey, PartPresetScope } from './model/part-preset.type'
@@ -76,6 +76,14 @@ export {
   type ProgrammeTrackGroup,
   sectionDurationMin,
 } from './model/programme-grouping'
+export {
+  type AssignKind,
+  assignKey,
+  type ConflictAction,
+  conflictAction,
+  type ReassignRights,
+  reassignHref,
+} from './model/reassign'
 export type { KindRecurrence } from './model/recurrence-rule'
 export {
   findResponsible,
@@ -119,12 +127,14 @@ export {
   type ShareMessageContext,
   type ShareVariable,
 } from './model/share-message'
+export type { UserConflictInRange } from './model/user-conflict.type'
 export { COUNTED_EVENT, COUNTED_KIND, eventShowsSchedules, SHOWN_ON_SCHEDULES, VISIBLE_ITEM } from './model/visibility'
 export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
 export { type WorkbookInput, workbookSchema } from './schemas/workbook.schema'
 export { AudienceField } from './ui/AudienceField'
 export { FieldError } from './ui/creation/creation-fields'
+export { DayOffConflictModal } from './ui/DayOffConflictModal'
 export { dutyHolderTags } from './ui/duty-holder-tags'
 export {
   EventProgrammePanel,
@@ -137,7 +147,10 @@ export { PART_FORM_ID, type PartData, PartEditor, type PartPresetOption, partEdi
 export { PartEditSheet } from './ui/PartEditSheet'
 export { PartPresetForm } from './ui/PartPresetForm'
 export { PartPresetSummary } from './ui/PartPresetSummary'
+export { formatDay, PeriodMenu } from './ui/PeriodMenu'
 export { SectionHeading, TrackHeading } from './ui/ProgrammeHeadings'
+export { conflictsInWeek, matchesName, type PeriodWeek, periodWeeks, weekOf } from './ui/period-weeks'
 export { SERVICE_FORM_ID, ServiceEditor, serviceEditorCopy } from './ui/ServiceEditor'
 export { ServiceEditSheet } from './ui/ServiceEditSheet'
 export { SortableRow } from './ui/SortableRow'
+export { WeeksHint } from './ui/WeeksHint'

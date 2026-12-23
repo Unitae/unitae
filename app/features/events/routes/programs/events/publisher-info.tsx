@@ -1,4 +1,4 @@
-import { listAbsencesOverRange } from '~/features/events/server/absences.queries'
+import { listAbsencesOverRange } from '~/features/absences/index.server'
 import type { PartSlot } from '~/features/events/server/cadence-shared.server'
 import { eventViewerOf } from '~/features/events/server/event-visibility.server'
 import { mayReadSlotFacts } from '~/features/events/server/events-auth.server'

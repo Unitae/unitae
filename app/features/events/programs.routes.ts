@@ -9,7 +9,6 @@ export const programsRoutes = [
     route('bulk-release', 'features/events/routes/programs/bulk-release.tsx'),
     route('bulk-release-preview', 'features/events/routes/programs/bulk-release-preview.tsx'),
     route('bulk-unrelease', 'features/events/routes/programs/bulk-unrelease.tsx'),
-    route('days-off', 'features/events/routes/programs/days-off.tsx'),
     route('workbook', 'features/events/routes/programs/workbook.tsx'),
     route('repetitions', 'features/events/routes/programs/repetitions.tsx'),
     route('repetitions/new', 'features/events/routes/programs/repetitions/new.tsx'),

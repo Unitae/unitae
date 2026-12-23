@@ -1,5 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
-import { absenceWindow } from '~/features/events/model/absence'
+import { absenceWindow } from '~/features/absences'
 import { absenceSwap, isRotation, type RuleEntry } from '~/features/events/model/rule-rotation'
 import {
   type RuleAnswer,

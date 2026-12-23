@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { listCongregationAbsences, listMyAbsences } from '~/features/absences/server/days-off.queries'
 import {
   getConflictingAssignments,
   getNextMeeting,
@@ -12,7 +13,6 @@ import { nextMeetingForViewer } from '~/features/dashboard/server/next-meeting-f
 import { resolveProgrammeLink } from '~/features/display-board/server/event-link.server'
 import { buildPersonalCalendarIcs } from '~/features/events/server/build-personal-calendar.server'
 import { buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
-import { listCongregationAbsences, listMyAbsences } from '~/features/events/server/days-off.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { listUserConflictsInRange } from '~/features/events/server/list-user-conflicts-in-range.server'
 import {

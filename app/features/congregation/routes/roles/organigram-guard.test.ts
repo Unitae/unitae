@@ -5,7 +5,7 @@ import { Permission } from '~/shared/types/permission'
 // manage them. Both guards are one `if` in a loader or action, which is exactly the kind of line
 // that gets refactored away without anyone noticing.
 //
-// Follows app/features/events/routes/programs/days-off-guard.test.ts: drive the real loader and
+// Follows app/features/absences/routes/programs/days-off-guard.test.ts: drive the real loader and
 // action with a fake context and assert on the redirect.
 
 const currentAccountContext = Symbol('currentAccountContext')

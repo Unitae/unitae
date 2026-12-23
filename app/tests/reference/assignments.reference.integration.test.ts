@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { listMyAbsences } from '~/features/absences/server/days-off.queries'
+import { createDayOff, deleteDayOff } from '~/features/absences/server/days-off.server'
 import { getConflictingAssignments } from '~/features/dashboard/server/dashboard.server'
 import { getResponsibleConflicts } from '~/features/dashboard/server/get-responsible-conflicts.server'
-import { listMyAbsences } from '~/features/events/server/days-off.queries'
-import { createDayOff, deleteDayOff } from '~/features/events/server/days-off.server'
 import {
   assignPart,
   assignServicePart,

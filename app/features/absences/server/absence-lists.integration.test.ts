@@ -25,10 +25,10 @@ function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>): Promi
 
 const { listMyAbsences, listCongregationAbsences, congregationHasAbsences } = await import('./days-off.queries')
 const { getNextDaysOffs, deleteDayOff } = await import('./days-off.server')
-const { findUpcomingAbsencesForMember, findNextAbsencesForMembers } = await import('./member-engagement.queries')
-const { getPersonalAssignments } = await import('./personal-assignments.server')
+const { findUpcomingAbsencesForMember, findNextAbsencesForMembers } = await import('~/features/events/index.server')
+const { getPersonalAssignments } = await import('~/features/events/server/personal-assignments.server')
 const { createDayOff } = await import('./days-off.server')
-const { releaseAccountEvents } = await import('./account-events.server')
+const { releaseAccountEvents } = await import('~/features/events/index.server')
 
 const ts = Date.now()
 const ids = {

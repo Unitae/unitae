@@ -2,14 +2,14 @@ import { Panel, Status } from '@unitae/ui'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
-import type { ProgrammeAbsence } from '~/features/events/model/programme-absence.type'
+import type { ProgrammeAbsence } from '~/features/absences/model/programme-absence.type'
+import { conflictsInWeek, type PeriodWeek } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { dayOf, startOfDay } from '~/shared/utils/calendar-day'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { cn } from '~/shared/utils/utils'
 import { ProgrammeAbsenceRow } from './ProgrammeAbsenceRow'
-import { conflictsInWeek, type PeriodWeek } from './period-weeks'
 
 interface AbsenceWeekListProps {
   weeks: PeriodWeek<ProgrammeAbsence>[]

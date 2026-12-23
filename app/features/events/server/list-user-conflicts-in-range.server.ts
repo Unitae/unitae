@@ -1,4 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
+import type { UserConflictInRange } from '~/features/events/model/user-conflict.type'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
 import {
   PART_ITEMS,
@@ -11,11 +12,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { getRoleDisplayName } from '~/shared/types/role'
 import { accountDisplayName } from '~/shared/utils/display-name'
 
-export interface UserConflictInRange {
-  eventDate: Date
-  assignmentName: string
-  responsibleName: string | null
-}
+export type { UserConflictInRange }
 
 // The responsible of the item's own schedule template: the role that fills and publishes that schedule (read here). Shared between the two `findMany` calls so the query shape stays in sync.
 const responsibleRoleSelect = {

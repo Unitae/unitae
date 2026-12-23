@@ -7,7 +7,7 @@ import { loadHelpArticles } from '~/features/help/server/help-content.server'
 // entry point needs a line here; a removed one needs its line removed. The scan below enforces both directions. A page
 // whose header depends on the reader's rights lists one article per header.
 const PINS: Record<string, string | string[]> = {
-  'features/events/routes/days-off/list.tsx': 'absences',
+  'features/absences/routes/days-off/list.tsx': 'absences',
   'features/territories/routes/my-territories/list.tsx': 'my-territories',
   'features/territories/routes/territory/list.tsx': 'create-territory',
   'features/territories/routes/territory/new.tsx': 'create-territory',

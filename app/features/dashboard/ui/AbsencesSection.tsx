@@ -1,6 +1,6 @@
 import { CalendarOff, CalendarPlus, Info } from 'lucide-react'
 import { Link } from 'react-router'
-
+import { absenceDays, absenceLength, formatAbsencePeriod } from '~/features/absences'
 import type { getUpcomingAbsences } from '~/features/dashboard/server/dashboard.server'
 import {
   DashboardSection,
@@ -9,7 +9,6 @@ import {
   panelLinkRowClass,
   SectionAction,
 } from '~/features/dashboard/ui/DashboardSection'
-import { absenceDays, absenceLength, formatAbsencePeriod } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 
 type Absences = Awaited<ReturnType<typeof getUpcomingAbsences>>['upcoming']

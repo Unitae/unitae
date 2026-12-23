@@ -6,7 +6,7 @@
 //
 // No permission was in that state when this check was written — an earlier claim that
 // `absence-viewer` gated nothing turned out to be wrong; it was enforced at
-// programs/days-off.tsx, as an alternative to `can-view-programs` rather than a
+// absences/routes/programs/days-off.tsx, as an alternative to `can-view-programs` rather than a
 // requirement. The check exists because that class of mistake is invisible in review:
 // `permissions.has(...)` read into the loader payload looks exactly like enforcement.
 //
