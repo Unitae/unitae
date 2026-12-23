@@ -1,10 +1,10 @@
+import { isMidweekEvent } from '~/features/events/model/attendance-kind.type'
 import { isDutyHeld } from '~/features/events/model/duty-holder'
 import { isAwaitingProgramme, programmeTemplate } from '~/features/events/model/empty-meetings'
 import type { ScheduleHolder } from '~/features/events/model/programme-list.type'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
 import { ITEM_KIND, SCHEDULED_ITEMS, splitItems } from '~/features/events/server/item-projection.server'
-import { isMidweekEvent } from '~/features/workbook/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { programmeCountsOf } from './template-item-reads.server'
 

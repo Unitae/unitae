@@ -12,6 +12,7 @@ export {
   countsInAverages,
   defaultAttendanceKind,
   isAttendanceKind,
+  isMidweekEvent,
   parseAttendanceKind,
 } from './model/attendance-kind.type'
 export { type Audience, FOR_EVERYONE } from './model/audience'

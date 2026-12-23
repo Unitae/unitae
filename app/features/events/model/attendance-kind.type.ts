@@ -24,6 +24,11 @@ export function parseAttendanceKind(value: string): AttendanceKind {
   return isAttendanceKind(value) ? value : AttendanceKind.None
 }
 
+/** A midweek meeting: its type counts in the midweek column. Events without a type never are. */
+export function isMidweekEvent(event: { template: { attendanceKind: string } | null }): boolean {
+  return parseAttendanceKind(event.template?.attendanceKind ?? '') === AttendanceKind.Midweek
+}
+
 /** The kinds whose meetings feed the averages, the trend and the S-88. */
 export function countsInAverages(kind: AttendanceKind): kind is 'midweek' | 'weekend' {
   return kind === AttendanceKind.Midweek || kind === AttendanceKind.Weekend

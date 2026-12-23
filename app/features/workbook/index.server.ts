@@ -2,7 +2,6 @@
 
 export { listWorkbookWeekStarts } from './server/workbook.queries'
 export {
-  isMidweekEvent,
   planWorkbook,
   type WorkbookPlan,
   workbookPanelFor,

@@ -1,5 +1,5 @@
 import type { PartPresetKey } from '~/features/events'
-import { AttendanceKind, parseAttendanceKind, ScheduleKind } from '~/features/events'
+import { isMidweekEvent, ScheduleKind } from '~/features/events'
 import { canFillSchedule } from '~/features/events/index.server'
 import type { WorkbookWeek } from '~/features/workbook/model/workbook.type'
 import type {
@@ -41,10 +41,6 @@ export interface WorkbookEvent {
   startDate: Date
   templateId: number | null
   template: { attendanceKind: string } | null
-}
-
-export function isMidweekEvent(event: { template: { attendanceKind: string } | null }): boolean {
-  return parseAttendanceKind(event.template?.attendanceKind ?? '') === AttendanceKind.Midweek
 }
 
 /** The Monday of the week the meeting falls in, in the congregation's time zone, `YYYY-MM-DD`. */
