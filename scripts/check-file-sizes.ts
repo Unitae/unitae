@@ -26,10 +26,17 @@ interface Budget {
 
 const BUDGETS: Budget[] = [
   {
-    pattern: /\.(server|aggregate|queries|policy|workflow)\.ts$/,
+    pattern: /\.(server|aggregate|queries|policy|workflow)\.tsx?$/,
     soft: 200,
     hard: 350,
     label: 'service file',
+  },
+  {
+    // Server code without a service suffix (helpers, fixtures' callers, `*.server`-less modules under server/ or jobs/).
+    pattern: /^app\/(features\/[^/]+|shared\/[^/]+)\/(server|jobs)\/[^/]+\.tsx?$/,
+    soft: 200,
+    hard: 350,
+    label: 'server file',
   },
   {
     pattern: /^app\/features\/[^/]+\/routes\/.*\.tsx$/,
@@ -65,6 +72,8 @@ const EXEMPT_PATTERNS: RegExp[] = [
 const EXEMPT_FILES = new Map<string, number>([
   // Service files >350L.
   ['app/shared/domain/roles.server.ts', 402],
+  // Already over when `.server.tsx` files came under the service budget.
+  ['app/features/events/server/notifications.server.tsx', 392],
 
   // UI components >400L.
   ['app/features/territories/ui/TerritoryAttributionDocument.tsx', 427],
