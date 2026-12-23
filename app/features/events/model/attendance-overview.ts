@@ -133,8 +133,7 @@ export function countToComplete(meetings: OverviewMeeting[], now: Date, timeZone
 }
 
 export type MonthRow =
-  | ({ type: 'meeting'; state: MeetingState } & OverviewMeeting)
-  | { type: 'off'; monday: string; kind: AveragedKind }
+  ({ type: 'meeting'; state: MeetingState } & OverviewMeeting) | { type: 'off'; monday: string; kind: AveragedKind }
 
 export interface AttendanceMonth {
   /** `YYYY-MM`: which month is unfolded. */

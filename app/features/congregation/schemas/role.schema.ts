@@ -9,11 +9,4 @@ export const toggleSchema = z.object({
 
 /** Who Équipes shows: everyone, or the brothers, the sisters, the elders… */
 export type BuiltInFilterKey =
-  | 'all'
-  | 'male'
-  | 'female'
-  | 'publisher'
-  | 'baptized'
-  | 'anointed'
-  | 'elder'
-  | 'assistant-servant'
+  'all' | 'male' | 'female' | 'publisher' | 'baptized' | 'anointed' | 'elder' | 'assistant-servant'

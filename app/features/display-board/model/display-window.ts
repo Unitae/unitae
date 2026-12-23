@@ -17,8 +17,7 @@ export interface DisplayWindow {
 }
 
 export type DisplayWindowResult =
-  | { ok: true; window: DisplayWindow }
-  | { ok: false; error: 'missing-from' | 'until-before-from' }
+  { ok: true; window: DisplayWindow } | { ok: false; error: 'missing-from' | 'until-before-from' }
 
 /**
  * The form's choice as the window the board applies, by day in the congregation's zone: a document

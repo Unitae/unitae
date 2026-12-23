@@ -30,9 +30,7 @@ export interface WeekTask {
 
 /** Who a repetition is for: everyone, one or more groups (the « Par groupe » meetings), or chosen people or roles (never shown). */
 export type WeekAudience =
-  | { kind: 'everyone' }
-  | { kind: 'groups'; groups: { id: number; name: string }[] }
-  | { kind: 'other' }
+  { kind: 'everyone' } | { kind: 'groups'; groups: { id: number; name: string }[] } | { kind: 'other' }
 
 /** A repetition as the document reads it. `startTime` null: no time, its row takes its name. */
 export interface WeekRule {

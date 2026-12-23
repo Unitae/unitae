@@ -6,9 +6,7 @@ import { formatGroupName } from '~/shared/utils/format-group-name'
 
 /** Who holds a task: a person, a publisher group or a free text, as the repetition stores it. */
 export type WeekHolder =
-  | { kind: 'person'; person: BoardPerson }
-  | { kind: 'group'; name: string }
-  | { kind: 'text'; text: string }
+  { kind: 'person'; person: BoardPerson } | { kind: 'group'; name: string } | { kind: 'text'; text: string }
 
 /** A task's holder as the cell prints it: its label (null when the cell has one task) and the name, null for an open task. */
 export interface WeekHolderLine {

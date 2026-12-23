@@ -35,8 +35,7 @@ export async function deleteFile(document: Pick<BoardDocument, 'uri'>): Promise<
 }
 
 export type FileReplacementResult =
-  | { replaced: true; uri: string; thumbnailUri: string | null }
-  | { replaced: false; error: FileValidationError }
+  { replaced: true; uri: string; thumbnailUri: string | null } | { replaced: false; error: FileValidationError }
 
 /**
  * Valide, versionne et remplace le fichier d'un document existant.
