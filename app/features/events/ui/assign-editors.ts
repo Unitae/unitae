@@ -1,6 +1,6 @@
 import type { useFetcher } from 'react-router'
 import type { DutyGroup } from '~/features/events/model/duty-holder'
-import type { ExternalSpeakerOption } from '~/features/events/model/external-speaker.type'
+import type { ExternalSpeakerOption } from '~/features/speakers'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { PersonOption } from './AssignPartEditor'
 

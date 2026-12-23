@@ -285,7 +285,7 @@ filter is remembered on the device.
 | Schedules and their publication | `server/schedules.server.ts`, `server/event-publishing.server.ts`, `server/schedule-templates.server.ts` |
 | Items and template items | `server/item-projection.server.ts`, `server/template-item-reads.server.ts`, `server/template-owner.ts`, `server/schedule-template-items.queries.ts` (settings) |
 | Type changes | `server/event-kind-change.server.ts`, `server/delete-template.server.ts`, `server/delete-events.server.ts` |
-| Received speaker lists (PDF import) | `model/speaker-list-*.ts`, `ui/read-received-list.ts`, `server/apply-speaker-list-update.server.ts`; see [Received speaker lists](./speaker-lists.md) |
+| Visiting speakers (lists received, our list, the directory) | now in `features/speakers` (`speaker-list-*.ts`, `read-received-list.ts`, `apply-speaker-list-update.server.ts`); see [Received speaker lists](./speaker-lists.md) |
 | The midweek workbook: PDF reading, what is kept (unread weeks included), the proposal and its apply | `model/workbook.type.ts`, `model/workbook-text.ts`, `model/workbook-parse.ts`, `model/workbook-proposal.ts`, `server/apply-workbook-proposal.server.ts`; see [The midweek meeting workbook](./workbook.md) |
 
 ## Data transfer

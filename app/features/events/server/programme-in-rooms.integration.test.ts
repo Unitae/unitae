@@ -20,7 +20,7 @@ const testDb = new PrismaClient({
 const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { getEventProgramme } = await import('./event-part-assignments.server')
 const { buildExportSteps } = await import('~/features/settings/server/export-congregation.server')
-const { deleteExternalSpeaker } = await import('./external-speakers.server')
+const { deleteExternalSpeaker } = await import('~/features/speakers/server/external-speakers.server')
 
 class Rollback extends Error {}
 

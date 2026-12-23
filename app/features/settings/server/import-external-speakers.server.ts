@@ -1,5 +1,5 @@
 import type JsZip from 'jszip'
-import { normalizeCongregationName, tidyCongregationName } from '~/features/events'
+import { normalizeCongregationName, tidyCongregationName } from '~/features/speakers'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { readNdjsonFile } from './ndjson-archive'

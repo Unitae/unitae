@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { normalizeCongregationName } from '~/features/events/model/speaker-congregation-name'
+import { normalizeCongregationName } from '~/features/speakers'
 
 // Runs against DB_URL: a migration executes as the schema owner, which the RLS-bound runtime role is not.
 const adapter = new PrismaPg({ connectionString: process.env.DB_URL, max: 3, connectionTimeoutMillis: 5000 })

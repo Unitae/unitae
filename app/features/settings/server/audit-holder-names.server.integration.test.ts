@@ -1,8 +1,8 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { deleteExternalSpeaker } from '~/features/events/server/external-speakers.server'
 import { anonymize } from '~/features/publishers/server/member.aggregate'
+import { deleteExternalSpeaker } from '~/features/speakers/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { MemberId } from '~/shared/types/branded'
 

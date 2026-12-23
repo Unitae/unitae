@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ParsedSpeakerList } from '~/features/events/model/speaker-list-parse'
+import type { ParsedSpeakerList } from '~/features/speakers'
 import { type ExpectedRead, scoreSpeakerListRead } from './speaker-list-score'
 
 const expected: ExpectedRead = {

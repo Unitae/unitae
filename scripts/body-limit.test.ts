@@ -2,7 +2,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MAX_FILE_SIZE_BYTES } from '~/features/display-board/server/file-validation.server'
-import { MAX_SPEAKER_LIST_BYTES } from '~/features/events/server/speaker-list-file.server'
+import { MAX_SPEAKER_LIST_BYTES } from '~/features/speakers/index.server'
 import { bodyCapFor, createBodyLimit, DEFAULT_BODY_LIMIT } from '../body-limit.js'
 
 const MB = 1024 * 1024
