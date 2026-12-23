@@ -24,7 +24,7 @@ The personal list shows all territories currently attributed to the member as a 
 
 - **Territory number** and **type badge** (color-coded)
 - **Quantity label** — e.g., _42 households_, _12 phones_, _8 businesses_
-- **Status badge** — On time / due soon / overdue
+- **Status badge** — On time / due soon (the week before the due date, when its reminder comes) / overdue (from the due date on), as on the home page
 - **Assignment indicators** — A pill with a phone icon appears for _Phones_ assignments, and an assignment that belongs to a campaign shows the **campaign's name** with a megaphone icon (see [Publishing campaigns](#publishing-campaigns)); the two are independent, so a phone assignment inside a campaign shows both. _Door to door_ — the default — shows no extra indicator. This mirrors the watermark on the printed territory card.
 - **Due date** — Displayed as relative time
 - **PDF download** — Download the territory card directly from the list

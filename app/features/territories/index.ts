@@ -14,6 +14,7 @@ export {
   parseGeoJsonImport,
 } from './model/card-overlay'
 export type { EntranceKind } from './model/entrance-kind.type'
+export { loanStatus, type TerritoryStatus } from './model/loan-status'
 export { type AreaFeature, areaFeature, reachAround } from './model/map-area'
 export type { TerritoryAttributionKind } from './model/territory-attribution-kind.type'
 export { TerritoryKindKey } from './model/territory-kind.type'

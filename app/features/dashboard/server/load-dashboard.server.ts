@@ -126,7 +126,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     calendarFeed,
     attendanceMeetings,
   ] = await Promise.all([
-    forMember('territories', id => getUserTerritories(db, id)),
+    forMember('territories', id => getUserTerritories(db, id, { timeZone: congregation.timezone, now })),
     forMember('territory-history', id => hasHeldTerritory(db, id, congregationId)),
     forMember('upcoming-assignments', id => getUpcomingAssignments(db, id, congregationId)),
     forMember('imminent-assignments', id => getImminentAssignments(db, id, congregationId)),

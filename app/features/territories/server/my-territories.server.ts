@@ -1,14 +1,5 @@
-import { TWO_WEEKS_MS } from '~/shared/constants/limits'
+import { loanStatus } from '~/features/territories/model/loan-status'
 import type { TransactionClient } from '~/shared/infra/db.server'
-
-export type TerritoryStatus = 'on-time' | 'due-soon' | 'overdue'
-
-export function computeStatus(lateDate: Date): TerritoryStatus {
-  const now = new Date()
-  if (lateDate < now) return 'overdue'
-  if (lateDate.getTime() - now.getTime() <= TWO_WEEKS_MS) return 'due-soon'
-  return 'on-time'
-}
 
 // `memberId` — Attribution.publisherId is a Member FK, never pass a UserAccount id.
 // Paused attributions are hidden by default — the territory left the
@@ -17,7 +8,7 @@ export function computeStatus(lateDate: Date): TerritoryStatus {
 export async function getUserTerritoriesWithDetails(
   db: TransactionClient,
   memberId: number,
-  options: { includePaused?: boolean } = {},
+  options: { timeZone: string; includePaused?: boolean; now?: Date },
 ) {
   const attributions = await db.attribution.findMany({
     where: {
@@ -56,7 +47,7 @@ export async function getUserTerritoriesWithDetails(
 
   return attributions.map(a => ({
     ...a,
-    status: computeStatus(a.lateDate),
+    status: loanStatus(a.lateDate, options.now ?? new Date(), options.timeZone),
   }))
 }
 
