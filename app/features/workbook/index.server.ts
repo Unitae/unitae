@@ -1,4 +1,4 @@
-// Public server-only surface of the workbook feature (the planning, the saved issues and the apply intent).
+// Public server-only surface of the workbook feature (the planning and the saved issues; applying a proposal stays in events).
 
 export { listWorkbookWeekStarts } from './server/workbook.queries'
 export {
