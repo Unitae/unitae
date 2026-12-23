@@ -13,7 +13,7 @@ export interface PublisherScopeOptions {
   publisherIds?: number[]
 }
 
-export async function getPublishersWithYearActivities(
+export function getPublishersWithYearActivities(
   db: TransactionClient,
   congregationId: number,
   year: number,

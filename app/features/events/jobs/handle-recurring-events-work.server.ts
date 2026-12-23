@@ -31,7 +31,7 @@ export async function handleRecurringEventsWork(job: Job<RecurringEventsJobData>
   for (const cong of congregations) {
     try {
       // In the congregation's language: what the job writes for it (a main room's « Salle principale ») is in it.
-      created += await runInWorkerContext(cong.locale, cong.timezone, async () => {
+      created += await runInWorkerContext(cong.locale, cong.timezone, () => {
         const published: PublishedSchedule[] = []
         return withScope(
           cong.id,

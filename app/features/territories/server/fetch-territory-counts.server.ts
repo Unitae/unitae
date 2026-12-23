@@ -29,7 +29,7 @@ export async function fetchTerritoryCounts(
 // YoY denominator for the previous theocratic year — counting the
 // territories that already existed by that year's end avoids inflating
 // the denominator with territories created after.
-export async function countTerritoriesExistingBefore(
+export function countTerritoriesExistingBefore(
   db: TransactionClient,
   congregationId: number,
   cutoff: Date,
