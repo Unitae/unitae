@@ -1,5 +1,5 @@
-// Official workbook section colours (they come from the section tokens in
-// tailwind.css). Matching is by keyword so custom section wordings still map:
+// Official workbook section colours (they come from the section tokens of
+// @unitae/tokens). Matching is by keyword so custom section wordings still map:
 // "Joyaux de la parole de Dieu", "Appliquons-nous au ministère",
 // "Vie chrétienne".
 

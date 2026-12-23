@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The template page's intents, run against an in-memory record of what each would write. A built-in template only
-// takes its colour, and duplicating and deleting it stay with the template managers.
+// takes its colour, and duplicating and deleting a template stay with the template managers.
 
 const { writes } = vi.hoisted(() => ({
   writes: [] as string[],

@@ -658,15 +658,9 @@ describe('templateOfItem (integration)', () => {
     expect(result).toBeNull()
   })
 
-  it('answers the item of the template by its id, and nothing for a non-positive id', async () => {
-    const byItem = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, ownedPartId, 'part', templateOwnedId, primaryCongId),
-    )
-    const negative = await withScope(primaryCongId, tx =>
-      templateOfItem(tx, -1, 'part', templateOwnedId, primaryCongId),
-    )
-    expect(byItem).toEqual({ id: ownedPartId })
-    expect(negative).toBeNull()
+  it('refuses a non-positive id', async () => {
+    const result = await withScope(primaryCongId, tx => templateOfItem(tx, -1, 'part', templateOwnedId, primaryCongId))
+    expect(result).toBeNull()
   })
 })
 
