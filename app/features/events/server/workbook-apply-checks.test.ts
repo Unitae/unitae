@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { PartPresetKey } from '~/features/events/model/part-preset.type'
-import { WorkbookPartKind, WorkbookSection } from '~/features/events/model/workbook.type'
-import type { ProposedPartKind, ProposedWorkbookPart } from '~/features/events/model/workbook-proposal.type'
+import { WorkbookPartKind, WorkbookSection } from '~/features/workbook/model/workbook.type'
+import type { ProposedPartKind, ProposedWorkbookPart } from '~/features/workbook/model/workbook-proposal.type'
+import type { PresetRow } from '~/features/workbook/server/workbook-programme.queries'
 import { resolvable } from './workbook-apply-checks'
-import type { PresetRow } from './workbook-programme.queries'
 
 // The checks an apply makes before it writes: every system type the decisions can need must exist in the congregation.
 // Invented rows only.

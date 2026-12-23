@@ -1,6 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { type Prisma, PrismaClient } from '~/database/generated/client'
-import type { WorkbookWeek } from '~/features/events/model/workbook.type'
+import type { WorkbookWeek } from '~/features/workbook/model/workbook.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { type FixtureItem, writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 

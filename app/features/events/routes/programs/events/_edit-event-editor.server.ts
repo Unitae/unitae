@@ -19,8 +19,8 @@ import { eventFieldForm } from '~/features/events/server/kind-fields.queries'
 import { listPartPresets } from '~/features/events/server/part-presets.queries'
 import { canChangeSchedule } from '~/features/events/server/schedule-changes.server'
 import { canChangeEvent } from '~/features/events/server/schedule-rights.server'
-import { workbookPanelFor } from '~/features/events/server/workbook-planning.server'
 import { activeMemberNames } from '~/features/publishers/index.server'
+import { workbookPanelFor } from '~/features/workbook/index.server'
 import {
   congregationContext,
   currentAccountContext,

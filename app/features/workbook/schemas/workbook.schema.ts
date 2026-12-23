@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { WorkbookLanguage, WorkbookPartKind, WorkbookSection } from '~/features/events/model/workbook.type'
+import { WorkbookLanguage, WorkbookPartKind, WorkbookSection } from '~/features/workbook/model/workbook.type'
 
 // The workbook as the browser read it from its PDF, posted as JSON. The read is done on the client, so every field is
 // checked here: the server stores what it accepts and nothing else. Messages are for a developer reading a refusal.

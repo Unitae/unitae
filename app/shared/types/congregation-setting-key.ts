@@ -9,7 +9,7 @@ export enum CongregationSettingKey {
   // Off (unset) by default.
   ProgrammeShowsAttendance = 'programme-shows-attendance',
   // The custom part types mapped to the workbook's slots, as JSON, each by its key: `{ "gems": "<custom type key>" }`
-  // (events/model/workbook-proposal).
+  // (workbook/model/workbook-proposal).
   WorkbookSlotChoices = 'workbook.slot-choices',
 }
 

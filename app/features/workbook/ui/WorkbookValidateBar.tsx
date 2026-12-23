@@ -5,9 +5,9 @@ import {
   decisionsOf,
   peopleTold,
   type WorkbookAnswers,
-} from '~/features/events/model/workbook-decisions'
-import { WORKBOOK_PROPOSAL_PARAM, type WorkbookProposalView } from '~/features/events/model/workbook-planning.type'
-import { proposalAnswered, removalsToDecide } from '~/features/events/model/workbook-proposal-rows'
+} from '~/features/workbook/model/workbook-decisions'
+import { WORKBOOK_PROPOSAL_PARAM, type WorkbookProposalView } from '~/features/workbook/model/workbook-planning.type'
+import { proposalAnswered, removalsToDecide } from '~/features/workbook/model/workbook-proposal-rows'
 import * as m from '~/i18n/paraglide/messages'
 import {
   AlertDialog,

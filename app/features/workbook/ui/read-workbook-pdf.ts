@@ -1,4 +1,4 @@
-import { readWorkbook, type WorkbookRead } from '~/features/events/model/workbook-parse'
+import { readWorkbook, type WorkbookRead } from '~/features/workbook/model/workbook-parse'
 import { extractPdfLayout } from '~/shared/ui/pdf/load-pdfjs'
 
 // Reads a midweek workbook's PDF in the browser: its text laid out page by page, then the workbook read from it. No

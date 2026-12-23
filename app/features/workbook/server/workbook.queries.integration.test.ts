@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import type { Workbook } from '~/features/events/model/workbook.type'
+import type { Workbook } from '~/features/workbook/model/workbook.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // The kept workbooks read back: the newest issue holding a week wins, every covered week is listed, and one

@@ -1,6 +1,6 @@
 // Types of the proposal that pre-fills a midweek programme from one workbook week. Client-safe.
 
-import type { PartPresetKey } from './part-preset.type'
+import type { PartPresetKey } from '~/features/events'
 import type { WorkbookPart } from './workbook.type'
 
 /** The kinds a proposal places: every kind but the chairman's talk, which no region takes, so no proposal targets it. */

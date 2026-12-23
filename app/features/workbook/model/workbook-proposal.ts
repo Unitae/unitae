@@ -5,7 +5,7 @@
 // not a type: an untyped item is only a candidate for a part the person places by hand, and only inside a section (the
 // section is never used for matching). The proposal itself never changes an untyped item or a custom type with no slot.
 
-import { PartPresetKey } from './part-preset.type'
+import { PartPresetKey } from '~/features/events'
 import { type WorkbookPart, WorkbookPartKind, WorkbookSection, type WorkbookWeek } from './workbook.type'
 import {
   type ProposalItem,

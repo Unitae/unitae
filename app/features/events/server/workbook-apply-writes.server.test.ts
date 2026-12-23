@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { ProgrammeItem } from '~/features/workbook/server/workbook-programme.queries'
 import { heldMembers } from './workbook-apply-writes.server'
-import type { ProgrammeItem } from './workbook-programme.queries'
 
 // Who a removed part takes from: the item's speaker and reader and each room's, each member once per role.
 

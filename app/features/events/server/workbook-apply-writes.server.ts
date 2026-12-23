@@ -3,7 +3,7 @@ import { addPartAssignment, deletePartAssignment } from '~/features/events/serve
 import type { AssignmentDiff } from '~/features/events/server/notify-assignment.server'
 import { buildAssignmentContext, dispatchAssignmentDiffs } from '~/features/events/server/notify-assignment.server'
 import { cancelPendingAssignmentNotices } from '~/features/events/server/pending-notices.server'
-import type { PresetRow, ProgrammeItem } from '~/features/events/server/workbook-programme.queries'
+import type { PresetRow, ProgrammeItem } from '~/features/workbook/server/workbook-programme.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // The writes of an applied workbook proposal on one programme's items. Each one tells the people it takes a part from

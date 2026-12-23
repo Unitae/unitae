@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { WorkbookWeek } from '~/features/events/model/workbook.type'
+import type { WorkbookWeek } from '~/features/workbook/model/workbook.type'
+import {
+  inWorkbookCongregation,
+  WEEK_START,
+  type WorkbookFixture,
+} from '~/features/workbook/server/workbook.test-fixture'
 import type { FixtureItem } from '~/tests/helpers/fixture-schedules'
-import { inWorkbookCongregation, WEEK_START, type WorkbookFixture } from './workbook.test-fixture'
 
 // A workbook part with no slot of its own (a ministry discussion, here) placed on a part of the programme, when the
 // programme has no typed ministry part to receive it. Against the database, each case rolled back. Invented names.
@@ -17,7 +21,7 @@ beforeEach(() => {
 
 const { applyWorkbookProposal } = await import('./apply-workbook-proposal.server')
 const { getEventProgramme } = await import('./event-programme.queries')
-const { planWorkbook } = await import('./workbook-planning.server')
+const { planWorkbook } = await import('~/features/workbook/server/workbook-planning.server')
 
 const TIMEZONE = 'Europe/Paris'
 

@@ -1,5 +1,5 @@
-import type { WorkbookWeek } from '~/features/events/model/workbook.type'
-import { workbookWeekSchema } from '~/features/events/schemas/workbook.schema'
+import type { WorkbookWeek } from '~/features/workbook/model/workbook.type'
+import { workbookWeekSchema } from '~/features/workbook/schemas/workbook.schema'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 

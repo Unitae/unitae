@@ -1,20 +1,25 @@
 import { Callout, Panel, Tag } from '@unitae/ui'
 import { BookOpen } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
-import { groupProgrammeParts, summarizeDurations } from '~/features/events/model/programme-grouping'
-import type { WorkbookAnswers } from '~/features/events/model/workbook-decisions'
+import type { PartAssignment } from '~/features/events'
+import {
+  durationLabel,
+  groupProgrammeParts,
+  ProgrammeSectionHead,
+  ProgrammeTrackHead,
+  summarizeDurations,
+} from '~/features/events'
+import type { WorkbookAnswers } from '~/features/workbook/model/workbook-decisions'
 import type {
   WorkbookAddedPart,
   WorkbookItemChange,
   WorkbookProposalView,
-} from '~/features/events/model/workbook-planning.type'
-import { type ProposalRow, proposalRows } from '~/features/events/model/workbook-proposal-rows'
+} from '~/features/workbook/model/workbook-planning.type'
+import { type ProposalRow, proposalRows } from '~/features/workbook/model/workbook-proposal-rows'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { cn } from '~/shared/utils/utils'
-import type { PartAssignment } from './EventProgrammePanel'
-import { durationLabel, ProgrammeSectionHead, ProgrammeTrackHead } from './ProgrammeRows'
 import { weekDay } from './WorkbookStrip'
 
 const SKIP = 'skip'

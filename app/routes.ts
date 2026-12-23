@@ -8,6 +8,7 @@ import { programsRoutes } from './features/events/programs.routes'
 import { helpRoutes } from './features/help/help.routes'
 import { speakersRoutes } from './features/speakers/speakers.routes'
 import { territoryManagementRoutes } from './features/territories/territory-management.routes'
+import { workbookRoutes } from './features/workbook/workbook.routes'
 
 export default [
   route('health', 'shell/health.tsx'),
@@ -187,6 +188,7 @@ export default [
     ...helpRoutes,
     ...demoRoutes,
     ...programsRoutes,
+    ...workbookRoutes,
     ...programmeAbsencesRoutes,
     ...speakersRoutes,
     ...attendanceRoutes,

@@ -1,7 +1,7 @@
+import { workbookListLinkOf } from '~/features/workbook'
 import { type EventPageRights, maySeeSchedule } from './programme-access'
 import type { ProgrammeRowData, ScheduleChip, ScheduleHolder } from './programme-list.type'
 import { ScheduleKind, ScheduleStatus } from './schedule.type'
-import { workbookListLinkOf } from './workbook-list-link'
 
 /** An event as the list query reads it. */
 export interface ListedEvent {
