@@ -60,10 +60,7 @@ export const KIND_RESPONSIBLE = 'KindResponsible'
 
 /** What an article may be opened by: a permission, leading a group, or answering for a schedule template or a kind. */
 export type HelpAccess =
-  | keyof typeof Permission
-  | typeof GROUP_LEADER
-  | typeof SCHEDULE_RESPONSIBLE
-  | typeof KIND_RESPONSIBLE
+  keyof typeof Permission | typeof GROUP_LEADER | typeof SCHEDULE_RESPONSIBLE | typeof KIND_RESPONSIBLE
 
 export interface HelpArticle {
   slug: string

@@ -7,10 +7,7 @@ export type DutyHolder = { kind: 'group'; id: number; name: string } | { kind: '
 
 /** Who a duty is given to, as its form posts it. */
 export type GivenHolder =
-  | { kind: 'none' }
-  | { kind: 'person'; id: number }
-  | { kind: 'group'; id: number }
-  | { kind: 'text'; text: string }
+  { kind: 'none' } | { kind: 'person'; id: number } | { kind: 'group'; id: number } | { kind: 'text'; text: string }
 
 /** Who is told of a duty given: its person, or its group's leaders; a text says nothing about itself. */
 export const holderColumns = (holder: GivenHolder): HolderColumns => ({

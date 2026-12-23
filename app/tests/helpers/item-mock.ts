@@ -10,8 +10,7 @@
 import type { Mock } from 'vitest'
 
 type Args =
-  | { where?: Record<string, unknown>; select?: Record<string, unknown>; include?: Record<string, unknown> }
-  | undefined
+  { where?: Record<string, unknown>; select?: Record<string, unknown>; include?: Record<string, unknown> } | undefined
 type Model = Partial<Record<'findMany' | 'findFirst', (args: Args) => unknown>>
 type Row = Record<string, unknown>
 

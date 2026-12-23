@@ -14,8 +14,7 @@ import { combineLocalDateTime, formatDateForInput } from '~/shared/utils/event-t
 // e-mails out of them: read the list in one, send, record what went in another.
 
 export type OurListOutcome =
-  | { ok: true; message: string; extra?: Record<string, unknown> }
-  | { ok: false; status: number; error: string }
+  { ok: true; message: string; extra?: Record<string, unknown> } | { ok: false; status: number; error: string }
 
 interface OurListContext {
   actorId: number

@@ -10,9 +10,7 @@ import { guardPasswordResetRequest } from './rate-limit.server'
 import { sendResetAccountPasswordEmail } from './send-reset-account-password-email.server'
 
 export type RequestPasswordResetResult =
-  | { status: 'rate-limited' }
-  | { status: 'unavailable' }
-  | { status: 'processed' }
+  { status: 'rate-limited' } | { status: 'unavailable' } | { status: 'processed' }
 
 /**
  * Orchestrates a password-reset request. The caller flashes the same success message for every result, so a client

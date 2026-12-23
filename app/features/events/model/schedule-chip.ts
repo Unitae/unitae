@@ -5,14 +5,7 @@ type Tone = 'success' | 'warning' | 'danger' | 'neutral'
 
 /** What a schedule's chip says after its name. */
 export type ChipState =
-  | 'absent'
-  | 'published'
-  | 'holder'
-  | 'published-count'
-  | 'empty'
-  | 'open'
-  | 'count'
-  | 'to-publish'
+  'absent' | 'published' | 'holder' | 'published-count' | 'empty' | 'open' | 'count' | 'to-publish'
 
 /**
  * A schedule's chip on the events list (TourB-Liste): someone absent above all, a warning on a draft and danger once

@@ -37,8 +37,7 @@ const reportedNotStarted = new Set<string>()
  * - `expired`: no such check for this upload, not this caller's, for another archive, or gone from the queue.
  */
 export type ArchiveCheck =
-  | { state: 'ready'; checkId: string; summary: ImportSummary }
-  | { state: Exclude<ArchiveCheckState, 'ready'> }
+  { state: 'ready'; checkId: string; summary: ImportSummary } | { state: Exclude<ArchiveCheckState, 'ready'> }
 
 /**
  * Reads the check of an archive the caller uploaded: it must be theirs, in their congregation, for this storage key.
