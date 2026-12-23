@@ -4,6 +4,7 @@ import {
   countsInAverages,
   defaultAttendanceKind,
   isAttendanceKind,
+  isMidweekEvent,
   parseAttendanceKind,
 } from './attendance-kind.type'
 
@@ -32,5 +33,12 @@ describe('attendance kinds', () => {
     expect(defaultAttendanceKind('memorial')).toBe(AttendanceKind.Separate)
     expect(defaultAttendanceKind('field-service')).toBe(AttendanceKind.None)
     expect(defaultAttendanceKind('day-off')).toBe(AttendanceKind.None)
+  })
+
+  it('reads a midweek meeting from its type, and an event without a type as none', () => {
+    expect(isMidweekEvent({ template: { attendanceKind: 'midweek' } })).toBe(true)
+    expect(isMidweekEvent({ template: { attendanceKind: 'weekend' } })).toBe(false)
+    expect(isMidweekEvent({ template: { attendanceKind: 'unknown' } })).toBe(false)
+    expect(isMidweekEvent({ template: null })).toBe(false)
   })
 })

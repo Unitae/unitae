@@ -1,3 +1,4 @@
+import { isMidweekEvent } from '~/features/events/model/attendance-kind.type'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { reorderPartAssignments } from '~/features/events/server/event-parts.server'
 import { getEventProgramme } from '~/features/events/server/event-programme.queries'
@@ -13,7 +14,7 @@ import {
   typeTemplatePart,
 } from '~/features/events/server/workbook-apply-writes.server'
 import { copySourceOf, slotOfPart, WORKBOOK_KIND_PRESET } from '~/features/workbook'
-import { isMidweekEvent, planWorkbook, storedSlotChoices, type WorkbookPlan } from '~/features/workbook/index.server'
+import { planWorkbook, storedSlotChoices, type WorkbookPlan } from '~/features/workbook/index.server'
 import type { WorkbookDecisions } from '~/features/workbook/model/workbook-planning.type'
 import type {
   ProposalTypeRef,
