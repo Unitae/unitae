@@ -30,6 +30,7 @@ export const EXEMPT_FILES = new Set<string>([
   'app/features/demo/index.server.ts',
   'app/features/display-board/index.server.ts',
   'app/features/events/index.server.ts',
+  'app/features/attendance/index.server.ts',
   'app/features/speakers/index.server.ts',
   'app/features/notifications/index.server.ts',
   'app/features/publishers/index.server.ts',

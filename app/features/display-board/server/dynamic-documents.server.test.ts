@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withItemMock } from '~/tests/helpers/item-mock'
 
 const listLastWeekAttendance = vi.fn()
-vi.mock('~/features/events/index.server', async importOriginal => ({
-  ...(await importOriginal<typeof import('~/features/events/index.server')>()),
+vi.mock('~/features/attendance/index.server', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/features/attendance/index.server')>()),
   listLastWeekAttendance: (...args: unknown[]) => listLastWeekAttendance(...args),
 }))
 

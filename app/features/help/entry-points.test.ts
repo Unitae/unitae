@@ -43,7 +43,7 @@ const PINS: Record<string, string | string[]> = {
   'features/speakers/routes/programs/external-speakers/ours.tsx': 'external-speakers',
   'features/events/routes/programs/repetitions.tsx': 'repetitions',
   // Who may only enter attendance gets today's meetings; who may read it gets the service year and its exports.
-  'features/events/routes/attendance/index.tsx': ['attendance-entry', 'attendance-s88'],
+  'features/attendance/routes/attendance/index.tsx': ['attendance-entry', 'attendance-s88'],
   'features/publishers/routes/publishers/publisher-list.tsx': 'publisher-arrivals-departures',
   'features/publishers/routes/publishers/new-publisher.tsx': 'publisher-arrivals-departures',
   'features/publishers/routes/publishers/publisher.tsx': 'publisher-arrivals-departures',

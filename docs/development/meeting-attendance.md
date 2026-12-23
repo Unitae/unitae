@@ -1,7 +1,7 @@
 # Meeting Attendance
 
 Meeting attendance: the two counts taken at every meeting, the figures the secretary reports to the branch,
-and the meetings created ahead so there is always one to count. Code lives in `features/events` (attendance, recurring
+and the meetings created ahead so there is always one to count. Code lives in `features/attendance`, on top of `features/events` (recurring
 events, untouched events), with an entry card on the dashboard and a line on the board's program document. The
 events themselves are described in [Events](./events.md).
 
@@ -48,7 +48,7 @@ Three permissions, granted only from “Roles and permissions” (category “Me
 | `can-correct-attendance` | Change any count at any time (requires `can-view-attendance`). |
 | `can-view-attendance` | The service-year page: figures, history, exports. |
 
-The rule is `events/model/attendance-access.ts` (`entryWindow`, `canWriteCount`, `attendanceRights`):
+The rule is `attendance/model/attendance-access.ts` (`entryWindow`, `canWriteCount`, `attendanceRights`):
 
 | Situation | Recorder | Corrector |
 |---|---|---|
@@ -74,7 +74,7 @@ The entry window runs from the event's `startDate` to the end of its local day (
 
 ## Figures
 
-`events/model/attendance-stats.ts` and `attendance-report.ts`:
+`attendance/model/attendance-stats.ts` and `attendance-report.ts`:
 
 - A meeting belongs to the month of its local start day; service years run September to August.
 - Monthly average = total of complete meetings ÷ their number. A year's average is its total over its meetings, never an
@@ -132,7 +132,7 @@ The program list shows meetings without a program as “<type name> · No progra
 ## Meetings added or removed from attendance
 
 A congregation that starts using Unitae during the service year, or that never created some meetings, still needs
-their counts. `events/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) add and remove
+their counts. `attendance/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) add and remove
 meetings apart from any schedule:
 
 - **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, from

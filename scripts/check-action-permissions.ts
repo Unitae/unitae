@@ -112,7 +112,7 @@ export const DELEGATES: Record<string, { file: string; enforces: RegExp }> = {
   },
   // Names the two rights to enter a meeting's attendance; the attendance writer applies them to each count.
   attendanceRights: {
-    file: 'app/features/events/model/attendance-access.ts',
+    file: 'app/features/attendance/model/attendance-access.ts',
     enforces: ENFORCES_PERMISSION,
   },
   // The report panel's rule: what the caller may do with one publisher's report, from the activity permissions and

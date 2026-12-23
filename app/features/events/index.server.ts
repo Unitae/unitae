@@ -2,7 +2,6 @@
 
 export { releaseAccountEvents } from './server/account-events.server'
 export { DUTY_SLOT, ITEM_SLOT, kindOfSlot, type PartRoleKind } from './server/allowed-roles.server'
-export { type LastWeekMeeting, listLastWeekAttendance, listMeetingsUnderWay } from './server/attendance.queries'
 export { audienceChoices } from './server/audience-choices.queries'
 export { createScheduleTemplate } from './server/create-schedule-template.server'
 export { getNextDaysOffs } from './server/days-off.server'
@@ -11,7 +10,13 @@ export { deleteScheduleTemplate } from './server/delete-schedule-template.server
 export { deleteTemplate } from './server/delete-template.server'
 export { duplicateScheduleTemplate } from './server/duplicate-schedule-template.server'
 export { duplicateTemplate } from './server/duplicate-template.server'
-export { audienceOf, audienceRefusalMessage, setKindAudience } from './server/event-audience.server'
+export {
+  audienceOf,
+  audienceRefusalMessage,
+  newAudience,
+  setKindAudience,
+  writeAudience,
+} from './server/event-audience.server'
 export {
   type FieldAnswer,
   type FieldAnswerRefusal,
@@ -37,6 +42,7 @@ export {
   templateItemBelongsToTemplate,
   templateOfItem,
 } from './server/events-auth.server'
+export { lockTemplates } from './server/give-programme.server'
 export {
   asEventPart,
   asEventServicePart,
@@ -96,6 +102,12 @@ export { getPartPresetById, listPartPresets, listPartPresetsForSettings } from '
 export { createPartPreset, deletePartPreset, updatePartPreset } from './server/part-presets.server'
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
 export { cancelNoticesOfGroup } from './server/pending-notices.server'
+export {
+  type CreationContext,
+  ProgrammeExistsError,
+  refuseSecondOnDay,
+  refuseWrongHours,
+} from './server/programme-creation.server'
 export { answersForProgrammesOf, responsibilitiesOf } from './server/programme-responsibilities-of.server'
 export { reanchorEmptyMeetings } from './server/reanchor-meetings.server'
 export { extendRecurringEvents, syncRecurringKinds } from './server/recurring-events.server'

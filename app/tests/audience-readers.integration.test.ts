@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { listLastWeekAttendance, listServiceYearAttendance } from '~/features/attendance/index.server'
 import { getNextMeeting } from '~/features/dashboard/server/dashboard.server'
 import { getUpcomingAssignments } from '~/features/dashboard/server/get-upcoming-assignments.server'
 import { listBoardItems } from '~/features/display-board/server/board-reading.queries'
@@ -10,7 +11,6 @@ import {
   getDynamicPreview,
 } from '~/features/display-board/server/dynamic-documents.server'
 import { programmeScheduleChoices } from '~/features/display-board/server/programme-schedule-choices.queries'
-import { listLastWeekAttendance, listServiceYearAttendance } from '~/features/events/server/attendance.queries'
 import { listCongregationAbsences } from '~/features/events/server/days-off.queries'
 import { type EventViewer, eventViewer, NO_ACCOUNT, seesEvent } from '~/features/events/server/event-visibility.server'
 import { listExternalSpeakerCadence } from '~/features/events/server/list-external-speaker-cadence.server'

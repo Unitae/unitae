@@ -1,4 +1,5 @@
 import { redirect } from 'react-router'
+import { eventHasAttendance } from '~/features/attendance/index.server'
 import { resolveProgrammeLink } from '~/features/display-board/index.server'
 import { isAwaitingProgramme, programmeAwaits, programmeTemplate } from '~/features/events/model/empty-meetings'
 import { maySeeSchedule } from '~/features/events/model/programme-access'
@@ -6,7 +7,6 @@ import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.t
 import { responsibleForPage } from '~/features/events/model/schedule-responsible'
 import { isStudentSlipPart } from '~/features/events/model/student-slip'
 import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
-import { eventHasAttendance } from '~/features/events/server/attendance.queries'
 import { buildRoomShareTexts, buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
 import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
 import { kindChangeOptions } from '~/features/events/server/event-kind-change.server'

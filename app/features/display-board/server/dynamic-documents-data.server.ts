@@ -1,3 +1,4 @@
+import { type LastWeekMeeting, listLastWeekAttendance } from '~/features/attendance/index.server'
 import {
   DynamicType,
   parseEventsListConfig,
@@ -9,7 +10,7 @@ import { fetchOrganigramDocument } from '~/features/display-board/server/organig
 import { keepChosenSchedules, kindsShowingProgramme } from '~/features/display-board/server/programme-schedules.server'
 import { tableDocument } from '~/features/display-board/server/table-document.server'
 import { type WeekAgendaReader, weekAgendaDocument } from '~/features/display-board/server/week-agenda-document.server'
-import { type EventViewer, type LastWeekMeeting, listLastWeekAttendance } from '~/features/events/index.server'
+import type { EventViewer } from '~/features/events/index.server'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { getBoolSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'

@@ -1,4 +1,4 @@
-import { attendanceRights } from '~/features/events'
+import { attendanceRights } from '~/features/attendance'
 import { canEnterPublishersArea, canRecordAnyActivity } from '~/features/publishers'
 import { canEnterTerritoriesArea } from '~/features/territories'
 import { Permission } from '~/shared/types/permission'

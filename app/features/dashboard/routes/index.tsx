@@ -1,3 +1,4 @@
+import { AttendanceEntryCard } from '~/features/attendance'
 import { dashboardCreations } from '~/features/dashboard/model/dashboard-creations'
 import { loadDashboard } from '~/features/dashboard/server/load-dashboard.server'
 import { AbsencesSection } from '~/features/dashboard/ui/AbsencesSection'
@@ -9,7 +10,6 @@ import { SetupChecklist } from '~/features/dashboard/ui/SetupChecklist'
 import { UpcomingAssignmentsSection } from '~/features/dashboard/ui/UpcomingAssignmentsSection'
 import { UrgentList } from '~/features/dashboard/ui/UrgentList'
 import { hasWideColumn, WideColumn } from '~/features/dashboard/ui/WideColumn'
-import { AttendanceEntryCard } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,

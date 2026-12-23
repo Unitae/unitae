@@ -1,8 +1,7 @@
 import { index, layout, prefix, type RouteConfig, route } from '@react-router/dev/routes'
-
+import { attendanceRoutes } from './features/attendance/attendance.routes'
 import { authenticationRoutes } from './features/authentication/authentication.routes'
 import { demoEntryRoutes, demoRoutes } from './features/demo/demo.routes'
-import { attendanceRoutes } from './features/events/attendance.routes'
 import { daysOffRoutes } from './features/events/days-off.routes'
 import { programsRoutes } from './features/events/programs.routes'
 import { helpRoutes } from './features/help/help.routes'

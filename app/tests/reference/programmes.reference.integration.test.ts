@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import {
   countsAnyMeeting,
   listAttendanceServiceYears,
@@ -8,7 +7,8 @@ import {
   listMeetingsUnderWay,
   listServiceYearAttendance,
   nextCountedMeeting,
-} from '~/features/events/server/attendance.queries'
+} from '~/features/attendance/index.server'
+import { getDynamicDocumentData } from '~/features/display-board/server/dynamic-documents.server'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import {
   canManageAnyProgram,

@@ -128,7 +128,7 @@ vi.mock('~/features/events/server/schedule-rights.server', () => ({
     ),
 }))
 
-vi.mock('~/features/events/server/attendance.queries', () => ({ eventHasAttendance: () => Promise.resolve(false) }))
+vi.mock('~/features/attendance/index.server', () => ({ eventHasAttendance: () => Promise.resolve(false) }))
 vi.mock('~/features/events/server/assignment-candidates.server', () => ({
   buildAssignmentCandidates: () => Promise.resolve({ partCandidates: {}, serviceCandidates: {} }),
 }))
