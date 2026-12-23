@@ -77,7 +77,7 @@ export async function publishableScheduleIds(
   return new Set(schedules.map(schedule => schedule.id))
 }
 
-async function eventWithSchedules(db: TransactionClient, eventId: number, congregationId: number) {
+function eventWithSchedules(db: TransactionClient, eventId: number, congregationId: number) {
   return db.event.findFirst({
     where: { id: eventId, congregationId },
     select: {

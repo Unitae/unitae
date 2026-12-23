@@ -116,7 +116,8 @@
                 "**/*.test.ts",
                 "**/*.test.tsx",
                 "**/*.integration.test.ts",
-                "**/*.spec.ts"
+                "**/*.spec.ts",
+                "app/tests/**"
             ],
             "linter": {
                 "rules": {
@@ -124,7 +125,8 @@
                         "useNamingConvention": "off",
                         "noNonNullAssertion": "off"
                     },
-                    "correctness": { "useHookAtTopLevel": "off" }
+                    "correctness": { "useHookAtTopLevel": "off" },
+                    "suspicious": { "useAwait": "off" }
                 }
             }
         }

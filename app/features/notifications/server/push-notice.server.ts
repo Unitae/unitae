@@ -87,7 +87,7 @@ export async function pushNotice(
       publicKey: keys.publicKey,
       privateKey: keys.privateKey,
     }
-    const sends = targets.map(async target => {
+    const sends = targets.map(target => {
       const device = { ...target, congregationId: notice.congregationId }
       if (target.vapidKey !== keys.publicKey) return forget(db, device, 'other keys')
       if (!isPushEndpoint(target.endpoint)) return forget(db, device, 'not a push service')

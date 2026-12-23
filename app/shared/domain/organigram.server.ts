@@ -27,7 +27,7 @@ async function requireRole(db: TransactionClient, roleId: number, congregationId
 }
 
 /** Every flagged role, flat — small enough that the tree derivations run in memory. */
-async function treeLinks(db: TransactionClient, congregationId: number): Promise<TreeLink[]> {
+function treeLinks(db: TransactionClient, congregationId: number): Promise<TreeLink[]> {
   return db.role.findMany({
     where: { congregationId, showInOrganigram: true },
     select: { id: true, parentRoleId: true },
