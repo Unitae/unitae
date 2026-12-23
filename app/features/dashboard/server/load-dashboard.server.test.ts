@@ -30,7 +30,7 @@ vi.mock('~/shared/auth/permissions.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/shared/auth/permissions.server')>()),
   resolveEffectiveRoleIds: vi.fn(),
 }))
-vi.mock('~/features/events/index.server', () => ({ listMeetingsUnderWay: vi.fn() }))
+vi.mock('~/features/attendance/index.server', () => ({ listMeetingsUnderWay: vi.fn() }))
 vi.mock('~/features/events/server/event-visibility.server', () => ({
   eventViewer: () => Promise.resolve({ prepares: true }),
 }))
@@ -54,7 +54,7 @@ const { hasHeldTerritory } = await import('./has-held-territory.server')
 const { hasCalendarFeed } = await import('./has-calendar-feed.server')
 const { getGroup } = await import('~/features/publishers/server/groups.server')
 const { resolveEffectiveRoleIds } = await import('~/shared/auth/permissions.server')
-const { listMeetingsUnderWay } = await import('~/features/events/index.server')
+const { listMeetingsUnderWay } = await import('~/features/attendance/index.server')
 const { responsibleKindIds } = await import('~/features/events/server/schedule-rights.server')
 
 /**

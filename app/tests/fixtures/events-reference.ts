@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { type Prisma, PrismaClient } from '~/database/generated/client'
+import { writeAttendanceCount } from '~/features/attendance/server/attendance.aggregate'
 import { EventTemplateKey } from '~/features/events/model/event-template.type'
 import { PartPresetScope } from '~/features/events/model/part-preset.type'
 import { daysOnWeekday } from '~/features/events/model/programme-dates'
@@ -10,7 +11,6 @@ import {
   setTemplatePartAllowedRoles,
   setTemplateServicePartAllowedRoles,
 } from '~/features/events/server/allowed-roles.server'
-import { writeAttendanceCount } from '~/features/events/server/attendance.aggregate'
 import { createDayOff } from '~/features/events/server/days-off.server'
 import { assignPart, assignServicePart } from '~/features/events/server/event-part-assignments.server'
 import { publishEvent } from '~/features/events/server/event-publishing.server'

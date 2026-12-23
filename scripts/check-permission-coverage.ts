@@ -64,7 +64,7 @@ const AUTH_HELPER_RE = new RegExp(`\\b(?:${AUTH_HELPERS.join('|')})\\s*\\(([^)]*
 export const POLICY_HELPERS: Record<string, string> = {
   reportAccess: 'app/features/publishers/model/group-activity-access.ts',
   // The attendance page and its write action refuse whoever holds neither entry right.
-  attendanceRights: 'app/features/events/model/attendance-access.ts',
+  attendanceRights: 'app/features/attendance/model/attendance-access.ts',
   // Filling a schedule: « Attribuer » or « Gérer », else its template's responsible. Takes a `can` closure.
   canFillSchedule: 'app/features/events/server/schedule-rights.server.ts',
   // The event-level rules, each naming the permission it decides.

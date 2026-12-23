@@ -1,9 +1,9 @@
 # Meeting Attendance
 
 Meeting attendance: the two counts taken at every meeting, the figures the secretary reports to the branch,
-and the meetings created ahead so there is always one to count. Code lives in `features/events` (attendance, recurring
-events, untouched events), with an entry card on the dashboard and a line on the board's program document. The
-events themselves are described in [Events](./events.md).
+and the meetings created ahead so there is always one to count. Code lives in `features/attendance`, on top of
+`features/events` (recurring events, untouched events), with an entry card on the dashboard and a line on the
+board's program document. The events themselves are described in [Events](./events.md).
 
 ## Counts
 
@@ -48,7 +48,7 @@ Three permissions, granted only from “Roles and permissions” (category “Me
 | `can-correct-attendance` | Change any count at any time (requires `can-view-attendance`). |
 | `can-view-attendance` | The service-year page: figures, history, exports. |
 
-The rule is `events/model/attendance-access.ts` (`entryWindow`, `canWriteCount`, `attendanceRights`):
+The rule is `attendance/model/attendance-access.ts` (`entryWindow`, `canWriteCount`, `attendanceRights`):
 
 | Situation | Recorder | Corrector |
 |---|---|---|
@@ -74,7 +74,7 @@ The entry window runs from the event's `startDate` to the end of its local day (
 
 ## Figures
 
-`events/model/attendance-stats.ts` and `attendance-report.ts`:
+`attendance/model/attendance-stats.ts` and `attendance-report.ts`:
 
 - A meeting belongs to the month of its local start day; service years run September to August.
 - Monthly average = total of complete meetings ÷ their number. A year's average is its total over its meetings, never an
@@ -104,12 +104,12 @@ are created.
   moving untouched events lock the type's row first (`lockTemplates`, in id order), so each sees what the others made:
   an event by hand is refused on a day the type already has one, and the job makes no second one beside an event at a
   repetition's exact hours (at other hours it is an event of its own).
-  `recurring-events-race.integration.test.ts` runs the job and a creation together.
+  `events/server/recurring-events-race.integration.test.ts` runs the job and a creation together.
 
 ### Untouched events
 
-`UNTOUCHED_EVENT` (`untouched-event-filter.ts`, and `isUntouched` for an event already read): created by the
-recurring-events job (`origin` “job”), no attendance, not `changedOnce`, and nothing it holds ever changed by a
+`UNTOUCHED_EVENT` (`events/server/untouched-event-filter.ts`, and `isUntouched` for an event already read): created
+by the recurring-events job (`origin` “job”), no attendance, not `changedOnce`, and nothing it holds ever changed by a
 person. That last part is a mark the database keeps, `Event.contentChangedAt`, set by a trigger on the tables holding
 an event's content (items, who may take them or holds them in a room, schedules and their rooms, answers). Only
 untouched events are touched automatically:
@@ -132,13 +132,13 @@ The program list shows meetings without a program as “<type name> · No progra
 ## Meetings added or removed from attendance
 
 A congregation that starts using Unitae during the service year, or that never created some meetings, still needs
-their counts. `events/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) add and remove
+their counts. `attendance/server/attendance-meetings.server.ts` lets correctors (`can-correct-attendance`) add and remove
 meetings apart from any schedule:
 
 - **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, from
   1 September 2000 (`FIRST_MEETING_DAY`, checked by the route's schema, not by `addMeeting`). Its hours are the ones given, else those of its type's repetition on that weekday, the one in force that day or
   else the closest in time, as a congregation arriving in Unitae repeats the meetings it already held (`hoursOn`, in
-  `model/kind-habit.ts`); with no repetition on that weekday, they must be given. It is made with no schedule, takes its type's
+  `events/model/kind-habit.ts`); with no repetition on that weekday, they must be given. It is made with no schedule, takes its type's
   audience and has `origin = 'attendance'`. A program can still be created on its page. A day the type already has a
   meeting on is refused, naming it, as creating an event by hand is (`refuseSecondOnDay`).
 - **The job** never creates it again or a second one beside it: it creates only after each repetition's high-water

@@ -1,4 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { attendanceRights } from '~/features/attendance'
+import { listMeetingsUnderWay } from '~/features/attendance/index.server'
 import { type DashboardVisibility, dashboardVisibility } from '~/features/dashboard/model/dashboard-visibility'
 import { type GroupSummary, summarizeGroup } from '~/features/dashboard/model/group-summary'
 import {
@@ -20,8 +22,6 @@ import { getUpcomingAssignments } from '~/features/dashboard/server/get-upcoming
 import { hasCalendarFeed } from '~/features/dashboard/server/has-calendar-feed.server'
 import { hasHeldTerritory } from '~/features/dashboard/server/has-held-territory.server'
 import { nextMeetingForViewer } from '~/features/dashboard/server/next-meeting-for-viewer.server'
-import { attendanceRights } from '~/features/events'
-import { listMeetingsUnderWay } from '~/features/events/index.server'
 import { eventViewer } from '~/features/events/server/event-visibility.server'
 import { fillsEverySchedule, responsibleKindIds } from '~/features/events/server/schedule-rights.server'
 import { getGroup } from '~/features/publishers/server/groups.server'

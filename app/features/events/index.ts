@@ -7,8 +7,6 @@ export {
   partAllowedRolesToWrite,
 } from './model/allowed-roles-write'
 export { ASSIGNEE_TEXT_MAX, cleanAssigneeText } from './model/assignee-text'
-export { attendanceRights } from './model/attendance-access'
-export type { AttendanceEntry, AttendanceViewer } from './model/attendance-entry'
 export {
   ATTENDANCE_KINDS,
   AttendanceKind,
@@ -28,11 +26,11 @@ export {
   withHolder,
 } from './model/duty-holder'
 export { type ProgrammeTemplateCounts, programmeTemplate } from './model/empty-meetings'
-export { formatEventWhen, MAX_KIND_DAYS } from './model/event-days'
+export { eventDatesOf, formatEventWhen, MAX_KIND_DAYS } from './model/event-days'
 export { EVENT_FORMATS, type EventFormatValue, isEventFormat } from './model/event-format.type'
 export { EVENT_ORIGINS, EventOrigin, isEventOrigin } from './model/event-origin.type'
 export { EventStatus } from './model/event-status.type'
-export { EventTemplateKey, isSystemTemplate } from './model/event-template.type'
+export { EventTemplateKey, isSystemTemplate, SYSTEM_TEMPLATE_KEYS } from './model/event-template.type'
 export { groupPartsBySlot } from './model/group-parts-by-slot'
 export type { KindDeletion } from './model/kind-deletion.type'
 export {
@@ -50,7 +48,7 @@ export {
   type KindFieldType,
   normalisedLine,
 } from './model/kind-field.type'
-export { type KindHabit, kindHabit } from './model/kind-habit'
+export { closestOn, type HabitRule, hoursOn, type KindHabit, kindHabit } from './model/kind-habit'
 export type { MemberAbsence, MemberAssignment } from './model/member-engagement.type'
 export { resolvePartCapability } from './model/part-capability'
 export { type PartPlaces, type PartRoom, roomLabel } from './model/part-places'
@@ -125,8 +123,8 @@ export { COUNTED_EVENT, COUNTED_KIND, eventShowsSchedules, SHOWN_ON_SCHEDULES, V
 export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
 export { type WorkbookInput, workbookSchema } from './schemas/workbook.schema'
-export { AttendanceEntryCard } from './ui/AttendanceEntryCard'
 export { AudienceField } from './ui/AudienceField'
+export { FieldError } from './ui/creation/creation-fields'
 export { dutyHolderTags } from './ui/duty-holder-tags'
 export {
   EventProgrammePanel,

@@ -2,7 +2,8 @@
 
 What is on the congregation's calendar and what is prepared for it: event types, repetitions, events, their schedules,
 and the items a schedule holds. Code lives in `features/events` (server, model, ui and routes), with the event
-surfaces in `features/dashboard`, `features/display-board` and `features/settings`.
+surfaces in `features/dashboard`, `features/display-board`, `features/settings` and `features/attendance` (the
+attendance pages, see [Meeting Attendance](./meeting-attendance.md)).
 
 Vocabulary, as the UI names it (in French, English and Portuguese; the code's name is in brackets):
 
