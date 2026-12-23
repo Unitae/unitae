@@ -1,8 +1,9 @@
 import { index, layout, prefix, type RouteConfig, route } from '@react-router/dev/routes'
+import { daysOffRoutes } from './features/absences/days-off.routes'
+import { programmeAbsencesRoutes } from './features/absences/programme-absences.routes'
 import { attendanceRoutes } from './features/attendance/attendance.routes'
 import { authenticationRoutes } from './features/authentication/authentication.routes'
 import { demoEntryRoutes, demoRoutes } from './features/demo/demo.routes'
-import { daysOffRoutes } from './features/events/days-off.routes'
 import { programsRoutes } from './features/events/programs.routes'
 import { helpRoutes } from './features/help/help.routes'
 import { speakersRoutes } from './features/speakers/speakers.routes'
@@ -186,6 +187,7 @@ export default [
     ...helpRoutes,
     ...demoRoutes,
     ...programsRoutes,
+    ...programmeAbsencesRoutes,
     ...speakersRoutes,
     ...attendanceRoutes,
     ...territoryManagementRoutes,

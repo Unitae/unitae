@@ -145,8 +145,8 @@ export const ALLOWLIST: Record<string, string> = {
   'app/features/notifications/routes/inbox.tsx': "marks the caller's own notices read",
   'app/features/notifications/routes/preferences.tsx': "edits the caller's own notification preferences",
   'app/features/dashboard/routes/dismiss-onboarding.tsx': "closes the caller's own dashboard checklist",
-  'app/features/events/routes/days-off/new.tsx': "records the caller's own absence",
-  'app/features/events/routes/days-off/delete.tsx': "deletes the caller's own absence (ownership checked)",
+  'app/features/absences/routes/days-off/new.tsx': "records the caller's own absence",
+  'app/features/absences/routes/days-off/delete.tsx': "deletes the caller's own absence (ownership checked)",
   'app/shell/consent.tsx': "records the caller's own consent",
   'app/features/demo/routes/switch-role.tsx':
     'demo copies only (404 elsewhere): every login there is invented, and any visitor may try each role',

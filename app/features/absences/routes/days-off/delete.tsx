@@ -1,8 +1,7 @@
 import { redirect } from 'react-router'
-
+import { formatAbsencePeriod } from '~/features/absences/model/absence'
+import { deleteDayOff } from '~/features/absences/server/days-off.server'
 import { commitSession, getSession } from '~/features/authentication/index.server'
-import { formatAbsencePeriod } from '~/features/events/model/absence'
-import { deleteDayOff } from '~/features/events/server/days-off.server'
 import * as m from '~/i18n/paraglide/messages'
 import { congregationContext, currentAccountContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import { requireParamId } from '~/shared/utils/params.server'

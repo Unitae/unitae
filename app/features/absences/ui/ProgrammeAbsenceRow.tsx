@@ -1,8 +1,8 @@
 import { Status, Tag } from '@unitae/ui'
 import { Link } from 'react-router'
 
-import { absenceDays, absenceLength, formatAbsencePeriod } from '~/features/events/model/absence'
-import type { ProgrammeAbsence, ProgrammeAbsenceConflict } from '~/features/events/model/programme-absence.type'
+import { absenceDays, absenceLength, formatAbsencePeriod } from '~/features/absences/model/absence'
+import type { ProgrammeAbsence, ProgrammeAbsenceConflict } from '~/features/absences/model/programme-absence.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { DateChip } from '~/shared/ui/DateChip'

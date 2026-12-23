@@ -1882,7 +1882,7 @@ model NotificationPreference {
 /// when the declaring account had one, the account otherwise (CHECK: one of the two). Every list reads this row.
 model Absence {
   id        Int      @id @default(autoincrement())
-  // Copied as stored: legacy rows sit at midnight UTC (app/features/events/model/absence.ts).
+  // Copied as stored: legacy rows sit at midnight UTC (app/features/absences/model/absence.ts).
   startDate DateTime
   endDate   DateTime
   note      String   @default("")

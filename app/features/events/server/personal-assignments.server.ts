@@ -1,4 +1,5 @@
 import type { Absence, Event } from '~/database/generated/client'
+import { absencesOf } from '~/features/absences/index.server'
 import { programmeLinkResolver } from '~/features/display-board/index.server'
 import {
   dutyText,
@@ -10,7 +11,6 @@ import { DUTY_HELD_FOR, DUTY_HOLDER_SELECT } from '~/features/events/model/duty-
 import { roomLabel } from '~/features/events/model/part-places'
 import { heldBy } from '~/features/events/model/part-rooms'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
-import { absencesOf } from '~/features/events/server/absences.queries'
 import { type AudienceEvent, audienceEventsOf } from '~/features/events/server/audience-feed.queries'
 import { eventViewer } from '~/features/events/server/event-visibility.server'
 import {

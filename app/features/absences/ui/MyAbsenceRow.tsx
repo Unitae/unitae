@@ -2,8 +2,8 @@ import { Status, Tag } from '@unitae/ui'
 import { CalendarOff, Trash2 } from 'lucide-react'
 import { Form } from 'react-router'
 
-import { absenceDays, absenceLength, conflictWarning, formatAbsencePeriod } from '~/features/events/model/absence'
-import type { UserConflictInRange } from '~/features/events/server/list-user-conflicts-in-range.server'
+import { absenceDays, absenceLength, conflictWarning, formatAbsencePeriod } from '~/features/absences/model/absence'
+import type { UserConflictInRange } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   AlertDialog,

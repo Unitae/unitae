@@ -16,7 +16,7 @@ vi.mock('~/shared/infra/db.server', async () => {
   }
 })
 
-vi.mock('~/features/events/server/days-off.server', () => ({
+vi.mock('~/features/absences/server/days-off.server', () => ({
   getNextDaysOffs: vi.fn(),
 }))
 
@@ -37,7 +37,7 @@ const { getUserTerritories, getBoardDocuments, getNextMeeting, getUpcomingAbsenc
   await import('./dashboard.server')
 const { unscopedDb } = await import('~/shared/infra/db.server')
 const db = itemMockParts(unscopedDb)
-const { getNextDaysOffs } = await import('~/features/events/server/days-off.server')
+const { getNextDaysOffs } = await import('~/features/absences/server/days-off.server')
 const { listBoardItems, resolveProgrammeLink } = await import('~/features/display-board/index.server')
 
 const CONGREGATION_ID = 7

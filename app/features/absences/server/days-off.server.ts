@@ -1,5 +1,5 @@
-import { absencesOf } from '~/features/events/server/absences.queries'
-import { refreshConflictFlags } from '~/features/events/server/refresh-conflict-flags.server'
+import { absencesOf } from '~/features/absences/server/absences.queries'
+import { refreshConflictFlags } from '~/features/events/index.server'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 

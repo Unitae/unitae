@@ -1,19 +1,19 @@
-import type { AssignKind } from '~/features/events/model/reassign'
-import { ScheduleStatus } from '~/features/events/model/schedule.type'
-import { absencesOf } from '~/features/events/server/absences.queries'
-import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
+import { absencesOf } from '~/features/absences/server/absences.queries'
+import type { AssignKind } from '~/features/events'
+import { ScheduleStatus } from '~/features/events'
 import {
+  type EventViewer,
+  ITEM_ROOMS,
+  listUserConflictsInRange,
+  PART_CONFLICT_OF,
   PART_ITEMS,
   PART_ITEMS_BY_DATE,
   publicItemId,
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
-} from '~/features/events/server/item-projection.server'
-import { ITEM_ROOMS, PART_CONFLICT_OF } from '~/features/events/server/item-rooms.queries'
-import {
-  listUserConflictsInRange,
+  seenBy,
   type UserConflictInRange,
-} from '~/features/events/server/list-user-conflicts-in-range.server'
+} from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 export interface MyAbsence {

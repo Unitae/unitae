@@ -74,12 +74,13 @@ app/
 ├── root.tsx, entry.*, routes.ts, tailwind.css   # App shell
 ├── shell/                    # Shell routes (health, consent, privacy, suspended, cron.*)
 ├── features/
+│   ├── absences/             # Members' days off: the absence form, my absences, the programme absences page
 │   ├── authentication/       # Login, session, password reset, consent, profile
 │   ├── attendance/           # Meeting attendance: counts at each meeting, S-88 card, branch report, meetings added or removed afterwards
 │   ├── congregation/         # Custom role CRUD (congregation/roles/*)
 │   ├── dashboard/            # Dashboard stats and urgent items
 │   ├── display-board/        # Document management, PDF upload, dynamic docs
-│   ├── events/               # Absences, meeting events, programme assignments, recurring meetings
+│   ├── events/               # Meeting events, programme assignments, recurring meetings
 │   ├── help/                 # In-app help articles (content/{fr,en,pt-PT}), the “?” entry points
 │   ├── notifications/        # Notification events, preferences, flush worker
 │   ├── publishers/           # Publisher CRUD, groups, activity reports

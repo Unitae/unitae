@@ -1,4 +1,4 @@
-import type { ConflictAction } from './reassign'
+import type { ConflictAction } from '~/features/events'
 
 /** An assignment falling during an absence, as the absences page shows it. */
 export interface ProgrammeAbsenceConflict {

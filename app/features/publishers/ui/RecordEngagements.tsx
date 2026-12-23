@@ -2,7 +2,7 @@ import { Panel, Status } from '@unitae/ui'
 import { CalendarOff } from 'lucide-react'
 import { Link } from 'react-router'
 
-import type { MemberAbsence } from '~/features/events'
+import type { MemberAbsence } from '~/features/absences'
 import type { RecordAssignment } from '~/features/publishers/model/record-engagements'
 import { TerritoryKindKey } from '~/features/territories'
 import * as m from '~/i18n/paraglide/messages'

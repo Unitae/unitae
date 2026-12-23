@@ -21,7 +21,7 @@ const { seedDefaultTemplates } = await import('~/features/events/index.server')
 const { assignPart, unassignPart } = await import('./event-part-assignments.server')
 const { refreshConflictFlags } = await import('./refresh-conflict-flags.server')
 const { deleteExternalSpeaker } = await import('~/features/speakers/server/external-speakers.server')
-const { listCongregationAbsences } = await import('./days-off.queries')
+const { listCongregationAbsences } = await import('~/features/absences/index.server')
 
 class Rollback extends Error {}
 

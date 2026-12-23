@@ -1,4 +1,5 @@
-import type { MemberAbsence, MemberAssignment } from '~/features/events/model/member-engagement.type'
+import type { MemberAbsence } from '~/features/absences'
+import type { MemberAssignment } from '~/features/events/model/member-engagement.type'
 import { VISIBLE_ITEM } from '~/features/events/model/visibility'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import {

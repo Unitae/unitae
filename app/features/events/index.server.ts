@@ -4,7 +4,6 @@ export { releaseAccountEvents } from './server/account-events.server'
 export { DUTY_SLOT, ITEM_SLOT, kindOfSlot, type PartRoleKind } from './server/allowed-roles.server'
 export { audienceChoices } from './server/audience-choices.queries'
 export { createScheduleTemplate } from './server/create-schedule-template.server'
-export { getNextDaysOffs } from './server/days-off.server'
 export { deleteEvent } from './server/delete-events.server'
 export { deleteScheduleTemplate } from './server/delete-schedule-template.server'
 export { deleteTemplate } from './server/delete-template.server'
@@ -89,6 +88,7 @@ export {
   removeKindScheduleTemplate,
   setKindScheduleTemplateInForm,
 } from './server/kind-schedule-templates.server'
+export { listUserConflictsInRange, type UserConflictInRange } from './server/list-user-conflicts-in-range.server'
 export {
   findLastAssignmentsForMembers,
   findNextAbsencesForMembers,
@@ -111,6 +111,7 @@ export {
 export { answersForProgrammesOf, responsibilitiesOf } from './server/programme-responsibilities-of.server'
 export { reanchorEmptyMeetings } from './server/reanchor-meetings.server'
 export { extendRecurringEvents, syncRecurringKinds } from './server/recurring-events.server'
+export { refreshConflictFlags } from './server/refresh-conflict-flags.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
 export { resolveExternalSpeakerCadence } from './server/resolve-external-speaker-cadence.server'
 export {

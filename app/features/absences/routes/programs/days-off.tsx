@@ -1,11 +1,16 @@
 import { redirect, type ShouldRevalidateFunctionArgs } from 'react-router'
-
-import { listPeriod, selectedPreset } from '~/features/events/model/list-period'
-import { assignKey, conflictAction, type ReassignRights, reassignHref } from '~/features/events/model/reassign'
-import { congregationHasAbsences, listCongregationAbsences } from '~/features/events/server/days-off.queries'
-import { eventViewerOf } from '~/features/events/server/event-visibility.server'
-import { PeriodMenu } from '~/features/events/ui/PeriodMenu'
-import { ProgrammeAbsences } from '~/features/events/ui/ProgrammeAbsences'
+import { congregationHasAbsences, listCongregationAbsences } from '~/features/absences/server/days-off.queries'
+import { ProgrammeAbsences } from '~/features/absences/ui/ProgrammeAbsences'
+import {
+  assignKey,
+  conflictAction,
+  listPeriod,
+  PeriodMenu,
+  type ReassignRights,
+  reassignHref,
+  selectedPreset,
+} from '~/features/events'
+import { eventViewerOf } from '~/features/events/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { resolveEffectiveRoleIds } from '~/shared/auth/permissions.server'
 import {

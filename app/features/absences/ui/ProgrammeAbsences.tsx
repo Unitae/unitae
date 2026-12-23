@@ -1,9 +1,9 @@
 import { Panel, Status } from '@unitae/ui'
 import { CalendarOff } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
-
-import type { ListPeriod, PeriodPreset } from '~/features/events/model/list-period'
-import type { ProgrammeAbsence } from '~/features/events/model/programme-absence.type'
+import type { ProgrammeAbsence } from '~/features/absences/model/programme-absence.type'
+import type { ListPeriod, PeriodPreset } from '~/features/events'
+import { formatDay, matchesName, periodWeeks, WeeksHint, weekOf } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { EmptyState } from '~/shared/ui/EmptyState'
@@ -11,9 +11,6 @@ import { ListToolbar } from '~/shared/ui/ListToolbar'
 import { QuickViews } from '~/shared/ui/QuickViews'
 import { SearchInput } from '~/shared/ui/SearchInput'
 import { AbsenceWeekList } from './AbsenceWeekList'
-import { formatDay } from './PeriodMenu'
-import { matchesName, periodWeeks, weekOf } from './period-weeks'
-import { WeeksHint } from './WeeksHint'
 
 interface ProgrammeAbsencesProps {
   absences: ProgrammeAbsence[]

@@ -1,4 +1,5 @@
-import type { MemberAbsence, MemberAssignment } from '~/features/events'
+import type { MemberAbsence } from '~/features/absences'
+import type { MemberAssignment } from '~/features/events'
 
 export interface RecordAssignment extends MemberAssignment {
   /** A service slot (sound, microphones…) rather than a programme part. */

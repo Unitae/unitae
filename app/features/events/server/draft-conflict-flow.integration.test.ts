@@ -12,7 +12,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import { createDayOff, deleteDayOff } from '~/features/events/server/days-off.server'
+import { createDayOff, deleteDayOff } from '~/features/absences/server/days-off.server'
 import { publishEvent } from '~/features/events/server/event-publishing.server'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 

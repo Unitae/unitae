@@ -24,7 +24,7 @@ vi.mock('~/shared/infra/logger.server', () => {
 
 const asked = vi.hoisted(() => ({ from: null as Date | null, to: null as Date | null }))
 
-vi.mock('~/features/events/server/days-off.queries', () => ({
+vi.mock('~/features/absences/server/days-off.queries', () => ({
   congregationHasAbsences: () => Promise.resolve(true),
   listCongregationAbsences: (_db: unknown, { from, to }: { from: Date; to: Date }) => {
     asked.from = from
