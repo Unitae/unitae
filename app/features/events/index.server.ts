@@ -26,21 +26,8 @@ export {
   getTemplates,
   updateTemplate,
 } from './server/event-templates.server'
-export {
-  type EventViewer,
-  eventViewer,
-  eventViewerOf,
-  NO_ACCOUNT,
-  seenBy,
-  seenEventIds,
-  shownOnSchedules,
-} from './server/event-visibility.server'
-export {
-  postedIdOf,
-  type TemplateItemOf,
-  templateItemBelongsToTemplate,
-  templateOfItem,
-} from './server/events-auth.server'
+export { type EventViewer, eventViewerOf, NO_ACCOUNT, seenBy, shownOnSchedules } from './server/event-visibility.server'
+export { postedIdOf, type TemplateItemOf, templateOfItem } from './server/events-auth.server'
 export { lockTemplates } from './server/give-programme.server'
 export {
   asEventPart,
@@ -65,13 +52,7 @@ export {
   MAX_KIND_DAYS,
   setKindDuration,
 } from './server/kind-duration.server'
-export {
-  type EventFact,
-  eventFactsOf,
-  eventFieldForm,
-  eventFieldValuesOf,
-  kindFieldsOf,
-} from './server/kind-fields.queries'
+export { eventFieldForm, kindFieldsOf } from './server/kind-fields.queries'
 export {
   createKindField,
   deleteKindField,
@@ -80,7 +61,7 @@ export {
   updateKindField,
 } from './server/kind-fields.server'
 export { kindHabits } from './server/kind-habit.queries'
-export { type KindResponsibleRefusal, setEventKindResponsible } from './server/kind-responsible.server'
+export { setEventKindResponsible } from './server/kind-responsible.server'
 export {
   type AddKindScheduleTemplateRefusal,
   addKindScheduleTemplate,
@@ -98,7 +79,7 @@ export {
   type NextAbsence,
 } from './server/member-engagement.queries'
 export { eventsNotifications } from './server/notifications.server'
-export { getPartPresetById, listPartPresets, listPartPresetsForSettings } from './server/part-presets.queries'
+export { listPartPresets, listPartPresetsForSettings } from './server/part-presets.queries'
 export { createPartPreset, deletePartPreset, updatePartPreset } from './server/part-presets.server'
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
 export { cancelNoticesOfGroup } from './server/pending-notices.server'
@@ -115,17 +96,13 @@ export { refreshConflictFlags } from './server/refresh-conflict-flags.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
 export { resolveExternalSpeakerCadence } from './server/resolve-external-speaker-cadence.server'
 export {
-  answersForASchedule,
   canChangeEventsOfKind,
   canEditKindSettings,
   canEditProgrammeSchedules,
   canFillSchedule,
   responsibleKindIds,
 } from './server/schedule-rights.server'
-export {
-  listScheduleTemplatesForSettings,
-  type ScheduleTemplateSetting,
-} from './server/schedule-template-settings.queries'
+export { listScheduleTemplatesForSettings } from './server/schedule-template-settings.queries'
 export { updateScheduleTemplate } from './server/schedule-template-settings.server'
 export {
   applyKindResponsibles,
@@ -133,7 +110,6 @@ export {
   type KindResponsibleRoles,
 } from './server/schedule-templates.server'
 export { restoredScheduleOf } from './server/schedules.server'
-export { PART_PRESET_COUNT, seedDefaultPartPresets } from './server/seed-part-presets.server'
 export { seedDefaultTemplates } from './server/seed-templates.server'
 export { asSystemContent } from './server/system-content.server'
 export {
@@ -141,9 +117,6 @@ export {
   TEMPLATE_ITEM_SELECT,
   TEMPLATE_PART_ITEMS,
   TEMPLATE_SERVICE_ITEMS,
-  type TemplateItemRow,
-  type TemplatePartRead,
-  type TemplateServiceRead,
   templatePartsOf,
   templateServicesOf,
 } from './server/template-item-reads.server'
@@ -154,11 +127,10 @@ export {
   upsertTemplatePart,
   upsertTemplateServicePart,
 } from './server/template-items.server'
-export { type ItemOwner, ownerWhere } from './server/template-owner'
+export type { ItemOwner } from './server/template-owner'
 export {
   addTemplateRoom,
   deleteTemplateRoom,
-  type RoomAdd,
   renameTemplateRoom,
   reorderTemplateRooms,
   setTemplatePartRooms,
