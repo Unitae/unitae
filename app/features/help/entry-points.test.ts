@@ -39,8 +39,8 @@ const PINS: Record<string, string | string[]> = {
   'features/authentication/routes/user/security.tsx': 'password',
   'features/notifications/routes/preferences.tsx': 'notifications',
   'features/authentication/routes/user/privacy.tsx': 'my-data',
-  'features/events/routes/programs/external-speakers/list.tsx': 'external-speakers',
-  'features/events/routes/programs/external-speakers/ours.tsx': 'external-speakers',
+  'features/speakers/routes/programs/external-speakers/list.tsx': 'external-speakers',
+  'features/speakers/routes/programs/external-speakers/ours.tsx': 'external-speakers',
   'features/events/routes/programs/repetitions.tsx': 'repetitions',
   // Who may only enter attendance gets today's meetings; who may read it gets the service year and its exports.
   'features/events/routes/attendance/index.tsx': ['attendance-entry', 'attendance-s88'],

@@ -92,8 +92,6 @@ export {
   type NextAbsence,
 } from './server/member-engagement.queries'
 export { eventsNotifications } from './server/notifications.server'
-export { getOurSpeakerListPage } from './server/our-speakers.queries'
-export { removeOurSpeakerEntry } from './server/our-speakers.server'
 export { getPartPresetById, listPartPresets, listPartPresetsForSettings } from './server/part-presets.queries'
 export { createPartPreset, deletePartPreset, updatePartPreset } from './server/part-presets.server'
 export { clearPartPeopleOnItems } from './server/part-room-writes.server'
@@ -102,6 +100,7 @@ export { answersForProgrammesOf, responsibilitiesOf } from './server/programme-r
 export { reanchorEmptyMeetings } from './server/reanchor-meetings.server'
 export { extendRecurringEvents, syncRecurringKinds } from './server/recurring-events.server'
 export { reorderTemplateServices } from './server/reorder-services.server'
+export { resolveExternalSpeakerCadence } from './server/resolve-external-speaker-cadence.server'
 export {
   answersForASchedule,
   canChangeEventsOfKind,

@@ -82,6 +82,7 @@ app/
 │   ├── help/                 # In-app help articles (content/{fr,en,pt-PT}), the “?” entry points
 │   ├── notifications/        # Notification events, preferences, flush worker
 │   ├── publishers/           # Publisher CRUD, groups, activity reports
+│   ├── speakers/             # Visiting speakers: lists received, our list, speaker directory, PDF lists
 │   ├── settings/             # User management, congregation config, data transfer
 │   └── territories/          # Buildings, entrances, attributions, PDF, maps
 ├── shared/

@@ -1,8 +1,8 @@
 // Scores a read of a received speakers list against what the list really says, the way the person fixing it would
 // count: a speaker is right only when every field is; a wrong name counts as a missed speaker plus a row to delete.
-import { normalizeSpeakerName } from '~/features/events/model/speaker-congregation-name'
-import type { ParsedSpeakerList } from '~/features/events/model/speaker-list-parse'
 
+import type { ParsedSpeakerList } from '~/features/speakers'
+import { normalizeSpeakerName } from '~/features/speakers'
 /** A speaker as the list prints them. Phones and e-mails in any order. */
 export interface ExpectedSpeaker {
   name: string

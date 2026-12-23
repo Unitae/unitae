@@ -11,7 +11,7 @@ vi.mock('~/features/territories/index.server', () => ({
 vi.mock('~/features/publishers/index.server', () => ({
   memberAggregate: { anonymize: mockAnonymize },
 }))
-vi.mock('~/features/events/index.server', () => ({
+vi.mock('~/features/speakers/index.server', () => ({
   removeOurSpeakerEntry: mockRemoveOurSpeakerEntry,
 }))
 

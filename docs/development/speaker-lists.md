@@ -18,11 +18,11 @@ PDF ──pdf.js──▶ page layouts ──▶ lines in reading order ──�
 | Step | Files | Pure |
 |---|---|---|
 | Page layout: positioned text boxes, drawn shapes (path boxes, CTM tracked), images painted | `shared/utils/pdf-layout.ts`, `shared/ui/pdf/load-pdfjs.ts` | yes, apart from the pdf.js document |
-| Reading order: a bordered table's row merged into one line (row borders = 3+ segments at one height, or one line ≥ 300 pt), cards in two columns split at a white gutter when both sides hold whole people | `features/events/model/speaker-list-layout.ts` | yes |
-| One line's pieces: name, phones, e-mails, talks; what is not a person's name | `features/events/model/speaker-list-line.ts` | yes |
-| Speakers and contacts: a speaker starts only on a person's name; contacts from role headings, side by side, signed, after a colon | `features/events/model/speaker-list-parse.ts`, `speaker-list-contacts.ts` | yes |
-| Comparison with our speakers: names in any word order, a shared unique phone or e-mail asks « the same brother? », missing speakers asked about | `features/events/model/speaker-list-diff.ts` | yes |
-| The screen's state and the read step | `features/events/ui/use-speaker-list-update.ts`, `read-received-list.ts` | no |
+| Reading order: a bordered table's row merged into one line (row borders = 3+ segments at one height, or one line ≥ 300 pt), cards in two columns split at a white gutter when both sides hold whole people | `features/speakers/model/speaker-list-layout.ts` | yes |
+| One line's pieces: name, phones, e-mails, talks; what is not a person's name | `features/speakers/model/speaker-list-line.ts` | yes |
+| Speakers and contacts: a speaker starts only on a person's name; contacts from role headings, side by side, signed, after a colon | `features/speakers/model/speaker-list-parse.ts`, `speaker-list-contacts.ts` | yes |
+| Comparison with our speakers: names in any word order, a shared unique phone or e-mail asks « the same brother? », missing speakers asked about | `features/speakers/model/speaker-list-diff.ts` | yes |
+| The screen's state and the read step | `features/speakers/ui/use-speaker-list-update.ts`, `read-received-list.ts` | no |
 
 The reader never guesses silently: what it cannot settle becomes a tag or a question on the row (**No contact**, a
 talk above 200, **Check e-mail**, « the same brother? », **Not on this list**), and nothing is saved before **Save**.
@@ -69,7 +69,7 @@ outside server, and `connect-src 'self'` holds. Two traps:
 
 ## The test bench
 
-`features/events/server/speaker-list-bench.test.ts` reads real lists' layouts, anonymised, and scores each read the
+`features/speakers/server/speaker-list-bench.test.ts` reads real lists' layouts, anonymised, and scores each read the
 way the person fixing it would count (`tests/helpers/speaker-list-score.ts`): a speaker is right only when every field
 is; a wrong name is a missed speaker plus a row to delete. The scores are **pinned** (`BASELINE`): a change that moves
 one fails, and the change updates the number, so every change states what it gains or loses. Each fixture is a shape

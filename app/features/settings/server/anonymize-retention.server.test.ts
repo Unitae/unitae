@@ -9,7 +9,7 @@ const mockAudit = vi.fn()
 vi.mock('~/features/publishers/index.server', () => ({
   memberAggregate: { anonymize: mockAnonymize },
 }))
-vi.mock('~/features/events/index.server', () => ({
+vi.mock('~/features/speakers/index.server', () => ({
   removeOurSpeakerEntry: mockRemoveOurSpeakerEntry,
 }))
 vi.mock('~/shared/domain/audit.server', () => ({

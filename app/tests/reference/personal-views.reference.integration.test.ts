@@ -14,7 +14,6 @@ import { buildPersonalCalendarIcs } from '~/features/events/server/build-persona
 import { buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
 import { listCongregationAbsences, listMyAbsences } from '~/features/events/server/days-off.queries'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
-import { getSpeakerVisits } from '~/features/events/server/external-speakers.queries'
 import { listUserConflictsInRange } from '~/features/events/server/list-user-conflicts-in-range.server'
 import {
   findLastAssignmentsForMembers,
@@ -24,6 +23,7 @@ import {
 import { getPersonalAssignments } from '~/features/events/server/personal-assignments.server'
 import { resolvePublisherCadence } from '~/features/events/server/resolve-publisher-cadence.server'
 import { listSlotCandidateFacts, type SlotCandidateFacts } from '~/features/events/server/slot-candidate-facts.server'
+import { getSpeakerVisits } from '~/features/speakers/index.server'
 import type { CongregationId, MemberId } from '~/shared/types/branded'
 import { Permission } from '~/shared/types/permission'
 import { combineLocalDateTime } from '~/shared/utils/event-time'

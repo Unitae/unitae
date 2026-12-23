@@ -1,5 +1,5 @@
-import { removeOurSpeakerEntry } from '~/features/events/index.server'
 import { memberAggregate } from '~/features/publishers/index.server'
+import { removeOurSpeakerEntry } from '~/features/speakers/index.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'

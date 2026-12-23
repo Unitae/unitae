@@ -132,7 +132,7 @@ vi.mock('~/features/events/server/attendance.queries', () => ({ eventHasAttendan
 vi.mock('~/features/events/server/assignment-candidates.server', () => ({
   buildAssignmentCandidates: () => Promise.resolve({ partCandidates: {}, serviceCandidates: {} }),
 }))
-vi.mock('~/features/events/server/external-speakers.queries', () => ({
+vi.mock('~/features/speakers/server/external-speakers.queries', () => ({
   listExternalSpeakerOptions: () => Promise.resolve([]),
 }))
 vi.mock('~/features/events/server/build-share-message.server', () => ({

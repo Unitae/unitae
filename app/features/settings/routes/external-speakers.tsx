@@ -2,7 +2,6 @@ import { getFormProps, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
 import { FormSection } from '@unitae/ui'
 import { data, Link, redirect } from 'react-router'
-import { getOurSpeakerListPage } from '~/features/events/index.server'
 import { externalSpeakerSettingsSchema, NO_ROLE } from '~/features/settings/schemas/external-speaker-settings.schema'
 import {
   NOT_OFFERED_ROLE_KEYS,
@@ -11,6 +10,7 @@ import {
 import { SettingsField } from '~/features/settings/ui/SettingsField'
 import { SettingsForm } from '~/features/settings/ui/SettingsForm'
 import { SettingsHeader } from '~/features/settings/ui/SettingsHeader'
+import { getOurSpeakerListPage } from '~/features/speakers/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
 import { listDelegatableRoles } from '~/shared/domain/roles.server'

@@ -13,12 +13,6 @@ import { programmeScheduleChoices } from '~/features/display-board/server/progra
 import { listLastWeekAttendance, listServiceYearAttendance } from '~/features/events/server/attendance.queries'
 import { listCongregationAbsences } from '~/features/events/server/days-off.queries'
 import { type EventViewer, eventViewer, NO_ACCOUNT, seesEvent } from '~/features/events/server/event-visibility.server'
-import {
-  getSpeakerVisits,
-  listExternalSpeakerOptions,
-  listRecentSpeakerParts,
-  listSpeakerDirectory,
-} from '~/features/events/server/external-speakers.queries'
 import { listExternalSpeakerCadence } from '~/features/events/server/list-external-speaker-cadence.server'
 import { listUserCadence } from '~/features/events/server/list-user-cadence.server'
 import { listUserServiceCadence } from '~/features/events/server/list-user-service-cadence.server'
@@ -29,6 +23,12 @@ import {
 import { getPersonalAssignments } from '~/features/events/server/personal-assignments.server'
 import { congregationHasProgrammes, listProgrammes } from '~/features/events/server/programme-list.queries'
 import { listSlotCandidateFacts } from '~/features/events/server/slot-candidate-facts.server'
+import {
+  getSpeakerVisits,
+  listExternalSpeakerOptions,
+  listRecentSpeakerParts,
+  listSpeakerDirectory,
+} from '~/features/speakers/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { CongregationId, MemberId } from '~/shared/types/branded'
 

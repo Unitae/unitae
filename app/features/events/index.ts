@@ -105,7 +105,13 @@ export {
   storedRuleAnswers,
   storedRuleAssignees,
 } from './model/rule-values'
-export { isScheduleKind, ScheduleKind, ScheduleStatus, UNNAMED_SCHEDULE_KEY } from './model/schedule.type'
+export {
+  isScheduleKind,
+  itemStatusFor,
+  ScheduleKind,
+  ScheduleStatus,
+  UNNAMED_SCHEDULE_KEY,
+} from './model/schedule.type'
 export { sectionColor, sectionIcon } from './model/section-style'
 export { seededHours } from './model/seed-templates.data'
 export {
@@ -115,7 +121,6 @@ export {
   type ShareMessageContext,
   type ShareVariable,
 } from './model/share-message'
-export { normalizeCongregationName, tidyCongregationName } from './model/speaker-congregation-name'
 export { COUNTED_EVENT, COUNTED_KIND, eventShowsSchedules, SHOWN_ON_SCHEDULES, VISIBLE_ITEM } from './model/visibility'
 export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'

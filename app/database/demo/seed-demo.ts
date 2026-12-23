@@ -3,6 +3,7 @@
 // congregation of about 110 publishers (`profile.ts`), its people, streets and dates are invented, and everything is
 // relative to `now` and drawn from a fixed seed, so two runs on the same day write the same congregation.
 import { randomBytes, scrypt } from 'node:crypto'
+import { normalizeCongregationName } from '~/features/speakers'
 import { DEMO_ACCOUNTS_SETTING, DEMO_ROLES, type DemoRole } from '../../features/demo/model/demo-role'
 import {
   DEMO_SHARED_BOARD_PREFIX,
@@ -13,7 +14,6 @@ import type { ThumbnailJobData } from '../../features/display-board/server/thumb
 import { thumbnailQueue } from '../../features/display-board/server/thumbnail-queue.server'
 import { EventTemplateKey } from '../../features/events/model/event-template.type'
 import { ScheduleKind, ScheduleStatus } from '../../features/events/model/schedule.type'
-import { normalizeCongregationName } from '../../features/events/model/speaker-congregation-name'
 import { DUTY_SLOT, ITEM_SLOT } from '../../features/events/server/allowed-roles.server'
 import { clearPartPeopleOnItems } from '../../features/events/server/part-room-writes.server'
 import { ensureKindScheduleTemplate } from '../../features/events/server/schedule-templates.server'
