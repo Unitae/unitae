@@ -4,7 +4,8 @@ import { CalendarDays, Eye } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
-import type { WorkbookPanelState } from '~/features/events/model/workbook-planning.type'
+import type { WorkbookPanelState } from '~/features/workbook'
+import { WorkbookProgramme } from '~/features/workbook'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { RoleOption } from '~/shared/types/role'
@@ -36,7 +37,6 @@ import { PartEditSheet } from './PartEditSheet'
 import { scheduleTitle } from './ScheduleHeading'
 import { SERVICE_FORM_ID, ServiceEditor, serviceEditorCopy } from './ServiceEditor'
 import { ServiceEditSheet } from './ServiceEditSheet'
-import { WorkbookProgramme } from './WorkbookProgramme'
 
 interface EventEditorProps {
   event: {

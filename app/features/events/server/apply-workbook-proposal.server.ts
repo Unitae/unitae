@@ -1,12 +1,4 @@
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
-import type { WorkbookDecisions } from '~/features/events/model/workbook-planning.type'
-import { copySourceOf } from '~/features/events/model/workbook-planning-view'
-import { slotOfPart, WORKBOOK_KIND_PRESET } from '~/features/events/model/workbook-proposal'
-import type {
-  ProposalTypeRef,
-  ProposedWorkbookPart,
-  WorkbookSlot,
-} from '~/features/events/model/workbook-proposal.type'
 import { reorderPartAssignments } from '~/features/events/server/event-parts.server'
 import { getEventProgramme } from '~/features/events/server/event-programme.queries'
 import { localeOf } from '~/features/events/server/publication-notices.server'
@@ -20,12 +12,15 @@ import {
   retypeItem,
   typeTemplatePart,
 } from '~/features/events/server/workbook-apply-writes.server'
-import { isMidweekEvent, planWorkbook, type WorkbookPlan } from '~/features/events/server/workbook-planning.server'
-import {
-  type PresetRow,
-  type ProgrammeItem,
-  storedSlotChoices,
-} from '~/features/events/server/workbook-programme.queries'
+import { copySourceOf, slotOfPart, WORKBOOK_KIND_PRESET } from '~/features/workbook'
+import { isMidweekEvent, planWorkbook, storedSlotChoices, type WorkbookPlan } from '~/features/workbook/index.server'
+import type { WorkbookDecisions } from '~/features/workbook/model/workbook-planning.type'
+import type {
+  ProposalTypeRef,
+  ProposedWorkbookPart,
+  WorkbookSlot,
+} from '~/features/workbook/model/workbook-proposal.type'
+import type { PresetRow, ProgrammeItem } from '~/features/workbook/server/workbook-programme.queries'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { setSetting } from '~/shared/domain/settings.server'
 import { ConflictError } from '~/shared/errors/app-error.server'

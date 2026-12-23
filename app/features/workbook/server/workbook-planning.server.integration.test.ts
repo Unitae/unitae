@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { WorkbookWeek } from '~/features/events/model/workbook.type'
+import type { WorkbookWeek } from '~/features/workbook/model/workbook.type'
 import { inWorkbookCongregation, WEEK, type WorkbookFixture } from './workbook.test-fixture'
 
 // What « Modifier le planning » shows of the workbook for its meeting: the state of the meeting's week, and the
 // proposal once asked for. Against the database, each case rolled back. Invented names only.
 
-const { getEventProgramme } = await import('./event-programme.queries')
+const { getEventProgramme } = await import('~/features/events/server/event-programme.queries')
 const { workbookPanelFor } = await import('./workbook-planning.server')
 
 const TIMEZONE = 'Europe/Paris'

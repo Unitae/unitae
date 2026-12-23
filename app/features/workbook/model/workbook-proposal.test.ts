@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PartPresetKey } from './part-preset.type'
+import { PartPresetKey } from '~/features/events'
 import { WorkbookPartKind, WorkbookSection, type WorkbookWeek } from './workbook.type'
 import { proposeFromWorkbook, WORKBOOK_KIND_PRESET } from './workbook-proposal'
 import type { ProposalItem, ProposalTypeRef, WorkbookChange, WorkbookSlotChoices } from './workbook-proposal.type'

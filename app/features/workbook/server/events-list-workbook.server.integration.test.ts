@@ -7,7 +7,7 @@ import { inWorkbookCongregation, WEEK, type WorkbookFixture } from './workbook.t
 // The programmes list's workbook link, read through the one path the list and the calendar share. Invented names only,
 // each case rolled back in a congregation of its own.
 
-const { eventsListRows } = await import('./events-list-rows.server')
+const { eventsListRows } = await import('~/features/events/server/events-list-rows.server')
 
 const TIMEZONE = 'Europe/Paris'
 const FROM = new Date('2099-02-28T00:00:00Z')

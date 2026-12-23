@@ -6,8 +6,7 @@ import type { EventViewer } from '~/features/events/server/event-visibility.serv
 import { listProgrammes, repeatedEventIds, scheduleSlotCounts } from '~/features/events/server/programme-list.queries'
 import { changeableScheduleIds } from '~/features/events/server/schedule-changes.server'
 import { answersForASchedule, scheduleRightsFor } from '~/features/events/server/schedule-rights.server'
-import { listWorkbookWeekStarts } from '~/features/events/server/workbook.queries'
-import { workbookWeekStartOf } from '~/features/events/server/workbook-planning.server'
+import { listWorkbookWeekStarts, workbookWeekStartOf } from '~/features/workbook/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 

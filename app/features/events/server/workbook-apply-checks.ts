@@ -1,9 +1,8 @@
-import type { WorkbookDecisions } from '~/features/events/model/workbook-planning.type'
-import { copySourceOf } from '~/features/events/model/workbook-planning-view'
-import { slotOfPart, WORKBOOK_KIND_PRESET } from '~/features/events/model/workbook-proposal'
-import type { ProposalTypeRef } from '~/features/events/model/workbook-proposal.type'
-import type { WorkbookPlan } from './workbook-planning.server'
-import type { PresetRow } from './workbook-programme.queries'
+import { copySourceOf, slotOfPart, WORKBOOK_KIND_PRESET } from '~/features/workbook'
+import type { WorkbookDecisions } from '~/features/workbook/model/workbook-planning.type'
+import type { ProposalTypeRef } from '~/features/workbook/model/workbook-proposal.type'
+import type { WorkbookPlan } from '~/features/workbook/server/workbook-planning.server'
+import type { PresetRow } from '~/features/workbook/server/workbook-programme.queries'
 
 // The checks an apply makes on the plan before it writes anything. Client-safe: they read the plan and the decisions only.
 

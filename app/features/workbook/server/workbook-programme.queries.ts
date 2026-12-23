@@ -1,12 +1,11 @@
-import { PartPresetScope } from '~/features/events/model/part-preset.type'
-import { partPresetName } from '~/features/events/model/part-preset-defaults'
-import { externalPersonId } from '~/features/events/model/workbook-planning-view'
+import { PartPresetScope, partPresetName } from '~/features/events'
+import { PART_ITEM_ORDER } from '~/features/events/index.server'
+import { externalPersonId } from '~/features/workbook/model/workbook-planning-view'
 import {
   type ProposalPerson,
   WORKBOOK_SLOTS,
   type WorkbookSlotChoices,
-} from '~/features/events/model/workbook-proposal.type'
-import { PART_ITEM_ORDER } from '~/features/events/server/item-projection.server'
+} from '~/features/workbook/model/workbook-proposal.type'
 import { locales } from '~/i18n/paraglide/runtime'
 import { getSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'

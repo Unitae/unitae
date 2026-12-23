@@ -16,7 +16,7 @@ vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
 vi.mock('~/features/events/server/schedule-rights.server', () => ({
   canEditProgrammeSchedules: vi.fn(() => Promise.resolve(state.mayEdit)),
 }))
-vi.mock('~/features/events/server/save-workbook.server', () => ({
+vi.mock('~/features/workbook/server/save-workbook.server', () => ({
   saveWorkbook: vi.fn((_db: unknown, workbook: { issue: string; weeks: unknown[]; unreadWeeks: string[] }) => {
     kept.push({ issue: workbook.issue, weeks: workbook.weeks.length, unreadWeeks: workbook.unreadWeeks })
     return Promise.resolve({ issue: workbook.issue, weeks: workbook.weeks.length })

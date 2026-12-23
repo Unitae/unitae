@@ -1,5 +1,7 @@
 # The midweek meeting workbook
 
+The code lives in `app/features/workbook/`; the paths below are relative to that folder, except the apply, which lives in `app/features/events/` (see below).
+
 How the app reads the midweek meeting workbook (« Our Christian Life and Ministry—Meeting Workbook », the PDF a
 congregation downloads every two months), keeps what it reads, and pre-fills the midweek programs from it. What is
 filled and how the person validates it is in [the product docs](../product/events.md).
@@ -117,14 +119,14 @@ week and the program as it is, in `model/workbook-proposal.ts`:
 
 The person answers each removal (keep or remove) and each unplaced part (the item that receives it, or none). « Validate
 the changes » posts the answers with the proposal's fingerprint (`fingerprintOf`): every change as ids and keys (never
-names, which depend on the locale), and the week's issue. `applyWorkbookProposal` (`server/apply-workbook-proposal.server.ts`):
+names, which depend on the locale), and the week's issue. `applyWorkbookProposal` (`app/features/events/server/apply-workbook-proposal.server.ts`, in events, since it writes the programme):
 
 - takes the per-congregation advisory locks `1_000_007` (applies run one after the other) and `1_000_003` (the reorder
   lock of `reorderPartAssignments`, so a reorder waits for it) before it reads the program. Keys up to `1_000_006`
   are taken across the app (the display board holds `1_000_000` and `1_000_001`);
 - recomputes the proposal and refuses it as `stale` when the fingerprint differs, and as `invalid` when two parts land
   on one item or a system type the proposal needs is missing; nothing is written in either case;
-- writes the changes in one transaction (`workbook-apply-writes.server.ts`), in the order of the proposal, and orders the
+- writes the changes in one transaction (`app/features/events/server/workbook-apply-writes.server.ts`), in the order of the proposal, and orders the
   program after the added parts. A part deleted or moved by another editor after the plan was read makes the order
   refuse (`WorkbookProposalChangedError`, a conflict): the transaction rolls back, and the editor answers it as stale;
 - marks the program `workbookFilledAt` on every applied outcome, even one with no change, and writes an audit entry.
@@ -142,7 +144,7 @@ be read: 8 and 15 September »), dates in the page's locale.
 ## The programs list link
 
 `Schedule.workbookFilledAt` (migration `20261228090000_schedule_workbook_filled_at`) is set by `applyWorkbookProposal`
-through `markWorkbookFilled` (`workbook-apply-writes.server.ts`), on every applied outcome. Stale or hidden outcomes leave
+through `markWorkbookFilled` (`app/features/events/server/workbook-apply-writes.server.ts`), on every applied outcome. Stale or hidden outcomes leave
 it null.
 
 The programs list offers « Fill from the workbook » (`workbookListLinkOf`, `model/workbook-list-link.ts`) on a midweek

@@ -75,6 +75,7 @@ export {
   type ProgrammeSectionGroup,
   type ProgrammeTrackGroup,
   sectionDurationMin,
+  summarizeDurations,
 } from './model/programme-grouping'
 export {
   type AssignKind,
@@ -131,7 +132,6 @@ export type { UserConflictInRange } from './model/user-conflict.type'
 export { COUNTED_EVENT, COUNTED_KIND, eventShowsSchedules, SHOWN_ON_SCHEDULES, VISIBLE_ITEM } from './model/visibility'
 export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
-export { type WorkbookInput, workbookSchema } from './schemas/workbook.schema'
 export { AudienceField } from './ui/AudienceField'
 export { FieldError } from './ui/creation/creation-fields'
 export { DayOffConflictModal } from './ui/DayOffConflictModal'
@@ -149,6 +149,7 @@ export { PartPresetForm } from './ui/PartPresetForm'
 export { PartPresetSummary } from './ui/PartPresetSummary'
 export { formatDay, PeriodMenu } from './ui/PeriodMenu'
 export { SectionHeading, TrackHeading } from './ui/ProgrammeHeadings'
+export { durationLabel, ProgrammeSectionHead, ProgrammeTrackHead } from './ui/ProgrammeRows'
 export { conflictsInWeek, matchesName, type PeriodWeek, periodWeeks, weekOf } from './ui/period-weeks'
 export { SERVICE_FORM_ID, ServiceEditor, serviceEditorCopy } from './ui/ServiceEditor'
 export { ServiceEditSheet } from './ui/ServiceEditSheet'

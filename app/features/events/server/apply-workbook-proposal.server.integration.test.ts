@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { inWorkbookCongregation, WEEK, type WorkbookFixture } from '~/features/workbook/server/workbook.test-fixture'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { FixtureItem } from '~/tests/helpers/fixture-schedules'
-import { inWorkbookCongregation, WEEK, type WorkbookFixture } from './workbook.test-fixture'
 
 // Applying a workbook proposal to a midweek programme, against the database, each case rolled back. Invented names only.
 
@@ -36,8 +36,8 @@ beforeEach(() => {
 const { applyWorkbookProposal, WorkbookProposalChangedError } = await import('./apply-workbook-proposal.server')
 const { deletePartAssignment } = await import('./event-parts.server')
 const { getEventProgramme } = await import('./event-programme.queries')
-const { planWorkbook } = await import('./workbook-planning.server')
-const { readPresets, readSlotChoices } = await import('./workbook-programme.queries')
+const { planWorkbook } = await import('~/features/workbook/server/workbook-planning.server')
+const { readPresets, readSlotChoices } = await import('~/features/workbook/server/workbook-programme.queries')
 
 const TIMEZONE = 'Europe/Paris'
 

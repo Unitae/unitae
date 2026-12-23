@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PartPresetKey } from './part-preset.type'
+import { PartPresetKey } from '~/features/events'
 import { externalPersonId, fingerprintOf, isExternalPerson, proposalViewOf } from './workbook-planning-view'
 import type { WorkbookProposal } from './workbook-proposal.type'
 

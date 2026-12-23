@@ -1,7 +1,7 @@
 import { redirect } from 'react-router'
 import type { ScheduleKind } from '~/features/events/model/schedule.type'
-import { WORKBOOK_PROPOSAL_PARAM } from '~/features/events/model/workbook-planning.type'
 import { EventEditor } from '~/features/events/ui/EventEditor'
+import { WORKBOOK_PROPOSAL_PARAM } from '~/features/workbook'
 import * as m from '~/i18n/paraglide/messages'
 import { requireParamId } from '~/shared/utils/params.server'
 import { loadEditor } from './_edit-event-editor.server'

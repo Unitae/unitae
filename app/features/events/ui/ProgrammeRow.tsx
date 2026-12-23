@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import { formatDays } from '~/features/events/model/event-days'
 import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
-import { WORKBOOK_PROPOSAL_PARAM } from '~/features/events/model/workbook-planning.type'
+import { WORKBOOK_PROPOSAL_PARAM } from '~/features/workbook'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { Checkbox } from '~/shared/ui/checkbox'

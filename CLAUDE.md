@@ -86,7 +86,8 @@ app/
 │   ├── publishers/           # Publisher CRUD, groups, activity reports
 │   ├── speakers/             # Visiting speakers: lists received, our list, speaker directory, PDF lists
 │   ├── settings/             # User management, congregation config, data transfer
-│   └── territories/          # Buildings, entrances, attributions, PDF, maps
+│   ├── territories/          # Buildings, entrances, attributions, PDF, maps
+│   └── workbook/             # Midweek workbook: the PDF read on the device, the kept issues, the proposal on « Modifier le planning »
 ├── shared/
 │   ├── auth/                 # requireAuth middleware, route context helpers
 │   ├── constants/            # limits, retention windows, shared numeric constants

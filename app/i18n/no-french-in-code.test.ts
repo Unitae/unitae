@@ -45,7 +45,7 @@ const ALLOWED: Record<string, { strings: string[]; why: string }> = {
     strings: ['Réunion de milieu de semaine'],
     why: 'sample data for the email preview server, never sent',
   },
-  'features/events/model/workbook-languages.ts': {
+  'features/workbook/model/workbook-languages.ts': {
     strings: ['FÉVRIER', 'AOÛT', 'DÉCEMBRE', 'MARÇO'],
     why: 'the workbook editions’ printed month names (French, Portuguese), matched when reading it, never shown',
   },

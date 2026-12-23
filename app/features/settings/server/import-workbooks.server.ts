@@ -1,6 +1,6 @@
 import type JsZip from 'jszip'
 import type { Prisma } from '~/database/generated/client'
-import { workbookSchema } from '~/features/events'
+import { workbookSchema } from '~/features/workbook'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'

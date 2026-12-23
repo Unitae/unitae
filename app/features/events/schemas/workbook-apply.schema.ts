@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { WorkbookDecisions } from '~/features/events/model/workbook-planning.type'
+import type { WorkbookDecisions } from '~/features/workbook/model/workbook-planning.type'
 
 // The decisions « Valider les changements » posts, as the JSON of the `decisions` field. Checked here at the boundary;
 // whether they still cover the programme is the service's to say (the proposal is recomputed there).

@@ -118,6 +118,8 @@ export {
   answersForASchedule,
   canChangeEventsOfKind,
   canEditKindSettings,
+  canEditProgrammeSchedules,
+  canFillSchedule,
   responsibleKindIds,
 } from './server/schedule-rights.server'
 export {

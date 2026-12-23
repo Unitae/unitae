@@ -1,6 +1,6 @@
 // What the browser posts of a read workbook, and the weeks it leaves out on the way. Client-safe.
 
-import { type WorkbookInput, workbookWeekSchema } from '~/features/events/schemas/workbook.schema'
+import { type WorkbookInput, workbookWeekSchema } from '~/features/workbook/schemas/workbook.schema'
 import type { WorkbookWeek } from './workbook.type'
 import type { WorkbookRead, WorkbookWeekProblem } from './workbook-parse'
 

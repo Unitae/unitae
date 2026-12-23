@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
-import type { Workbook } from '~/features/events/model/workbook.type'
+import type { Workbook } from '~/features/workbook/model/workbook.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 // Keeping a read workbook for its weeks: saving an issue writes it, and saving it again replaces it. Invented themes

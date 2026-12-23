@@ -1,33 +1,32 @@
-import { AttendanceKind, parseAttendanceKind } from '~/features/events/model/attendance-kind.type'
-import type { PartPresetKey } from '~/features/events/model/part-preset.type'
-import { ScheduleKind } from '~/features/events/model/schedule.type'
-import type { WorkbookWeek } from '~/features/events/model/workbook.type'
+import type { PartPresetKey } from '~/features/events'
+import { AttendanceKind, parseAttendanceKind, ScheduleKind } from '~/features/events'
+import { canFillSchedule } from '~/features/events/index.server'
+import type { WorkbookWeek } from '~/features/workbook/model/workbook.type'
 import type {
   WorkbookPanelState,
   WorkbookProposalView,
   WorkbookWeekRef,
-} from '~/features/events/model/workbook-planning.type'
-import { proposalViewOf, type ViewFacts } from '~/features/events/model/workbook-planning-view'
-import { proposeFromWorkbook } from '~/features/events/model/workbook-proposal'
+} from '~/features/workbook/model/workbook-planning.type'
+import { proposalViewOf, type ViewFacts } from '~/features/workbook/model/workbook-planning-view'
+import { proposeFromWorkbook } from '~/features/workbook/model/workbook-proposal'
 import type {
   ProposalItem,
   ProposalTypeRef,
   WorkbookProposal,
   WorkbookSlotChoices,
-} from '~/features/events/model/workbook-proposal.type'
-import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
+} from '~/features/workbook/model/workbook-proposal.type'
 import {
   findWorkbookWeek,
   isUnreadWorkbookWeek,
   listKeptIssueWeekStarts,
-} from '~/features/events/server/workbook.queries'
+} from '~/features/workbook/server/workbook.queries'
 import {
   type PresetRow,
   type ProgrammeItem,
   readPresets,
   readProgrammeItems,
   readSlotChoices,
-} from '~/features/events/server/workbook-programme.queries'
+} from '~/features/workbook/server/workbook-programme.queries'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { Permission } from '~/shared/types/permission'
 import { dayOf, mondayOf } from '~/shared/utils/calendar-day'

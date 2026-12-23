@@ -1,5 +1,5 @@
 import type { Prisma } from '~/database/generated/client'
-import type { WorkbookInput } from '~/features/events/schemas/workbook.schema'
+import type { WorkbookInput } from '~/features/workbook/schemas/workbook.schema'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
