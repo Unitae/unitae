@@ -1,4 +1,4 @@
-export interface ProgrammePartLike {
+interface ProgrammePartLike {
   section: string
   track: string
   trackOrder: number | null
@@ -6,13 +6,13 @@ export interface ProgrammePartLike {
 }
 
 /** Output-only shape of {@link groupProgrammeParts} — do not hand-construct. */
-export interface ProgrammeTrackGroup<T> {
+interface ProgrammeTrackGroup<T> {
   track: string
   parts: T[]
 }
 
 /** Output-only shape of {@link groupProgrammeParts} — do not hand-construct. */
-export interface ProgrammeSectionGroup<T> {
+interface ProgrammeSectionGroup<T> {
   section: string
   tracks: ProgrammeTrackGroup<T>[]
 }

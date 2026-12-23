@@ -1,5 +1,5 @@
 /** The two slots a programme part can put someone in. */
-export type PartRoleSlot = 'speaker' | 'reader'
+type PartRoleSlot = 'speaker' | 'reader'
 
 const SLOTS: PartRoleSlot[] = ['speaker', 'reader']
 

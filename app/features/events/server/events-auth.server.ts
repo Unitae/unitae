@@ -145,21 +145,6 @@ export async function templateOfItem(
 }
 
 /**
- * Whether a template's part or service (by its item's id) really belongs to the template the caller was authorised on —
- * the template editor's counterpart of assignmentBelongsToEvent. A template's responsible may edit it, while the writers
- * find a part or a service by (id, congregationId) alone.
- */
-export async function templateItemBelongsToTemplate(
-  db: TransactionClient,
-  kind: TemplateItemKindName,
-  itemId: number,
-  owner: ItemOwner,
-  congregationId: number,
-): Promise<boolean> {
-  return (await templateOfItem(db, itemId, kind, owner, congregationId)) != null
-}
-
-/**
  * Whether the caller may read the facts shown while assigning a slot — absences, rotation, other duties at the
  * event. They serve whoever may fill that slot's schedule, so this follows the fill routes (canFillSchedule), and a
  * posted slot must belong to the event.

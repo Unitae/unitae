@@ -66,8 +66,3 @@ export function listPartPresetsForSettings(db: TransactionClient, congregationId
     include: { _count: { select: { templateItems: { where: TEMPLATE_PART_ITEMS }, items: { where: PART_ITEMS } } } },
   })
 }
-
-/** Returns null when the preset does not exist in this congregation. */
-export function getPartPresetById(db: TransactionClient, id: number, congregationId: number) {
-  return db.partPreset.findFirst({ where: { id, congregationId } })
-}

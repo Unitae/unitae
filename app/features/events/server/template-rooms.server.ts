@@ -9,7 +9,7 @@ import { sanitizeText } from '~/shared/utils/sanitize-text'
 // part is held in the main room alone (for the whole congregation), or in several rooms, the main room among them.
 
 /** What adding a room did: added, or why not. */
-export type RoomAdd = { outcome: 'added'; id: number } | { outcome: 'blank' | 'long' | 'taken' | 'gone' }
+type RoomAdd = { outcome: 'added'; id: number } | { outcome: 'blank' | 'long' | 'taken' | 'gone' }
 
 /** As long as a section's name may be. */
 const MAX_ROOM_NAME = 80

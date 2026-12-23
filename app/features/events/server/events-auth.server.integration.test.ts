@@ -61,14 +61,8 @@ const allowAll = (_p: Permission) => true
 const allowNone = (_p: Permission) => false
 const allowOnly = (allowed: Permission) => (p: Permission) => p === allowed
 
-const {
-  assignmentBelongsToEvent,
-  canManageAnyProgram,
-  listApplicableTemplates,
-  mayReadSlotFacts,
-  templateItemBelongsToTemplate,
-  templateOfItem,
-} = await import('./events-auth.server')
+const { assignmentBelongsToEvent, canManageAnyProgram, listApplicableTemplates, mayReadSlotFacts, templateOfItem } =
+  await import('./events-auth.server')
 const { ensureKindScheduleTemplate } = await import('./schedule-templates.server')
 const { setScheduleResponsible } = await import('~/tests/helpers/schedule-responsible')
 const { canChangeEventsOfKind, canFillSchedule } = await import('./schedule-rights.server')
@@ -604,7 +598,7 @@ describe('assignmentBelongsToEvent (integration)', () => {
 
 // Same pairing for the template editor: a template's responsible may edit it, and the writers look a part or a
 // service up by (id, congregationId) alone. A posted id from another template must not ride on that check.
-describe('templateItemBelongsToTemplate (integration)', () => {
+describe('templateOfItem (integration)', () => {
   let ownedPartId: number
   let otherPartId: number
   let ownedServiceId: number
@@ -639,29 +633,29 @@ describe('templateItemBelongsToTemplate (integration)', () => {
 
   it('accepts a part and a service of the template, by their item ids', async () => {
     const part = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'part', ownedPartId, templateOwnedId, primaryCongId),
+      templateOfItem(tx, ownedPartId, 'part', templateOwnedId, primaryCongId),
     )
     const service = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'service', ownedServiceId, templateOwnedId, primaryCongId),
+      templateOfItem(tx, ownedServiceId, 'service', templateOwnedId, primaryCongId),
     )
-    expect([part, service]).toEqual([true, true])
+    expect([part, service]).toEqual([{ id: ownedPartId }, { id: ownedServiceId }])
   })
 
   it('refuses a part and a service of another template', async () => {
     const part = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'part', otherPartId, templateOwnedId, primaryCongId),
+      templateOfItem(tx, otherPartId, 'part', templateOwnedId, primaryCongId),
     )
     const service = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'service', otherServiceId, templateOwnedId, primaryCongId),
+      templateOfItem(tx, otherServiceId, 'service', templateOwnedId, primaryCongId),
     )
-    expect([part, service]).toEqual([false, false])
+    expect([part, service]).toEqual([null, null])
   })
 
   it('refuses a malformed id', async () => {
     const result = await withScope(primaryCongId, tx =>
-      templateItemBelongsToTemplate(tx, 'part', Number.NaN, templateOwnedId, primaryCongId),
+      templateOfItem(tx, Number.NaN, 'part', templateOwnedId, primaryCongId),
     )
-    expect(result).toBe(false)
+    expect(result).toBeNull()
   })
 
   it('answers the item of the template by its id, and nothing for a non-positive id', async () => {

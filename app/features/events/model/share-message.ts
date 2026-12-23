@@ -27,7 +27,7 @@ export const SHARE_VARIABLES = [
   'link',
 ] as const
 
-export type ShareVariable = (typeof SHARE_VARIABLES)[number]
+type ShareVariable = (typeof SHARE_VARIABLES)[number]
 
 // Every slot is nullable because most of them genuinely are: a part with no
 // reader has no assistant, an unfilled topic is empty, a congregation with no

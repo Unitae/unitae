@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The template page's intents, run against an in-memory record of what each would write. A built-in template only
-// takes its colour, an item of another template is refused, and duplicating and deleting it stay with the
-// template managers.
+// takes its colour, and duplicating and deleting it stay with the template managers.
 
-const { writes, state } = vi.hoisted(() => ({
+const { writes } = vi.hoisted(() => ({
   writes: [] as string[],
-  state: { ownParts: new Set<number>() },
 }))
 
 vi.mock('~/features/events/index.server', () => {
@@ -20,9 +18,6 @@ vi.mock('~/features/events/index.server', () => {
         const proposes = fields.proposesWorkbook === undefined ? undefined : `proposes=${fields.proposesWorkbook}`
         writes.push(['update', id, fields.name, fields.attendanceKind, proposes].filter(Boolean).join(' '))
       },
-    ),
-    templateItemBelongsToTemplate: vi.fn(async (_db: unknown, _kind: string, itemId: number) =>
-      state.ownParts.has(itemId),
     ),
     upsertTemplatePart: vi.fn(async (_db: unknown, id: number, part: { id: number | null }) => {
       writes.push(`upsert-part ${id} ${part.id}`)
@@ -122,7 +117,6 @@ function form(fields: Record<string, string>): FormData {
 beforeEach(() => {
   vi.clearAllMocks()
   writes.length = 0
-  state.ownParts = new Set([11])
 })
 
 describe('handleTemplateAction', () => {

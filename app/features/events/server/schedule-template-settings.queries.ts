@@ -1,7 +1,7 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** A schedule template as Réglages › « Modèles de planning » lists it. */
-export interface ScheduleTemplateSetting {
+interface ScheduleTemplateSetting {
   id: number
   name: string | null
   /** Labels an unnamed template (its kind's label in the reader's language). */
