@@ -3,7 +3,7 @@ import { CalendarOff, Trash2 } from 'lucide-react'
 import { Form } from 'react-router'
 
 import { absenceDays, absenceLength, conflictWarning, formatAbsencePeriod } from '~/features/absences/model/absence'
-import type { UserConflictInRange } from '~/features/events/index.server'
+import type { UserConflictInRange } from '~/features/events'
 import * as m from '~/i18n/paraglide/messages'
 import {
   AlertDialog,

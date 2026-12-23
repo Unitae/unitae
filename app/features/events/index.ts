@@ -127,6 +127,7 @@ export {
   type ShareMessageContext,
   type ShareVariable,
 } from './model/share-message'
+export type { UserConflictInRange } from './model/user-conflict.type'
 export { COUNTED_EVENT, COUNTED_KIND, eventShowsSchedules, SHOWN_ON_SCHEDULES, VISIBLE_ITEM } from './model/visibility'
 export { dutyHoldersFields, readDutyHolders } from './schemas/duty-holders.schema'
 export { type PartPresetFormValues, partPresetSchema } from './schemas/part-preset.schema'
