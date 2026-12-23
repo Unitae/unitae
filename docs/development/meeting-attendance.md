@@ -1,9 +1,9 @@
 # Meeting Attendance
 
 Meeting attendance: the two counts taken at every meeting, the figures the secretary reports to the branch,
-and the meetings created ahead so there is always one to count. Code lives in `features/attendance`, on top of `features/events` (recurring
-events, untouched events), with an entry card on the dashboard and a line on the board's program document. The
-events themselves are described in [Events](./events.md).
+and the meetings created ahead so there is always one to count. Code lives in `features/attendance`, on top of
+`features/events` (recurring events, untouched events), with an entry card on the dashboard and a line on the
+board's program document. The events themselves are described in [Events](./events.md).
 
 ## Counts
 
@@ -104,12 +104,12 @@ are created.
   moving untouched events lock the type's row first (`lockTemplates`, in id order), so each sees what the others made:
   an event by hand is refused on a day the type already has one, and the job makes no second one beside an event at a
   repetition's exact hours (at other hours it is an event of its own).
-  `recurring-events-race.integration.test.ts` runs the job and a creation together.
+  `events/server/recurring-events-race.integration.test.ts` runs the job and a creation together.
 
 ### Untouched events
 
-`UNTOUCHED_EVENT` (`untouched-event-filter.ts`, and `isUntouched` for an event already read): created by the
-recurring-events job (`origin` “job”), no attendance, not `changedOnce`, and nothing it holds ever changed by a
+`UNTOUCHED_EVENT` (`events/server/untouched-event-filter.ts`, and `isUntouched` for an event already read): created
+by the recurring-events job (`origin` “job”), no attendance, not `changedOnce`, and nothing it holds ever changed by a
 person. That last part is a mark the database keeps, `Event.contentChangedAt`, set by a trigger on the tables holding
 an event's content (items, who may take them or holds them in a room, schedules and their rooms, answers). Only
 untouched events are touched automatically:
@@ -138,7 +138,7 @@ meetings apart from any schedule:
 - **Adding** (`addMeeting`): a meeting of a counted type on a day up to today, in the congregation's time zone, from
   1 September 2000 (`FIRST_MEETING_DAY`, checked by the route's schema, not by `addMeeting`). Its hours are the ones given, else those of its type's repetition on that weekday, the one in force that day or
   else the closest in time, as a congregation arriving in Unitae repeats the meetings it already held (`hoursOn`, in
-  `model/kind-habit.ts`); with no repetition on that weekday, they must be given. It is made with no schedule, takes its type's
+  `events/model/kind-habit.ts`); with no repetition on that weekday, they must be given. It is made with no schedule, takes its type's
   audience and has `origin = 'attendance'`. A program can still be created on its page. A day the type already has a
   meeting on is refused, naming it, as creating an event by hand is (`refuseSecondOnDay`).
 - **The job** never creates it again or a second one beside it: it creates only after each repetition's high-water
