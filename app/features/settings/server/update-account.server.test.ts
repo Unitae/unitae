@@ -15,6 +15,8 @@ vi.mock('~/features/publishers/index.server', () => ({ memberAggregate: { update
 const mockDb = {
   userAccount: { update: vi.fn(), findUnique: vi.fn() },
   member: { update: vi.fn() },
+  emailVerificationToken: { deleteMany: vi.fn() },
+  passwordResetToken: { deleteMany: vi.fn() },
 }
 
 const { updateAccount } = await import('./update-account.server')

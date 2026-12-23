@@ -2,11 +2,14 @@ import type { NotificationEvent } from '~/database/generated/client'
 import { unscopedDb } from '~/shared/infra/db.server'
 import { type EmailJobData, emailQueue } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { noticeExpiresAt } from './notification-types.server'
 
 const logger = createLogger('notifications')
 
 export interface FlushResult {
   eventsProcessed: number
+  /** Of those, the ones that waited until they were no longer worth sending (`expiresAt`): dropped, not sent. */
+  eventsExpired: number
   emailsEnqueued: number
   /** Digests the queue refused: their events are pending again, and the next pass tries them. */
   digestsRefused: number
@@ -33,29 +36,72 @@ interface Digest {
 export async function flushSettledNotifications(): Promise<FlushResult> {
   const now = new Date()
   const digests: Digest[] = []
+  let expired: NotificationEventRow[] = []
 
   const eventsProcessed = await unscopedDb.$transaction(async tx => {
     const settledEvents = await settledRows(tx, now)
     if (settledEvents.length === 0) return 0
 
-    // Group by (congregationId, recipientId or recipientRole, type family)
-    for (const [, events] of groupEvents(settledEvents)) digests.push(digestOf(events))
+    const split = splitExpired(settledEvents, now)
+    expired = split.expired
+    if (expired.length > 0) {
+      await tx.notificationEvent.updateMany({
+        where: { id: { in: expired.map(e => e.id) } },
+        data: { status: 'cancelled', processedAt: now },
+      })
+    }
 
-    await tx.notificationEvent.updateMany({
-      where: { id: { in: settledEvents.map(e => e.id) } },
-      data: { status: 'sent', processedAt: now },
-    })
+    // Group by (congregationId, recipientId or recipientRole, type family)
+    for (const [, events] of groupEvents(split.live)) digests.push(digestOf(events))
+
+    if (split.live.length > 0) {
+      await tx.notificationEvent.updateMany({
+        where: { id: { in: split.live.map(e => e.id) } },
+        data: { status: 'sent', processedAt: now },
+      })
+    }
     return settledEvents.length
   })
+
+  if (expired.length > 0) {
+    // Normally only a pass that fell behind (the cron stopped, refused digests back to pending) finds any: worth seeing.
+    // `cancelled` is also what a newer notice does to an older one, so this line is what tells an expiry apart.
+    logger.warn('Dropped notices that waited until they were no longer worth sending', {
+      eventsExpired: expired.length,
+      types: [...new Set(expired.map(e => e.type))],
+      congregationIds: [...new Set(expired.map(e => e.congregationId))],
+      eventIds: expired.map(e => e.id),
+    })
+  }
 
   const emailsEnqueued = await enqueueDigests(digests)
   const digestsRefused = digests.length - emailsEnqueued
 
   if (eventsProcessed > 0) {
-    logger.info('Flushed settled notifications', { eventsProcessed, emailsEnqueued, digestsRefused })
+    logger.info('Flushed settled notifications', {
+      eventsProcessed,
+      eventsExpired: expired.length,
+      emailsEnqueued,
+      digestsRefused,
+    })
   }
 
-  return { eventsProcessed, emailsEnqueued, digestsRefused }
+  return { eventsProcessed, eventsExpired: expired.length, emailsEnqueued, digestsRefused }
+}
+
+/** The settled notices still worth sending at `now`, and those past their definition's `expiresAt`. */
+function splitExpired(
+  events: NotificationEventRow[],
+  now: Date,
+): { live: NotificationEventRow[]; expired: NotificationEventRow[] } {
+  const live: NotificationEventRow[] = []
+  const expired: NotificationEventRow[] = []
+  for (const event of events) {
+    const expiresAt = noticeExpiresAt(event)
+    if (expiresAt != null && expiresAt <= now) expired.push(event)
+    else live.push(event)
+  }
+  return { live, expired }
 }
 
 function digestOf(events: NotificationEventRow[]): Digest {

@@ -453,6 +453,83 @@ describe('handleDigestEmail — transient mailer failures partition per event', 
   })
 })
 
+// A job that waited in the queue (a stopped worker) past the start of the day its reminder speaks of: too late.
+describe('handleDigestEmail — a notice past its expiry', () => {
+  const reminder = (startsAt: string) => ({
+    type: 'programme.assignment.reminder',
+    entityType: 'AssignmentReminder',
+    entityId: 1,
+    payload: JSON.stringify({
+      timeZone: 'UTC',
+      assignments: [
+        { eventId: 1, eventName: 'meeting', startsAt, allDay: false, assignmentName: 'A', role: 'speaker' },
+      ],
+      link: '/board',
+    }),
+  })
+  const assigned = {
+    type: 'programme.assignment.assigned',
+    entityType: 'EventPart',
+    entityId: 502,
+    payload: JSON.stringify({
+      eventId: 1,
+      eventName: 'meeting',
+      eventDate: '2026-07-20',
+      assignmentName: 'B',
+      role: 'speaker',
+      link: '/board',
+    }),
+  }
+  const digest = (events: unknown[]) =>
+    ({
+      type: 'notification-digest',
+      congregationId: 42,
+      recipientId: 7,
+      events,
+      notificationEventIds: [11, 22],
+    }) as never
+
+  beforeEach(() => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 7,
+      email: 'user@test.org',
+      firstname: 'Jean',
+      member: null,
+    } as never)
+    vi.mocked(sendEmail).mockResolvedValue({} as never)
+  })
+
+  it('drops it before sending the rest, marks it cancelled, and keeps the rest under their own ids', async () => {
+    const order: string[] = []
+    vi.mocked(unscopedDb.notificationEvent.updateMany).mockImplementation((() => {
+      order.push('cancel')
+      return Promise.resolve({ count: 1 })
+    }) as never)
+    vi.mocked(sendEmail).mockImplementation((() => {
+      order.push('send')
+      return Promise.resolve({})
+    }) as never)
+
+    await handleDigestEmail(digest([reminder('2026-07-20T18:00:00.000Z'), assigned]))
+
+    expect(order).toEqual(['cancel', 'send'])
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [11] } }, data: expect.objectContaining({ status: 'cancelled' }) }),
+    )
+    // The notice left is the assignment, behind the bell under its own id.
+    const bell = JSON.stringify(vi.mocked(unscopedDb.inboxNotification.createMany).mock.calls)
+    expect(bell).toContain('event:22')
+    expect(bell).not.toContain('event:11')
+  })
+
+  it('sends a reminder whose day has not begun', async () => {
+    await handleDigestEmail(digest([reminder('2999-01-01T18:00:00.000Z'), assigned]))
+
+    expect(sendEmail).toHaveBeenCalledTimes(2)
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+})
+
 // A visitor's demo copy holds whatever addresses they typed: it never mails
 // anyone, whatever triggered the notification.
 describe('demo copies mail nobody, and keep their notices behind the bell', () => {
