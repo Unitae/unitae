@@ -33,7 +33,7 @@ export interface ItemWithRooms {
 }
 
 /** One room of a part: where, who, and the item it is written on. */
-export interface RoomLine {
+interface RoomLine {
   /** Its name as the page writes it: an unnamed main room is « Salle principale », in the reader's language. */
   room: string
   roomId: number | null
@@ -51,7 +51,7 @@ export interface RoomLine {
 }
 
 /** A part as every reader shows it: the part (the main room's item), its items, and a line per room in order. */
-export interface PartInRooms<T extends ItemWithRooms> {
+interface PartInRooms<T extends ItemWithRooms> {
   part: T
   items: T[]
   rooms: RoomLine[]

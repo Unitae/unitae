@@ -73,7 +73,7 @@ export async function eventFieldForm(
 }
 
 /** An answered question as the event's page shows it: a person by their name. */
-export interface EventFact {
+interface EventFact {
   name: string
   type: KindFieldType
   value: string

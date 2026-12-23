@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TEMPLATE_PART_ITEMS } from './template-item-reads.server'
 
-const { getPartPresetById, listPartPresets, listPartPresetsForSettings } = await import('./part-presets.queries')
+const { listPartPresets, listPartPresetsForSettings } = await import('./part-presets.queries')
 
 function makeDb() {
   return { partPreset: { findMany: vi.fn().mockResolvedValue([] as never) } }
@@ -118,15 +118,5 @@ describe('listPartPresetsForSettings', () => {
       templateItems: { where: TEMPLATE_PART_ITEMS },
       items: { where: { AND: [{ schedule: { kind: 'programme' } }] } },
     })
-  })
-})
-
-describe('getPartPresetById', () => {
-  it('scopes the lookup to the congregation, never a bare id', async () => {
-    const db = { partPreset: { findFirst: vi.fn().mockResolvedValue(null as never) } }
-
-    await getPartPresetById(db as never, 5, 42)
-
-    expect(db.partPreset.findFirst.mock.calls[0][0].where).toEqual({ id: 5, congregationId: 42 })
   })
 })

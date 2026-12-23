@@ -16,7 +16,7 @@ export const EventOrigin = {
 
 export type EventOrigin = (typeof EventOrigin)[keyof typeof EventOrigin]
 
-export const EVENT_ORIGINS: readonly EventOrigin[] = [
+const EVENT_ORIGINS: readonly EventOrigin[] = [
   EventOrigin.Job,
   EventOrigin.Manual,
   EventOrigin.Import,

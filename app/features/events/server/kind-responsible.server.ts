@@ -4,7 +4,7 @@ import { listDelegatableRoles } from '~/shared/domain/roles.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 /** Why naming a kind's responsible is refused: a role the congregation may not delegate, or a built-in kind. */
-export type KindResponsibleRefusal = 'role' | 'system'
+type KindResponsibleRefusal = 'role' | 'system'
 
 /**
  * Names an event kind's own responsible role, or none: who decides the kind and creates, changes and
