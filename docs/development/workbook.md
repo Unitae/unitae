@@ -1,6 +1,7 @@
 # The midweek meeting workbook
 
-The code lives in `app/features/workbook/`; the paths below are relative to that folder, except the apply, which lives in `app/features/events/` (see below).
+The code lives in `app/features/workbook/`; workbook paths below are relative to that folder, and files of other features are given
+from `app/` (the apply lives in `app/features/events/`, see below).
 
 How the app reads the midweek meeting workbook (« Our Christian Life and Ministry—Meeting Workbook », the PDF a
 congregation downloads every two months), keeps what it reads, and pre-fills the midweek programs from it. What is
@@ -58,7 +59,7 @@ PDF ──pdf.js──▶ page layouts ──▶ lines, column by column ──�
 ## Tests and real workbooks
 
 The workbook is a publication: no real workbook, page or theme enters the repository. The tests draw invented pages
-the way the real PDF does (`tests/helpers/workbook-pages.ts`: pieces, raised accents, a raised « er », two columns,
+the way the real PDF does (`app/tests/helpers/workbook-pages.ts`: pieces, raised accents, a raised « er », two columns,
 a week carried on further), so a reader that only copes with whole words fails them.
 
 To check a real workbook, outside the repository: read its layout with pdf.js in Node (as
@@ -86,7 +87,7 @@ workbook, the reader failed on it (logged), the connection dropped, or the serve
 the sign-in redirect is read as forbidden, not followed.
 
 Who may post: whoever may change a program schedule, through `canEditProgrammeSchedules`
-(`server/schedule-rights.server.ts`): « Manage », or the responsible role of any program-kind schedule template. Saving
+(`app/features/events/server/schedule-rights.server.ts`): « Manage », or the responsible role of any program-kind schedule template. Saving
 applies nothing: a program changes only when its proposal is validated.
 
 Export and import carry the table as `workbooks.ndjson` (archive 2.44, `unreadWeeks` from 2.47, see
@@ -149,7 +150,7 @@ it null.
 
 The programs list offers « Fill from the workbook » (`workbookListLinkOf`, `model/workbook-list-link.ts`) on a midweek
 meeting's row when: the meeting is midweek (`isMidweekEvent`), its program schedule is one the reader may change (the
-same rule as `changeableScheduleIds` in `schedule-changes.server.ts`: « Manage », or the responsible of the schedule's
+same rule as `changeableScheduleIds` in `app/features/events/server/schedule-changes.server.ts`: « Manage », or the responsible of the schedule's
 template; « Assign » alone does not), a kept workbook covers its week, and `workbookFilledAt` is null. `eventsListRows`
 reads the covered weeks once (`listWorkbookWeekStarts`) and each row looks its week up in the set, the week read in the
 congregation's zone (`workbookWeekStartOf`). The link targets the program's planning page with `?cahier=1`. Archive
@@ -157,7 +158,7 @@ congregation's zone (`workbookWeekStartOf`). The link targets the program's plan
 
 The switch `EventTemplate.proposesWorkbook` (migration `20261228100000_event_template_proposes_workbook`) is written by
 `updateTemplate` with the type's other fields, so its audit entry names it only when it changed. The settings action takes
-it only for a midweek kind (`_template-action.server.ts`), and the form sends it only on a midweek type (a hidden input,
+it only for a midweek kind (`app/features/settings/routes/templates/_template-action.server.ts`), and the form sends it only on a midweek type (a hidden input,
 so an unchecked switch reads as « no »). `workbookListLinkOf` answers `validate` (« Workbook to validate », always visible)
 instead of `fill` when the type proposes it. Nothing is applied on the switch. Archive 2.46 carries it on each type
 (`programme-templates.ndjson`).
