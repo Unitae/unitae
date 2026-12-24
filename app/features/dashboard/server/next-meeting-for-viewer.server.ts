@@ -2,8 +2,7 @@ import type { DashboardVisibility } from '~/features/dashboard/model/dashboard-v
 import { meetingForViewer } from '~/features/dashboard/model/meeting-visibility'
 import { getNextMeeting } from '~/features/dashboard/server/dashboard.server'
 import { isProgrammeOnBoardFor } from '~/features/dashboard/server/programme-board-visibility.server'
-import { canFillSchedule } from '~/features/events/index.server'
-import { eventViewer } from '~/features/events/server/event-visibility.server'
+import { canFillSchedule, type EventViewer } from '~/features/events/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
@@ -16,6 +15,8 @@ interface MeetingViewer {
   congregationId: number
   permissions: ReadonlySet<Permission>
   audience: DashboardVisibility['meetingAudience']
+  /** What the viewer may read of the events, computed once by the loader. */
+  reader: EventViewer
 }
 
 type NextMeeting = NonNullable<Awaited<ReturnType<typeof getNextMeeting>>>
@@ -40,9 +41,8 @@ export async function nextMeetingForViewer(
   db: TransactionClient,
   viewer: MeetingViewer,
 ): Promise<MeetingForViewer | null> {
-  const { accountId, memberId, congregationId, permissions, audience } = viewer
+  const { accountId, memberId, congregationId, permissions, audience, reader } = viewer
   const can = (permission: Permission) => permissions.has(permission)
-  const reader = await eventViewer(db, { can, account: { id: accountId, memberId, congregationId } })
   const meeting = await getNextMeeting(db, memberId ?? NO_MEMBER, congregationId, reader)
   if (meeting == null) return null
 

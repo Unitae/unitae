@@ -6,10 +6,6 @@ vi.mock('./dashboard.server', () => ({ getNextMeeting: vi.fn() }))
 vi.mock('./programme-board-visibility.server', () => ({ isProgrammeOnBoardFor: vi.fn() }))
 vi.mock('~/features/events/server/schedule-rights.server', () => ({ canFillSchedule: vi.fn() }))
 // Who they are, told apart: the meeting is read as them.
-vi.mock('~/features/events/server/event-visibility.server', () => ({
-  eventViewer: (_db: unknown, { account }: { account: { id: number; memberId: number | null } }) =>
-    Promise.resolve({ prepares: false, memberId: account.memberId, groupIds: [], roleIds: [account.id] }),
-}))
 
 const { nextMeetingForViewer } = await import('./next-meeting-for-viewer.server')
 const { getNextMeeting } = await import('./dashboard.server')
@@ -31,8 +27,11 @@ const meeting = {
   userServicePartIds: [],
 }
 
+// The reader the loader computes once: prepares nothing, sees the meeting as the member 42 of account 3.
+const reader = { prepares: false, memberId: 42, groupIds: [], roleIds: [3] } as never
+
 function viewer(permissions: Permission[], audience: 'programmes' | 'board' | null) {
-  return { accountId: 3, memberId: 42, congregationId: 1, permissions: new Set(permissions), audience }
+  return { accountId: 3, memberId: 42, congregationId: 1, permissions: new Set(permissions), audience, reader }
 }
 
 beforeEach(() => {
@@ -57,7 +56,7 @@ describe('nextMeetingForViewer', () => {
       return reader.memberId === 42 && reader.roleIds.includes(3) ? meeting : null
     }) as never)
     expect(await nextMeetingForViewer(db, viewer([Permission.CanViewBoard], 'board'))).not.toBeNull()
-    const another = { ...viewer([Permission.CanViewBoard], 'board'), memberId: 43 }
+    const another = { ...viewer([Permission.CanViewBoard], 'board'), reader: { ...reader, memberId: 43, roleIds: [4] } }
     expect(await nextMeetingForViewer(db, another)).toBeNull()
   })
 

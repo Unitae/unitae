@@ -32,7 +32,7 @@ vi.mock('~/shared/auth/permissions.server', async importOriginal => ({
 }))
 vi.mock('~/features/attendance/index.server', () => ({ listMeetingsUnderWay: vi.fn() }))
 vi.mock('~/features/events/server/event-visibility.server', () => ({
-  eventViewer: () => Promise.resolve({ prepares: true }),
+  eventViewer: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-rights.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/schedule-rights.server')>()),
@@ -56,6 +56,7 @@ const { getGroup } = await import('~/features/publishers/server/groups.server')
 const { resolveEffectiveRoleIds } = await import('~/shared/auth/permissions.server')
 const { listMeetingsUnderWay } = await import('~/features/attendance/index.server')
 const { responsibleKindIds } = await import('~/features/events/server/schedule-rights.server')
+const { eventViewer } = await import('~/features/events/server/event-visibility.server')
 
 /**
  * A transaction as Postgres keeps one: a statement that fails aborts it, and every later one fails (25P02) until a
@@ -141,6 +142,7 @@ beforeEach(() => {
   vi.mocked(nextMeetingForViewer).mockResolvedValue(null)
   vi.mocked(hasHeldTerritory).mockResolvedValue(false)
   vi.mocked(hasCalendarFeed).mockResolvedValue(true)
+  vi.mocked(eventViewer).mockResolvedValue({ prepares: true } as never)
 })
 
 describe('loadDashboard', () => {
@@ -152,7 +154,7 @@ describe('loadDashboard', () => {
     vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(meeting) as never)
     vi.mocked(hasCalendarFeed).mockImplementation(() => tx.query(true))
 
-    const result = await load([])
+    const result = await load([Permission.CanViewBoard])
 
     expect(result.meeting).toEqual(meeting)
     expect(tx.aborted).toBe(false)
@@ -233,6 +235,26 @@ describe('loadDashboard', () => {
 
     vi.mocked(hasHeldTerritory).mockResolvedValue(true)
     expect((await load([Permission.CanViewBoard])).personal?.showTerritories).toBe(true)
+  })
+
+  // Asked only when « Mes territoires » would otherwise be empty: a member holding one now never needs the history.
+  it('does not look up the territory history of a member holding one now', async () => {
+    vi.mocked(dashboard.getUserTerritories).mockResolvedValue([{ id: 1 }] as never)
+    await load([Permission.CanViewBoard])
+    expect(hasHeldTerritory).not.toHaveBeenCalled()
+  })
+
+  // The next meeting is read for the audiences that can see the programme (programmes, board) only.
+  it('reads no next meeting for a viewer with neither programme nor board access', async () => {
+    await load([Permission.CanViewTerritories])
+    expect(nextMeetingForViewer).not.toHaveBeenCalled()
+  })
+
+  // The viewer's rights are read once per load, for the documents and the next meeting alike.
+  it('reads the viewer’s rights once for both the documents and the next meeting', async () => {
+    await load([Permission.CanViewBoard, Permission.CanViewPrograms])
+    expect(eventViewer).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(nextMeetingForViewer).mock.calls[0]?.[1]).toMatchObject({ reader: { prepares: true } })
   })
 
   it('keeps « Mes territoires » for someone holding one now', async () => {
