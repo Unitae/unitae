@@ -44,9 +44,9 @@ Items are keyed by the item's own id, and a restore maps each id through the arc
 | `attributions.ndjson` | Each loan, with `campaignId`, `pausedAt` and `pausedByCampaignId`. |
 
 `importCampaigns` runs after the territories and before the loans. A campaign the congregation already has (same name and
-dates) keeps its own state, and its doc comment lists the campaigns it leaves out. Their loans are settled by
-`importAttributions`, since no campaign's end will: the paused ones resume, and a loan made for the campaign on the same
-territory is returned.
+dates) keeps its own state. A running one that cannot go on there is restored as ended; the ones left out are listed in its
+doc comment. Once the loans are in, `settleEndedCampaignLoans`, the code a campaign's end runs, settles those of the
+campaigns that ended this way, without telling anyone.
 
 ### What each older version restores as
 

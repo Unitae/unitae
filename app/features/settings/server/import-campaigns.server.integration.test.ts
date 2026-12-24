@@ -35,6 +35,8 @@ const testDb = new PrismaClient({
 
 const { buildExportSteps } = await import('./export-congregation.server')
 const { runImport } = await import('./import-congregation.server')
+const { update: updateAttribution } = await import('~/features/territories/server/attribution.aggregate')
+const { runCampaignLifecycleSweep } = await import('~/features/territories/jobs/handle-campaign-lifecycle-work.server')
 
 const day = (value: string) => new Date(`${value}T00:00:00.000Z`)
 
@@ -328,10 +330,9 @@ describe('a campaign the congregation already has', () => {
 
       const { campaigns, loans } = await readBack(world)
       expect(campaigns.find(each => each.name === 'Convention')).toMatchObject({ activatedAt, endedAt })
-      // Its end will not run again: the loans it would have settled are settled here.
+      // Its own end options, the column defaults, settle the loans: its end will not run again.
       expect(loans.paused).toMatchObject({ pausedBy: null, pausedAt: null, open: true })
       expect(loans['for the campaign']).toMatchObject({ campaign: 'Convention', open: false })
-      expect(loans['for the campaign only']).toMatchObject({ campaign: 'Convention', open: true })
     })
   })
 
@@ -347,47 +348,98 @@ describe('a campaign the congregation already has', () => {
   })
 })
 
-describe('a campaign left out', () => {
-  it('has its paused loans resumed, and its own loan of the same territory returned', async () => {
+describe('a running campaign that cannot go on beside another', () => {
+  it('is restored as ended, and its own end options settle its loans', async () => {
     await inWorld(async world => {
       await targetCampaign(world)
-      const before = Date.now()
       await world.restore(world.files)
-      const after = Date.now()
 
       const { campaigns, loans } = await readBack(world)
-      expect(campaigns.map(each => each.name)).toEqual(['Memorial', 'Already here'])
-      expect(loans.paused).toMatchObject({ campaign: null, pausedBy: null, pausedAt: null, open: true })
-      const pausedFor = loans.paused.lateDate.getTime() - day('2026-07-10').getTime() + day('2026-06-01').getTime()
-      expect(pausedFor).toBeGreaterThanOrEqual(before)
-      expect(pausedFor).toBeLessThanOrEqual(after)
-      expect(loans['for the campaign']).toEqual({ ...REGULAR, open: false })
-      expect(loans['for the campaign only']).toEqual(REGULAR)
-      expect(loans['returned while paused']).toMatchObject({ lateDate: REGULAR.lateDate, open: false })
+      expect(campaigns.map(each => [each.name, each.endedAt != null])).toEqual([
+        ['Memorial', true],
+        ['Convention', true],
+        ['Already here', false],
+      ])
+      // It returns the loans it had paused, and leaves its own out.
+      expect(loans.paused).toEqual({ ...REGULAR, open: false })
+      expect(loans['for the campaign']).toEqual({ ...REGULAR, campaign: 'Convention' })
       expect(loans['still paused'].pausedBy).toBe('Memorial')
     })
   })
 
+  it('resumes what it had paused, which the app can then return beside the loan made for the campaign', async () => {
+    await inWorld(async world => {
+      await targetCampaign(world)
+      const before = Date.now()
+      await world.restore(
+        withCampaign(world.files, 'Convention', { endCloseCampaign: true, endRegularAction: 'Resume' }),
+      )
+      const after = Date.now()
+
+      const { loans } = await readBack(world)
+      expect(loans.paused).toMatchObject({ campaign: null, pausedBy: null, pausedAt: null, open: true })
+      const resumedAt = loans.paused.lateDate.getTime() - REGULAR.lateDate.getTime() + day('2026-06-01').getTime()
+      expect(resumedAt).toBeGreaterThanOrEqual(before)
+      expect(resumedAt).toBeLessThanOrEqual(after)
+      expect(loans['for the campaign']).toEqual({ ...REGULAR, campaign: 'Convention', open: false })
+
+      const { tx, targetId } = world
+      const resumed = await tx.attribution.findFirstOrThrow({ where: { congregationId: targetId, notes: 'paused' } })
+      const { id, publisherId, notes, startDate } = resumed
+      await updateAttribution(tx as unknown as TransactionClient, id, targetId, 0, {
+        publisherId,
+        notes,
+        type: 'Default',
+        startDate,
+        endDate: new Date(),
+      })
+    })
+  })
+
+  const STARTED_ELSEWHERE = { startDate: day('2026-04-01'), endDate: day('2026-04-30') }
+  const PLANNED = { startDate: '2099-06-01T00:00:00.000Z', endDate: '2099-06-30T00:00:00.000Z', activatedAt: null }
+  const IN_2099 = { startDate: day('2099-06-30'), endDate: day('2099-07-30'), activatedAt: null }
   it.each([
-    ['both started, on other days', { startDate: day('2026-04-01'), endDate: day('2026-04-30') }, {}, false],
-    ['sharing a single day', { startDate: day('2026-05-01'), endDate: day('2026-06-01') }, {}, false],
-    ['the other one ended, on the same days', { endedAt: day('2026-07-11') }, {}, true],
-    [
-      'planned for after the running one',
-      {},
-      { startDate: '2099-06-01T00:00:00.000Z', endDate: '2099-06-30T00:00:00.000Z', activatedAt: null },
-      true,
-    ],
-  ])('or kept, beside another campaign: %s', async (_, target, changes, kept) => {
+    ['ended when both started, on other days', STARTED_ELSEWHERE, {}, 'ended'],
+    ['ended when they share a single day', { startDate: day('2026-05-01'), endDate: day('2026-06-01') }, {}, 'ended'],
+    ['running when the other one has ended', { endedAt: day('2026-07-11') }, {}, 'not ended'],
+    ['planned when it comes after the running one', {}, PLANNED, 'not ended'],
+    ['left out when it was only planned, on the same days', IN_2099, PLANNED, 'left out'],
+  ])('is %s', async (_, target, changes, expected) => {
     await inWorld(async world => {
       await targetCampaign(world, target)
       await world.restore(withCampaign(world.files, 'Convention', changes))
 
-      expect((await names(world)).includes('Convention')).toBe(kept)
+      const found = (await readBack(world)).campaigns.find(each => each.name === 'Convention')
+      const outcome = found == null ? 'left out' : found.endedAt == null ? 'not ended' : 'ended'
+      expect(outcome).toBe(expected)
     })
   })
+})
 
-  it('is one that never started and whose dates are past, which the next sweep would start and end at once', async () => {
+describe('the next daily run', () => {
+  it.each([
+    ['an older archive of a campaign that has ended here since', true],
+    ['a campaign whose dates passed without it starting', false],
+  ])('touches no loan of today after a restore of %s', async (_, endedHere) => {
+    await inWorld(async world => {
+      const { tx, targetId, restore, files } = world
+      if (endedHere) {
+        await restore(files)
+        await tx.campaign.updateMany({ where: { congregationId: targetId }, data: { endedAt: day('2026-07-01') } })
+      }
+      await restore(withCampaign(files, 'Convention', { activatedAt: null }))
+      const before = await readBack(world)
+
+      await runCampaignLifecycleSweep(tx as unknown as TransactionClient, targetId, new Date())
+
+      expect(await readBack(world)).toEqual(before)
+    })
+  })
+})
+
+describe('a campaign left out', () => {
+  it('is one that never started and whose dates are past, even with no other campaign', async () => {
     await inWorld(async world => {
       await world.restore(withCampaign(world.files, 'Convention', { activatedAt: null }))
 
@@ -439,5 +491,16 @@ describe('a campaign left out', () => {
       expect(loans['still paused']).toMatchObject({ pausedBy: null, pausedAt: null, open: true })
       expect(loans.returned.campaign).toBeNull()
     })
+  })
+})
+
+it('restores a loan whose pause does not read as not paused', async () => {
+  await inWorld(async world => {
+    const attributions = world.files.attributions.map(loan =>
+      loan.notes === 'still paused' ? { ...loan, pausedAt: 'not a date' } : loan,
+    )
+    await world.restore({ ...world.files, attributions })
+
+    expect((await readBack(world)).loans['still paused']).toEqual(REGULAR)
   })
 })

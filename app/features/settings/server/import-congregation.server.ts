@@ -1,5 +1,6 @@
 import type { Job } from 'bullmq'
 import { backfillCongregationEnrolments } from '~/features/publishers/index.server'
+import { settleEndedCampaignLoans } from '~/features/territories/index.server'
 import {
   IMPORT_PROGRESS_CAP,
   IMPORT_TOTAL_STEPS,
@@ -242,10 +243,13 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await importBuildingEntranceLinks(zip, db, idMap, congregationId)
       await progress()
 
-      await importCampaigns(zip, db, idMap, congregationId)
+      const endedCampaigns = await importCampaigns(zip, db, idMap, congregationId)
       await progress()
 
       await importAttributions(zip, db, idMap, congregationId)
+      for (const campaign of endedCampaigns) {
+        await settleEndedCampaignLoans(db, campaign, congregationId, userId)
+      }
       await progress()
 
       await importMeetings(zip, db, idMap, congregationId, progress)

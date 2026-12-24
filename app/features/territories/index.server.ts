@@ -5,6 +5,7 @@ export { findAttributablePublishers } from './server/attributable-publishers.que
 export * as attributionAggregate from './server/attribution.aggregate'
 export { findActiveAttributionsForPublisher } from './server/attributions.server'
 export { getBaseMap } from './server/base-map.server'
+export { settleEndedCampaignLoans } from './server/campaign-settlement.workflow'
 export {
   createCardOverlay,
   deleteCardOverlay,

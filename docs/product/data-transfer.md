@@ -57,7 +57,7 @@ The export produces a single `.unitae` file that bundles your congregation's dat
 - **Login accounts**: Skipped if the email already exists in a different congregation. Updated if in the same congregation.
 - **Member profiles**: Always inserted with fresh identifiers; the relationships to attributions, activity reports, and assignments are rewired automatically.
 - **Territories**: Updated with the imported data if the number matches.
-- **Campaigns**: One the congregation already has (same name and dates) stays as it is, and the imported territory assignments join it. A campaign is left out when it could not run beside another one that has not ended, when it never started and its dates are past, or when none of the territories chosen for it came back. The import does not list the campaigns it left out. The assignments a left-out campaign had paused resume, their due date moved by the time they were paused; the ones made for it on the same territories are returned, and any other stays out as a regular one.
+- **Campaigns**: One the congregation already has (same name and dates) stays as it is, and the imported territory assignments join it. Only one campaign may run at a time: a running one that cannot go on beside another is restored as ended, and its end options apply to its assignments. Left out are one that never started, when it could not run beside another or its dates are past, and one whose chosen territories did not come back. The import does not list any of this.
 - **Event types**: Updated in place when the key matches; their repetitions come with the archive's repetitions.
 
 ### Important notes
