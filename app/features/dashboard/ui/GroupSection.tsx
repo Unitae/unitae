@@ -42,7 +42,8 @@ export function GroupSection({ group }: { group: GroupBlock }) {
       actions={
         data.canRecord && month != null && missing.length > 0 ? (
           <SectionAction
-            to={`/publishers/activity/new?month=${month.month}&year=${month.year}`}
+            // The group's page is where its overseer enters the reports (the panel of its month).
+            to={`/groups/${data.id}/view`}
             icon={PenLine}
             label={m.dashboard_group_record()}
           />

@@ -30,10 +30,11 @@ export function ActivitySection({ activity, rights }: ActivitySectionProps) {
       actions={
         rights.canRecord ? (
           <SectionAction
+            // The activity page opens on the month being collected, where the reports are entered.
             to={
               progress
-                ? `/publishers/activity/new?month=${progress.month.month}&year=${progress.month.year}`
-                : '/publishers/activity/new'
+                ? `/publishers/activity?month=${progress.month.month}&year=${progress.month.year}`
+                : '/publishers/activity'
             }
             icon={PenLine}
             label={m.dashboard_activity_record()}
@@ -64,33 +65,35 @@ export function ActivitySection({ activity, rights }: ActivitySectionProps) {
               </Link>
             )}
           </div>
-          {/* The deficit hugs its own name so it can't be read as the next column's. */}
-          <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {pioneers.pioneers.map(pioneer => (
-              <li key={pioneer.memberId} className="flex min-w-0 items-baseline gap-2 text-sm">
-                <span className="min-w-0">
-                  {rights.canOpenPublisher ? (
-                    <Link
-                      to={`/publishers/${pioneer.memberId}/view#activity`}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      {pioneer.firstname} {pioneer.lastname}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">
-                      {pioneer.firstname} {pioneer.lastname}
-                    </span>
-                  )}
-                  {pioneer.groupName && (
-                    <span className="block truncate text-faint text-xs">{formatGroupName(pioneer.groupName)}</span>
-                  )}
-                </span>
-                <span className="shrink-0 font-medium text-danger-text tabular-nums">
-                  {m.dashboard_pioneers_at_risk_deficit({ hours: String(pioneer.deficit) })}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {/* Names and deficits only for those who may open the publisher page; the count above is for everyone. */}
+          {rights.canOpenPublisher && (
+            <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {pioneers.pioneers.map(pioneer => (
+                <li key={pioneer.memberId} className="flex min-w-0 items-baseline gap-2 text-sm">
+                  <span className="min-w-0">
+                    {rights.canOpenPublisher ? (
+                      <Link
+                        to={`/publishers/${pioneer.memberId}/view#activity`}
+                        className="font-medium underline-offset-4 hover:underline"
+                      >
+                        {pioneer.firstname} {pioneer.lastname}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">
+                        {pioneer.firstname} {pioneer.lastname}
+                      </span>
+                    )}
+                    {pioneer.groupName && (
+                      <span className="block truncate text-faint text-xs">{formatGroupName(pioneer.groupName)}</span>
+                    )}
+                  </span>
+                  <span className="shrink-0 font-medium text-danger-text tabular-nums">
+                    {m.dashboard_pioneers_at_risk_deficit({ hours: String(pioneer.deficit) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </DashboardSection>
