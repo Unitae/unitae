@@ -377,13 +377,13 @@ describe('getUpcomingAbsences', () => {
     }))
     vi.mocked(getNextDaysOffs).mockResolvedValue(absences as never)
 
-    const result = await getUpcomingAbsences(db, 1, 1)
+    const result = await getUpcomingAbsences(db, 1, 1, 'Europe/Paris')
     expect(result.upcoming).toHaveLength(3)
   })
 
   it('sets shouldNudge to true when no absences exist', async () => {
     vi.mocked(getNextDaysOffs).mockResolvedValue([] as never)
-    const result = await getUpcomingAbsences(db, 1, 1)
+    const result = await getUpcomingAbsences(db, 1, 1, 'Europe/Paris')
     expect(result.shouldNudge).toBe(true)
     expect(result.upcoming).toEqual([])
   })
@@ -393,7 +393,7 @@ describe('getUpcomingAbsences', () => {
     farAway.setMonth(farAway.getMonth() + 3)
     vi.mocked(getNextDaysOffs).mockResolvedValue([{ id: 1, startDate: farAway, endDate: farAway }] as never)
 
-    const result = await getUpcomingAbsences(db, 1, 1)
+    const result = await getUpcomingAbsences(db, 1, 1, 'Europe/Paris')
     expect(result.shouldNudge).toBe(true)
   })
 
@@ -402,8 +402,39 @@ describe('getUpcomingAbsences', () => {
     soon.setDate(soon.getDate() + 14)
     vi.mocked(getNextDaysOffs).mockResolvedValue([{ id: 1, startDate: soon, endDate: soon }] as never)
 
-    const result = await getUpcomingAbsences(db, 1, 1)
+    const result = await getUpcomingAbsences(db, 1, 1, 'Europe/Paris')
     expect(result.shouldNudge).toBe(false)
+  })
+})
+
+describe('getUpcomingAbsences: the two months are the congregation’s', () => {
+  // 31 May 22:30 UTC is 1 June, 10:30, in Auckland. Two months on is 1 August there.
+  const now = new Date('2026-05-31T22:30:00Z')
+
+  it('counts an absence starting on that day two months on, in the congregation’s zone', async () => {
+    // 1 August 17:00 in Auckland: within two months of 1 June there, whatever the server's clock says.
+    vi.mocked(getNextDaysOffs).mockResolvedValue([
+      { id: 1, startDate: new Date('2026-08-01T05:00:00Z'), endDate: new Date('2026-08-01T05:00:00Z') },
+    ] as never)
+    const result = await getUpcomingAbsences(db, 1, 1, 'Pacific/Auckland', now)
+    expect(result.shouldNudge).toBe(false)
+  })
+
+  it('nudges when the first absence starts the day after that day two months on', async () => {
+    vi.mocked(getNextDaysOffs).mockResolvedValue([
+      { id: 1, startDate: new Date('2026-08-02T05:00:00Z'), endDate: new Date('2026-08-02T05:00:00Z') },
+    ] as never)
+    const result = await getUpcomingAbsences(db, 1, 1, 'Pacific/Auckland', now)
+    expect(result.shouldNudge).toBe(true)
+  })
+
+  it('clamps the day to the end of a shorter month', async () => {
+    // 31 December 2026 two months on is 28 February 2027 (not 3 March): an absence starting 1 March is beyond it.
+    vi.mocked(getNextDaysOffs).mockResolvedValue([
+      { id: 1, startDate: new Date('2027-03-01T05:00:00Z'), endDate: new Date('2027-03-01T05:00:00Z') },
+    ] as never)
+    const result = await getUpcomingAbsences(db, 1, 1, 'Europe/Paris', new Date('2026-12-31T12:00:00Z'))
+    expect(result.shouldNudge).toBe(true)
   })
 })
 

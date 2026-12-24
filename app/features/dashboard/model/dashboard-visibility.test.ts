@@ -42,31 +42,21 @@ describe('dashboardVisibility', () => {
     expect(v.documents).toBeNull()
   })
 
-  it("gives a group overseer his group's block, with report entry when he belongs to that group", () => {
+  it("gives a group overseer his group's block", () => {
     const v = dashboardVisibility(viewer([Permission.CanViewBoard], member({ responsibleFor: { id: 7 } })))
-    expect(v.group).toEqual({ groupId: 7, canRecord: true })
+    expect(v.group).toEqual({ groupId: 7 })
     // His group is his responsibility; the congregation's figures are not.
     expect(v.territories).toBeNull()
     expect(v.roll).toBeNull()
     expect(v.activity).toBeNull()
   })
 
-  it('gives the assistant the same block, and no report entry for a group he is not part of', () => {
-    expect(dashboardVisibility(viewer([], member({ deputyFor: { id: 7 } }))).group).toEqual({
-      groupId: 7,
-      canRecord: true,
-    })
-    expect(dashboardVisibility(viewer([], member({ responsibleFor: { id: 9 }, publisherGroupId: 7 }))).group).toEqual({
-      groupId: 9,
-      canRecord: false,
-    })
-  })
-
-  it('lets anyone who records activity enter reports from the group block', () => {
-    const v = dashboardVisibility(
-      viewer([Permission.CanRecordActivity], member({ responsibleFor: { id: 9 }, publisherGroupId: 7 })),
-    )
-    expect(v.group).toEqual({ groupId: 9, canRecord: true })
+  it('gives the assistant the same block, and nobody else one', () => {
+    expect(dashboardVisibility(viewer([], member({ deputyFor: { id: 7 } }))).group).toEqual({ groupId: 7 })
+    // Recording activity or belonging to a group is not leading it.
+    expect(
+      dashboardVisibility(viewer([Permission.CanRecordActivity], member({ publisherGroupId: 7 }))).group,
+    ).toBeNull()
   })
 
   // The hall usher and the Zoom host: the attendance card from the start of the meeting, with nothing else to see.
@@ -156,7 +146,7 @@ describe('dashboardVisibility', () => {
     expect(v.territories).toEqual({ canAssign: true })
     expect(v.activity).toEqual({ canRecord: true, canOpenPioneers: true, canOpenPublisher: true })
     expect(v.roll).toEqual({ canCreate: true })
-    expect(v.group).toEqual({ groupId: 7, canRecord: true })
+    expect(v.group).toEqual({ groupId: 7 })
     expect(v.documents).toEqual({ canUpload: true })
   })
 })

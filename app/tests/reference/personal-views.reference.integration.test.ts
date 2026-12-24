@@ -14,6 +14,7 @@ import { resolveProgrammeLink } from '~/features/display-board/server/event-link
 import { buildPersonalCalendarIcs } from '~/features/events/server/build-personal-calendar.server'
 import { buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
+import { eventViewer } from '~/features/events/server/event-visibility.server'
 import { listUserConflictsInRange } from '~/features/events/server/list-user-conflicts-in-range.server'
 import {
   findLastAssignmentsForMembers,
@@ -113,6 +114,10 @@ describe('what each person reads', () => {
         memberId,
         congregationId,
         permissions: new Set([Permission.CanViewPrograms]),
+        reader: await eventViewer(db, {
+          can: permission => permission === Permission.CanViewPrograms,
+          account: { id: accountId, memberId, congregationId },
+        }),
         audience: 'programmes',
       }),
       nextMeetingOnTheBoard: await nextMeetingForViewer(db, {
@@ -120,11 +125,15 @@ describe('what each person reads', () => {
         memberId,
         congregationId,
         permissions: new Set([Permission.CanViewBoard]),
+        reader: await eventViewer(db, {
+          can: permission => permission === Permission.CanViewBoard,
+          account: { id: accountId, memberId, congregationId },
+        }),
         audience: 'board',
       }),
       upcomingAssignments: byDateThenContent(await getUpcomingAssignments(db, memberId, congregationId, REFERENCE_NOW)),
       conflictingAssignments: await getConflictingAssignments(db, memberId),
-      upcomingAbsences: await getUpcomingAbsences(db, accountId, congregationId),
+      upcomingAbsences: await getUpcomingAbsences(db, accountId, congregationId, REFERENCE_TIMEZONE, REFERENCE_NOW),
       responsibleConflicts: await getResponsibleConflicts(db, accountId, congregationId, false),
     }))
 

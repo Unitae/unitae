@@ -19,7 +19,7 @@ import { nextMeetingForViewer } from '../app/features/dashboard/server/next-meet
 import { getDynamicDocumentData } from '../app/features/display-board/server/dynamic-documents.server'
 import { buildPersonalCalendarIcs } from '../app/features/events/server/build-personal-calendar.server'
 import { getEventProgramme } from '../app/features/events/server/event-part-assignments.server'
-import type { EventViewer } from '../app/features/events/server/event-visibility.server'
+import { type EventViewer, eventViewer } from '../app/features/events/server/event-visibility.server'
 import { getPersonalAssignments } from '../app/features/events/server/personal-assignments.server'
 import { listProgrammes } from '../app/features/events/server/programme-list.queries'
 import { unscopedDb, withScope } from '../app/shared/infra/db.server'
@@ -80,6 +80,10 @@ function dumpCongregation(congregationId: number, timeZone: string, now: Date) {
             memberId,
             congregationId,
             permissions: new Set([Permission.CanViewPrograms]),
+            reader: await eventViewer(db, {
+              can: permission => permission === Permission.CanViewPrograms,
+              account: { id: accountId, memberId, congregationId },
+            }),
             audience: 'programmes',
           }),
           nextMeetingOnTheBoard: await nextMeetingForViewer(db, {
@@ -87,6 +91,10 @@ function dumpCongregation(congregationId: number, timeZone: string, now: Date) {
             memberId,
             congregationId,
             permissions: new Set([Permission.CanViewBoard]),
+            reader: await eventViewer(db, {
+              can: permission => permission === Permission.CanViewBoard,
+              account: { id: accountId, memberId, congregationId },
+            }),
             audience: 'board',
           }),
           upcomingAssignments: await getUpcomingAssignments(db, memberId, congregationId, now),

@@ -71,6 +71,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
   const congregationId = congregation.id
   const memberId = account.member?.id ?? null
   const local = zonedNow(congregation.timezone, now)
+  const canViewBoard = permissions.has(Permission.CanViewBoard)
   const dismissed = account.onboardingDismissedAt != null || congregation.demo === true
 
   // The blocks share one transaction: each runs in a savepoint of its own, so one whose query fails costs its own block
@@ -100,6 +101,22 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     !permissions.has(Permission.CanManagePrograms) &&
     ((await safe('creatable-kinds', () => responsibleKindIds(db, account.id, congregationId)))?.length ?? 0) > 0
   const visibility = dashboardVisibility({ permissions, member: account.member, createsProgrammes })
+  // What the viewer may read of the events: one lookup for the documents and the next meeting alike, and none when
+  // neither shows.
+  const reader =
+    visibility.documents != null || visibility.meetingAudience != null
+      ? await safe('event-viewer', () =>
+          eventViewer(db, {
+            can: permission => permissions.has(permission),
+            account: { id: account.id, memberId, congregationId },
+          }),
+        )
+      : null
+  // A block reads the viewer's rights through this: a failed lookup costs the block that needs it, as its own failure.
+  const readerOrFail = () => {
+    if (reader == null) throw new Error('The event rights of the viewer could not be read')
+    return reader
+  }
 
   const when = <T>(applies: unknown, label: string, run: () => Promise<T>) =>
     applies ? safe(label, run) : Promise.resolve(null)
@@ -107,8 +124,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     applies ? { data: await safe(label, run) } : null
 
   const [
-    territories,
-    heldTerritory,
+    personalTerritories,
     assignments,
     imminent,
     dayoffConflict,
@@ -126,19 +142,19 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     calendarFeed,
     attendanceMeetings,
   ] = await Promise.all([
-    forMember('territories', id => getUserTerritories(db, id, { timeZone: congregation.timezone, now })),
-    forMember('territory-history', id => hasHeldTerritory(db, id, congregationId)),
+    loadPersonalTerritories(),
     forMember('upcoming-assignments', id => getUpcomingAssignments(db, id, congregationId)),
     forMember('imminent-assignments', id => getImminentAssignments(db, id, congregationId)),
     forMember('dayoff-conflict', id => getConflictingAssignments(db, id)),
-    safe('absences', () => getUpcomingAbsences(db, account.id, congregationId)),
-    safe('next-meeting', () =>
+    safe('absences', () => getUpcomingAbsences(db, account.id, congregationId, congregation.timezone, now)),
+    when(visibility.meetingAudience, 'next-meeting', () =>
       nextMeetingForViewer(db, {
         accountId: account.id,
         memberId,
         congregationId,
         permissions,
         audience: visibility.meetingAudience,
+        reader: readerOrFail(),
       }),
     ),
     when(visibility.responsibleConflicts, 'responsible-conflicts', () =>
@@ -150,25 +166,12 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
         fillsEverySchedule(permission => permissions.has(permission)),
       ),
     ),
-    when(visibility.documents, 'documents', async () =>
-      getBoardDocuments(
-        db,
-        account.id,
-        congregationId,
-        await eventViewer(db, {
-          can: permission => permissions.has(permission),
-          account: { id: account.id, memberId, congregationId },
-        }),
-      ),
-    ),
+    when(visibility.documents, 'documents', () => getBoardDocuments(db, account.id, congregationId, readerOrFail())),
     loadOpenParts(),
     block(visibility.territories, 'territory-figures', async () => {
       // The trend is extra: if it fails, the figures still show, without their curve. One after the other: the trend's
       // savepoint must not overlap the figures' queries.
-      const metrics = await getManagementMetrics(db, congregationId, now, {
-        includeTerritories: true,
-        includePublishers: false,
-      })
+      const metrics = await getManagementMetrics(db, congregationId, now, { includeTerritories: true })
       const trend = await safe('territory-trend', () =>
         getTerritoryTrend(db, congregationId, congregation.timezone, now),
       )
@@ -177,7 +180,11 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     block(visibility.activity, 'report-progress', () =>
       getReportProgress(db, congregationId, congregation.timezone, now),
     ),
-    when(visibility.activity, 'at-risk-pioneers', () => getAtRiskPioneers(db, congregationId, local)),
+    when(visibility.activity, 'at-risk-pioneers', async () => {
+      const atRisk = await getAtRiskPioneers(db, congregationId, local)
+      // Names and deficits only for those who may open the publisher page; the others get the count.
+      return visibility.activity?.canOpenPublisher ? atRisk : { count: atRisk.count, pioneers: [] }
+    }),
     block(visibility.roll, 'roll', () => getRollChanges(db, congregationId, congregation.timezone, now)),
     loadGroup(),
     when(visibility.setup && !dismissed, 'onboarding', () =>
@@ -203,12 +210,24 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     return { data: await safe('open-parts', () => getOpenParts(db, congregationId, { roleIds, ...horizon })) }
   }
 
-  async function loadGroup(): Promise<Block<GroupSummary & { canRecord: boolean }>> {
+  // The history is asked only when « Mes territoires » would be empty: a member holding one now needs no more.
+  async function loadPersonalTerritories() {
+    const territories = await forMember('territories', id =>
+      getUserTerritories(db, id, { timeZone: congregation.timezone, now }),
+    )
+    const heldTerritory =
+      territories?.length === 0
+        ? await forMember('territory-history', id => hasHeldTerritory(db, id, congregationId))
+        : null
+    return { territories, heldTerritory }
+  }
+
+  async function loadGroup(): Promise<Block<GroupSummary>> {
     const led = visibility.group
     if (led == null) return null
     const data = await safe('group', async () => {
       const found = await getGroup(db, led.groupId, congregationId, { timezone: congregation.timezone, now })
-      return found == null ? null : { ...summarizeGroup(found), canRecord: led.canRecord }
+      return found == null ? null : summarizeGroup(found)
     })
     return { data }
   }
@@ -220,10 +239,16 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     personal:
       memberId == null
         ? null
-        : personalBlocks({ territories, heldTerritory, assignments, calendarFeed, dayoffConflict }),
+        : personalBlocks({
+            ...personalTerritories,
+            assignments: assignments?.map(row => onBoard(row, canViewBoard)) ?? null,
+            calendarFeed,
+            dayoffConflict,
+            canViewBoard,
+          }),
     absences,
     meeting,
-    imminent,
+    imminent: reminders(imminent, canViewBoard),
     responsibleConflicts,
     documents: visibility.documents ? { data: boardDocuments } : null,
     programmes,
@@ -244,6 +269,22 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
   }
 }
 
+/**
+ * The programme viewer and the board are the board's pages, behind its right: an item reaches them with the right only,
+ * and without it shows without a link.
+ */
+function onBoard<R extends { link: string | null }>(row: R, canViewBoard: boolean): R {
+  return canViewBoard ? row : { ...row, link: null }
+}
+
+function reminders(imminent: Awaited<ReturnType<typeof getImminentAssignments>> | null, canViewBoard: boolean) {
+  if (imminent == null) return null
+  return {
+    part: imminent.part && onBoard(imminent.part, canViewBoard),
+    service: imminent.service && onBoard(imminent.service, canViewBoard),
+  }
+}
+
 // `||`, not `??`: an account can carry an empty-string name.
 function displayName(account: DashboardContext['account']) {
   return account.member?.firstname || account.firstname || null
@@ -255,6 +296,7 @@ function personalBlocks<T, A, D>(found: {
   assignments: A
   calendarFeed: boolean | null
   dayoffConflict: D
+  canViewBoard: boolean
 }) {
   return {
     territories: found.territories,
@@ -264,6 +306,7 @@ function personalBlocks<T, A, D>(found: {
     // Asked where it helps, in the assignments block, and only until they subscribe.
     needsCalendar: found.calendarFeed === false,
     dayoffConflict: found.dayoffConflict,
+    canViewBoard: found.canViewBoard,
   }
 }
 

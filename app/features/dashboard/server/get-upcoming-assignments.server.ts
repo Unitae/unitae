@@ -30,7 +30,8 @@ export interface UpcomingAssignment {
   partner: { firstname: string | null; lastname: string | null } | null
   /** The viewer's group, when the duty is the group's. */
   group?: string
-  link: string
+  /** The meeting's programme on the board; null for a viewer without the board's right (the loader decides). */
+  link: string | null
 }
 
 // Carries the event identity needed to resolve the deep link; stripped to the

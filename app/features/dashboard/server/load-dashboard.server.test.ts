@@ -32,7 +32,7 @@ vi.mock('~/shared/auth/permissions.server', async importOriginal => ({
 }))
 vi.mock('~/features/attendance/index.server', () => ({ listMeetingsUnderWay: vi.fn() }))
 vi.mock('~/features/events/server/event-visibility.server', () => ({
-  eventViewer: () => Promise.resolve({ prepares: true }),
+  eventViewer: vi.fn(),
 }))
 vi.mock('~/features/events/server/schedule-rights.server', async importOriginal => ({
   ...(await importOriginal<typeof import('~/features/events/server/schedule-rights.server')>()),
@@ -48,6 +48,7 @@ const { getOnboardingProgress } = await import('./get-onboarding-progress.server
 const { nextMeetingForViewer } = await import('./next-meeting-for-viewer.server')
 const { getOpenParts, programmeResponsibleRoleIds } = await import('./get-open-parts.server')
 const { getReportProgress } = await import('./get-report-progress.server')
+const { getAtRiskPioneers } = await import('./get-at-risk-pioneers.server')
 const { getRollChanges } = await import('./get-roll-changes.server')
 const { getTerritoryTrend } = await import('./get-territory-trend.server')
 const { hasHeldTerritory } = await import('./has-held-territory.server')
@@ -56,6 +57,7 @@ const { getGroup } = await import('~/features/publishers/server/groups.server')
 const { resolveEffectiveRoleIds } = await import('~/shared/auth/permissions.server')
 const { listMeetingsUnderWay } = await import('~/features/attendance/index.server')
 const { responsibleKindIds } = await import('~/features/events/server/schedule-rights.server')
+const { eventViewer } = await import('~/features/events/server/event-visibility.server')
 
 /**
  * A transaction as Postgres keeps one: a statement that fails aborts it, and every later one fails (25P02) until a
@@ -141,6 +143,7 @@ beforeEach(() => {
   vi.mocked(nextMeetingForViewer).mockResolvedValue(null)
   vi.mocked(hasHeldTerritory).mockResolvedValue(false)
   vi.mocked(hasCalendarFeed).mockResolvedValue(true)
+  vi.mocked(eventViewer).mockResolvedValue({ prepares: true } as never)
 })
 
 describe('loadDashboard', () => {
@@ -152,7 +155,7 @@ describe('loadDashboard', () => {
     vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(meeting) as never)
     vi.mocked(hasCalendarFeed).mockImplementation(() => tx.query(true))
 
-    const result = await load([])
+    const result = await load([Permission.CanViewBoard])
 
     expect(result.meeting).toEqual(meeting)
     expect(tx.aborted).toBe(false)
@@ -163,7 +166,7 @@ describe('loadDashboard', () => {
   // other).
   it('shows the territory figures when their trend’s query fails', async () => {
     const figures = { total: 20, assigned: 15, late: 3 }
-    vi.mocked(getManagementMetrics).mockImplementation(() => tx.query({ territories: figures, publishers: null }))
+    vi.mocked(getManagementMetrics).mockImplementation(() => tx.query({ territories: figures }))
     vi.mocked(getTerritoryTrend).mockImplementation(() => tx.fail())
     vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(null))
 
@@ -203,6 +206,26 @@ describe('loadDashboard', () => {
     expect(data.programmes).toBeNull()
   })
 
+  // The programme viewer and the board are the board's pages (CanViewBoard): an item reaches them with the right only.
+  it('gives the assignments and reminders their links to the board only to those who may open it', async () => {
+    const assignment = { key: 'part-1', link: '/board/dynamic/3/viewer?eventId=1' }
+    vi.mocked(getUpcomingAssignments).mockResolvedValue([assignment] as never)
+    vi.mocked(getImminentAssignments).mockResolvedValue({
+      part: { name: 'Discours', eventName: 'Réunion', eventStartDate: new Date(0), link: '/board' },
+      service: null,
+    })
+
+    const withoutBoard = await load([Permission.CanViewPrograms, Permission.CanManagePrograms])
+    expect(withoutBoard.personal?.assignments).toEqual([{ ...assignment, link: null }])
+    expect(withoutBoard.imminent?.part?.link).toBeNull()
+    expect(withoutBoard.personal?.canViewBoard).toBe(false)
+
+    const withBoard = await load([Permission.CanViewBoard])
+    expect(withBoard.personal?.assignments).toEqual([assignment])
+    expect(withBoard.imminent?.part?.link).toBe('/board')
+    expect(withBoard.personal?.canViewBoard).toBe(true)
+  })
+
   it('gives an account without a member record no personal blocks', async () => {
     const data = await load([Permission.CanViewBoard], account(null))
     expect(data.personal).toBeNull()
@@ -235,6 +258,26 @@ describe('loadDashboard', () => {
     expect((await load([Permission.CanViewBoard])).personal?.showTerritories).toBe(true)
   })
 
+  // Asked only when « Mes territoires » would otherwise be empty: a member holding one now never needs the history.
+  it('does not look up the territory history of a member holding one now', async () => {
+    vi.mocked(dashboard.getUserTerritories).mockResolvedValue([{ id: 1 }] as never)
+    await load([Permission.CanViewBoard])
+    expect(hasHeldTerritory).not.toHaveBeenCalled()
+  })
+
+  // The next meeting is read for the audiences that can see the programme (programmes, board) only.
+  it('reads no next meeting for a viewer with neither programme nor board access', async () => {
+    await load([Permission.CanViewTerritories])
+    expect(nextMeetingForViewer).not.toHaveBeenCalled()
+  })
+
+  // The viewer's rights are read once per load, for the documents and the next meeting alike.
+  it('reads the viewer’s rights once for both the documents and the next meeting', async () => {
+    await load([Permission.CanViewBoard, Permission.CanViewPrograms])
+    expect(eventViewer).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(nextMeetingForViewer).mock.calls[0]?.[1]).toMatchObject({ reader: { prepares: true } })
+  })
+
   it('keeps « Mes territoires » for someone holding one now', async () => {
     vi.mocked(dashboard.getUserTerritories).mockResolvedValue([{ id: 1 }] as never)
     expect((await load([Permission.CanViewBoard])).personal?.showTerritories).toBe(true)
@@ -249,13 +292,12 @@ describe('loadDashboard', () => {
       inactiveMembers: [],
     } as never)
     const data = await load([], account({ responsibleFor: { id: 7 } }))
-    expect(data.group).toMatchObject({ data: { id: 7, name: 'Nord', canRecord: true } })
+    expect(data.group).toMatchObject({ data: { id: 7, name: 'Nord' } })
   })
 
   it('gives the territory servant the territory figures only', async () => {
     vi.mocked(getManagementMetrics).mockResolvedValue({
       territories: { total: 20, assigned: 15, late: 3 },
-      publishers: null,
     })
     const trend = { out: [14, 15], late: [4, 3], monthAgo: { out: 14, late: 4 } }
     vi.mocked(getTerritoryTrend).mockResolvedValue(trend)
@@ -267,7 +309,6 @@ describe('loadDashboard', () => {
   it('keeps the territory figures when only their trend fails', async () => {
     vi.mocked(getManagementMetrics).mockResolvedValue({
       territories: { total: 20, assigned: 15, late: 3 },
-      publishers: null,
     })
     vi.mocked(getTerritoryTrend).mockRejectedValue(new Error('boom'))
     const data = await load([Permission.CanViewTerritories, Permission.CanViewTerritoryAttributions])
@@ -287,6 +328,19 @@ describe('loadDashboard', () => {
     const data = await load([Permission.CanViewActivity, Permission.CanViewPublishers, Permission.CanManagePublishers])
     expect(data.activity?.progress).toEqual({ data: progress })
     expect(data.roll).toEqual({ data: { total: 45, arrived: 2, left: 1 } })
+  })
+
+  it('sends the behind-pace pioneers by name only to those who may open the publisher page', async () => {
+    const atRisk = {
+      count: 1,
+      pioneers: [{ memberId: 5, firstname: 'Lina', lastname: 'Roux', groupName: 'Nord', deficit: 12 }],
+    }
+    vi.mocked(getReportProgress).mockResolvedValue(null as never)
+    vi.mocked(getAtRiskPioneers).mockResolvedValue(atRisk)
+    const withoutPage = await load([Permission.CanViewActivity])
+    expect(withoutPage.activity?.pioneers).toEqual({ count: 1, pioneers: [] })
+    const withPage = await load([Permission.CanViewActivity, Permission.CanViewPublishers])
+    expect(withPage.activity?.pioneers).toEqual(atRisk)
   })
 
   it('offers creating programmes to a responsible of some kind, and to no one when the lookup fails', async () => {

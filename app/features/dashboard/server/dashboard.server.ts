@@ -4,6 +4,7 @@ import { getNextDaysOffs } from '~/features/absences/index.server'
 import { listBoardItems, resolveProgrammeLink } from '~/features/display-board/index.server'
 import { COUNTED_EVENT, itemsPerRoom, VISIBLE_ITEM } from '~/features/events'
 import {
+  type EventViewer,
   ITEM_ROOMS,
   ITEM_TIE_BREAK,
   PART_CONFLICT_OF,
@@ -13,11 +14,12 @@ import {
   SERVICE_ITEM_ORDER,
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
+  seenBy,
 } from '~/features/events/index.server'
-import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { loanStatus } from '~/features/territories'
 import { DASHBOARD_RECENT_ITEMS_LIMIT } from '~/shared/constants/pagination'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { dayOf, endOfDay } from '~/shared/utils/calendar-day'
 import { dayStartIn } from '~/shared/utils/date.server'
 import { EXTERNAL_SPEAKER_LABEL_SELECT } from '~/shared/utils/external-speaker-label'
 
@@ -86,13 +88,33 @@ export async function getBoardDocuments(
   return { recent, unread: unreadCount }
 }
 
-export async function getUpcomingAbsences(db: TransactionClient, userId: number, congregationId: number) {
-  const absences = await getNextDaysOffs(db, userId, congregationId)
+/**
+ * The day two months after a `YYYY-MM-DD` day, clamped to the end of a shorter month
+ * (31 December → 28 February).
+ */
+function dayTwoMonthsOn(day: string): string {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number]
+  const firstOfTarget = new Date(Date.UTC(year, month - 1 + 2, 1))
+  const lastOfTarget = new Date(Date.UTC(year, month - 1 + 3, 0)).getUTCDate()
+  return `${firstOfTarget.toISOString().slice(0, 7)}-${String(Math.min(date, lastOfTarget)).padStart(2, '0')}`
+}
+
+/**
+ * The next absences of the viewer, and whether to ask them to plan more: when none falls within two months. The two
+ * months are the congregation's: the day two months on, in its zone, counts as within them through its last instant.
+ */
+export async function getUpcomingAbsences(
+  db: TransactionClient,
+  userId: number,
+  congregationId: number,
+  timeZone: string,
+  now: Date = new Date(),
+) {
+  const absences = await getNextDaysOffs(db, userId, congregationId, now)
   const upcoming = absences.slice(0, 3)
 
-  const twoMonthsFromNow = new Date()
-  twoMonthsFromNow.setMonth(twoMonthsFromNow.getMonth() + 2)
-  const shouldNudge = absences.length === 0 || absences.every(a => a.startDate > twoMonthsFromNow)
+  const twoMonthsOn = endOfDay(dayTwoMonthsOn(dayOf(now, timeZone)), timeZone)
+  const shouldNudge = absences.length === 0 || absences.every(a => a.startDate > twoMonthsOn)
 
   return { upcoming, shouldNudge }
 }

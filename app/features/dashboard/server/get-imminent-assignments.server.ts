@@ -14,7 +14,8 @@ export interface ImminentAssignment {
   name: string
   eventName: string
   eventStartDate: Date
-  link: string
+  /** The board's link; null for a viewer without the board's right (the loader decides). */
+  link: string | null
 }
 
 export interface ImminentAssignments {
