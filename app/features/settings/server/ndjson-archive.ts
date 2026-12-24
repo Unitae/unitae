@@ -116,7 +116,9 @@ export function assertArchiveWithinLimits(zip: JsZip, limits: ArchiveLimits = AR
   let total = 0
   for (const file of entries) {
     const declared = declaredSizesOf(file)
-    if (!declared) throw new ArchiveRefusedError('unreadable entry sizes')
+    // An entry declared empty: JsZip drops what it holds, whatever that is. An export writes one for each kind of data
+    // the congregation has none of.
+    if (!declared) continue
     const { uncompressedSize, compressedSize } = declared
     total += uncompressedSize
     if (total > limits.maxUncompressedBytes) {
@@ -132,8 +134,8 @@ export function assertArchiveWithinLimits(zip: JsZip, limits: ArchiveLimits = AR
 }
 
 /**
- * The sizes an entry's central directory declares, or null for an entry built in memory, which declares none. A
- * loaded entry always declares both, so a half-declared or non-numeric one is refused by the caller.
+ * The sizes an entry's central directory declares, or null for one without any: built in memory, or declared empty,
+ * which JsZip loads as an empty text. Any other loaded entry declares both, so a half-declared or non-numeric one is refused by the caller.
  */
 function declaredSizesOf(file: JsZip.JSZipObject): CentralDirectoryEntry | null {
   const data = (file as unknown as { _data?: Partial<CentralDirectoryEntry> })._data
