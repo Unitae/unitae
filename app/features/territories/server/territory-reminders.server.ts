@@ -111,17 +111,17 @@ function remind(
       territories,
       link: others.length === 0 && only != null ? `/me/territories/${only.territoryId}` : '/me/territories',
     })
-    await notify(db, {
+    // Leaves with the next pass of the notices: written as a waiting notice so the day's next run finds it. False when
+    // the notice was not written: counted failed.
+    return await notify(db, {
       type: TERRITORY_REMINDER_TYPE,
       entityType: REMINDER_ENTITY,
       entityId: dayNumber(dueDay),
       congregationId,
       recipientId,
-      // Leaves with the next pass of the notices: written as a waiting notice so the day's next run finds it.
       leavesAt: now,
       payload,
     })
-    return true
   }).catch(error => {
     if (error instanceof SavepointLostError) throw error
     logger.error('Territory reminder not written', {

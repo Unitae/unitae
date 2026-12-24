@@ -1349,3 +1349,188 @@ describe('who turned the e-mail off, by every path', () => {
     expect(looked()).toBe(2)
   })
 })
+
+describe('handleDigestEmail — a failure after the e-mails went out is never retried', () => {
+  const event = (entityId: number, assignmentName: string) => ({
+    type: 'programme.assignment.assigned',
+    entityType: 'EventPart',
+    entityId,
+    payload: JSON.stringify({
+      eventId: entityId,
+      eventName: 'meeting',
+      eventDate: '2026-07-20',
+      assignmentName,
+      role: 'speaker',
+      link: '/board',
+    }),
+  })
+  const digest = () => ({
+    type: 'notification-digest' as const,
+    congregationId: 42,
+    recipientId: 7,
+    events: [event(501, 'A'), event(502, 'B')],
+    notificationEventIds: [11, 22],
+  })
+
+  it('logs and does not throw when the closing update fails after an e-mail left', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 7,
+      email: 'user@test.org',
+      firstname: 'Jean',
+      member: null,
+    } as never)
+    vi.mocked(sendEmail)
+      .mockResolvedValueOnce({} as never)
+      .mockRejectedValueOnce(new Error('Resend 500'))
+    vi.mocked(unscopedDb.notificationEvent.updateMany).mockRejectedValueOnce(new Error('connection reset'))
+
+    const data = digest()
+    await expect(handleDigestEmail(data, { finalAttempt: false })).resolves.toBeUndefined()
+    expect(sendEmail).toHaveBeenCalledTimes(2)
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledTimes(1)
+  })
+
+  it('rethrows a lookup error that comes before any e-mail, so BullMQ retries the job', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockRejectedValue(new Error('connection reset'))
+
+    const data = digest()
+    await expect(handleDigestEmail(data, { finalAttempt: false })).rejects.toThrow('connection reset')
+    expect(sendEmail).not.toHaveBeenCalled()
+    // Nothing is marked failed yet: the retry decides.
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('marks the notices failed on the final attempt instead of rethrowing', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockRejectedValue(new Error('connection reset'))
+
+    const data = digest()
+    await expect(handleDigestEmail(data, { finalAttempt: true })).resolves.toBeUndefined()
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [11, 22] } }, data: expect.objectContaining({ status: 'failed' }) }),
+    )
+  })
+
+  it('keeps marking failed (no throw) when a lookup fails after an e-mail already left', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst)
+      .mockResolvedValueOnce({ id: 7, email: 'user@test.org', firstname: 'Jean', member: null } as never)
+      .mockRejectedValueOnce(new Error('connection reset'))
+    vi.mocked(sendEmail).mockResolvedValue({} as never)
+
+    const data = digest()
+    await expect(handleDigestEmail(data, { finalAttempt: false })).resolves.toBeUndefined()
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [22] } }, data: expect.objectContaining({ status: 'failed' }) }),
+    )
+  })
+})
+
+describe('handleDigestEmail — retries for a role digest and a named one', () => {
+  const roleDigest = () => ({
+    type: 'notification-digest' as const,
+    congregationId: 42,
+    recipientId: 0,
+    events: [
+      {
+        type: 'board.document.created',
+        entityType: 'BoardDocument',
+        entityId: 901,
+        payload: JSON.stringify({ title: 'Doc Y', documentId: 901 }),
+      },
+    ],
+    notificationEventIds: [77],
+  })
+
+  it('a role digest whose first e-mail is refused is retried, not marked failed, before the final attempt', async () => {
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 1, email: 'a@test.org', firstname: 'Alice' },
+      { userId: 2, email: 'b@test.org', firstname: 'Bob' },
+    ] as never)
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend 500: upstream'))
+
+    await expect(handleDigestEmail(roleDigest(), { finalAttempt: false })).rejects.toThrow('Resend 500')
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('a role digest on its final attempt marks the notice failed and does not throw', async () => {
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 1, email: 'a@test.org', firstname: 'Alice' },
+    ] as never)
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend 500: upstream'))
+
+    await expect(handleDigestEmail(roleDigest(), { finalAttempt: true })).resolves.toBeUndefined()
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [77] } }, data: expect.objectContaining({ status: 'failed' }) }),
+    )
+  })
+
+  it('a named digest whose first e-mail is refused rethrows before the final attempt', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 7,
+      email: 'user@test.org',
+      firstname: 'Jean',
+      member: null,
+    } as never)
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend 500: upstream'))
+
+    const data = {
+      type: 'notification-digest' as const,
+      congregationId: 42,
+      recipientId: 7,
+      events: [
+        {
+          type: 'board.document.created',
+          entityType: 'BoardDocument',
+          entityId: 902,
+          payload: JSON.stringify({ title: 'Doc Z', documentId: 902 }),
+        },
+      ],
+      notificationEventIds: [78],
+    }
+    await expect(handleDigestEmail(data, { finalAttempt: false })).rejects.toThrow('Resend 500')
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('handleDigestEmail — a failure before any send on the final attempt', () => {
+  const digest = () => ({
+    type: 'notification-digest' as const,
+    congregationId: 42,
+    recipientId: 7,
+    events: [
+      {
+        type: 'programme.assignment.assigned',
+        entityType: 'EventPart',
+        entityId: 801,
+        payload: JSON.stringify({
+          eventId: 1,
+          eventName: 'meeting',
+          eventDate: '2026-07-20',
+          assignmentName: 'A',
+          role: 'speaker',
+          link: '/board',
+        }),
+      },
+    ],
+    notificationEventIds: [61],
+  })
+
+  it('marks the notices still sent as failed, then rethrows, so the job ends failed and nothing stays sent', async () => {
+    vi.mocked(resolveCongregation).mockRejectedValueOnce(new Error('connection reset'))
+
+    await expect(handleDigestEmail(digest(), { finalAttempt: true })).rejects.toThrow('connection reset')
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [61] }, status: 'sent' },
+        data: expect.objectContaining({ status: 'failed' }),
+      }),
+    )
+  })
+
+  it('leaves the notices alone and rethrows before the final attempt', async () => {
+    vi.mocked(resolveCongregation).mockRejectedValueOnce(new Error('connection reset'))
+
+    await expect(handleDigestEmail(digest(), { finalAttempt: false })).rejects.toThrow('connection reset')
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+})

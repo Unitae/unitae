@@ -1,6 +1,6 @@
 import { Status, Tag } from '@unitae/ui'
 
-import type { TerritoryStatus } from '~/features/territories/server/my-territories.server'
+import type { TerritoryStatus } from '~/features/territories/model/loan-status'
 import {
   dueLabel,
   LOAN_STYLE,

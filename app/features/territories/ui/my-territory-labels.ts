@@ -1,7 +1,6 @@
 import type { StatusTone } from '@unitae/ui'
-
+import type { TerritoryStatus } from '~/features/territories/model/loan-status'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import type { TerritoryStatus } from '~/features/territories/server/my-territories.server'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { formatEventDate } from '~/shared/utils/event-time'

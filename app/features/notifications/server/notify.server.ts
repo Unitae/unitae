@@ -2,6 +2,7 @@ import { afterCommit } from '~/shared/infra/after-commit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { emailQueue } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
 import { isCancellationType } from '../model/notification-event.type'
 import { NOTIFICATION_TYPES } from './notification-types.server'
 
@@ -24,11 +25,16 @@ export interface NotifyParams {
   leavesAt?: Date
 }
 
-export async function notify(db: TransactionClient, params: NotifyParams): Promise<void> {
+/**
+ * Returns whether the notice was written (a waiting row, or a cancellation with its fallback) or queued for after the
+ * commit. False when it was dropped (its write failed, see bestEffortWrite) or its type is unknown: a sweep that must
+ * count what it wrote counts the false as a failure.
+ */
+export async function notify(db: TransactionClient, params: NotifyParams): Promise<boolean> {
   const config = NOTIFICATION_TYPES[params.type]
   if (!config) {
     logger.warn('Unknown notification type, skipping', { type: params.type })
-    return
+    return false
   }
 
   // Resolve recipientRole from config if not explicitly provided
@@ -42,17 +48,42 @@ export async function notify(db: TransactionClient, params: NotifyParams): Promi
     if (!resolvedParams.recipientRole && config.fallback.recipientRole) {
       resolvedParams.recipientRole = config.fallback.recipientRole
     }
-    await handleCancellation(db, resolvedParams, config.cancels, config.fallback)
-    return
+    return bestEffortWrite(db, resolvedParams, () =>
+      handleCancellation(db, resolvedParams, config.cancels, config.fallback),
+    )
   }
 
   if (config.debounceMinutes > 0) {
-    await queueDebounced(db, resolvedParams, config.debounceMinutes)
-    return
+    return bestEffortWrite(db, resolvedParams, () => queueDebounced(db, resolvedParams, config.debounceMinutes))
   }
 
   // Instant: pushed to BullMQ once the transaction commits, so a change that rolls back never e-mails anyone.
   await afterCommit(db, () => pushToEmailQueue(resolvedParams))
+  return true
+}
+
+/**
+ * The notice's own writes, in a savepoint: a failure drops this notice (logged) and the caller's action goes on, since
+ * notify never blocks the change it announces. A lost transaction is rethrown: its commit would drop the action too.
+ */
+async function bestEffortWrite(
+  db: TransactionClient,
+  params: NotifyParams,
+  write: () => Promise<void>,
+): Promise<boolean> {
+  try {
+    await inSavepoint(db, write)
+    return true
+  } catch (error) {
+    if (error instanceof SavepointLostError) throw error
+    logger.error('Notification not written: the action goes on without it', {
+      type: params.type,
+      entityType: params.entityType,
+      entityId: params.entityId,
+      error,
+    })
+    return false
+  }
 }
 
 async function handleCancellation(

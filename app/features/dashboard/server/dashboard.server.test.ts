@@ -63,7 +63,7 @@ describe('getUserTerritories', () => {
       { id: 3, startDate: now, lateDate: futureDate, territory: { id: 30, number: 'T-3', type: 'classical' } },
     ] as never)
 
-    const result = await getUserTerritories(db, 1)
+    const result = await getUserTerritories(db, 1, { timeZone: 'UTC', now: new Date() })
     expect(result).toHaveLength(3)
     expect(result[0].status).toBe('overdue')
     expect(result[1].status).toBe('due-soon')
@@ -73,7 +73,7 @@ describe('getUserTerritories', () => {
   it('excludes attributions paused for a campaign (frozen clock must not read as overdue)', async () => {
     vi.mocked(db.attribution.findMany).mockResolvedValue([] as never)
 
-    await getUserTerritories(db as never, 7)
+    await getUserTerritories(db as never, 7, { timeZone: 'UTC', now: new Date() })
 
     const where = vi.mocked(db.attribution.findMany).mock.calls[0][0]?.where
     expect(where).toMatchObject({ pausedAt: null })
@@ -81,7 +81,7 @@ describe('getUserTerritories', () => {
 
   it('returns empty array when user has no attributions', async () => {
     vi.mocked(db.attribution.findMany).mockResolvedValue([] as never)
-    const result = await getUserTerritories(db, 1)
+    const result = await getUserTerritories(db, 1, { timeZone: 'UTC', now: new Date() })
     expect(result).toEqual([])
   })
 })

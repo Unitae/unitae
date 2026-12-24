@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { redirect } from 'react-router'
 
 import { groupByStreet, toHolderEntrance } from '~/features/territories/model/holder-territory'
+import { loanStatus } from '~/features/territories/model/loan-status'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { getBaseMap } from '~/features/territories/server/base-map.server'
-import { computeStatus, getUserTerritoryDetail } from '~/features/territories/server/my-territories.server'
+import { getUserTerritoryDetail } from '~/features/territories/server/my-territories.server'
 import { HolderTerritoryFacts, LoanStatus } from '~/features/territories/ui/HolderLoan'
 import { HolderTerritoryBody, type HolderView } from '~/features/territories/ui/HolderTerritoryBody'
 import * as m from '~/i18n/paraglide/messages'
@@ -68,7 +69,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
         pausedAt: attribution.pausedAt,
         byPhone: attribution.type === TerritoryAttributionKind.Phone,
         campaignName: attribution.campaign?.name ?? null,
-        status: computeStatus(attribution.lateDate),
+        status: loanStatus(attribution.lateDate, new Date(), timezone),
       },
       showPhone: phoneTypeActive ?? false,
       map: holderMap,

@@ -63,6 +63,7 @@ const mockDb = {
   },
   notificationEvent: {
     updateMany: vi.fn(),
+    findMany: vi.fn(),
   },
   $queryRaw: vi.fn(),
   eventTemplate: {
@@ -79,6 +80,7 @@ beforeEach(() => {
   vi.mocked(allowedRoles.setServicePartAssignmentAllowedRoles).mockResolvedValue({ added: [], removed: [] })
   mockDb.attendance.findMany.mockResolvedValue([])
   mockDb.notificationEvent.updateMany.mockResolvedValue({ count: 0 })
+  mockDb.notificationEvent.findMany.mockResolvedValue([])
   vi.mocked(eventScheduleId).mockResolvedValue(77)
   mockDb.item.aggregate.mockResolvedValue({ _max: { order: null } })
   mockDb.item.deleteMany.mockResolvedValue({ count: 0 })

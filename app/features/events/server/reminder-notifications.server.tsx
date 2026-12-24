@@ -26,6 +26,9 @@ const REMINDER_ASSIGNMENT = z.object({
   role: z.enum(PROGRAMME_ROLES),
   // The group holding the duty: set on the group's reminder only (remindTomorrowsAssignments), whose line names it.
   group: z.string().nullish(),
+  // The item it is about: withdrawing its schedule takes the line back (cancelPendingAssignmentNotices). Absent from the
+  // reminders written before it.
+  itemId: z.number().int().positive().nullish(),
 })
 
 /** One of tomorrow's assignments of the reminded person, or of the group they lead. */

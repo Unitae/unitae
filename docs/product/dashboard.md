@@ -40,16 +40,25 @@ A list of time-sensitive items drawn from across features, under the heading “
 | Priority | Item | When it appears | Leads to |
 | -------- | ---- | --------------- | -------- |
 | 0 | You are assigned to a part | One of the viewer's parts on a published schedule, for an event within three days, whatever the event's type | The program viewer for that meeting on the board, the same link as the assignment e-mail; none without the board right |
-| 1 | Territory overdue | A territory the viewer holds is past its return date | The territory's page |
+| 1 | Territory overdue | A territory the viewer holds has reached its return date | The territory's page |
 | 1 | You are assigned during an absence | An absence of the viewer overlaps an event where they are assigned (published schedules only). Shown in red | The absences page |
 | 2 | Absence conflicts to resolve | Someone on a program the viewer answers for has an absence overlapping a part (only with access to programs) | The programs list, prepared for conflicts |
 | 2 | Unassigned parts | An event within the next seven days has parts with no one assigned, for those who may fill them | The event |
 | 3 | You will soon cover a service role | A service role of the viewer, for an event within three days | The program viewer on the board; none without the board right |
 | 3 | Group reports missing | The group the viewer oversees or assists is missing reports for the month being collected | The group's page |
-| 4 | Territory due soon | A territory the viewer holds is due within two weeks | The territory's page |
+| 4 | Territory due soon | A territory the viewer holds is due within the week (from tomorrow to seven days ahead) | The territory's page |
 | 5 | Unread documents | At least one board document the viewer has not opened | The board |
 
 Each item is a clickable row with an icon and a relative date (an item with no destination shows the same, without a link); its icon is coloured by urgency (red, amber or teal).
+
+### Needs attention and the notifications
+
+The list and the [notifications](notifications.md) (the bell, the e-mails and the pushes) answer two different questions, and neither stands in for the other:
+
+- **Needs attention** shows what is to be done **now**. Nothing is stored: each item is worked out again from the state of things every time the page opens, and it leaves the list as soon as the situation is settled (the territory returned, the slot filled, the reports in). Reading it changes nothing.
+- **A notification** tells that **something happened**. It is kept: behind the bell for 90 days, read or not, even once the situation is settled since. Settling the situation does not remove it, and reading it does not settle anything.
+
+Where both speak of the same thing, they use the same dates. A territory is **due soon** from a week before its due day, the morning its reminder comes, until the day before; from its due day on it is **overdue**. Days are counted in the congregation's time zone. The home page, **My territories** and the reminder all follow this rule.
 
 ## My territories
 
@@ -58,9 +67,9 @@ Shows the territories the member currently holds: assignments with no return dat
 - **Territory number** — the identifier (e.g., _T-12_)
 - **Due date** — the expected return date, as relative time (e.g., _in 2 weeks_, _3 days ago_)
 - **Status badge**:
-  - **On time** — more than two weeks remain
-  - **Due soon** — two weeks or less remain
-  - **Overdue** — the due date has passed
+  - **On time** — more than a week remains
+  - **Due soon** — a week or less remains, the week its reminder announces
+  - **Overdue** — from the due date on
 
 Territories are sorted by due date, most urgent first. Clicking one opens the [personal territory view](territories.md#personal-territory-view). A **View my territories** button opens the full list at `/me/territories`. The card is shown when the member holds a territory or has held one; otherwise it stays hidden. A member with no territory at the moment sees guidance saying that their territory servant will assign territories to them.
 

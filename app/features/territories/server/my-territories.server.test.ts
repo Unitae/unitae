@@ -6,8 +6,11 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 
-const { computeStatus, getUserTerritoriesWithDetails, getUserTerritoryDetail } = await import('./my-territories.server')
+const { getUserTerritoriesWithDetails, getUserTerritoryDetail } = await import('./my-territories.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
+
+// The dates below are the machine's midnights, so their days are read in its zone.
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -19,38 +22,11 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-describe('computeStatus', () => {
-  it('returns on-time when due date is more than 2 weeks away', () => {
-    const lateDate = new Date(2025, 4, 15) // 15 May (30 days away)
-    expect(computeStatus(lateDate)).toBe('on-time')
-  })
-
-  it('returns due-soon when due date is within 2 weeks', () => {
-    const lateDate = new Date(2025, 3, 25) // 25 April (10 days away)
-    expect(computeStatus(lateDate)).toBe('due-soon')
-  })
-
-  it('returns due-soon at exactly 14 days', () => {
-    const lateDate = new Date(2025, 3, 29) // 29 April (14 days away)
-    expect(computeStatus(lateDate)).toBe('due-soon')
-  })
-
-  it('returns overdue when due date is in the past', () => {
-    const lateDate = new Date(2025, 3, 10) // 10 April (5 days ago)
-    expect(computeStatus(lateDate)).toBe('overdue')
-  })
-
-  it('returns due-soon when due date is today (not yet past)', () => {
-    const lateDate = new Date(2025, 3, 15) // today at midnight, same as system time
-    expect(computeStatus(lateDate)).toBe('due-soon')
-  })
-})
-
 describe('getUserTerritoriesWithDetails', () => {
   it('excludes paused attributions by default', async () => {
     vi.mocked(db.attribution.findMany).mockResolvedValue([])
 
-    await getUserTerritoriesWithDetails(db as never, 1)
+    await getUserTerritoriesWithDetails(db as never, 1, { timeZone })
 
     const where = vi.mocked(db.attribution.findMany).mock.calls[0][0]?.where
     expect(where).toMatchObject({ pausedAt: null })
@@ -59,7 +35,7 @@ describe('getUserTerritoriesWithDetails', () => {
   it('includes paused attributions when includePaused is set', async () => {
     vi.mocked(db.attribution.findMany).mockResolvedValue([])
 
-    await getUserTerritoriesWithDetails(db as never, 1, { includePaused: true })
+    await getUserTerritoriesWithDetails(db as never, 1, { includePaused: true, timeZone })
 
     const where = vi.mocked(db.attribution.findMany).mock.calls[0][0]?.where
     expect(where).not.toHaveProperty('pausedAt')
@@ -68,7 +44,7 @@ describe('getUserTerritoriesWithDetails', () => {
   it('returns empty array when user has no active attributions', async () => {
     vi.mocked(db.attribution.findMany).mockResolvedValue([])
 
-    const result = await getUserTerritoriesWithDetails(db, 42)
+    const result = await getUserTerritoriesWithDetails(db, 42, { timeZone })
     expect(result).toEqual([])
   })
 
@@ -90,7 +66,7 @@ describe('getUserTerritoriesWithDetails', () => {
       },
     ] as never)
 
-    const result = await getUserTerritoriesWithDetails(db, 1)
+    const result = await getUserTerritoriesWithDetails(db, 1, { timeZone })
 
     expect(result).toHaveLength(2)
     expect(result[0].status).toBe('overdue')

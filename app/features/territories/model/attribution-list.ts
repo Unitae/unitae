@@ -6,7 +6,10 @@ import type { TerritoryKindKey } from './territory-kind.type'
 /** Where an open attribution stands: without a holder, paused by a campaign, or how close its due day is. */
 export type AttributionState = 'orphaned' | 'paused' | 'overdue' | 'due-soon' | 'on-time'
 
-/** Within two weeks of its due day a loan is due soon, as on « Mes territoires ». */
+/**
+ * Within two weeks of its due day a loan is due soon on the managers' list: they see it coming a week before its holder,
+ * whose home page and My territories count the week of its reminder (`loanStatus`).
+ */
 export const DUE_SOON_DAYS = 14
 
 /**

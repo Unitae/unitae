@@ -212,7 +212,9 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
 
   // The history is asked only when « Mes territoires » would be empty: a member holding one now needs no more.
   async function loadPersonalTerritories() {
-    const territories = await forMember('territories', id => getUserTerritories(db, id))
+    const territories = await forMember('territories', id =>
+      getUserTerritories(db, id, { timeZone: congregation.timezone, now }),
+    )
     const heldTerritory =
       territories?.length === 0
         ? await forMember('territory-history', id => hasHeldTerritory(db, id, congregationId))
