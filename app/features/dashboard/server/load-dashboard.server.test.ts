@@ -163,7 +163,7 @@ describe('loadDashboard', () => {
   // other).
   it('shows the territory figures when their trend’s query fails', async () => {
     const figures = { total: 20, assigned: 15, late: 3 }
-    vi.mocked(getManagementMetrics).mockImplementation(() => tx.query({ territories: figures, publishers: null }))
+    vi.mocked(getManagementMetrics).mockImplementation(() => tx.query({ territories: figures }))
     vi.mocked(getTerritoryTrend).mockImplementation(() => tx.fail())
     vi.mocked(nextMeetingForViewer).mockImplementation(() => tx.query(null))
 
@@ -255,7 +255,6 @@ describe('loadDashboard', () => {
   it('gives the territory servant the territory figures only', async () => {
     vi.mocked(getManagementMetrics).mockResolvedValue({
       territories: { total: 20, assigned: 15, late: 3 },
-      publishers: null,
     })
     const trend = { out: [14, 15], late: [4, 3], monthAgo: { out: 14, late: 4 } }
     vi.mocked(getTerritoryTrend).mockResolvedValue(trend)
@@ -267,7 +266,6 @@ describe('loadDashboard', () => {
   it('keeps the territory figures when only their trend fails', async () => {
     vi.mocked(getManagementMetrics).mockResolvedValue({
       territories: { total: 20, assigned: 15, late: 3 },
-      publishers: null,
     })
     vi.mocked(getTerritoryTrend).mockRejectedValue(new Error('boom'))
     const data = await load([Permission.CanViewTerritories, Permission.CanViewTerritoryAttributions])

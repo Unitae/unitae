@@ -1,14 +1,12 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-/** `null` blocks mean "not requested for this caller's permissions", never an error. */
+/** `null` means "not requested for this caller's permissions", never an error. */
 export interface ManagementMetrics {
   territories: { total: number; assigned: number; late: number } | null
-  publishers: { total: number } | null
 }
 
 interface ManagementMetricsOptions {
   includeTerritories: boolean
-  includePublishers: boolean
 }
 
 /**
@@ -32,14 +30,9 @@ export async function getManagementMetrics(
         await db.attribution.count({ where: { congregationId, endDate: null, pausedAt: null, lateDate: { lt: now } } }),
       ]
     : null
-  const publisherCount = options.includePublishers
-    ? await db.member.count({ where: { isPublisher: true, leftAt: null } })
-    : null
-
   return {
     territories: territoryCounts
       ? { total: territoryCounts[0], assigned: territoryCounts[1], late: territoryCounts[2] }
       : null,
-    publishers: publisherCount != null ? { total: publisherCount } : null,
   }
 }
