@@ -1,6 +1,6 @@
 import JsZip from 'jszip'
 import { describe, expect, it, vi } from 'vitest'
-import { importBuildings } from './import-buildings.server'
+import { importBuildingEntrances, importBuildings } from './import-buildings.server'
 import { writeNdjsonFile } from './ndjson-archive'
 
 function archive(records: object[]) {
@@ -61,5 +61,34 @@ describe('importBuildings — when a sync last listed the building', () => {
     ])
     expect(listed).toBeInstanceOf(Date)
     expect(handMade).toBeNull()
+  })
+})
+
+describe('importBuildingEntrances — where the entrance is', () => {
+  async function importedPosition(links: object[]) {
+    const zip = archive([
+      record({ id: 1, latitude: 48, longitude: 2 }),
+      record({ id: 2, latitude: 50, longitude: 4 }),
+      record({ id: 3 }),
+    ])
+    writeNdjsonFile(zip, 'building-entrances', [{ id: 7, kind: 'Residential', shopKind: '', notes: '' }])
+    writeNdjsonFile(zip, 'building-entrance-links', links)
+    const create = vi.fn(async (_: { data: { latitude: number | null; longitude: number | null } }) => ({ id: 70 }))
+    await importBuildingEntrances(zip, { buildingEntrance: { create } } as never, { set: vi.fn() } as never, 42)
+    const { latitude, longitude } = create.mock.calls[0][0].data
+    return [latitude, longitude]
+  }
+  const link = (buildingId: number, entranceId = 7) => ({ buildingId, entranceId })
+
+  it('is the centre of its placed buildings, each counted once', async () => {
+    expect(await importedPosition([link(1), link(1), link(1), link(2), link(3)])).toEqual([49, 3])
+  })
+
+  it('is nowhere without a placed building of its own', async () => {
+    expect(await importedPosition([link(3), link(99), link(1, 8)])).toEqual([null, null])
+  })
+
+  it('reads a great many links to one entrance in time that grows with their number, not its square', async () => {
+    expect(await importedPosition(Array.from({ length: 200_000 }, () => link(1)))).toEqual([48, 2])
   })
 })

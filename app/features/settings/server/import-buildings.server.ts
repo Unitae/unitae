@@ -70,15 +70,16 @@ export async function importBuildings(
 
 type Position = { latitude: number | null; longitude: number | null }
 
-/** Each entrance's buildings' positions, by its archived id. */
-async function buildingPositionsByEntrance(zip: JsZip): Promise<Map<number, Position[]>> {
+/** Each entrance's buildings' positions, by archived ids; a building linked twice counts once, as in the database. */
+async function buildingPositionsByEntrance(zip: JsZip): Promise<Map<number, Map<number, Position>>> {
   const buildings = await readNdjsonFile<{ id: number } & Position>(zip, 'buildings')
   const positions = new Map(buildings.map(building => [building.id, building]))
-  const byEntrance = new Map<number, Position[]>()
+  const byEntrance = new Map<number, Map<number, Position>>()
   for (const link of await readNdjsonFile<{ buildingId: number; entranceId: number }>(zip, 'building-entrance-links')) {
     const position = positions.get(link.buildingId)
     if (position == null) continue
-    byEntrance.set(link.entranceId, [...(byEntrance.get(link.entranceId) ?? []), position])
+    const ofEntrance = byEntrance.get(link.entranceId) ?? new Map<number, Position>()
+    byEntrance.set(link.entranceId, ofEntrance.set(link.buildingId, position))
   }
   return byEntrance
 }
@@ -109,7 +110,7 @@ export async function importBuildingEntrances(
   const positions = await buildingPositionsByEntrance(zip)
 
   for (const record of records) {
-    const centre = computeEntranceCentroid(positions.get(record.id) ?? [])
+    const centre = computeEntranceCentroid([...(positions.get(record.id)?.values() ?? [])])
     const created = await db.buildingEntrance.create({
       data: {
         kind: record.kind as EntranceKind,
