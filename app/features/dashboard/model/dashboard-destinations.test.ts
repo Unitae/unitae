@@ -160,8 +160,10 @@ function linksOf(persona: Persona): [grant: string, destination: Destination][] 
   }
   if (visibility.activity?.canOpenPublisher) links.push(['Activity: a pioneer’s name', PUBLISHER_PAGE])
   if (visibility.group) {
-    links.push(['Group: card title and view', GROUP_PAGE(visibility.group.groupId)])
-    if (visibility.group.canRecord) links.push(['Group: enter a report', GROUP_PAGE(visibility.group.groupId)])
+    links.push(
+      ['Group: card title and view', GROUP_PAGE(visibility.group.groupId)],
+      ['Group: enter a report', GROUP_PAGE(visibility.group.groupId)],
+    )
   }
   if (visibility.roll) {
     links.push(['Roll: view publishers', PUBLISHERS_INDEX], ['Roll: new publisher', NEW_PUBLISHER])

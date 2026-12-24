@@ -292,7 +292,7 @@ describe('loadDashboard', () => {
       inactiveMembers: [],
     } as never)
     const data = await load([], account({ responsibleFor: { id: 7 } }))
-    expect(data.group).toMatchObject({ data: { id: 7, name: 'Nord', canRecord: true } })
+    expect(data.group).toMatchObject({ data: { id: 7, name: 'Nord' } })
   })
 
   it('gives the territory servant the territory figures only', async () => {

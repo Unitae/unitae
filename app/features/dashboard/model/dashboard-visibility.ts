@@ -41,7 +41,7 @@ export interface DashboardVisibility {
   /** Arrivals and departures, for those who keep the publisher roll. */
   roll: { canCreate: boolean } | null
   /** The group the viewer oversees or assists. */
-  group: { groupId: number; canRecord: boolean } | null
+  group: { groupId: number } | null
   documents: { canUpload: boolean } | null
   /** The administrator's setup checklist. */
   setup: boolean
@@ -77,14 +77,8 @@ export function dashboardVisibility({ permissions, member, createsProgrammes }: 
         }
       : null,
     roll: has(Permission.CanManagePublishers) && inPublishersArea ? { canCreate: true } : null,
-    group:
-      ledGroupId != null
-        ? {
-            groupId: ledGroupId,
-            // The report form lets a leader in for the group he belongs to, or anyone who records activity.
-            canRecord: canRecordAnyActivity(permissions) || member?.publisherGroupId === ledGroupId,
-          }
-        : null,
+    // Its overseer and assistant enter the group's reports on its page, so the block carries the shortcut for them.
+    group: ledGroupId != null ? { groupId: ledGroupId } : null,
     documents: has(Permission.CanViewBoard) ? { canUpload: has(Permission.CanUploadBoardDocuments) } : null,
     setup: has(Permission.CanDoAnything),
     suggestTwoFactor: Object.values(Permission).some(p => p !== Permission.CanViewBoard && has(p)),

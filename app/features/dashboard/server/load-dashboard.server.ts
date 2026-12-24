@@ -220,12 +220,12 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     return { territories, heldTerritory }
   }
 
-  async function loadGroup(): Promise<Block<GroupSummary & { canRecord: boolean }>> {
+  async function loadGroup(): Promise<Block<GroupSummary>> {
     const led = visibility.group
     if (led == null) return null
     const data = await safe('group', async () => {
       const found = await getGroup(db, led.groupId, congregationId, { timezone: congregation.timezone, now })
-      return found == null ? null : { ...summarizeGroup(found), canRecord: led.canRecord }
+      return found == null ? null : summarizeGroup(found)
     })
     return { data }
   }
