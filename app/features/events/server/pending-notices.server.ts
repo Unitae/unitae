@@ -4,11 +4,15 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 // The assignment notices still waiting out their half hour. Apart from notify-assignment, which sends: what the feature's
 // barrel exports may read these, and reaching `notify` from there would close a cycle through the notifications registry.
 
+/** The evening's reminders (reminder-notifications.server), which name the items they remind of in their lines. */
+const REMINDER_ENTITIES = ['AssignmentReminder', 'GroupDutyReminder']
+
 /**
  * Cancels the assignment notices still waiting for these items: they are going, or going back to a draft, and nobody
  * should be told about them. Not those telling someone they no longer have one (a batch's): they had it, and do not.
- * Returns how many were cancelled. Never runs an empty `in: []`, which a refactor could turn into every pending notice
- * of the congregation.
+ * The evening's reminders waiting on them lose their lines for these items; one left with none is cancelled, so a
+ * withdrawn schedule's people are not reminded of it. Returns how many notices were cancelled. Never runs an empty
+ * `in: []`, which a refactor could turn into every pending notice of the congregation.
  */
 export async function cancelPendingAssignmentNotices(
   db: TransactionClient,
@@ -26,7 +30,53 @@ export async function cancelPendingAssignmentNotices(
     },
     data: { status: 'cancelled', processedAt: new Date() },
   })
-  return result.count
+  return result.count + (await withdrawReminderLines(db, congregationId, itemIds))
+}
+
+/**
+ * Takes the lines of these items out of the reminders waiting: a reminder left with no line is cancelled, one left with
+ * others is rewritten with those (its payload is the JSON the notice was written with). Returns how many were cancelled.
+ */
+async function withdrawReminderLines(
+  db: TransactionClient,
+  congregationId: number,
+  itemIds: number[],
+): Promise<number> {
+  const withdrawn = new Set(itemIds)
+  const waiting = await db.notificationEvent.findMany({
+    where: { congregationId, status: 'pending', entityType: { in: REMINDER_ENTITIES } },
+    select: { id: true, payload: true },
+  })
+  let cancelled = 0
+  for (const notice of waiting) {
+    const payload = readObject(notice.payload)
+    if (payload == null || !Array.isArray(payload.assignments)) continue
+    const lines: unknown[] = payload.assignments
+    const kept = lines.filter(
+      line => !(readObject(line)?.itemId != null && withdrawn.has(Number(readObject(line)?.itemId))),
+    )
+    if (kept.length === lines.length) continue
+    const where = { id: notice.id, congregationId, status: 'pending' }
+    if (kept.length === 0) {
+      await db.notificationEvent.updateMany({ where, data: { status: 'cancelled', processedAt: new Date() } })
+      cancelled++
+    } else {
+      await db.notificationEvent.updateMany({
+        where,
+        data: { payload: JSON.stringify({ ...payload, assignments: kept }) },
+      })
+    }
+  }
+  return cancelled
+}
+
+function readObject(value: unknown): Record<string, unknown> | null {
+  try {
+    const read: unknown = typeof value === 'string' ? JSON.parse(value) : value
+    return typeof read === 'object' && read != null && !Array.isArray(read) ? (read as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
 }
 
 /**

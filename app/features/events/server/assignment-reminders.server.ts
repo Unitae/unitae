@@ -140,6 +140,7 @@ function reminderLine({ target, event }: TomorrowsAssignment): ReminderAssignmen
     ...(target.room != null && { room: target.room }),
     role: target.role,
     ...(target.group != null && { group: target.group }),
+    itemId: target.entityId,
   }
 }
 

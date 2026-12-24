@@ -25,7 +25,7 @@ const mockDb = {
   event: { delete: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() },
   item: { deleteMany: vi.fn(), findMany: vi.fn() },
   attendance: { findMany: vi.fn() },
-  notificationEvent: { updateMany: vi.fn() },
+  notificationEvent: { updateMany: vi.fn(), findMany: vi.fn() },
   absence: { deleteMany: vi.fn() },
   $queryRaw: vi.fn(),
 }
@@ -36,6 +36,7 @@ beforeEach(() => {
   mockDb.item.deleteMany.mockResolvedValue({ count: 0 })
   mockDb.item.findMany.mockResolvedValue([])
   mockDb.notificationEvent.updateMany.mockResolvedValue({ count: 0 })
+  mockDb.notificationEvent.findMany.mockResolvedValue([])
 })
 
 describe('bulkDeleteEvents', () => {

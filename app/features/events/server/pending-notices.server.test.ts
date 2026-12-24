@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/infra/db.server', () => ({
-  unscopedDb: { item: { findMany: vi.fn() }, notificationEvent: { updateMany: vi.fn() } },
+  unscopedDb: {
+    item: { findMany: vi.fn() },
+    notificationEvent: { updateMany: vi.fn(), findMany: vi.fn() },
+  },
 }))
 
 const { cancelPendingAssignmentNotices } = await import('./pending-notices.server')
@@ -9,6 +12,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(db.notificationEvent.findMany).mockResolvedValue([] as never)
 })
 
 describe('cancelPendingAssignmentNotices', () => {
