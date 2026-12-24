@@ -9,7 +9,7 @@ test.describe('Unknown path', () => {
     expect(response.status()).toBe(404)
     expect(response.headers()['x-frame-options']).toBe('DENY')
     expect(response.headers()['x-content-type-options']).toBe('nosniff')
-    expect(response.headers()['content-security-policy-report-only']).toContain("default-src 'self'")
+    expect(response.headers()['content-security-policy']).toContain("default-src 'self'")
   })
 
   test('still renders the not-found page', async ({ page }) => {

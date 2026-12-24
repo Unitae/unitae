@@ -3,7 +3,7 @@ import { createLogger } from '~/shared/infra/logger.server'
 /**
  * Collector for the violation reports browsers POST to `CSP_REPORT_PATH` (see
  * `security-headers.server.ts`). Each report becomes one log line, so an operator can read what
- * the Report-Only policy would block before switching it to enforcement.
+ * the policy blocked: injected code, or a feature whose source the policy does not list yet.
  *
  * The endpoint is public and unauthenticated, so everything in a report is treated as sender
  * input: the body is capped, URIs lose their query string and fragment (reset and invite tokens
