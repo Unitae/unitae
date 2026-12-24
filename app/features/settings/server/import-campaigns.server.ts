@@ -77,6 +77,17 @@ async function reasonToStop(db: TransactionClient, congregationId: number, data:
   return rival == null ? null : `campaign ${rival.id}, not ended, is on the same days or has started too`
 }
 
+/** The territories each campaign covers, by archived ids; grouped once, an archive may hold a great many of each. */
+async function readScopes(zip: JsZip): Promise<Map<number, number[]>> {
+  const scopes = new Map<number, number[]>()
+  for (const row of await readNdjsonFile<{ campaignId: number; territoryId: number }>(zip, 'campaign-territories')) {
+    const scope = scopes.get(row.campaignId)
+    if (scope == null) scopes.set(row.campaignId, [row.territoryId])
+    else scope.push(row.territoryId)
+  }
+  return scopes
+}
+
 /** Adds the campaign and its territories. */
 async function createCampaign(
   db: TransactionClient,
@@ -114,13 +125,7 @@ export async function importCampaigns(
   if (records.length > 0 && !hasNdjsonFile(zip, 'campaign-territories')) {
     throw new ArchiveRefusedError('campaigns without the file of their territories')
   }
-  // Grouped once: an archive may hold a great many of each.
-  const scopes = new Map<number, number[]>()
-  for (const row of await readNdjsonFile<{ campaignId: number; territoryId: number }>(zip, 'campaign-territories')) {
-    const scope = scopes.get(row.campaignId)
-    if (scope == null) scopes.set(row.campaignId, [row.territoryId])
-    else scope.push(row.territoryId)
-  }
+  const scopes = await readScopes(zip)
 
   const toSettle: EndedCampaign[] = []
   for (const record of records) {
