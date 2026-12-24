@@ -254,4 +254,32 @@ describe('an instant notice inside a scoped transaction (integration)', () => {
     )
     expect(saved.map(row => row.entityId)).toEqual([9000005])
   })
+
+  it('a cancellation whose fallback cannot be written does not abort the action either', async () => {
+    const written = await withAppScope(primaryCongId, async tx => {
+      // Nothing pending to cancel, so the fallback waiting notice is written: its insert fails on the unknown congregation.
+      const refused = await notify(tx, {
+        type: 'board.document.deleted',
+        entityType: 'BoardDocument',
+        entityId: 9000006,
+        congregationId: 999999999,
+        leavesAt: new Date(),
+        payload: { title: 'Lost' },
+      })
+      const kept = await notify(tx, {
+        type: 'board.document.created',
+        entityType: 'BoardDocument',
+        entityId: 9000007,
+        congregationId: primaryCongId,
+        payload: { title: 'Kept' },
+      })
+      return { refused, kept }
+    })
+    expect(written).toEqual({ refused: false, kept: true })
+
+    const saved = await withScope(primaryCongId, tx =>
+      tx.notificationEvent.findMany({ where: { entityType: 'BoardDocument', entityId: { in: [9000006, 9000007] } } }),
+    )
+    expect(saved.map(row => row.entityId)).toEqual([9000007])
+  })
 })

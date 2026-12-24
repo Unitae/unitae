@@ -101,18 +101,17 @@ export async function remindTomorrowsAssignments(
         assignments: assignments.map(reminderLine),
         link,
       })
-      await notify(db, {
+      // Leaves with the next pass of the notices, a few minutes at most: written as a waiting notice so the evening's
+      // next run finds it and reminds nobody twice. False when not written: counted failed.
+      return notify(db, {
         type: kind.type,
         entityType: kind.entity,
         entityId,
         congregationId,
         recipientId,
-        // Leaves with the next pass of the notices, a few minutes at most: written as a waiting notice so the evening's
-        // next run finds it and reminds nobody twice.
         leavesAt: ctx.now,
         payload,
       })
-      return true
     }).catch(error => {
       if (error instanceof SavepointLostError) throw error
       logger.error('Assignment reminder not written', {

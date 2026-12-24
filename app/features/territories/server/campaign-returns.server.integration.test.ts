@@ -172,3 +172,33 @@ describe('tellCampaignReturns', () => {
     ])
   })
 })
+
+describe('tellCampaignReturns — a notice the database refuses', () => {
+  // The campaign's id is the notice's entity id, an integer column: past its range the write fails on its own, the
+  // sweep counts it failed and the campaign's other notices still go.
+  it('is counted failed, not sent, and the holders with a valid notice are still told', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const loans = [
+        { publisherId: f.alain.member, territoryId: 1, number: '12' },
+        { publisherId: f.julien.member, territoryId: 2, number: '14' },
+      ]
+      const run = await tellCampaignReturns(tx, {
+        congregationId,
+        campaign: { id: 2_147_483_648, name: 'Mémorial' },
+        loans: loans.slice(0, 1),
+        now: NOW,
+      })
+      const ok = await tellCampaignReturns(tx, {
+        congregationId,
+        campaign: CAMPAIGN,
+        loans: loans.slice(1),
+        now: NOW,
+      })
+      return { run, ok, notices: await noticesOf(tx) }
+    })
+    expect(o.run).toEqual({ sent: 0, failed: 1 })
+    expect(o.ok).toEqual({ sent: 1, failed: 0 })
+    expect(o.notices.map(notice => notice.recipientId)).toHaveLength(1)
+  })
+})
