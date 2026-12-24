@@ -145,7 +145,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     forMember('upcoming-assignments', id => getUpcomingAssignments(db, id, congregationId)),
     forMember('imminent-assignments', id => getImminentAssignments(db, id, congregationId)),
     forMember('dayoff-conflict', id => getConflictingAssignments(db, id)),
-    safe('absences', () => getUpcomingAbsences(db, account.id, congregationId)),
+    safe('absences', () => getUpcomingAbsences(db, account.id, congregationId, congregation.timezone, now)),
     when(visibility.meetingAudience, 'next-meeting', () =>
       nextMeetingForViewer(db, {
         accountId: account.id,
