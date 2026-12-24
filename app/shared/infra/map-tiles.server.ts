@@ -2,7 +2,15 @@ import { createHash } from 'node:crypto'
 import { type FileHandle, open } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
-import { Compression, EtagMismatch, PMTiles, type RangeResponse, type Source } from 'pmtiles'
+import {
+  Compression,
+  EtagMismatch,
+  FetchSource,
+  PMTiles,
+  type RangeResponse,
+  SharedPromiseCache,
+  type Source,
+} from 'pmtiles'
 import { getS3Client } from '~/shared/infra/file-storage.server'
 import logger from '~/shared/infra/logger.server'
 import { getOptionalEnv } from '~/shared/utils/env.server'
@@ -202,10 +210,24 @@ export class S3ArchiveSource implements Source {
   }
 }
 
-function openArchive(location: string): TileArchive {
+/**
+ * How many parts of the archive's index stay in memory (its header and its root count too). A worldwide archive's
+ * index has thousands of sections, and each one read is some 60,000 objects, about 5 MB of heap. The reader keeps 100
+ * by default, which is more than the whole heap of a server with 512 MB. One section covers a wide area, so the maps in
+ * use need few; one that has gone costs one more ranged read.
+ */
+export const MAX_INDEX_SECTIONS = 10
+
+/** Exported for the tests. */
+export function openArchive(location: string): TileArchive {
   const s3 = S3_LOCATION.exec(location)
-  if (s3 != null) return new PMTiles(new S3ArchiveSource(s3[1], s3[2]))
-  return new PMTiles(REMOTE.test(location) ? location : new FileArchiveSource(location))
+  const source =
+    s3 != null
+      ? new S3ArchiveSource(s3[1], s3[2])
+      : REMOTE.test(location)
+        ? new FetchSource(location)
+        : new FileArchiveSource(location)
+  return new PMTiles(source, new SharedPromiseCache(MAX_INDEX_SECTIONS))
 }
 
 let opened: { location: string; store: TileStore } | null = null

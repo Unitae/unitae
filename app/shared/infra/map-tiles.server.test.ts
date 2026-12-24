@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { tileIdToZxy } from 'pmtiles'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The map's tiles, read from one PMTiles archive (a file or a URL) and kept in memory. A fake archive stands in for
@@ -11,7 +12,8 @@ const env: Record<string, string | undefined> = {}
 vi.mock('~/shared/utils/env.server', () => ({ getOptionalEnv: (name: string) => env[name] }))
 vi.mock('~/shared/infra/logger.server', () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
-const { createTileStore, FileArchiveSource, getMapTiles, S3ArchiveSource } = await import('./map-tiles.server')
+const { createTileStore, FileArchiveSource, getMapTiles, MAX_INDEX_SECTIONS, openArchive, S3ArchiveSource } =
+  await import('./map-tiles.server')
 
 const HEADER = {
   tileCompression: 2,
@@ -164,5 +166,77 @@ describe('an archive in a private bucket', () => {
   it('is what an s3:// address opens', () => {
     env.UNITAE_MAP_TILES = 's3://unitae-maps/planet-20261111.pmtiles'
     expect(getMapTiles()).not.toBeNull()
+  })
+})
+
+/** A number as the index writes it: seven bits a byte, the low ones first. */
+function varint(value: number): number[] {
+  const bytes: number[] = []
+  let rest = value
+  while (rest > 127) {
+    bytes.push((rest % 128) + 128)
+    rest = Math.floor(rest / 128)
+  }
+  return [...bytes, rest]
+}
+
+/** One index section: tile ids, run lengths, lengths, then offsets (written plus one). */
+function indexSection(entries: { id: number; run: number; length: number; offset: number }[]): number[] {
+  return [
+    ...varint(entries.length),
+    ...entries.flatMap((entry, index) => varint(entry.id - (entries[index - 1]?.id ?? 0))),
+    ...entries.flatMap(entry => varint(entry.run)),
+    ...entries.flatMap(entry => varint(entry.length)),
+    ...entries.flatMap(entry => varint(entry.offset + 1)),
+  ]
+}
+
+/** An uncompressed archive of zoom 4, each tile alone in an index section of its own. */
+function archiveOfSections(count: number): Uint8Array {
+  const firstId = (4 ** 4 - 1) / 3
+  const sections = Array.from({ length: count }, (_, i) =>
+    indexSection([{ id: firstId + i, run: 1, length: 1, offset: i }]),
+  )
+  let at = 0
+  const root = indexSection(
+    sections.map((section, i) => {
+      const entry = { id: firstId + i, run: 0, length: section.length, offset: at }
+      at += section.length
+      return entry
+    }),
+  )
+  const header = new DataView(new ArrayBuffer(127))
+  new Uint8Array(header.buffer).set(new TextEncoder().encode('PMTiles'))
+  header.setUint8(7, 3)
+  const leavesAt = 127 + root.length
+  const fields = [127, root.length, 0, 0, leavesAt, at, leavesAt + at, count, count, count, count]
+  for (const [i, value] of fields.entries()) header.setBigUint64(8 + i * 8, BigInt(value), true)
+  // Clustered; index and tiles uncompressed; vector tiles; zoom 4 alone.
+  for (const [i, value] of [1, 1, 1, 1, 4, 4].entries()) header.setUint8(96 + i, value)
+  return Uint8Array.from([...new Uint8Array(header.buffer), ...root, ...sections.flat(), ...new Uint8Array(count)])
+}
+
+describe('the archive’s index', () => {
+  it('keeps only its recent sections: a worldwide archive’s would fill the server’s memory', async () => {
+    const count = MAX_INDEX_SECTIONS * 2
+    const path = join(mkdtempSync(join(tmpdir(), 'map-index-')), 'sections.pmtiles')
+    writeFileSync(path, archiveOfSections(count))
+    const reads = vi.spyOn(FileArchiveSource.prototype, 'getBytes')
+    const archive = openArchive(path)
+    const readsFor = async (index: number) => {
+      const before = reads.mock.calls.length
+      const [z, x, y] = tileIdToZxy((4 ** 4 - 1) / 3 + index)
+      expect((await archive.getZxy(z, x, y))?.data.byteLength).toBe(1)
+      return reads.mock.calls.length - before
+    }
+
+    await readsFor(0)
+    // Its section is in memory: the tile alone is read.
+    expect(await readsFor(0)).toBe(1)
+    for (let index = 1; index < count; index++) await readsFor(index)
+    // Its section has gone, and is read again with the tile.
+    expect(await readsFor(0)).toBe(2)
+    expect(await readsFor(count - 1)).toBe(1)
+    reads.mockRestore()
   })
 })
