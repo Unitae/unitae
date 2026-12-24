@@ -4,6 +4,7 @@ import { getNextDaysOffs } from '~/features/absences/index.server'
 import { listBoardItems, resolveProgrammeLink } from '~/features/display-board/index.server'
 import { COUNTED_EVENT, itemsPerRoom, VISIBLE_ITEM } from '~/features/events'
 import {
+  type EventViewer,
   ITEM_ROOMS,
   ITEM_TIE_BREAK,
   PART_CONFLICT_OF,
@@ -13,8 +14,8 @@ import {
   SERVICE_ITEM_ORDER,
   SERVICE_ITEMS,
   SERVICE_ITEMS_BY_DATE,
+  seenBy,
 } from '~/features/events/index.server'
-import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
 import { TWO_WEEKS_MS } from '~/shared/constants/limits'
 import { DASHBOARD_RECENT_ITEMS_LIMIT } from '~/shared/constants/pagination'
 import type { TransactionClient } from '~/shared/infra/db.server'

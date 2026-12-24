@@ -2,8 +2,8 @@ import type { DashboardVisibility } from '~/features/dashboard/model/dashboard-v
 import { meetingForViewer } from '~/features/dashboard/model/meeting-visibility'
 import { getNextMeeting } from '~/features/dashboard/server/dashboard.server'
 import { isProgrammeOnBoardFor } from '~/features/dashboard/server/programme-board-visibility.server'
+import { canFillSchedule } from '~/features/events/index.server'
 import { eventViewer } from '~/features/events/server/event-visibility.server'
-import { canFillSchedule } from '~/features/events/server/schedule-rights.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { Permission } from '~/shared/types/permission'
 
