@@ -72,8 +72,6 @@ const EXEMPT_PATTERNS: RegExp[] = [
 const EXEMPT_FILES = new Map<string, number>([
   // Service files >350L.
   ['app/shared/domain/roles.server.ts', 402],
-  // Already over when `.server.tsx` files came under the service budget.
-  ['app/features/events/server/notifications.server.tsx', 392],
 
   // UI components >400L.
   ['app/features/territories/ui/TerritoryAttributionDocument.tsx', 427],

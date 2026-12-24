@@ -112,7 +112,7 @@ Failure handling (worker side):
 | File                                                         | Types owned                                         |
 | ------------------------------------------------------------ | --------------------------------------------------- |
 | `app/features/display-board/server/notifications.server.tsx` | `board.document.{created,updated,deleted,expiring}` |
-| `app/features/events/server/notifications.server.tsx`        | `programme.assignment.{assigned,unassigned,moved,cancelled}`  |
+| `app/features/events/server/notifications.server.tsx`        | the manifest of the events' types; `programme.assignment.*` in `programme-assignment-notifications.server.tsx` (assigned, unassigned), `programme-moved-notification.server.tsx`, `programme-cancelled-notification.server.tsx`, with the constants in `programme-assignment-type.ts` and the payload helpers in `programme-notice-payload.ts` |
 | `app/features/events/server/reminder-notifications.server.tsx` | `programme.assignment.reminder`, `programme.group-duty.reminder` |
 | `app/features/territories/server/notifications.server.tsx`   | `territory.sync.{completed,failed}`                 |
 | `app/features/territories/server/territory-reminder-notifications.server.tsx` | `territory.attribution.reminder` |
@@ -156,7 +156,7 @@ When a schedule is published (`publishSchedule`, or `publishEvent` for the whole
 
 The gate is a **whitelist, not a blacklist**: the code checks `status === published`, not `status !== draft`. If we ever introduce a third status (e.g. `archived`), the safe default is "don't notify". Un-release wins over release only by not running — assignments made on a draft are silent by construction, so the release-time re-fire is the single source of "you were assigned" emails.
 
-The debounce window is intentionally short at **30 minutes** (`app/features/events/server/notifications.server.tsx`): it is a safety net for accidental releases, not a batching mechanism. Drafting removed the need for the older 2h window.
+The debounce window is intentionally short at **30 minutes** (`ASSIGNMENT_DELAY_MINUTES`, `app/features/events/server/programme-assignment-type.ts`): it is a safety net for accidental releases, not a batching mechanism. Drafting removed the need for the older 2h window.
 
 What a repetition publishes is told by the same notices (`publication-notices.server.ts`). The recurring-events job publishes the schedules its repetition fills, and `tellPublishedByJob` writes, in the same transaction and with no actor, the notice `fireReleaseNotifications` writes for each assignment. A change of a repetition calls `tellChangedHands`, which compares the published assignments before and after: `assigned` to who was given one, `unassigned` to who lost one, and what waits is cancelled for a schedule gone back to a draft. One `NotificationEvent` per assignment, as by hand, so every cancellation rule applies unchanged. They are grouped only when sent: the notices of one night, or of one change, share a `batch` in their payload and leave at the same moment (`leavesAt`), and a definition's `batch` (`model/notification-definition.ts`) renders those of one recipient, type and key in one e-mail (`digest-batches.server.ts`). Alone under its key, a notice is sent as any other; so are those of a person's own change to one event, which have no batch. A batch's `unassigned` waits like the rest: giving the assignment back before it leaves cancels it, and nobody is told.
 
