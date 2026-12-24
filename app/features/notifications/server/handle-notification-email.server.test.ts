@@ -1491,3 +1491,46 @@ describe('handleDigestEmail — retries for a role digest and a named one', () =
     expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
   })
 })
+
+describe('handleDigestEmail — a failure before any send on the final attempt', () => {
+  const digest = () => ({
+    type: 'notification-digest' as const,
+    congregationId: 42,
+    recipientId: 7,
+    events: [
+      {
+        type: 'programme.assignment.assigned',
+        entityType: 'EventPart',
+        entityId: 801,
+        payload: JSON.stringify({
+          eventId: 1,
+          eventName: 'meeting',
+          eventDate: '2026-07-20',
+          assignmentName: 'A',
+          role: 'speaker',
+          link: '/board',
+        }),
+      },
+    ],
+    notificationEventIds: [61],
+  })
+
+  it('marks the notices still sent as failed, then rethrows, so the job ends failed and nothing stays sent', async () => {
+    vi.mocked(resolveCongregation).mockRejectedValueOnce(new Error('connection reset'))
+
+    await expect(handleDigestEmail(digest(), { finalAttempt: true })).rejects.toThrow('connection reset')
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [61] }, status: 'sent' },
+        data: expect.objectContaining({ status: 'failed' }),
+      }),
+    )
+  })
+
+  it('leaves the notices alone and rethrows before the final attempt', async () => {
+    vi.mocked(resolveCongregation).mockRejectedValueOnce(new Error('connection reset'))
+
+    await expect(handleDigestEmail(digest(), { finalAttempt: false })).rejects.toThrow('connection reset')
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+})

@@ -52,6 +52,33 @@ export async function handleDigestEmail(
   data: Extract<EmailJobData, { type: 'notification-digest' }>,
   { finalAttempt = true }: DigestAttempt = {},
 ): Promise<void> {
+  try {
+    await deliverDigest(data, finalAttempt)
+  } catch (error) {
+    // Thrown before any send (the batches' own failures never reach here): the job ends here on its last attempt, so
+    // the notices still waiting as sent are marked failed rather than left sent for good.
+    if (finalAttempt) await markUnsentFailed(data.notificationEventIds)
+    throw error
+  }
+}
+
+/** Marks the notices still `sent` (not cancelled, not already failed) as failed. Best effort: logged, never thrown. */
+async function markUnsentFailed(eventIds: number[]): Promise<void> {
+  if (eventIds.length === 0) return
+  try {
+    await unscopedDb.notificationEvent.updateMany({
+      where: { id: { in: eventIds }, status: 'sent' },
+      data: { status: 'failed', processedAt: new Date() },
+    })
+  } catch (error) {
+    logger.error('Could not mark digest notices failed after the job failed', { eventIds, error })
+  }
+}
+
+async function deliverDigest(
+  data: Extract<EmailJobData, { type: 'notification-digest' }>,
+  finalAttempt: boolean,
+): Promise<void> {
   const congregation = await resolveCongregation(data.congregationId)
   if (congregation.suspendedAt) {
     // Suspended tenants must not send email. Rows stay in whatever status
