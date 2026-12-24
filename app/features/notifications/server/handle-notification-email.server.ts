@@ -4,8 +4,8 @@ import type { EmailJobData } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
 import { deliverNotice, type EventSendResult } from './deliver-notice.server'
-import { batchesOf, type DigestEvent, digestSource } from './digest-batches.server'
-import { NOTIFICATION_TYPES, noticeExpiresAt } from './notification-types.server'
+import { batchesOf, type DigestEvent, digestSource, dropExpired } from './digest-batches.server'
+import { NOTIFICATION_TYPES } from './notification-types.server'
 import { namedRecipient, resolveRoleRecipients } from './resolve-recipients.server'
 
 const logger = createLogger('notification-email')
@@ -138,36 +138,6 @@ async function deliverDigest(
       })
     }
   }
-}
-
-type DigestData = Extract<EmailJobData, { type: 'notification-digest' }>
-
-/**
- * The digest without its notices past their definition's `expiresAt`: queued in time, it waited in the queue (a stopped
- * worker) until a reminder of "tomorrow" came too late. flush-settled drops those it finds; these are the rest.
- */
-function dropExpired(data: DigestData, now: Date): { live: DigestData; expiredIds: number[] } {
-  const events: DigestEvent[] = []
-  const ids: number[] = []
-  const expiredIds: number[] = []
-  data.events.forEach((event, index) => {
-    const id = data.notificationEventIds[index]
-    const expiresAt = noticeExpiresAt({ id, type: event.type, payload: event.payload })
-    if (expiresAt != null && expiresAt <= now) {
-      if (typeof id === 'number') expiredIds.push(id)
-      return
-    }
-    events.push(event)
-    if (typeof id === 'number') ids.push(id)
-  })
-  if (events.length < data.events.length) {
-    logger.warn('Dropped notices that waited in the queue until they were no longer worth sending', {
-      congregationId: data.congregationId,
-      recipientId: data.recipientId,
-      eventIds: expiredIds,
-    })
-  }
-  return { live: { ...data, events, notificationEventIds: ids }, expiredIds }
 }
 
 /**

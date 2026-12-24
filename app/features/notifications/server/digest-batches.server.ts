@@ -1,4 +1,8 @@
+import { createLogger } from '~/shared/infra/logger.server'
+import { noticeExpiresAt } from './notification-types.server'
 import { batchKeyOf } from './render-notification-email.server'
+
+const logger = createLogger('notification-email')
 
 export interface DigestEvent {
   type: string
@@ -39,4 +43,41 @@ export function batchesOf(data: {
 export function digestSource(ids: number[], event: DigestEvent): string {
   if (ids.length > 0) return `event:${ids.join(',')}`
   return `event:${event.type}:${event.entityId}:${crypto.randomUUID()}`
+}
+
+interface DigestData {
+  congregationId: number
+  recipientId: number
+  events: DigestEvent[]
+  notificationEventIds: number[]
+}
+
+/**
+ * The digest without its notices past their definition's `expiresAt`: queued in time, it waited in the queue (a stopped
+ * worker) until a reminder of "tomorrow" came too late. flush-settled drops those it finds; these are the rest.
+ */
+export function dropExpired<D extends DigestData>(data: D, now: Date): { live: D; expiredIds: number[] } {
+  const events: DigestEvent[] = []
+  const ids: number[] = []
+  const expiredIds: number[] = []
+  data.events.forEach((event, index) => {
+    const id = data.notificationEventIds[index]
+    const expiresAt = noticeExpiresAt({ id, type: event.type, payload: event.payload })
+    if (expiresAt != null && expiresAt <= now) {
+      if (typeof id === 'number') expiredIds.push(id)
+      return
+    }
+    events.push(event)
+    if (typeof id === 'number') ids.push(id)
+  })
+  if (events.length < data.events.length) {
+    logger.warn('Dropped notices that waited in the queue until they were no longer worth sending', {
+      congregationId: data.congregationId,
+      recipientId: data.recipientId,
+      dropped: data.events.length - events.length,
+      eventIds: expiredIds,
+      types: [...new Set(data.events.filter(event => !events.includes(event)).map(event => event.type))],
+    })
+  }
+  return { live: { ...data, events, notificationEventIds: ids }, expiredIds }
 }
