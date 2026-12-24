@@ -33,6 +33,8 @@ The archive version is a constant at the top of `app/features/settings/server/da
 | `programme-part-assignments.ndjson`, `programme-service-role-assignments.ndjson` | The items of the events, with their holders (person, group or text) and their schedule. |
 | `attendance.ndjson` | The counts, keyed to their event. See [Meeting Attendance](./meeting-attendance.md). |
 
+Items are keyed by the item's own id, and a restore maps each id through the archive's id map.
+
 ### Campaigns in the current archive (2.48)
 
 | File | Carries |
@@ -41,11 +43,10 @@ The archive version is a constant at the top of `app/features/settings/server/da
 | `campaign-territories.ndjson` | The territories each campaign covers. No row for a campaign that covers them all. |
 | `attributions.ndjson` | Each loan, with `campaignId`, `pausedAt` and `pausedByCampaignId`. |
 
-`importCampaigns` runs after the territories and before the loans, and documents which campaigns it leaves out. A loan
-paused by a campaign left out resumes at the restore, its due date moved by the time it was paused: nothing else would
-ever resume it.
-
-Items are keyed by the item's own id, and a restore maps each id through the archive's id map.
+`importCampaigns` runs after the territories and before the loans. A campaign the congregation already has (same name and
+dates) keeps its own state, and its doc comment lists the campaigns it leaves out. Their loans are settled by
+`importAttributions`, since no campaign's end will: the paused ones resume, and a loan made for the campaign on the same
+territory is returned.
 
 ### What each older version restores as
 
@@ -54,7 +55,7 @@ archive without it restores the rule given here. Versions 2.28, 2.29 and 2.31 we
 
 | Version | Added | An archive of an older version restores as |
 | --- | --- | --- |
-| 2.48 | `campaigns.ndjson`, `campaign-territories.ndjson`, and `campaignId`, `pausedAt`, `pausedByCampaignId` on each loan in `attributions.ndjson` | Up to 2.47, no campaign: every loan comes back as regular work, none paused |
+| 2.48 | `campaigns.ndjson`, `campaign-territories.ndjson`, and `campaignId`, `pausedAt`, `pausedByCampaignId` on each loan in `attributions.ndjson` | Up to 2.47, no campaign: every loan comes back as regular work, none paused, its due date as archived |
 | 2.47 | `unreadWeeks` on each workbook in `workbooks.ndjson`: the Mondays the read could not make out | Up to 2.46, none: a kept workbook lists no unread week |
 | 2.46 | `proposesWorkbook` on each event type in `programme-templates.ndjson`: a midweek type proposes its workbook on creation | Up to 2.45, no type proposes it: an existing type keeps its setting, a new one starts without it |
 | 2.45 | `workbookFilledAt` on each schedule in `schedules.ndjson`: when the workbook's proposal was applied to the programme | Up to 2.44, no schedule is marked: the programme stays offered « Fill from the workbook » until it is filled |
@@ -107,7 +108,7 @@ Compression is `DEFLATE` via [`jszip`](https://stuk.github.io/jszip/). Buffers a
 
 ## Entity export ordering
 
-Entities are exported in dependency order so an import can replay them top-down without missing references. The steps live in five section modules (`export-congregation-people`, `-territories`, `-meetings`, `-events` and `-board`, all `.server.ts` beside `export-congregation.server.ts`), and `buildExportSteps` in `export-congregation.server.ts` assembles them in order. Order matters: territories before attributions, board sections before board documents, members before user-accounts (so `UserAccount.memberId` can resolve via the id map), pioneer enrolments after members (their FK is the composite `[memberId, congregationId]`), etc.
+Entities are exported in dependency order so an import can replay them top-down without missing references. The steps live in five section modules (`export-congregation-people`, `-territories`, `-meetings`, `-events` and `-board`, all `.server.ts` beside `export-congregation.server.ts`), and `buildExportSteps` in `export-congregation.server.ts` assembles them in order. Order matters: territories before campaigns, campaigns before attributions, board sections before board documents, members before user-accounts (so `UserAccount.memberId` can resolve via the id map), pioneer enrolments after members (their FK is the composite `[memberId, congregationId]`), etc.
 
 ## Backward compatibility — pre-1.1 archives
 
@@ -128,6 +129,7 @@ The validator scans for natural-key collisions before any write. Decisions per e
 | User accounts   | matching `email`                              | Update in place (link to imported member when present)                                                                                        | Skip with warning      |
 | Members         | (none — fresh ids per import)                 | Always insert                                                                                                                                 | n/a                    |
 | Territories     | matching `number`                             | Update in place                                                                                                                               | n/a (RLS-scoped)       |
+| Campaigns | matching name and dates, at the import: the validator does not list them | Kept as it is; the archive's loans join it | n/a (RLS-scoped) |
 | Event templates | matching compound key `(key, congregationId)` | Update in place (name, description, colour and how it counts in attendance only when the archive carries them; its repetitions come with the repetitions, 2.34) | n/a                    |
 
 Other entities are inserted as-is; the import flow reassigns primary keys and stitches relationships through `EntityIdMap`.

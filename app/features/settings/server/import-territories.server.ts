@@ -1,8 +1,12 @@
 import type JsZip from 'jszip'
 import type { TerritoryAttributionKind, TerritoryKindKey } from '~/features/territories'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
+import { CAMPAIGNS_ALREADY_OVER } from './import-campaigns.server'
 import { readNdjsonFile } from './ndjson-archive'
+
+const logger = createLogger('import-territories')
 
 export async function importTerritories(
   zip: JsZip,
@@ -119,61 +123,90 @@ export async function importTerritoryPerimeter(
   })
 }
 
+interface ArchivedLoan {
+  id: number
+  type: string
+  publisherId: number
+  territoryId: number
+  startDate: string
+  endDate: string | null
+  lateDate: string
+  notes: string
+  /** The three below: from archive 2.48 on. */
+  campaignId?: number | null
+  pausedAt?: string | null
+  pausedByCampaignId?: number | null
+}
+
 /**
- * Restores the loans, after the campaigns they name (2.48). A loan paused by a campaign that did not come back has
- * nothing left to resume it: it resumes now, its due date moved by the time it was paused, as a campaign's end does.
+ * What a restore changes on the loans of a campaign left out, or that the congregation already ended: no end of it will
+ * run on them. Whatever its end options were:
+ * - an open loan it had paused resumes, its due date moved by the time it was paused;
+ * - an open loan made for it on the same territory is returned, or the territory would be out twice. On any other
+ *   territory it stays out.
  */
+function campaignSettlement(loans: ArchivedLoan[], idMap: EntityIdMap) {
+  const isOver = (campaignId: number | null | undefined) =>
+    campaignId != null &&
+    (idMap.getOptional('campaigns', campaignId) == null ||
+      idMap.getOptional(CAMPAIGNS_ALREADY_OVER, campaignId) != null)
+  const open = loans.filter(loan => loan.endDate == null)
+  const resumed = open.filter(loan => loan.pausedAt != null && isOver(loan.pausedByCampaignId))
+  const territories = new Set(resumed.map(loan => loan.territoryId))
+  const returned = open.filter(loan => isOver(loan.campaignId) && territories.has(loan.territoryId))
+  return { resumed: new Set(resumed.map(loan => loan.id)), returned: new Set(returned.map(loan => loan.id)) }
+}
+
+/** The loan's due date, moved by the time it was paused: what a campaign's end does when it resumes it. */
+function resumedLateDate(loan: ArchivedLoan, now: Date): Date {
+  const pausedFor = loan.pausedAt == null ? 0 : now.getTime() - new Date(loan.pausedAt).getTime()
+  return new Date(new Date(loan.lateDate).getTime() + Math.max(0, pausedFor))
+}
+
+const dateOrNull = (value: string | null | undefined) => (value ? new Date(value) : null)
+
+/** Restores the loans, after the campaigns they name (2.48); see campaignSettlement for those of a campaign now over. */
 export async function importAttributions(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
 ): Promise<void> {
-  const records = await readNdjsonFile<{
-    id: number
-    type: string
-    publisherId: number
-    territoryId: number
-    startDate: string
-    endDate: string | null
-    lateDate: string
-    notes: string
-    /** The three below: from archive 2.48 on. */
-    campaignId?: number | null
-    pausedAt?: string | null
-    pausedByCampaignId?: number | null
-  }>(zip, 'attributions')
+  const records = await readNdjsonFile<ArchivedLoan>(zip, 'attributions')
   const now = new Date()
+  const { resumed, returned } = campaignSettlement(records, idMap)
 
   for (const record of records) {
     const publisherId = idMap.getOptional('members', record.publisherId)
     const territoryId = idMap.getOptional('territories', record.territoryId)
     if (!publisherId || !territoryId) continue
 
-    const endDate = record.endDate ? new Date(record.endDate) : null
-    const pausedByCampaignId = idMap.getOptional('campaigns', record.pausedByCampaignId)
-    let pausedAt = record.pausedAt ? new Date(record.pausedAt) : null
-    let lateDate = new Date(record.lateDate)
-    if (pausedAt != null && endDate == null && record.pausedByCampaignId != null && pausedByCampaignId == null) {
-      lateDate = new Date(lateDate.getTime() + Math.max(0, now.getTime() - pausedAt.getTime()))
-      pausedAt = null
-    }
-
+    const resumes = resumed.has(record.id)
     const created = await db.attribution.create({
       data: {
         type: record.type as TerritoryAttributionKind,
         publisherId,
         territoryId,
         startDate: new Date(record.startDate),
-        endDate,
-        lateDate,
+        endDate: returned.has(record.id) ? now : dateOrNull(record.endDate),
+        lateDate: resumes ? resumedLateDate(record, now) : new Date(record.lateDate),
         notes: record.notes,
         campaignId: idMap.getOptional('campaigns', record.campaignId),
-        pausedAt,
-        pausedByCampaignId,
+        pausedAt: resumes ? null : dateOrNull(record.pausedAt),
+        pausedByCampaignId: resumes ? null : idMap.getOptional('campaigns', record.pausedByCampaignId),
         congregationId,
       },
     })
     idMap.set('attributions', record.id, created.id)
+  }
+
+  const unlinked = records.filter(
+    loan => loan.campaignId != null && idMap.getOptional('campaigns', loan.campaignId) == null,
+  )
+  if (resumed.size + returned.size + unlinked.length > 0) {
+    logger.warn('Restored loans of campaigns left out or already over: resumed, returned or without their campaign', {
+      congregationId,
+      loanIds: { resumed: [...resumed], returned: [...returned], unlinked: unlinked.map(loan => loan.id) },
+    })
   }
 }

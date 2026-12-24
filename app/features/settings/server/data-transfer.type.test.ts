@@ -79,8 +79,7 @@ describe('ARCHIVE_VERSION', () => {
     expect(SUPPORTED_ARCHIVE_VERSIONS).toContain(ARCHIVE_VERSION)
   })
 
-  // 2.30, 2.32 and 2.33 shipped before the repetitions (2.34), their values 2.35, audiences 2.36, the type's old
-  // responsibles' end 2.37; 2.28, 2.29 and 2.31 were never written. 2.40 and 2.41 are read as well, 2.42 too, and 2.43 (the current one).
+  // 2.28, 2.29 and 2.31 were never written; every other version from 2.30 on is still read.
   it('reads a 2.30, a 2.32 and a 2.33 archive, and lists no version never written', () => {
     expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-14)).toEqual([
       '2.35',

@@ -1,72 +1,65 @@
 import type JsZip from 'jszip'
+import { z } from 'zod'
 import { CampaignRegularEndAction, CampaignRegularStartAction } from '~/features/territories/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
-import { instantOf } from './import-schedules.server'
-import { readNdjsonFile } from './ndjson-archive'
+import { hasNdjsonFile, readNdjsonFile } from './ndjson-archive'
 
 const logger = createLogger('import-campaigns')
 
-interface CampaignRecord {
-  id: number
-  name: string
-  notes: string
-  startDate: string
-  endDate: string
-  restPeriodDays: number | null
-  startRegularAction: string
-  startAutoReassign: boolean
-  endCloseCampaign: boolean
-  endRegularAction: string
-  activatedAt: string | null
-  endedAt: string | null
+/**
+ * The id map's entry for a campaign the archive has not ended and the congregation already ended: its end will not run
+ * again, so importAttributions settles the archive's loans itself.
+ */
+export const CAMPAIGNS_ALREADY_OVER = 'campaigns-already-over'
+
+const instant = z.iso.datetime().transform(value => new Date(value))
+
+// Every value is checked: one the database refused would undo the whole restore, and a stamp read as absent would make
+// a campaign start or end again.
+const campaignSchema = z
+  .object({
+    name: z.string(),
+    notes: z.string(),
+    startDate: instant,
+    endDate: instant,
+    restPeriodDays: z.int().nullable(),
+    startRegularAction: z.enum(CampaignRegularStartAction),
+    startAutoReassign: z.boolean(),
+    endCloseCampaign: z.boolean(),
+    endRegularAction: z.enum(CampaignRegularEndAction),
+    activatedAt: instant.nullable(),
+    endedAt: instant.nullable(),
+  })
+  .refine(campaign => campaign.startDate <= campaign.endDate, { path: ['endDate'], message: 'before startDate' })
+
+type CampaignData = z.infer<typeof campaignSchema>
+
+/** Never started, and its last day is past: the next sweep would start it and end it at once, on today's loans. */
+function missedItsDates(data: CampaignData): boolean {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return data.activatedAt == null && data.endedAt == null && data.endDate < today
 }
 
-/** The row's own values, or null when the database or the app could not hold them. */
-function campaignData(record: CampaignRecord) {
-  const startDate = instantOf(record.startDate)
-  const endDate = instantOf(record.endDate)
-  const activatedAt = record.activatedAt == null ? null : instantOf(record.activatedAt)
-  const endedAt = record.endedAt == null ? null : instantOf(record.endedAt)
-  if (startDate == null || endDate == null || endDate < startDate) return null
-  // An unread stamp is not an absent one: without it, a campaign that ran would start again.
-  if ((record.activatedAt != null && activatedAt == null) || (record.endedAt != null && endedAt == null)) return null
-
-  const startRegularAction = Object.values(CampaignRegularStartAction).find(each => each === record.startRegularAction)
-  const endRegularAction = Object.values(CampaignRegularEndAction).find(each => each === record.endRegularAction)
-  if (startRegularAction == null || endRegularAction == null) return null
-
-  return {
-    name: record.name,
-    notes: record.notes,
-    startDate,
-    endDate,
-    restPeriodDays: record.restPeriodDays,
-    startRegularAction,
-    startAutoReassign: record.startAutoReassign,
-    endCloseCampaign: record.endCloseCampaign,
-    endRegularAction,
-    activatedAt,
-    endedAt,
-  }
-}
-
-type CampaignData = NonNullable<ReturnType<typeof campaignData>>
-
-/** Whether the congregation has another campaign, not ended, that this one could not run beside. */
-async function hasRival(
+/** Why a campaign the congregation does not have yet cannot be added; null when it can. */
+async function reasonToLeaveOut(
   db: TransactionClient,
   congregationId: number,
   data: CampaignData,
-  existingId: number | undefined,
-): Promise<boolean> {
-  if (data.endedAt != null) return false
+  scope: { chosen: number; restored: number },
+): Promise<string | null> {
+  if (missedItsDates(data)) return 'it never started and its dates are past'
+  // An empty scope means every territory.
+  if (scope.chosen > 0 && scope.restored === 0) return 'none of its territories came back'
+  if (data.endedAt != null) return null
+
+  // Only one campaign may run at a time: none on the same days, nor two started.
   const rival = await db.campaign.findFirst({
     where: {
       congregationId,
       endedAt: null,
-      id: { not: existingId },
       OR: [
         { startDate: { lte: data.endDate }, endDate: { gte: data.startDate } },
         ...(data.activatedAt != null ? [{ activatedAt: { not: null } }] : []),
@@ -74,40 +67,31 @@ async function hasRival(
     },
     select: { id: true },
   })
-  return rival != null
+  return rival == null ? null : `campaign ${rival.id}, not ended, is on the same days or has started too`
 }
 
-/** Writes the campaign and replaces its territories; returns its id. */
-async function saveCampaign(
-  db: TransactionClient,
-  congregationId: number,
-  data: CampaignData,
-  existingId: number | undefined,
-  territoryIds: number[],
-): Promise<number> {
-  const { id } =
-    existingId == null
-      ? await db.campaign.create({ data: { ...data, congregationId }, select: { id: true } })
-      : await db.campaign.update({
-          where: { id_congregationId: { id: existingId, congregationId } },
-          data,
-          select: { id: true },
-        })
-  await db.campaignTerritory.deleteMany({ where: { campaignId: id, congregationId } })
-  await db.campaignTerritory.createMany({
-    data: territoryIds.map(territoryId => ({ campaignId: id, territoryId, congregationId })),
-    skipDuplicates: true,
+/** The campaign the congregation already has under this name and these dates. */
+function findExisting(db: TransactionClient, congregationId: number, data: CampaignData) {
+  return db.campaign.findFirst({
+    where: { congregationId, name: data.name, startDate: data.startDate, endDate: data.endDate },
+    orderBy: { id: 'asc' },
+    select: { id: true, endedAt: true },
   })
-  return id
 }
 
 /**
- * Restores the publishing campaigns and the territories each one covers (2.48), before the loans that name them. A
- * campaign the congregation already has (same name and dates) is updated. Left out, each named in one log line:
+ * Restores the publishing campaigns and the territories each one covers (2.48), before the loans that name them.
+ *
+ * A campaign the congregation already has (same name and dates) stays as it is: its loans follow its state, which only
+ * its own start and end may change. The archive's loans join it.
+ *
+ * Left out, each named in one log line:
  * - one whose row does not read;
- * - one that covers chosen territories, none of which came back: an empty scope means every territory;
- * - one not ended, when another campaign not ended runs on the same days or is running too: only one may run at a time.
- * The loans of a campaign left out are then restored as regular work (importAttributions).
+ * - one that never started and whose dates are past;
+ * - one that covers chosen territories, none of which came back;
+ * - one not ended, when the congregation has another it could not run beside.
+ * An archive without the file of their territories is refused: which campaigns cover them all cannot be told.
+ * importAttributions says what becomes of their loans.
  */
 export async function importCampaigns(
   zip: JsZip,
@@ -115,36 +99,49 @@ export async function importCampaigns(
   idMap: EntityIdMap,
   congregationId: number,
 ): Promise<void> {
-  const records = await readNdjsonFile<CampaignRecord>(zip, 'campaigns')
+  const records = await readNdjsonFile<{ id: number }>(zip, 'campaigns')
+  if (records.length > 0 && !hasNdjsonFile(zip, 'campaign-territories')) {
+    throw new Error('Invalid archive: campaigns without the file of their territories')
+  }
   const scopes = await readNdjsonFile<{ campaignId: number; territoryId: number }>(zip, 'campaign-territories')
 
   for (const record of records) {
-    const leaveOut = (reason: string) =>
-      logger.warn('Left out a campaign', { congregationId, campaign: record.id, reason })
+    const log = (message: string, details: object) =>
+      logger.warn(message, { congregationId, campaignId: record.id, ...details })
 
-    const data = campaignData(record)
-    if (data == null) {
-      leaveOut('its row does not read')
+    const parsed = campaignSchema.safeParse(record)
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]
+      log('Left out a campaign', { reason: `its row does not read: ${issue.path.join('.')}, ${issue.message}` })
+      continue
+    }
+    const data = parsed.data
+
+    const existing = await findExisting(db, congregationId, data)
+    if (existing != null) {
+      idMap.set('campaigns', record.id, existing.id)
+      if (existing.endedAt != null && data.endedAt == null) idMap.set(CAMPAIGNS_ALREADY_OVER, record.id, existing.id)
       continue
     }
 
     const scope = scopes.filter(row => row.campaignId === record.id)
     const territoryIds = scope.flatMap(row => idMap.getOptional('territories', row.territoryId) ?? [])
-    if (scope.length > 0 && territoryIds.length === 0) {
-      leaveOut('none of its territories came back')
-      continue
-    }
-
-    const existing = await db.campaign.findFirst({
-      where: { congregationId, name: data.name, startDate: data.startDate, endDate: data.endDate },
-      orderBy: { id: 'asc' },
-      select: { id: true },
+    const reason = await reasonToLeaveOut(db, congregationId, data, {
+      chosen: scope.length,
+      restored: territoryIds.length,
     })
-    if (await hasRival(db, congregationId, data, existing?.id)) {
-      leaveOut('another campaign, not ended, runs then')
+    if (reason != null) {
+      log('Left out a campaign', { reason })
       continue
     }
 
-    idMap.set('campaigns', record.id, await saveCampaign(db, congregationId, data, existing?.id, territoryIds))
+    const { id } = await db.campaign.create({ data: { ...data, congregationId }, select: { id: true } })
+    await db.campaignTerritory.createMany({
+      data: territoryIds.map(territoryId => ({ campaignId: id, territoryId, congregationId })),
+      skipDuplicates: true,
+    })
+    idMap.set('campaigns', record.id, id)
+    const missing = scope.length - territoryIds.length
+    if (missing > 0) log('Restored a campaign without some of its territories, which did not come back', { missing })
   }
 }

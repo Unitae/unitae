@@ -633,6 +633,7 @@ async function importFromZip(buffer: Buffer, congregationId: number): Promise<vo
     await mod.importBuildingResidentialData(zip, db, idMap, congregationId)
     await mod.importTerritoryEntranceLinks(zip, db, idMap, congregationId)
     await mod.importBuildingEntranceLinks(zip, db, idMap, congregationId)
+    await mod.importCampaigns(zip, db, idMap, congregationId)
     await mod.importAttributions(zip, db, idMap, congregationId)
     // NOTE: this sequence duplicates runImport's. Keep the two in step —
     // nothing enforces it, so an importer added there and missed here makes the

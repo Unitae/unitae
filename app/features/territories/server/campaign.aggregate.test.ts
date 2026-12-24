@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConflictError } from '~/shared/errors/app-error.server'
+import { parseLocalDate } from '~/shared/utils/date.server'
 
 vi.mock('~/shared/domain/audit.server', () => ({ AuditAction: {}, audit: vi.fn() }))
 
@@ -148,6 +149,8 @@ describe('updateCampaign', () => {
       id: 1,
       activatedAt: null,
       endedAt: null,
+      startDate: new Date(2025, 0, 1),
+      endDate: new Date(2025, 0, 31),
     } as never)
   })
 
@@ -168,6 +171,23 @@ describe('updateCampaign', () => {
     await expect(updateCampaign(mockDb as never, 1, 10, 99, baseParams)).rejects.toThrow('campaign_overlap')
   })
 
+  it('keeps its name and options editable when its dates do not move, whatever an archive brought onto them', async () => {
+    mockDb.campaign.findFirst.mockResolvedValue({
+      id: 1,
+      activatedAt: null,
+      endedAt: null,
+      startDate: parseLocalDate(baseParams.startDate),
+      endDate: parseLocalDate(baseParams.endDate),
+    } as never)
+    mockDb.campaign.findMany.mockResolvedValue([
+      { id: 7, startDate: new Date(2026, 1, 1), endDate: new Date(2026, 3, 1) },
+    ] as never)
+
+    await updateCampaign(mockDb as never, 1, 10, 99, { ...baseParams, name: 'Renamed' })
+
+    expect(mockDb.campaign.update.mock.lastCall?.[0].data.name).toBe('Renamed')
+  })
+
   it('never touches the scope — scope edits go through the lifecycle workflow', async () => {
     await updateCampaign(mockDb as never, 1, 10, 99, baseParams)
 
@@ -186,6 +206,7 @@ describe('updateCampaign', () => {
       activatedAt: new Date(2026, 0, 15),
       endedAt: null,
       startDate: new Date(2026, 0, 15),
+      endDate: new Date(2026, 0, 31),
       startRegularAction: 'Close',
       startAutoReassign: false,
     } as never)
