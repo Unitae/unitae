@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { parseLocalDate } from '~/shared/utils/date.server'
-import { combineLocalDateTime } from '~/shared/utils/event-time'
 import {
   inCongregation as inOwnCongregation,
   noticesOf,
@@ -33,7 +32,7 @@ const remind = async (tx: Tx, f: Stoppable, now = MORNING) => {
 }
 
 let seq = 0
-/** A territory given to `publisherId`, due back on `due` (the hour a loan's due date carries: local midnight). */
+/** A territory given to `publisherId`, due back on `due`, written as the app writes it: at the server's midnight. */
 const loan = async (
   tx: Tx,
   f: Stoppable,
@@ -47,7 +46,7 @@ const loan = async (
       publisherId,
       territoryId: territory.id,
       startDate: extra.startDate ?? new Date('2026-09-01T00:00:00Z'),
-      lateDate: combineLocalDateTime(due, '00:00', PARIS),
+      lateDate: parseLocalDate(due),
       endDate: extra.endDate,
       pausedAt: extra.pausedAt,
       congregationId: f.congregationId,
@@ -123,7 +122,6 @@ describe('remindTerritoriesDue', () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
       await loan(tx, f, f.alain.member, DUE, { startDate: parseLocalDate('2026-12-16') })
-      await tx.attribution.updateMany({ data: { lateDate: combineLocalDateTime(DUE, '00:00', MONTREAL) } })
       const run = await remindTerritoriesDue(tx, {
         congregationId,
         timeZone: MONTREAL,
@@ -142,7 +140,7 @@ describe('remindTerritoriesDue', () => {
       const first = await remind(tx, f)
       await tx.attribution.update({
         where: { id: attribution.id },
-        data: { lateDate: combineLocalDateTime('2026-12-30', '00:00', PARIS) },
+        data: { lateDate: parseLocalDate('2026-12-30') },
       })
       const later = await remind(tx, f, new Date('2026-12-23T08:00:00Z'))
       return { first, later }
@@ -150,24 +148,38 @@ describe('remindTerritoriesDue', () => {
     expect(o).toEqual({ first: 1, later: 1 })
   })
 
-  // As loans are written: due at the server's midnight (UTC), or at any hour once resumed after a pause.
-  it('reads the due day in the congregation’s zone, whatever the hour it is written at', async () => {
+  // As loans are written: due at the server's midnight, or at a later hour of that day once resumed after a pause.
+  it('reads the due day as it was entered, whatever the hour it is written at', async () => {
     const o = await inCongregation(async (tx, congregationId) => {
       const f = await stoppable(tx, congregationId)
-      const a = await loan(tx, f, f.alain.member)
+      await loan(tx, f, f.alain.member)
       const j = await loan(tx, f, f.julien.member)
       await tx.attribution.update({
-        where: { id: a.attribution.id },
-        data: { lateDate: new Date('2026-12-23T00:00:00Z') },
-      })
-      await tx.attribution.update({
         where: { id: j.attribution.id },
-        data: { lateDate: new Date('2026-12-23T22:30:00Z') },
+        data: { lateDate: new Date(parseLocalDate(DUE).getTime() + 22.5 * 60 * 60 * 1000) },
       })
       return { sent: await remind(tx, f), notices: await noticesOf(tx) }
     })
     expect(o.sent).toBe(2)
     expect(o.notices.map(notice => notice.payload.dueDay)).toEqual([DUE, DUE])
+  })
+
+  // Far west of any server, the day entered at the server's midnight is still the day before: it stays the day entered.
+  it('reminds of the day entered in a zone far behind the server', async () => {
+    const HONOLULU = 'Pacific/Honolulu'
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      await loan(tx, f, f.alain.member)
+      // Wednesday 16 December, 09:30 in Honolulu.
+      const run = await remindTerritoriesDue(tx, {
+        congregationId,
+        timeZone: HONOLULU,
+        now: new Date('2026-12-16T19:30:00Z'),
+      })
+      return { sent: run.sent, notices: await noticesOf(tx) }
+    })
+    expect(o.sent).toBe(1)
+    expect(o.notices[0]?.payload.dueDay).toBe(DUE)
   })
 
   it('reminds each holder of their own territories only', async () => {
@@ -194,7 +206,7 @@ describe('remindTerritoriesDue', () => {
       const before = await remind(tx, f)
       await tx.attribution.update({
         where: { id: attribution.id },
-        data: { lateDate: combineLocalDateTime('2026-12-19', '00:00', PARIS) },
+        data: { lateDate: parseLocalDate('2026-12-19') },
       })
       const after = await remind(tx, f, new Date('2026-12-16T10:00:00Z'))
       return { before, after, notices: await noticesOf(tx) }

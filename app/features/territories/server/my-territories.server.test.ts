@@ -8,6 +8,7 @@ vi.mock('~/shared/infra/db.server', () => ({
 
 const { getUserTerritoriesWithDetails, getUserTerritoryDetail } = await import('./my-territories.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
+const { dayOf } = await import('~/shared/utils/calendar-day')
 
 // The dates below are the machine's midnights, so their days are read in its zone.
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -73,6 +74,26 @@ describe('getUserTerritoriesWithDetails', () => {
     expect(result[0].type).toBe('Default')
     expect(result[1].status).toBe('on-time')
     expect(result[1].type).toBe('Phone')
+  })
+
+  // Far west of any server: the day entered at the server's midnight is still the day before there.
+  it("reads the days entered in the congregation's zone as the same days", async () => {
+    vi.setSystemTime(new Date('2026-12-30T20:00:00Z')) // 30 December, 10:00 in Honolulu
+    vi.mocked(db.attribution.findMany).mockResolvedValue([
+      {
+        id: 1,
+        startDate: new Date(2026, 9, 2), // entered as 2 October
+        lateDate: new Date(2026, 11, 31), // entered as 31 December
+        type: 'Default',
+        territory: { id: 1, number: 'T-1', type: 'doors-to-doors', entrances: [] },
+      },
+    ] as never)
+
+    const [loan] = await getUserTerritoriesWithDetails(db, 1, { timeZone: 'Pacific/Honolulu' })
+
+    expect(loan.status).toBe('due-soon')
+    expect(dayOf(loan.lateDate, 'Pacific/Honolulu')).toBe('2026-12-31')
+    expect(dayOf(loan.startDate, 'Pacific/Honolulu')).toBe('2026-10-02')
   })
 })
 

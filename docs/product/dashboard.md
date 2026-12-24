@@ -58,7 +58,7 @@ The list and the [notifications](notifications.md) (the bell, the e-mails and th
 - **Needs attention** shows what is to be done **now**. Nothing is stored: each item is worked out again from the state of things every time the page opens, and it leaves the list as soon as the situation is settled (the territory returned, the slot filled, the reports in). Reading it changes nothing.
 - **A notification** tells that **something happened**. It is kept: behind the bell for 90 days, read or not, even once the situation is settled since. Settling the situation does not remove it, and reading it does not settle anything.
 
-Where both speak of the same thing, they use the same dates. A territory is **due soon** from a week before its due day, the morning its reminder comes, until the day before; from its due day on it is **overdue**. Days are counted in the congregation's time zone. The home page, **My territories** and the reminder all follow this rule.
+Where both speak of the same thing, they use the same dates. A territory is **due soon** from a week before its due day, the morning its reminder comes, until the day before; from its due day on it is **overdue**. Days are counted in the congregation's time zone, and the due day is the one entered, wherever the congregation is. The home page, **My territories** and the reminder all follow this rule.
 
 ## My territories
 

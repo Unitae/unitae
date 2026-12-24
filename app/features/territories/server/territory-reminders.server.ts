@@ -4,8 +4,8 @@ import { notificationRecipientFilter } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
-import { addDays, dayOf, endOfDay, startOfDay } from '~/shared/utils/calendar-day'
-import { formatLocalDate } from '~/shared/utils/date.server'
+import { addDays } from '~/shared/utils/calendar-day'
+import { formatLocalDate, parseLocalDate, startOfNextDay } from '~/shared/utils/date.server'
 import { TERRITORY_REMINDER_PAYLOAD, TERRITORY_REMINDER_TYPE } from './territory-reminder-notifications.server'
 
 const logger = createLogger('territory-reminders')
@@ -55,7 +55,7 @@ export async function remindTerritoriesDue(
   if (morning == null) return NONE
   const { congregationId, timeZone } = ctx
   await db.$executeRaw`SELECT pg_advisory_xact_lock(${REMINDER_LOCK}::int, ${congregationId}::int)`
-  const due = await dueWithinTheWeek(db, congregationId, timeZone, morning)
+  const due = await dueWithinTheWeek(db, congregationId, morning)
   if (due.length === 0) return NONE
 
   const accounts = await accountsOf(
@@ -137,21 +137,17 @@ function remind(
 
 /**
  * The open territories due from tomorrow to the morning's last day, in the zone, held a week at least before their
- * reminder's morning. A loan's start is written as the day entered at the server's midnight (`parseLocalDate`), so it
- * is read back the same way; its due day is read in the congregation's zone, as My territories shows it.
+ * reminder's morning. A loan's start and due day are written as the days entered, at the server's midnight
+ * (`parseLocalDate`; a lifted pause moves the due day by whole hours from there), so both are read back as such:
+ * read in the congregation's zone, a day written so falls on the day before west of the server.
  */
-async function dueWithinTheWeek(
-  db: TransactionClient,
-  congregationId: number,
-  timeZone: string,
-  morning: ReminderMorning,
-) {
+async function dueWithinTheWeek(db: TransactionClient, congregationId: number, morning: ReminderMorning) {
   const rows = await db.attribution.findMany({
     where: {
       congregationId,
       endDate: null,
       pausedAt: null,
-      lateDate: { gte: startOfDay(addDays(morning.today, 1), timeZone), lte: endOfDay(morning.until, timeZone) },
+      lateDate: { gte: parseLocalDate(addDays(morning.today, 1)), lt: startOfNextDay(parseLocalDate(morning.until)) },
     },
     orderBy: [{ lateDate: 'asc' }, { id: 'asc' }],
     select: {
@@ -163,7 +159,7 @@ async function dueWithinTheWeek(
     },
   })
   return rows.flatMap(row => {
-    const dueDay = dayOf(row.lateDate, timeZone)
+    const dueDay = formatLocalDate(row.lateDate)
     if (formatLocalDate(row.startDate) >= addDays(dueDay, -DAYS_BEFORE_DUE)) return []
     if (returnedByItsCampaign(row)) return []
     return [

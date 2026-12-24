@@ -20,6 +20,7 @@ import { loanStatus } from '~/features/territories'
 import { DASHBOARD_RECENT_ITEMS_LIMIT } from '~/shared/constants/pagination'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayOf, endOfDay } from '~/shared/utils/calendar-day'
+import { dayStartIn } from '~/shared/utils/date.server'
 import { EXTERNAL_SPEAKER_LABEL_SELECT } from '~/shared/utils/external-speaker-label'
 
 /** The territories a member holds, with how close each is to its due day, counted in the congregation's days. */
@@ -51,10 +52,16 @@ export async function getUserTerritories(
     orderBy: { lateDate: 'asc' },
   })
 
-  return attributions.map(a => ({
-    ...a,
-    status: loanStatus(a.lateDate, clock.now, clock.timeZone),
-  }))
+  // The days were entered at the server's midnight: handed out as the start of those days in the congregation's zone.
+  return attributions.map(a => {
+    const lateDate = dayStartIn(a.lateDate, clock.timeZone)
+    return {
+      ...a,
+      startDate: dayStartIn(a.startDate, clock.timeZone),
+      lateDate,
+      status: loanStatus(lateDate, clock.now, clock.timeZone),
+    }
+  })
 }
 
 /**

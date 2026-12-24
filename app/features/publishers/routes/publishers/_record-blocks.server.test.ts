@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PublisherRecordRights } from '~/features/publishers/model/publisher-record-access'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { MemberId } from '~/shared/types/branded'
+import { startOfDay } from '~/shared/utils/calendar-day'
+import { parseLocalDate } from '~/shared/utils/date.server'
 
 // The record's blocks: each read only when the reader may see it, and handed over without what they may not, so the
 // page never carries a territory's notes or the emergency row's other columns.
@@ -24,8 +26,9 @@ vi.mock('~/features/territories/index.server', () => ({
       {
         id: 3,
         territoryId: 14,
-        startDate: new Date('2027-01-03T00:00:00Z'),
-        lateDate: new Date('2027-05-03T00:00:00Z'),
+        // Written as the app writes them: the days entered, at the server's midnight.
+        startDate: parseLocalDate('2027-01-03'),
+        lateDate: parseLocalDate('2027-05-03'),
         pausedAt: null,
         territory: { number: '14', type: 'classical', notes: 'Chien méchant au 12' },
       },
@@ -118,7 +121,7 @@ describe('loadRecordBlocks', () => {
 
     expect(reads.sort()).toEqual(['activity', 'attributions', 'emergency', 'enrolments', 'reports'])
     expect(blocks.territories).toEqual([
-      expect.objectContaining({ number: '14', type: 'classical', lateDate: new Date('2027-05-03T00:00:00Z') }),
+      expect.objectContaining({ number: '14', type: 'classical', lateDate: startOfDay('2027-05-03', 'Europe/Paris') }),
     ])
     expect(JSON.stringify(blocks.territories)).not.toContain('Chien')
     expect(blocks.emergency).toEqual({ dpaCardUpToDate: true, survivalBackpackReady: false, emergencyContacts: [] })

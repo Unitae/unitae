@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatLocalDate, parseLocalDate, startOfNextDay } from './date.server'
+import { dayOf } from './calendar-day'
+import { dayStartIn, formatLocalDate, parseLocalDate, startOfNextDay } from './date.server'
 
 describe('parseLocalDate', () => {
   it('returns local midnight for a YYYY-MM-DD string', () => {
@@ -64,5 +65,22 @@ describe('formatLocalDate', () => {
 
   it('reads the day of a later instant in the server zone', () => {
     expect(formatLocalDate(new Date(2026, 10, 29, 23, 59))).toBe('2026-11-29')
+  })
+})
+
+describe('dayStartIn', () => {
+  it('keeps the day entered, read in a zone far west or far east of the server', () => {
+    const entered = parseLocalDate('2026-12-31')
+    expect(dayOf(dayStartIn(entered, 'Pacific/Honolulu'), 'Pacific/Honolulu')).toBe('2026-12-31')
+    expect(dayOf(dayStartIn(entered, 'Pacific/Kiritimati'), 'Pacific/Kiritimati')).toBe('2026-12-31')
+  })
+
+  it('starts that day in the zone', () => {
+    expect(dayStartIn(parseLocalDate('2026-12-31'), 'America/Martinique')).toEqual(new Date('2026-12-31T04:00:00Z'))
+  })
+
+  it('keeps the day of an instant moved off midnight (a pause lifted)', () => {
+    const shifted = new Date(parseLocalDate('2026-12-31').getTime() + 5 * 60 * 60 * 1000)
+    expect(dayOf(dayStartIn(shifted, 'Pacific/Honolulu'), 'Pacific/Honolulu')).toBe('2026-12-31')
   })
 })
