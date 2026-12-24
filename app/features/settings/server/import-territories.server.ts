@@ -1,8 +1,12 @@
 import type JsZip from 'jszip'
 import type { TerritoryAttributionKind, TerritoryKindKey } from '~/features/territories'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
+import { instantOf } from './import-schedules.server'
 import { readNdjsonFile } from './ndjson-archive'
+
+const logger = createLogger('import-territories')
 
 export async function importTerritories(
   zip: JsZip,
@@ -119,27 +123,56 @@ export async function importTerritoryPerimeter(
   })
 }
 
+interface ArchivedLoan {
+  id: number
+  type: string
+  publisherId: number
+  territoryId: number
+  startDate: string
+  endDate: string | null
+  lateDate: string
+  notes: string
+  /** The three below: from archive 2.48 on. */
+  campaignId?: number | null
+  pausedAt?: unknown
+  pausedByCampaignId?: number | null
+}
+
+/**
+ * The loan's pause. A campaign left out will never resume the loans it had paused: an open one resumes here, its due
+ * date moved by the time it was paused.
+ */
+function restoredPause(loan: ArchivedLoan, idMap: EntityIdMap, now: Date) {
+  const lateDate = new Date(loan.lateDate)
+  const pausedAt = instantOf(loan.pausedAt)
+  if (pausedAt == null) return { pausedAt: null, pausedByCampaignId: null, lateDate, resumed: false }
+
+  const pausedByCampaignId = idMap.getOptional('campaigns', loan.pausedByCampaignId)
+  if (pausedByCampaignId != null || loan.endDate != null) {
+    return { pausedAt, pausedByCampaignId, lateDate, resumed: false }
+  }
+  lateDate.setTime(lateDate.getTime() + Math.max(0, now.getTime() - pausedAt.getTime()))
+  return { pausedAt: null, pausedByCampaignId: null, lateDate, resumed: true }
+}
+
+/** Restores the loans, after the campaigns they name (2.48). A campaign left out leaves its loans regular. */
 export async function importAttributions(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
 ): Promise<void> {
-  const records = await readNdjsonFile<{
-    id: number
-    type: string
-    publisherId: number
-    territoryId: number
-    startDate: string
-    endDate: string | null
-    lateDate: string
-    notes: string
-  }>(zip, 'attributions')
-
-  for (const record of records) {
+  const now = new Date()
+  const loanIds = { unlinked: [] as number[], resumed: [] as number[] }
+  for (const record of await readNdjsonFile<ArchivedLoan>(zip, 'attributions')) {
     const publisherId = idMap.getOptional('members', record.publisherId)
     const territoryId = idMap.getOptional('territories', record.territoryId)
     if (!publisherId || !territoryId) continue
+
+    const { resumed, ...pause } = restoredPause(record, idMap, now)
+    const campaignId = idMap.getOptional('campaigns', record.campaignId)
+    if (resumed) loanIds.resumed.push(record.id)
+    if (record.campaignId != null && campaignId == null) loanIds.unlinked.push(record.id)
 
     const created = await db.attribution.create({
       data: {
@@ -148,11 +181,15 @@ export async function importAttributions(
         territoryId,
         startDate: new Date(record.startDate),
         endDate: record.endDate ? new Date(record.endDate) : null,
-        lateDate: new Date(record.lateDate),
         notes: record.notes,
+        campaignId,
+        ...pause,
         congregationId,
       },
     })
     idMap.set('attributions', record.id, created.id)
+  }
+  if (loanIds.unlinked.length + loanIds.resumed.length > 0) {
+    logger.warn('Restored loans without their campaign, which was left out', { congregationId, loanIds })
   }
 }

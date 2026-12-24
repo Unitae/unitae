@@ -120,6 +120,7 @@ export async function updateCampaign(
       activatedAt: true,
       endedAt: true,
       startDate: true,
+      endDate: true,
       startRegularAction: true,
       startAutoReassign: true,
     },
@@ -143,7 +144,11 @@ export async function updateCampaign(
   const startDate = started ? existing.startDate : parseLocalDate(params.startDate)
   const endDate = parseLocalDate(params.endDate)
 
-  await _assertNoWindowOverlap(db, congregationId, startDate, endDate, id)
+  // Checked only when the dates move: an archive may have brought an ended campaign onto these days, and the name or the
+  // options must stay editable beside it.
+  if (startDate.getTime() !== existing.startDate.getTime() || endDate.getTime() !== existing.endDate.getTime()) {
+    await _assertNoWindowOverlap(db, congregationId, startDate, endDate, id)
+  }
 
   // Scope deliberately untouched here — every scope edit goes through
   // campaign-lifecycle.workflow.applyScopeChange so an active campaign's

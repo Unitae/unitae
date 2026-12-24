@@ -598,10 +598,12 @@ async function exportToZip(
 }
 
 async function importFromZip(buffer: Buffer, congregationId: number): Promise<void> {
+  const { loadArchive } = await import('./ndjson-archive')
   const mod = await import('./import-congregation.server')
   const { importMeetings } = await import('./import-meetings.server')
 
-  const zip = await JsZip.loadAsync(buffer)
+  // Opened as the import job opens it, so an archive the export writes and the import refuses fails here.
+  const zip = await loadArchive(buffer)
   const idMap = new EntityIdMap()
   const allPermissions = await testDb.permission.findMany({ select: { id: true, key: true } })
   const permissionKeyToId = new Map(allPermissions.map(p => [p.key, p.id]))
@@ -633,6 +635,7 @@ async function importFromZip(buffer: Buffer, congregationId: number): Promise<vo
     await mod.importBuildingResidentialData(zip, db, idMap, congregationId)
     await mod.importTerritoryEntranceLinks(zip, db, idMap, congregationId)
     await mod.importBuildingEntranceLinks(zip, db, idMap, congregationId)
+    await mod.importCampaigns(zip, db, idMap, congregationId)
     await mod.importAttributions(zip, db, idMap, congregationId)
     // NOTE: this sequence duplicates runImport's. Keep the two in step —
     // nothing enforces it, so an importer added there and missed here makes the

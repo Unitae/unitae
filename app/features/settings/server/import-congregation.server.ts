@@ -1,5 +1,6 @@
 import type { Job } from 'bullmq'
 import { backfillCongregationEnrolments } from '~/features/publishers/index.server'
+import { settleEndedCampaignLoans } from '~/features/territories/index.server'
 import {
   IMPORT_PROGRESS_CAP,
   IMPORT_TOTAL_STEPS,
@@ -28,6 +29,7 @@ import {
   importBuildings,
   importTerritoryEntranceLinks,
 } from './import-buildings.server'
+import { importCampaigns } from './import-campaigns.server'
 import { importRolePermissions, importRoles, importSettings } from './import-configuration.server'
 import * as speakers from './import-external-speakers.server'
 import { importMeetings } from './import-meetings.server'
@@ -74,6 +76,7 @@ export {
   importBuildings,
   importTerritoryEntranceLinks,
 } from './import-buildings.server'
+export { importCampaigns } from './import-campaigns.server'
 export { importRolePermissions, importRoles, importSettings } from './import-configuration.server'
 export {
   importEventPartAllowedRoles,
@@ -240,7 +243,13 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await importBuildingEntranceLinks(zip, db, idMap, congregationId)
       await progress()
 
+      const endedCampaigns = await importCampaigns(zip, db, idMap, congregationId)
+      await progress()
+
       await importAttributions(zip, db, idMap, congregationId)
+      for (const campaign of endedCampaigns) {
+        await settleEndedCampaignLoans(db, campaign, congregationId, userId)
+      }
       await progress()
 
       await importMeetings(zip, db, idMap, congregationId, progress)

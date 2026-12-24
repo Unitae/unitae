@@ -123,6 +123,31 @@ export function territorySteps(db: TransactionClient): ExportStep[] {
       },
     },
     {
+      name: 'campaigns',
+      export: () =>
+        db.campaign.findMany({
+          select: {
+            id: true,
+            name: true,
+            notes: true,
+            startDate: true,
+            endDate: true,
+            restPeriodDays: true,
+            startRegularAction: true,
+            startAutoReassign: true,
+            endCloseCampaign: true,
+            endRegularAction: true,
+            activatedAt: true,
+            endedAt: true,
+          },
+        }),
+    },
+    {
+      // None for a campaign that covers every territory.
+      name: 'campaign-territories',
+      export: () => db.campaignTerritory.findMany({ select: { campaignId: true, territoryId: true } }),
+    },
+    {
       name: 'attributions',
       export: () =>
         db.attribution.findMany({
@@ -135,6 +160,9 @@ export function territorySteps(db: TransactionClient): ExportStep[] {
             endDate: true,
             lateDate: true,
             notes: true,
+            campaignId: true,
+            pausedAt: true,
+            pausedByCampaignId: true,
           },
         }),
     },

@@ -18,6 +18,8 @@ describe('territorySteps', () => {
       'building-residential-data',
       'territory-entrance-links',
       'building-entrance-links',
+      'campaigns',
+      'campaign-territories',
       'attributions',
     ])
   })

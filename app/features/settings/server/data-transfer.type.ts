@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.47'
+export const ARCHIVE_VERSION = '2.48'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -166,14 +166,7 @@ export const ARCHIVE_VERSION = '2.47'
 // swaps }`, its turns in the shapes above (an empty turn as null) and its swap records by Monday. A restore keeps each
 // turn's position, an empty one where a turn did not come back. A 2.42 or older archive has only single values, which
 // come back as « Toujours ».
-// v2.44 carries `workbooks.ndjson`: the midweek workbooks kept for their weeks (one row per issue, its weeks as read, its
-// uploader's account). A 2.43 or older archive has none, and the restore keeps none.
-// v2.45 carries `workbookFilledAt` on each schedule (when the workbook's proposal was applied to it). A 2.44 or older
-// archive has none, and the restore leaves every schedule unmarked.
-// v2.46 carries `proposesWorkbook` on each event type. A 2.45 or older archive has none: an existing type keeps its
-// setting, a new one starts without it.
-// v2.47 carries `unreadWeeks` on each workbook (the Mondays its read could not make out). A 2.46 or older archive has
-// none, and the restore keeps none.
+// v2.44 and later: docs/development/data-transfer.md, « What each older version restores as ».
 export const SUPPORTED_ARCHIVE_VERSIONS = [
   '1.0',
   '1.1',
@@ -222,6 +215,7 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.45',
   '2.46',
   '2.47',
+  '2.48',
 ] as const
 
 export interface ManifestJson {
@@ -279,6 +273,8 @@ export const ENTITY_FILES = [
   'building-residential-data',
   'territory-entrance-links',
   'building-entrance-links',
+  'campaigns',
+  'campaign-territories',
   'attributions',
   'part-presets',
   'programme-templates',

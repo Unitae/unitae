@@ -15,6 +15,8 @@ const ENTITY_LABELS: Record<string, () => string> = {
   'building-residential-data': () => m.data_transfer_entity_building_residential_data(),
   'territory-entrance-links': () => m.data_transfer_entity_territory_entrance_links(),
   'building-entrance-links': () => m.data_transfer_entity_building_entrance_links(),
+  campaigns: () => m.campaigns_title(),
+  'campaign-territories': () => m.data_transfer_entity_campaign_territories(),
   attributions: () => m.data_transfer_entity_attributions(),
   'programme-templates': () => m.data_transfer_entity_programme_templates(),
   'programme-template-parts': () => m.data_transfer_entity_programme_template_parts(),

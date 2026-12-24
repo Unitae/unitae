@@ -12,6 +12,7 @@ import * as pauseAggregate from './attribution-pause.aggregate'
 import * as campaignAggregate from './campaign.aggregate'
 import { listAllTerritoryIds, listOpenCampaignLoans } from './campaign.queries'
 import { tellCampaignReturns } from './campaign-returns.server'
+import { settleEndedCampaignLoans } from './campaign-settlement.workflow'
 
 export type CampaignWithScope = Campaign & { scope: { territoryId: number }[] }
 
@@ -106,27 +107,15 @@ export async function endCampaign(
 
   await campaignAggregate.markEnded(db, campaign.id, congregationId, actorId, now)
 
-  const transition = { congregationId, campaignId: campaign.id, territoryIds: null, actorId, now }
+  // Read before closing: once closed, they are no longer out.
+  const loans = campaign.endCloseCampaign ? await listOpenCampaignLoans(db, campaign.id, congregationId) : []
+  const settled = await settleEndedCampaignLoans(db, campaign, congregationId, actorId, now)
+  // Their holders hear that the campaign took them back: there is nothing left for them to hand back.
+  const notices = campaign.endCloseCampaign
+    ? await tellCampaignReturns(db, { congregationId, campaign, loans, now })
+    : { sent: 0, failed: 0 }
 
-  let closedCampaign = 0
-  let resumed = 0
-  let closedRegulars = 0
-  let notices = { sent: 0, failed: 0 }
-  if (campaign.endCloseCampaign) {
-    // Read before closing: once closed, they are no longer out.
-    const loans = await listOpenCampaignLoans(db, campaign.id, congregationId)
-    closedCampaign = await pauseAggregate.closeOpenCampaignAttributions(db, transition)
-    // Their holders hear that the campaign took them back: there is nothing left for them to hand back.
-    notices = await tellCampaignReturns(db, { congregationId, campaign, loans, now })
-  }
-  if (campaign.endRegularAction === CampaignRegularEndAction.Resume) {
-    resumed = await pauseAggregate.resumePausedBy(db, transition)
-  } else if (campaign.endRegularAction === CampaignRegularEndAction.Close) {
-    closedRegulars = await pauseAggregate.closePausedBy(db, transition)
-  }
-  // KeepPaused: released later by the manual resume action.
-
-  return { ended: true, closedCampaign, resumed, closedRegulars, notices }
+  return { ended: true, ...settled, notices }
 }
 
 /**

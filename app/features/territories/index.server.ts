@@ -1,9 +1,11 @@
 // Public server-only surface of the territories feature.
 
+export { CampaignRegularEndAction, CampaignRegularStartAction } from './model/campaign-lifecycle.type'
 export { findAttributablePublishers } from './server/attributable-publishers.queries'
 export * as attributionAggregate from './server/attribution.aggregate'
 export { findActiveAttributionsForPublisher } from './server/attributions.server'
 export { getBaseMap } from './server/base-map.server'
+export { settleEndedCampaignLoans } from './server/campaign-settlement.workflow'
 export {
   createCardOverlay,
   deleteCardOverlay,
