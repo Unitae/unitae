@@ -37,6 +37,8 @@ published assignment, and nobody else.
 The 30-minute delay on assignment notifications is a **safety net** for accidental publishing: a person who publishes the
 wrong schedule has 30 minutes to withdraw it before any email leaves. Withdrawing a schedule sends nothing itself. It cancels the emails still
 waiting for its assignments, and the evening's reminders still waiting for them, so the people on it are not told of it.
+If the schedule is published again the same evening, the people whose reminder was cancelled get no reminder that
+evening: the notification of the new publication tells them instead, unless they turned it off.
 People who already received a notification keep it: Unitae doesn't send a follow-up "never mind" email.
 
 When a repetition is stopped, or an event type is deleted, each person who loses published assignments receives a single

@@ -215,6 +215,10 @@ each person's choices applying. Reminders are on by default. Each kind has its o
   `/cron/process-notifications`, a few minutes later. A failed run is retried the next hour, except the evening's last.
   Each line names its item (`itemId`), which is how a withdrawal finds it. A reminder written before `itemId` existed is
   not found by a withdrawal and is sent as written.
+  A reminder cancelled by a withdrawal still counts as that evening's, so a schedule published again the same evening
+  sends no reminder to those whose reminder was cancelled. They get the assignment notice of the new publication
+  instead (an item told the same day is never in the reminder anyway, `toldSince`), unless they turned that
+  notification off: then they get nothing that evening. Accepted, publishing again within the evening being rare.
   The type's delay must stay above 0: only a delayed type is written as a waiting row. One still waiting when its day
   begins (the cron or the worker fell behind) is dropped as `cancelled`: it would come too late (`expiresAt`, below).
 - **A territory due back** (`territory.attribution.reminder`, `remindTerritoriesDue`, a sweep of its own in the same
