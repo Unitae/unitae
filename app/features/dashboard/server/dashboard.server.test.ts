@@ -37,6 +37,8 @@ const { getUserTerritories, getBoardDocuments, getNextMeeting, getUpcomingAbsenc
   await import('./dashboard.server')
 const { unscopedDb } = await import('~/shared/infra/db.server')
 const db = itemMockParts(unscopedDb)
+const { dayOf } = await import('~/shared/utils/calendar-day')
+const HONOLULU = 'Pacific/Honolulu'
 const { getNextDaysOffs } = await import('~/features/absences/server/days-off.server')
 const { listBoardItems, resolveProgrammeLink } = await import('~/features/display-board/index.server')
 
@@ -83,6 +85,24 @@ describe('getUserTerritories', () => {
     vi.mocked(db.attribution.findMany).mockResolvedValue([] as never)
     const result = await getUserTerritories(db, 1, { timeZone: 'UTC', now: new Date() })
     expect(result).toEqual([])
+  })
+
+  // Far west of any server: the day entered at the server's midnight is still the day before there.
+  it('reads the due day entered, in a zone far behind the server', async () => {
+    vi.mocked(db.attribution.findMany).mockResolvedValue([
+      {
+        id: 1,
+        startDate: new Date(2026, 9, 2), // entered as 2 October
+        lateDate: new Date(2026, 11, 31), // entered as 31 December
+        territory: { id: 10, number: 'T-1', type: 'classical' },
+      },
+    ] as never)
+
+    // 30 December, 10:00 in Honolulu: due tomorrow.
+    const [loan] = await getUserTerritories(db, 1, { timeZone: HONOLULU, now: new Date('2026-12-30T20:00:00Z') })
+
+    expect(loan.status).toBe('due-soon')
+    expect(dayOf(loan.lateDate, HONOLULU)).toBe('2026-12-31')
   })
 })
 
