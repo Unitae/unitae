@@ -43,4 +43,28 @@ describe('cancelPendingAssignmentNotices', () => {
       data: { status: 'cancelled', processedAt: expect.any(Date) },
     })
   })
+
+  // A reminder written before its lines named their item has no itemId: a withdrawal cannot find its line, so the line is
+  // sent as written, and a payload that is not an object is left alone rather than failing the withdrawal.
+  it('keeps reminder lines that carry no item, and leaves a malformed reminder payload alone', async () => {
+    vi.mocked(db.notificationEvent.findMany).mockResolvedValue([
+      {
+        id: 301,
+        payload: JSON.stringify({ assignments: [{ eventId: 1, assignmentName: 'Legacy' }], link: '/board' }),
+      },
+      { id: 302, payload: 'not json' },
+      { id: 303, payload: JSON.stringify(['not', 'an', 'object']) },
+    ] as never)
+
+    vi.mocked(db.notificationEvent.updateMany).mockResolvedValue({ count: 0 } as never)
+
+    const cancelled = await cancelPendingAssignmentNotices(db as never, 42, [1001])
+
+    expect(cancelled).toBe(0)
+    const writes = vi.mocked(db.notificationEvent.updateMany).mock.calls
+    // Only the item's own notice update, never a rewrite or a cancellation of the reminders above.
+    expect(writes.every(([args]) => (args as { where: { entityType?: string } }).where.entityType === 'Item')).toBe(
+      true,
+    )
+  })
 })
