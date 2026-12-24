@@ -10,6 +10,7 @@ vi.mock('~/shared/infra/logger.server', () => {
 })
 
 import { emailQueue } from '~/shared/infra/email-queue.server'
+import { SavepointLostError } from '~/shared/infra/savepoint.server'
 import { notify } from './notify.server'
 
 const mockDb = {
@@ -17,6 +18,7 @@ const mockDb = {
     updateMany: vi.fn(),
     create: vi.fn(),
   },
+  $executeRawUnsafe: vi.fn(),
 }
 
 beforeEach(() => {
@@ -144,6 +146,30 @@ describe('notify', () => {
     })
 
     expect(emailQueue.add).not.toHaveBeenCalled()
+    expect(mockDb.notificationEvent.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('notify never blocks the action that calls it', () => {
+  const debounced = {
+    type: 'board.document.created',
+    entityType: 'BoardDocument',
+    entityId: 42,
+    congregationId: 1,
+    payload: { title: 'Test doc' },
+  }
+
+  it('a debounced notice that cannot be written is dropped and the action goes on', async () => {
+    mockDb.notificationEvent.updateMany.mockResolvedValue({ count: 0 })
+    mockDb.notificationEvent.create.mockRejectedValue(new Error('foreign key violation'))
+
+    await expect(notify(mockDb as never, debounced)).resolves.toBeUndefined()
+  })
+
+  it('a lost transaction is not swallowed: the commit would drop what the action wrote', async () => {
+    mockDb.$executeRawUnsafe.mockRejectedValueOnce(new Error('current transaction is aborted'))
+
+    await expect(notify(mockDb as never, debounced)).rejects.toBeInstanceOf(SavepointLostError)
     expect(mockDb.notificationEvent.create).not.toHaveBeenCalled()
   })
 })

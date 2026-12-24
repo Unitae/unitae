@@ -227,4 +227,31 @@ describe('an instant notice inside a scoped transaction (integration)', () => {
     })
     expect(emailQueue.add).toHaveBeenCalledTimes(1)
   })
+
+  it('a debounced notice that cannot be written does not abort the action, which commits its other writes', async () => {
+    await expect(
+      withAppScope(primaryCongId, async tx => {
+        // Congregation 999999999 does not exist: the notice's insert fails inside its savepoint only.
+        await notify(tx, {
+          type: 'board.document.created',
+          entityType: 'BoardDocument',
+          entityId: 9000004,
+          congregationId: 999999999,
+          payload: { title: 'Lost' },
+        })
+        await notify(tx, {
+          type: 'board.document.created',
+          entityType: 'BoardDocument',
+          entityId: 9000005,
+          congregationId: primaryCongId,
+          payload: { title: 'Kept' },
+        })
+      }),
+    ).resolves.toBeUndefined()
+
+    const saved = await withScope(primaryCongId, tx =>
+      tx.notificationEvent.findMany({ where: { entityType: 'BoardDocument', entityId: { in: [9000004, 9000005] } } }),
+    )
+    expect(saved.map(row => row.entityId)).toEqual([9000005])
+  })
 })

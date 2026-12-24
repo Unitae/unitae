@@ -2,6 +2,7 @@ import { afterCommit } from '~/shared/infra/after-commit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { emailQueue } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { inSavepoint, SavepointLostError } from '~/shared/infra/savepoint.server'
 import { isCancellationType } from '../model/notification-event.type'
 import { NOTIFICATION_TYPES } from './notification-types.server'
 
@@ -42,17 +43,37 @@ export async function notify(db: TransactionClient, params: NotifyParams): Promi
     if (!resolvedParams.recipientRole && config.fallback.recipientRole) {
       resolvedParams.recipientRole = config.fallback.recipientRole
     }
-    await handleCancellation(db, resolvedParams, config.cancels, config.fallback)
+    await bestEffortWrite(db, resolvedParams, () =>
+      handleCancellation(db, resolvedParams, config.cancels, config.fallback),
+    )
     return
   }
 
   if (config.debounceMinutes > 0) {
-    await queueDebounced(db, resolvedParams, config.debounceMinutes)
+    await bestEffortWrite(db, resolvedParams, () => queueDebounced(db, resolvedParams, config.debounceMinutes))
     return
   }
 
   // Instant: pushed to BullMQ once the transaction commits, so a change that rolls back never e-mails anyone.
   await afterCommit(db, () => pushToEmailQueue(resolvedParams))
+}
+
+/**
+ * The notice's own writes, in a savepoint: a failure drops this notice (logged) and the caller's action goes on, since
+ * notify never blocks the change it announces. A lost transaction is rethrown: its commit would drop the action too.
+ */
+async function bestEffortWrite(db: TransactionClient, params: NotifyParams, write: () => Promise<void>): Promise<void> {
+  try {
+    await inSavepoint(db, write)
+  } catch (error) {
+    if (error instanceof SavepointLostError) throw error
+    logger.error('Notification not written: the action goes on without it', {
+      type: params.type,
+      entityType: params.entityType,
+      entityId: params.entityId,
+      error,
+    })
+  }
 }
 
 async function handleCancellation(
