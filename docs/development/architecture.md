@@ -218,7 +218,9 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 
 - **`app/shared/infra/map-tiles.server.ts`** — opens the archive with `pmtiles` (a local file through one handle,
   ranged GETs on a private bucket with the storage's S3 client, or ranges over HTTP), names its *edition* from the
-  header, and keeps recent tiles in memory (gzipped, LRU, 64 MB, each entry counted even when the tile is empty). The
+  header, and keeps recent tiles in memory (gzipped, LRU, 64 MB, each entry counted even when the tile is empty). Of the
+  archive's index it keeps eleven entries (`MAX_INDEX_ENTRIES` is the limit the reader stays under): the header, the root
+  and nine sections, about 5 MB of heap each for a worldwide archive. A failed read is never kept. The
   reader decompresses tiles itself, so the store gzips each one once.
 - **`app/features/territories/routes/map/tile.tsx`** — `GET /map/tiles/:edition/:z/:x/:y`, under the authenticated
   layout: 204 outside the congregation's area or past the archive's deepest zoom, 404 for another edition, 503 when the

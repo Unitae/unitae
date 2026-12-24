@@ -2,7 +2,15 @@ import { createHash } from 'node:crypto'
 import { type FileHandle, open } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
-import { Compression, EtagMismatch, PMTiles, type RangeResponse, type Source } from 'pmtiles'
+import {
+  Compression,
+  EtagMismatch,
+  FetchSource,
+  PMTiles,
+  type RangeResponse,
+  SharedPromiseCache,
+  type Source,
+} from 'pmtiles'
 import { getS3Client } from '~/shared/infra/file-storage.server'
 import logger from '~/shared/infra/logger.server'
 import { getOptionalEnv } from '~/shared/utils/env.server'
@@ -145,7 +153,11 @@ export class FileArchiveSource implements Source {
   }
 
   async getBytes(offset: number, length: number): Promise<RangeResponse> {
-    this.handle ??= open(this.path, 'r')
+    this.handle ??= open(this.path, 'r').catch(error => {
+      // The next read tries again.
+      this.handle = null
+      throw error
+    })
     const handle = await this.handle
     const buffer = Buffer.alloc(length)
     // A read may return less than asked: keep reading until the range is whole or the file ends.
@@ -202,10 +214,59 @@ export class S3ArchiveSource implements Source {
   }
 }
 
-function openArchive(location: string): TileArchive {
+/**
+ * The limit on the archive's index entries in memory. The reader drops one as soon as it reaches the limit, so eleven
+ * stay: the header, the root and nine sections. A section of a worldwide archive is some 60,000 objects, about 5 MB of
+ * heap; the reader's default of 100 is more than the whole heap of a server with 512 MB. A section covers a wide area
+ * at one zoom: one congregation's maps read six to eight of them. One that has gone costs one more ranged read.
+ */
+export const MAX_INDEX_ENTRIES = 12
+
+/**
+ * The reader's index cache, without the failed reads. The reader keeps them: one failed read of the header would
+ * answer every later one, so the map would stay down until a restart, and failed sections would stay past the limit.
+ */
+class ArchiveIndexCache extends SharedPromiseCache {
+  constructor() {
+    super(MAX_INDEX_ENTRIES)
+  }
+
+  override async getHeader(source: Source) {
+    try {
+      return await super.getHeader(source)
+    } catch (error) {
+      this.cache.delete(source.getKey())
+      throw error
+    }
+  }
+
+  override async getDirectory(...args: Parameters<SharedPromiseCache['getDirectory']>) {
+    try {
+      return await super.getDirectory(...args)
+    } catch (error) {
+      const [source, offset, length, header] = args
+      this.cache.delete(`${source.getKey()}|${header.etag || ''}|${offset}|${length}`)
+      throw error
+    }
+  }
+
+  /** The archive changed: its header is read again by whoever asks next, who also gets the error if that fails. */
+  override invalidate(source: Source) {
+    this.cache.delete(source.getKey())
+    return Promise.resolve()
+  }
+}
+
+/** Exported for the tests. */
+export function openArchive(location: string): TileArchive {
   const s3 = S3_LOCATION.exec(location)
-  if (s3 != null) return new PMTiles(new S3ArchiveSource(s3[1], s3[2]))
-  return new PMTiles(REMOTE.test(location) ? location : new FileArchiveSource(location))
+  const source =
+    s3 != null
+      ? new S3ArchiveSource(s3[1], s3[2])
+      : REMOTE.test(location)
+        ? new FetchSource(location)
+        : new FileArchiveSource(location)
+  return new PMTiles(source, new ArchiveIndexCache())
 }
 
 let opened: { location: string; store: TileStore } | null = null
