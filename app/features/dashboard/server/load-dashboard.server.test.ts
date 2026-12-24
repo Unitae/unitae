@@ -205,6 +205,26 @@ describe('loadDashboard', () => {
     expect(data.programmes).toBeNull()
   })
 
+  // The programme viewer and the board are the board's pages (CanViewBoard): an item reaches them with the right only.
+  it('gives the assignments and reminders their links to the board only to those who may open it', async () => {
+    const assignment = { key: 'part-1', link: '/board/dynamic/3/viewer?eventId=1' }
+    vi.mocked(getUpcomingAssignments).mockResolvedValue([assignment] as never)
+    vi.mocked(getImminentAssignments).mockResolvedValue({
+      part: { name: 'Discours', eventName: 'Réunion', eventStartDate: new Date(0), link: '/board' },
+      service: null,
+    })
+
+    const withoutBoard = await load([Permission.CanViewPrograms, Permission.CanManagePrograms])
+    expect(withoutBoard.personal?.assignments).toEqual([{ ...assignment, link: null }])
+    expect(withoutBoard.imminent?.part?.link).toBeNull()
+    expect(withoutBoard.personal?.canViewBoard).toBe(false)
+
+    const withBoard = await load([Permission.CanViewBoard])
+    expect(withBoard.personal?.assignments).toEqual([assignment])
+    expect(withBoard.imminent?.part?.link).toBe('/board')
+    expect(withBoard.personal?.canViewBoard).toBe(true)
+  })
+
   it('gives an account without a member record no personal blocks', async () => {
     const data = await load([Permission.CanViewBoard], account(null))
     expect(data.personal).toBeNull()

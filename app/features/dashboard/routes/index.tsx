@@ -75,6 +75,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           assignments={personal.assignments}
           timeZone={timezone}
           needsCalendar={personal.needsCalendar}
+          canViewBoard={personal.canViewBoard}
         />
       )}
       {personal?.showTerritories && <MyTerritoriesSection territories={personal.territories} />}

@@ -71,6 +71,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
   const congregationId = congregation.id
   const memberId = account.member?.id ?? null
   const local = zonedNow(congregation.timezone, now)
+  const canViewBoard = permissions.has(Permission.CanViewBoard)
   const dismissed = account.onboardingDismissedAt != null || congregation.demo === true
 
   // The blocks share one transaction: each runs in a savepoint of its own, so one whose query fails costs its own block
@@ -230,10 +231,18 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     timezone: congregation.timezone,
     visibility,
     personal:
-      memberId == null ? null : personalBlocks({ ...personalTerritories, assignments, calendarFeed, dayoffConflict }),
+      memberId == null
+        ? null
+        : personalBlocks({
+            ...personalTerritories,
+            assignments: assignments?.map(row => onBoard(row, canViewBoard)) ?? null,
+            calendarFeed,
+            dayoffConflict,
+            canViewBoard,
+          }),
     absences,
     meeting,
-    imminent,
+    imminent: reminders(imminent, canViewBoard),
     responsibleConflicts,
     documents: visibility.documents ? { data: boardDocuments } : null,
     programmes,
@@ -254,6 +263,22 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
   }
 }
 
+/**
+ * The programme viewer and the board are the board's pages, behind its right: an item reaches them with the right only,
+ * and without it shows without a link.
+ */
+function onBoard<R extends { link: string | null }>(row: R, canViewBoard: boolean): R {
+  return canViewBoard ? row : { ...row, link: null }
+}
+
+function reminders(imminent: Awaited<ReturnType<typeof getImminentAssignments>> | null, canViewBoard: boolean) {
+  if (imminent == null) return null
+  return {
+    part: imminent.part && onBoard(imminent.part, canViewBoard),
+    service: imminent.service && onBoard(imminent.service, canViewBoard),
+  }
+}
+
 // `||`, not `??`: an account can carry an empty-string name.
 function displayName(account: DashboardContext['account']) {
   return account.member?.firstname || account.firstname || null
@@ -265,6 +290,7 @@ function personalBlocks<T, A, D>(found: {
   assignments: A
   calendarFeed: boolean | null
   dayoffConflict: D
+  canViewBoard: boolean
 }) {
   return {
     territories: found.territories,
@@ -274,6 +300,7 @@ function personalBlocks<T, A, D>(found: {
     // Asked where it helps, in the assignments block, and only until they subscribe.
     needsCalendar: found.calendarFeed === false,
     dayoffConflict: found.dayoffConflict,
+    canViewBoard: found.canViewBoard,
   }
 }
 
