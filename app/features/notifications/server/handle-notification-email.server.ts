@@ -67,11 +67,8 @@ export async function handleDigestEmail(
   }
 
   const failedEventIds: number[] = []
-  // Whether an e-mail has left in this run: from then on a retry would mail it again.
-  let mailed = false
-  const markMailed = () => {
-    mailed = true
-  }
+  // Shared by every batch of this run: whether an e-mail has left (from then on a retry would mail it again).
+  const run: DigestRun = { finalAttempt, mailed: false }
   // A demo copy's visitor finds their notices behind the bell; nothing is mailed or pushed.
   const sent = !isDemoCopy(congregation, data.congregationId)
   const { live, expiredIds } = dropExpired(data, new Date())
@@ -88,10 +85,10 @@ export async function handleDigestEmail(
       const [event] = batch.events
       let result: EventSendResult
       try {
-        result = await sendEventsEmail(batch, data.recipientId, congregation, data.congregationId, sent, markMailed)
+        result = await sendEventsEmail(batch, data.recipientId, congregation, data.congregationId, sent, run)
       } catch (error) {
         // Nothing has left yet: the retry is safe, and the last one marks the notices failed.
-        if (!mailed && !finalAttempt) throw error
+        if (!run.mailed && !run.finalAttempt) throw error
         // An e-mail already left: a retry would mail it again. Mark these events `failed` so they stay queryable in ops
         // until cleanup deletes them at 30 days.
         logger.error('Digest event failed — marking failed', {
@@ -256,54 +253,26 @@ async function sendInstantToUser(
   })
 }
 
+/** One run of a digest job: its attempt, and whether an e-mail has left in it (set as each one does). */
+interface DigestRun {
+  finalAttempt: boolean
+  mailed: boolean
+}
+
 async function sendEventsEmail(
   { events, ids }: { events: [DigestEvent, ...DigestEvent[]]; ids: number[] },
   recipientId: number,
   congregation: CongregationInfo,
   congregationId: number,
   sent: boolean,
-  onMailed: () => void,
+  run: DigestRun,
 ): Promise<EventSendResult> {
   // One type throughout: a batch's events share it.
   const [event] = events
   const source = digestSource(ids, event)
-  if (recipientId === 0) {
-    // recipientId=0 means resolve by role — role-based debounced notifications.
-    const config = NOTIFICATION_TYPES[event.type]
-    if (!config || !('recipientRole' in config) || !config.recipientRole) {
-      // Type is not registered (drift after a rename) or lacks a recipientRole:
-      // no way to deliver. Permanent failure so the drift surfaces in the DB.
-      logger.error('Digest event references unresolvable role config', { type: event.type })
-      return 'permanent-failure'
-    }
-    const recipients = await resolveRoleRecipients(unscopedDb, congregationId, config.recipientRole, event.type)
-    // Empty recipient list is not a failure — the definition is valid, just
-    // nobody eligible. `delivered` for accounting purposes.
-    let result: EventSendResult = 'delivered'
-    for (const { mailOff, pushOff, ...recipient } of recipients) {
-      try {
-        const status = await deliverNotice(event.type, [event.payload], recipient, congregation, {
-          source,
-          ...channels(sent, { mailOff, pushOff }),
-          onMailed,
-        })
-        if (status === 'permanent-failure') result = 'permanent-failure'
-      } catch (error) {
-        // Per-recipient catch mirrors the instant role-fan-out. One recipient's
-        // transient mailer failure must not abort the fan-out — the earlier
-        // recipients already received the email, and the caller can't undo
-        // that even if we throw. Log and continue; the surrounding digest
-        // loop still records a per-event failure through the result flag.
-        logger.error('Digest role-fanout: mailer failed for recipient', {
-          notificationType: event.type,
-          userId: recipient.userId,
-          congregationId,
-          error,
-        })
-        result = 'permanent-failure'
-      }
-    }
-    return result
+  if (recipientId === 0) return sendToRole(event, source, congregation, congregationId, sent, run)
+  const onMailed = () => {
+    run.mailed = true
   }
 
   const user = await namedRecipient(unscopedDb, congregationId, recipientId, event.type)
@@ -328,4 +297,53 @@ async function sendEventsEmail(
     congregation,
     { source, ...channels(sent, { mailOff, pushOff }), onMailed },
   )
+}
+
+/** A digest's event sent to the role's holders: each one's e-mail is its own, a failure of one does not stop the rest. */
+async function sendToRole(
+  event: DigestEvent,
+  source: string,
+  congregation: CongregationInfo,
+  congregationId: number,
+  sent: boolean,
+  run: DigestRun,
+): Promise<EventSendResult> {
+  const onMailed = () => {
+    run.mailed = true
+  }
+  // recipientId=0 means resolve by role — role-based debounced notifications.
+  const config = NOTIFICATION_TYPES[event.type]
+  if (!config || !('recipientRole' in config) || !config.recipientRole) {
+    // Type is not registered (drift after a rename) or lacks a recipientRole:
+    // no way to deliver. Permanent failure so the drift surfaces in the DB.
+    logger.error('Digest event references unresolvable role config', { type: event.type })
+    return 'permanent-failure'
+  }
+  const recipients = await resolveRoleRecipients(unscopedDb, congregationId, config.recipientRole, event.type)
+  // Empty recipient list is not a failure — the definition is valid, just
+  // nobody eligible. `delivered` for accounting purposes.
+  let result: EventSendResult = 'delivered'
+  for (const { mailOff, pushOff, ...recipient } of recipients) {
+    try {
+      const status = await deliverNotice(event.type, [event.payload], recipient, congregation, {
+        source,
+        ...channels(sent, { mailOff, pushOff }),
+        onMailed,
+      })
+      if (status === 'permanent-failure') result = 'permanent-failure'
+    } catch (error) {
+      // Nothing has left in this run yet: rethrow so the job is retried (the last attempt goes on below). Once an
+      // e-mail has left, the fan-out goes on: the recipients already mailed must not be mailed again by a retry.
+      if (!run.mailed && !run.finalAttempt) throw error
+      // Log and continue; the surrounding digest loop still records a per-event failure through the result flag.
+      logger.error('Digest role-fanout: mailer failed for recipient', {
+        notificationType: event.type,
+        userId: recipient.userId,
+        congregationId,
+        error,
+      })
+      result = 'permanent-failure'
+    }
+  }
+  return result
 }

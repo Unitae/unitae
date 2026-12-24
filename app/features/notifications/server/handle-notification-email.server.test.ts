@@ -1424,3 +1424,70 @@ describe('handleDigestEmail — a failure after the e-mails went out is never re
     )
   })
 })
+
+describe('handleDigestEmail — retries for a role digest and a named one', () => {
+  const roleDigest = () => ({
+    type: 'notification-digest' as const,
+    congregationId: 42,
+    recipientId: 0,
+    events: [
+      {
+        type: 'board.document.created',
+        entityType: 'BoardDocument',
+        entityId: 901,
+        payload: JSON.stringify({ title: 'Doc Y', documentId: 901 }),
+      },
+    ],
+    notificationEventIds: [77],
+  })
+
+  it('a role digest whose first e-mail is refused is retried, not marked failed, before the final attempt', async () => {
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 1, email: 'a@test.org', firstname: 'Alice' },
+      { userId: 2, email: 'b@test.org', firstname: 'Bob' },
+    ] as never)
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend 500: upstream'))
+
+    await expect(handleDigestEmail(roleDigest(), { finalAttempt: false })).rejects.toThrow('Resend 500')
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('a role digest on its final attempt marks the notice failed and does not throw', async () => {
+    vi.mocked(resolveRoleRecipients).mockResolvedValue([
+      { userId: 1, email: 'a@test.org', firstname: 'Alice' },
+    ] as never)
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend 500: upstream'))
+
+    await expect(handleDigestEmail(roleDigest(), { finalAttempt: true })).resolves.toBeUndefined()
+    expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [77] } }, data: expect.objectContaining({ status: 'failed' }) }),
+    )
+  })
+
+  it('a named digest whose first e-mail is refused rethrows before the final attempt', async () => {
+    vi.mocked(unscopedDb.userAccount.findFirst).mockResolvedValue({
+      id: 7,
+      email: 'user@test.org',
+      firstname: 'Jean',
+      member: null,
+    } as never)
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend 500: upstream'))
+
+    const data = {
+      type: 'notification-digest' as const,
+      congregationId: 42,
+      recipientId: 7,
+      events: [
+        {
+          type: 'board.document.created',
+          entityType: 'BoardDocument',
+          entityId: 902,
+          payload: JSON.stringify({ title: 'Doc Z', documentId: 902 }),
+        },
+      ],
+      notificationEventIds: [78],
+    }
+    await expect(handleDigestEmail(data, { finalAttempt: false })).rejects.toThrow('Resend 500')
+    expect(unscopedDb.notificationEvent.updateMany).not.toHaveBeenCalled()
+  })
+})
