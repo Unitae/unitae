@@ -12,9 +12,9 @@ A `.unitae` archive is a ZIP with three top-level entries:
 | `data/<entity>.ndjson` | One file per entity type, in newline-delimited JSON. Each line is one row. Every file is written, empty when there are no rows (`audit-logs` only with `includeAuditLogs`): a restore tells a newer archive by a file being there |
 | `files/`               | Uploaded user files (board PDFs, territory cards). Only present when the export was created with `includeFiles: true`                                                                                                             |
 
-The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.48`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
+The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.49`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
 
-### Events in the current archive (2.48)
+### Events in the current archive (2.49)
 
 | File | Carries |
 | --- | --- |
@@ -35,7 +35,7 @@ The archive version is a constant at the top of `app/features/settings/server/da
 
 Items are keyed by the item's own id, and a restore maps each id through the archive's id map.
 
-### Campaigns in the current archive (2.48)
+### Campaigns in the current archive (2.49)
 
 | File | Carries |
 | --- | --- |
@@ -55,6 +55,7 @@ archive without it restores the rule given here. Versions 2.28, 2.29 and 2.31 we
 
 | Version | Added | An archive of an older version restores as |
 | --- | --- | --- |
+| 2.49 | `speakerLabel` and `readerLabel`, a part's own names for its two roles, on each part in `programme-template-parts.ndjson` and `programme-part-assignments.ndjson` | Up to 2.48, null: such a part shows the default names |
 | 2.48 | `campaigns.ndjson`, `campaign-territories.ndjson`, and `campaignId`, `pausedAt`, `pausedByCampaignId` on each loan in `attributions.ndjson` | Up to 2.47, no campaign: every loan comes back as regular work, none paused, its due date as archived |
 | 2.47 | `unreadWeeks` on each workbook in `workbooks.ndjson`: the Mondays the read could not make out | Up to 2.46, none: a kept workbook lists no unread week |
 | 2.46 | `proposesWorkbook` on each event type in `programme-templates.ndjson`: a midweek type proposes its workbook on creation | Up to 2.45, no type proposes it: an existing type keeps its setting, a new one starts without it |

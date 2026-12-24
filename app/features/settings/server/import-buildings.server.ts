@@ -1,5 +1,6 @@
 import type JsZip from 'jszip'
 import type { EntranceKind } from '~/features/territories'
+import { computeEntranceCentroid } from '~/features/territories/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 import type { EntityIdMap } from './data-transfer.type'
@@ -67,6 +68,25 @@ export async function importBuildings(
   }
 }
 
+type Position = { latitude: number | null; longitude: number | null }
+
+/** Each entrance's buildings' positions, by its archived id. */
+async function buildingPositionsByEntrance(zip: JsZip): Promise<Map<number, Position[]>> {
+  const buildings = await readNdjsonFile<{ id: number } & Position>(zip, 'buildings')
+  const positions = new Map(buildings.map(building => [building.id, building]))
+  const byEntrance = new Map<number, Position[]>()
+  for (const link of await readNdjsonFile<{ buildingId: number; entranceId: number }>(zip, 'building-entrance-links')) {
+    const position = positions.get(link.buildingId)
+    if (position == null) continue
+    byEntrance.set(link.entranceId, [...(byEntrance.get(link.entranceId) ?? []), position])
+  }
+  return byEntrance
+}
+
+/**
+ * Restores the entrances. No archive carries where each one is, since it is the centre of its buildings: worked out here,
+ * or the map would not show it until one of them is edited.
+ */
 export async function importBuildingEntrances(
   zip: JsZip,
   db: TransactionClient,
@@ -86,8 +106,10 @@ export async function importBuildingEntrances(
     isMailboxOpen: boolean | null
     notes: string
   }>(zip, 'building-entrances')
+  const positions = await buildingPositionsByEntrance(zip)
 
   for (const record of records) {
+    const centre = computeEntranceCentroid(positions.get(record.id) ?? [])
     const created = await db.buildingEntrance.create({
       data: {
         kind: record.kind as EntranceKind,
@@ -100,6 +122,8 @@ export async function importBuildingEntrances(
         isOpenEarly: record.isOpenEarly,
         isMailboxOpen: record.isMailboxOpen,
         notes: record.notes,
+        latitude: centre?.latitude ?? null,
+        longitude: centre?.longitude ?? null,
         congregationId,
       },
     })

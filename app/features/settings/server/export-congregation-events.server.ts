@@ -132,6 +132,8 @@ export function eventSteps(db: TransactionClient, congregationId: number): Expor
             trackOrder: true,
             order: true,
             durationMin: true,
+            speakerLabel: true,
+            readerLabel: true,
             eventId: true,
             presetId: true,
             assigneeId: true,

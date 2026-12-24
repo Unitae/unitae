@@ -32,6 +32,9 @@ export async function importEventParts(
     trackOrder?: number | null
     order: number
     durationMin: number | null
+    /** The part's own names for its two roles: from archive 2.49 on. */
+    speakerLabel?: string | null
+    readerLabel?: string | null
     eventId: number
     partId: number | null
     presetId?: number | null
@@ -64,6 +67,8 @@ export async function importEventParts(
         trackOrder: record.trackOrder ?? null,
         order: record.order,
         durationMin: record.durationMin,
+        speakerLabel: record.speakerLabel ?? null,
+        readerLabel: record.readerLabel ?? null,
         eventId,
         scheduleId,
         // The template item the part copies, its own: the archive's part id resolves to it.
