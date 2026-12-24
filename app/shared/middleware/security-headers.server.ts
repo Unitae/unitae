@@ -69,7 +69,8 @@ export function buildContentSecurityPolicy(nonce: string): string {
     "frame-src 'self' blob:",
     // MapLibre and pdf.js run their workers from the app's own files.
     "worker-src 'self'",
-    "frame-ancestors 'none'",
+    // Not 'none': the framed PDF inherits this policy, and Safari then leaves the frame blank, without a report.
+    "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

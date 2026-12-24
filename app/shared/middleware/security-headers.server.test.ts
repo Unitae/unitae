@@ -31,7 +31,7 @@ describe('buildContentSecurityPolicy', () => {
   it('blocks framing and locks down base-uri and objects', () => {
     const csp = buildContentSecurityPolicy('abc123')
 
-    expect(csp).toContain("frame-ancestors 'none'")
+    expect(csp).toContain("frame-ancestors 'self'")
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain("base-uri 'self'")
   })
@@ -59,6 +59,9 @@ describe('buildContentSecurityPolicy', () => {
     )
 
     expect(directives.get('default-src')).toBe("'self'")
+    expect(directives.get('script-src')).toBe("'self' 'nonce-abc123' 'report-sample'")
+    expect(directives.get('style-src')).toBe("'self' 'unsafe-inline' https://fonts.googleapis.com")
+    expect(directives.get('frame-src')).toBe("'self' blob:")
     expect(directives.get('connect-src')).toBe("'self'")
     expect(directives.get('img-src')).toBe("'self' data: blob:")
     expect(directives.get('form-action')).toBe("'self'")
