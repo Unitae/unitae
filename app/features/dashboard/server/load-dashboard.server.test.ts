@@ -48,6 +48,7 @@ const { getOnboardingProgress } = await import('./get-onboarding-progress.server
 const { nextMeetingForViewer } = await import('./next-meeting-for-viewer.server')
 const { getOpenParts, programmeResponsibleRoleIds } = await import('./get-open-parts.server')
 const { getReportProgress } = await import('./get-report-progress.server')
+const { getAtRiskPioneers } = await import('./get-at-risk-pioneers.server')
 const { getRollChanges } = await import('./get-roll-changes.server')
 const { getTerritoryTrend } = await import('./get-territory-trend.server')
 const { hasHeldTerritory } = await import('./has-held-territory.server')
@@ -327,6 +328,19 @@ describe('loadDashboard', () => {
     const data = await load([Permission.CanViewActivity, Permission.CanViewPublishers, Permission.CanManagePublishers])
     expect(data.activity?.progress).toEqual({ data: progress })
     expect(data.roll).toEqual({ data: { total: 45, arrived: 2, left: 1 } })
+  })
+
+  it('sends the behind-pace pioneers by name only to those who may open the publisher page', async () => {
+    const atRisk = {
+      count: 1,
+      pioneers: [{ memberId: 5, firstname: 'Lina', lastname: 'Roux', groupName: 'Nord', deficit: 12 }],
+    }
+    vi.mocked(getReportProgress).mockResolvedValue(null as never)
+    vi.mocked(getAtRiskPioneers).mockResolvedValue(atRisk)
+    const withoutPage = await load([Permission.CanViewActivity])
+    expect(withoutPage.activity?.pioneers).toEqual({ count: 1, pioneers: [] })
+    const withPage = await load([Permission.CanViewActivity, Permission.CanViewPublishers])
+    expect(withPage.activity?.pioneers).toEqual(atRisk)
   })
 
   it('offers creating programmes to a responsible of some kind, and to no one when the lookup fails', async () => {

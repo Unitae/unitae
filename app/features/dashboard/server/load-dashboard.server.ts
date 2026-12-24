@@ -180,7 +180,11 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     block(visibility.activity, 'report-progress', () =>
       getReportProgress(db, congregationId, congregation.timezone, now),
     ),
-    when(visibility.activity, 'at-risk-pioneers', () => getAtRiskPioneers(db, congregationId, local)),
+    when(visibility.activity, 'at-risk-pioneers', async () => {
+      const atRisk = await getAtRiskPioneers(db, congregationId, local)
+      // Names and deficits only for those who may open the publisher page; the others get the count.
+      return visibility.activity?.canOpenPublisher ? atRisk : { count: atRisk.count, pioneers: [] }
+    }),
     block(visibility.roll, 'roll', () => getRollChanges(db, congregationId, congregation.timezone, now)),
     loadGroup(),
     when(visibility.setup && !dismissed, 'onboarding', () =>
