@@ -12,7 +12,7 @@ import { formatPersonName } from '~/shared/utils/format-person-name'
 
 const SHOWN_MISSING = 3
 
-type GroupBlock = { data: (GroupSummary & { canRecord: boolean }) | null }
+type GroupBlock = { data: GroupSummary | null }
 
 /**
  * « Mon groupe », for its overseer and assistant: the month's reports, the visits to plan and
@@ -40,9 +40,10 @@ export function GroupSection({ group }: { group: GroupBlock }) {
       meta={m.dashboard_group_members({ count: data.memberCount })}
       link={{ to: `/groups/${data.id}/view`, label: m.dashboard_group_link() }}
       actions={
-        data.canRecord && month != null && missing.length > 0 ? (
+        month != null && missing.length > 0 ? (
           <SectionAction
-            to={`/publishers/activity/new?month=${month.month}&year=${month.year}`}
+            // The group's page is where its overseer enters the reports (the panel of its month).
+            to={`/groups/${data.id}/view`}
             icon={PenLine}
             label={m.dashboard_group_record()}
           />

@@ -20,7 +20,8 @@ export type UrgentTone = 'danger' | 'warning' | 'info'
 export type UrgentItem = {
   key: string
   label: string
-  to: string
+  /** Where the item leads; absent when the viewer may not open that page (the row then reads without a link). */
+  to?: string
   icon: typeof MapPin
   /** How pressing the item is; the list colours its icon accordingly. */
   tone: UrgentTone
@@ -76,8 +77,8 @@ export function urgentPartAssignmentItems(part: ImminentAssignment | null): Urge
     {
       key: 'imminent-part',
       label: m.dashboard_urgent_assignment_soon({ name: part.name, eventName: part.eventName }),
-      // Deep-link to the meeting's programme viewer rather than a generic /board.
-      to: part.link,
+      // Deep-link to the meeting's programme viewer rather than a generic /board; none without the board's right.
+      to: part.link ?? undefined,
       icon: Mic,
       tone: 'info',
       relativeDate: part.eventStartDate,
@@ -92,7 +93,7 @@ export function urgentServicePartItems(service: ImminentAssignment | null): Urge
     {
       key: 'imminent-service',
       label: m.dashboard_urgent_service_role_soon({ name: service.name, eventName: service.eventName }),
-      to: service.link,
+      to: service.link ?? undefined,
       icon: Mic,
       tone: 'info',
       relativeDate: service.eventStartDate,
