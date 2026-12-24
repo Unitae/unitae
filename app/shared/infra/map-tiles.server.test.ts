@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { tileIdToZxy } from 'pmtiles'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { EtagMismatch, FetchSource, tileIdToZxy } from 'pmtiles'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The map's tiles, read from one PMTiles archive (a file or a URL) and kept in memory. A fake archive stands in for
 // the pmtiles reader: each read of a tile returns fresh bytes, so a cached answer shows up as the first bytes.
@@ -12,7 +12,7 @@ const env: Record<string, string | undefined> = {}
 vi.mock('~/shared/utils/env.server', () => ({ getOptionalEnv: (name: string) => env[name] }))
 vi.mock('~/shared/infra/logger.server', () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
-const { createTileStore, FileArchiveSource, getMapTiles, MAX_INDEX_SECTIONS, openArchive, S3ArchiveSource } =
+const { createTileStore, FileArchiveSource, getMapTiles, MAX_INDEX_ENTRIES, openArchive, S3ArchiveSource } =
   await import('./map-tiles.server')
 
 const HEADER = {
@@ -138,6 +138,16 @@ describe('an archive on the server’s disk', () => {
     expect(bytes[149_999]).toBe((120_000 + 149_999) % 251)
   })
 
+  it('opens the file again after it could not', async () => {
+    const late = join(dir, 'late.pmtiles')
+    const source = new FileArchiveSource(late)
+    await expect(source.getBytes(0, 1)).rejects.toThrow('ENOENT')
+    writeFileSync(late, Uint8Array.of(7))
+
+    expect(new Uint8Array((await source.getBytes(0, 1)).data)).toEqual(Uint8Array.of(7))
+    await source.close()
+  })
+
   it('stops at the end of the file', async () => {
     const source = new FileArchiveSource(path)
     const { data } = await source.getBytes(299_990, 100)
@@ -217,18 +227,28 @@ function archiveOfSections(count: number): Uint8Array {
 }
 
 describe('the archive’s index', () => {
-  it('keeps only its recent sections: a worldwide archive’s would fill the server’s memory', async () => {
-    const count = MAX_INDEX_SECTIONS * 2
-    const path = join(mkdtempSync(join(tmpdir(), 'map-index-')), 'sections.pmtiles')
-    writeFileSync(path, archiveOfSections(count))
+  const count = MAX_INDEX_ENTRIES * 2
+  const path = join(mkdtempSync(join(tmpdir(), 'map-index-')), 'sections.pmtiles')
+  writeFileSync(path, archiveOfSections(count))
+
+  function openWithReads() {
     const reads = vi.spyOn(FileArchiveSource.prototype, 'getBytes')
     const archive = openArchive(path)
+    const tile = (index: number) => archive.getZxy(...tileIdToZxy((4 ** 4 - 1) / 3 + index))
     const readsFor = async (index: number) => {
       const before = reads.mock.calls.length
-      const [z, x, y] = tileIdToZxy((4 ** 4 - 1) / 3 + index)
-      expect((await archive.getZxy(z, x, y))?.data.byteLength).toBe(1)
+      expect((await tile(index))?.data.byteLength).toBe(1)
       return reads.mock.calls.length - before
     }
+    return { reads, tile, readsFor }
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('keeps only its recent sections: a worldwide archive’s would fill the server’s memory', async () => {
+    const { readsFor } = openWithReads()
 
     await readsFor(0)
     // Its section is in memory: the tile alone is read.
@@ -237,6 +257,49 @@ describe('the archive’s index', () => {
     // Its section has gone, and is read again with the tile.
     expect(await readsFor(0)).toBe(2)
     expect(await readsFor(count - 1)).toBe(1)
-    reads.mockRestore()
+  })
+
+  it('reads the header again after a read of it failed', async () => {
+    const { reads, tile, readsFor } = openWithReads()
+    reads.mockRejectedValueOnce(new Error('storage down'))
+
+    await expect(tile(0)).rejects.toThrow('storage down')
+
+    // The header with the root, the section, the tile.
+    expect(await readsFor(0)).toBe(3)
+  })
+
+  it('keeps no failed section, so its limit still holds after the storage was down', async () => {
+    const { reads, tile, readsFor } = openWithReads()
+    await readsFor(0)
+    for (let index = 1; index < count; index++) {
+      reads.mockRejectedValueOnce(new Error('storage down'))
+      await expect(tile(index)).rejects.toThrow('storage down')
+    }
+
+    for (let index = 1; index < count; index++) await readsFor(index)
+
+    expect(await readsFor(1)).toBe(2)
+  })
+
+  it('reads the new header when the archive was replaced, and says so when that fails', async () => {
+    const { reads, tile, readsFor } = openWithReads()
+    await readsFor(0)
+    reads.mockRejectedValueOnce(new EtagMismatch()).mockRejectedValueOnce(new Error('storage down'))
+
+    await expect(tile(1)).rejects.toThrow('storage down')
+
+    expect(await readsFor(1)).toBe(3)
+  })
+
+  it.each([
+    ['/data/area.pmtiles', FileArchiveSource],
+    ['s3://maps/planet.pmtiles', S3ArchiveSource],
+    ['https://example.org/planet.pmtiles', FetchSource],
+  ])('keeps the same limit for %s', (location, source) => {
+    const archive = openArchive(location)
+
+    expect(archive).toMatchObject({ cache: { maxCacheEntries: MAX_INDEX_ENTRIES } })
+    expect((archive as unknown as { source: unknown }).source).toBeInstanceOf(source)
   })
 })
