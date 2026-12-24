@@ -28,6 +28,7 @@ import {
   importBuildings,
   importTerritoryEntranceLinks,
 } from './import-buildings.server'
+import { importCampaigns } from './import-campaigns.server'
 import { importRolePermissions, importRoles, importSettings } from './import-configuration.server'
 import * as speakers from './import-external-speakers.server'
 import { importMeetings } from './import-meetings.server'
@@ -74,6 +75,7 @@ export {
   importBuildings,
   importTerritoryEntranceLinks,
 } from './import-buildings.server'
+export { importCampaigns } from './import-campaigns.server'
 export { importRolePermissions, importRoles, importSettings } from './import-configuration.server'
 export {
   importEventPartAllowedRoles,
@@ -238,6 +240,9 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await progress()
 
       await importBuildingEntranceLinks(zip, db, idMap, congregationId)
+      await progress()
+
+      await importCampaigns(zip, db, idMap, congregationId)
       await progress()
 
       await importAttributions(zip, db, idMap, congregationId)

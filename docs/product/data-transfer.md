@@ -22,7 +22,7 @@ The archive contains all congregation data:
 - Roles, role memberships, and the permissions that each role grants
 - Territories, buildings, and building entrances with prospection data
 - Territory map overlays and the congregation perimeter
-- Territory attributions
+- Publishing campaigns, the territories each one covers, and territory assignments, paused ones included
 - Publisher groups, activity records, and pioneer enrolments
 - Publisher emergency information — the DPA-card and survival-backpack flags travel with each member; emergency contacts are exported alongside them
 - Events, with their schedules and their assignments, and their answers to the custom fields
@@ -57,6 +57,7 @@ The export produces a single `.unitae` file that bundles your congregation's dat
 - **Login accounts**: Skipped if the email already exists in a different congregation. Updated if in the same congregation.
 - **Member profiles**: Always inserted with fresh identifiers; the relationships to attributions, activity reports, and assignments are rewired automatically.
 - **Territories**: Updated with the imported data if the number matches.
+- **Campaigns**: Updated with the imported data if the name and dates match. A campaign that has not ended is left out when another one that has not ended runs on the same days, since only one can run at a time; its territory assignments come back as regular ones, and those it had paused resume.
 - **Event types**: Updated in place when the key matches; their repetitions come with the archive's repetitions.
 
 ### Important notes

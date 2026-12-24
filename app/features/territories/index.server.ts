@@ -1,5 +1,6 @@
 // Public server-only surface of the territories feature.
 
+export { CampaignRegularEndAction, CampaignRegularStartAction } from './model/campaign-lifecycle.type'
 export { findAttributablePublishers } from './server/attributable-publishers.queries'
 export * as attributionAggregate from './server/attribution.aggregate'
 export { findActiveAttributionsForPublisher } from './server/attributions.server'

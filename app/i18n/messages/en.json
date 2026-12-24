@@ -4441,6 +4441,7 @@
     "data_transfer_entity_building_residential_data": "Residential data",
     "data_transfer_entity_territory_entrance_links": "Territory-entrance links",
     "data_transfer_entity_building_entrance_links": "Building-entrance links",
+    "data_transfer_entity_campaign_territories": "Campaign territories",
     "data_transfer_entity_attributions": "Territory assignments",
     "data_transfer_entity_programme_templates": "Event types",
     "data_transfer_entity_programme_template_parts": "Program parts",

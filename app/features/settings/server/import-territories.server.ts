@@ -119,6 +119,10 @@ export async function importTerritoryPerimeter(
   })
 }
 
+/**
+ * Restores the loans, after the campaigns they name (2.48). A loan paused by a campaign that did not come back has
+ * nothing left to resume it: it resumes now, its due date moved by the time it was paused, as a campaign's end does.
+ */
 export async function importAttributions(
   zip: JsZip,
   db: TransactionClient,
@@ -134,12 +138,26 @@ export async function importAttributions(
     endDate: string | null
     lateDate: string
     notes: string
+    /** The three below: from archive 2.48 on. */
+    campaignId?: number | null
+    pausedAt?: string | null
+    pausedByCampaignId?: number | null
   }>(zip, 'attributions')
+  const now = new Date()
 
   for (const record of records) {
     const publisherId = idMap.getOptional('members', record.publisherId)
     const territoryId = idMap.getOptional('territories', record.territoryId)
     if (!publisherId || !territoryId) continue
+
+    const endDate = record.endDate ? new Date(record.endDate) : null
+    const pausedByCampaignId = idMap.getOptional('campaigns', record.pausedByCampaignId)
+    let pausedAt = record.pausedAt ? new Date(record.pausedAt) : null
+    let lateDate = new Date(record.lateDate)
+    if (pausedAt != null && endDate == null && record.pausedByCampaignId != null && pausedByCampaignId == null) {
+      lateDate = new Date(lateDate.getTime() + Math.max(0, now.getTime() - pausedAt.getTime()))
+      pausedAt = null
+    }
 
     const created = await db.attribution.create({
       data: {
@@ -147,9 +165,12 @@ export async function importAttributions(
         publisherId,
         territoryId,
         startDate: new Date(record.startDate),
-        endDate: record.endDate ? new Date(record.endDate) : null,
-        lateDate: new Date(record.lateDate),
+        endDate,
+        lateDate,
         notes: record.notes,
+        campaignId: idMap.getOptional('campaigns', record.campaignId),
+        pausedAt,
+        pausedByCampaignId,
         congregationId,
       },
     })
