@@ -216,14 +216,18 @@ const { refreshConflictFlags } = await import('~/features/events/server/refresh-
 
 describe('getUserTerritories (integration)', () => {
   it('returns only active attributions for the user', async () => {
-    const result = await withScope(congregationId, tx => getUserTerritories(tx, aliceId))
+    const result = await withScope(congregationId, tx =>
+      getUserTerritories(tx, aliceId, { timeZone: 'Europe/Paris', now: new Date() }),
+    )
     // Only the attribution without endDate should appear
     expect(result).toHaveLength(1)
     expect(result[0].status).toBe('overdue')
   })
 
   it('returns empty array for user with no attributions', async () => {
-    const result = await withScope(congregationId, tx => getUserTerritories(tx, bobId))
+    const result = await withScope(congregationId, tx =>
+      getUserTerritories(tx, bobId, { timeZone: 'Europe/Paris', now: new Date() }),
+    )
     expect(result).toEqual([])
   })
 })

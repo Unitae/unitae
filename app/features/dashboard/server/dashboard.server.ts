@@ -15,21 +15,17 @@ import {
   SERVICE_ITEMS_BY_DATE,
 } from '~/features/events/index.server'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
-import { TWO_WEEKS_MS } from '~/shared/constants/limits'
+import { loanStatus } from '~/features/territories'
 import { DASHBOARD_RECENT_ITEMS_LIMIT } from '~/shared/constants/pagination'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { EXTERNAL_SPEAKER_LABEL_SELECT } from '~/shared/utils/external-speaker-label'
 
-export type TerritoryStatus = 'on-time' | 'due-soon' | 'overdue'
-
-function computeTerritoryStatus(lateDate: Date): TerritoryStatus {
-  const now = new Date()
-  if (lateDate < now) return 'overdue'
-  if (lateDate.getTime() - now.getTime() <= TWO_WEEKS_MS) return 'due-soon'
-  return 'on-time'
-}
-
-export async function getUserTerritories(db: TransactionClient, userId: number) {
+/** The territories a member holds, with how close each is to its due day, counted in the congregation's days. */
+export async function getUserTerritories(
+  db: TransactionClient,
+  userId: number,
+  clock: { timeZone: string; now: Date },
+) {
   const attributions = await db.attribution.findMany({
     where: {
       publisherId: userId,
@@ -55,7 +51,7 @@ export async function getUserTerritories(db: TransactionClient, userId: number) 
 
   return attributions.map(a => ({
     ...a,
-    status: computeTerritoryStatus(a.lateDate),
+    status: loanStatus(a.lateDate, clock.now, clock.timeZone),
   }))
 }
 

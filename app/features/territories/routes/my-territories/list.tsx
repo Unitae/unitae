@@ -41,7 +41,9 @@ export function loader({ context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async (db, congregationId) => {
     const attributions =
-      memberId == null ? [] : await getUserTerritoriesWithDetails(db, memberId, { includePaused: true })
+      memberId == null
+        ? []
+        : await getUserTerritoriesWithDetails(db, memberId, { includePaused: true, timeZone: timezone })
     const locale = getLocale()
 
     const rows = attributions.map((a): MyTerritoryRowData => {

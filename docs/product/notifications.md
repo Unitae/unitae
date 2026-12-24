@@ -52,6 +52,10 @@ For example, if three documents are uploaded within 10 minutes, each person with
 
 Some actions cancel pending notifications. When a document is deleted shortly after being uploaded, the pending "a document is added" notification is cancelled rather than sending a confusing email about a document that no longer exists.
 
+## Notifications and the home page
+
+The **Needs attention** list on the [home page](dashboard.md#needs-attention-and-the-notifications) is not made of notifications. A notification tells that something happened and is kept behind the bell for 90 days, read or not. The list shows what is to be done now: it is worked out again each time the page opens, and an item leaves it once the situation is settled. Neither clears the other: reading a notification leaves the list as it is, and settling an item leaves the notification behind the bell. Where both speak of the same thing they use the same dates: a territory's reminder comes a week before its due day, the day the home page starts showing it as due soon.
+
 ## Notification Preferences
 
 Users manage their notification preferences in **My account → Notifications**, which lists only the emails that can reach them: board notifications for those who receive board reviews, sync notifications for those allowed to start a sync, program notifications, territory reminders and campaign returns for accounts linked to a publisher record, group reminders for group overseers and assistants. Each notification type is switched on or off on its own, and saved at once. Sign-in emails (forgotten password, address check) are always sent.
