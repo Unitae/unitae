@@ -87,7 +87,7 @@ export async function getBoardDocuments(
 
 /**
  * The day two months after a `YYYY-MM-DD` day, clamped to the end of a shorter month
- * (30 November → 28 February).
+ * (31 December → 28 February).
  */
 function dayTwoMonthsOn(day: string): string {
   const [year, month, date] = day.split('-').map(Number) as [number, number, number]

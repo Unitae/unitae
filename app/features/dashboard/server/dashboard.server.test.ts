@@ -409,11 +409,11 @@ describe('getUpcomingAbsences: the two months are the congregation’s', () => {
   })
 
   it('clamps the day to the end of a shorter month', async () => {
-    // 30 November 2026 two months on is 28 February 2027 (not 2 March): an absence starting 1 March is beyond it.
+    // 31 December 2026 two months on is 28 February 2027 (not 3 March): an absence starting 1 March is beyond it.
     vi.mocked(getNextDaysOffs).mockResolvedValue([
       { id: 1, startDate: new Date('2027-03-01T05:00:00Z'), endDate: new Date('2027-03-01T05:00:00Z') },
     ] as never)
-    const result = await getUpcomingAbsences(db, 1, 1, 'Europe/Paris', new Date('2026-11-30T12:00:00Z'))
+    const result = await getUpcomingAbsences(db, 1, 1, 'Europe/Paris', new Date('2026-12-31T12:00:00Z'))
     expect(result.shouldNudge).toBe(true)
   })
 })
