@@ -534,7 +534,7 @@ Detailed guides are in `docs/development/`:
 | `permissions-and-roles.md`    | Permission enum, built-in vs custom roles, effective-permission resolution                             |
 | `internationalization.md`     | Paraglide setup, message keys, locale handling                                                         |
 | `translation-glossary.md`     | Official EN/FR congregation vocabulary every message must use                                          |
-| `notifications.md`            | Notification events, preferences, the flush (cron route /cron/process-notifications)                                                       |
+| `notifications.md`            | Notification events, preferences, the flush (cron route /cron/process-notifications)                   |
 | `meeting-attendance.md`       | Attendance counts and rights, meetings created ahead, empty meetings, programme deletion               |
 | `events.md`                  | Event types, repetitions, events, schedules and their status, items, schedule templates, rights, audience and visibility |
 | `data-transfer.md`            | Congregation import/export and archive format                                                          |

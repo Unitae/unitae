@@ -74,20 +74,24 @@ NOTIFICATION_REGISTRY.get(type).routing
                                 ▼
                         sendEmail()
 
-Failure handling (worker side, `handle-notification-email.server.ts`):
+Failure handling (worker side, `handle-notification-email.server.ts`; the worker passes each digest run whether it is the job's final attempt, `handleEmailWork`):
 - Renderer returns null (unregistered type / bad payload) → the notice is `failed` (digest) or dropped (instant), logged,
   and the job is not retried.
-- Template callback throws (programmer bug) → an instant job, or a digest before any e-mail has left, fails and BullMQ retries it (`EMAIL_QUEUE_ATTEMPTS` 3, exponential
-  backoff from `EMAIL_QUEUE_BACKOFF_MS`, `app/shared/constants/queue-delays.ts`), then keeps the failed job (the last 20).
-- Digest, a throw before any e-mail has left in the run (a lookup that hits the DB, a first send refused): the job rethrows
-  so BullMQ retries it. The worker tells the handler whether this is the last attempt (`handleEmailWork`); on the last one
-  the failing notices are marked `failed` instead. Expired notices are cancelled before any send, in every attempt.
-- Digest, a throw once an e-mail has left in the run: the failing batch is marked `failed` and the job completes. A retry
-  would mail the batches that went out again. The closing `updateMany` that marks them is logged, never thrown.
-- Instant, single recipient: a lookup or mailer error rethrows; the retry writes the same bell row (`source` is the
-  delivery id) and pushes only if that row is new, so nothing is shown or pushed twice.
-- Instant, role fan-out: each recipient is caught and logged, so one failing recipient does not stop the others and the
-  job completes.
+- A template callback that throws (a programmer bug) fails its job, so BullMQ retries it.
+- Retried, up to `EMAIL_QUEUE_ATTEMPTS` (3) with exponential backoff from `EMAIL_QUEUE_BACKOFF_MS`
+  (`app/shared/constants/queue-delays.ts`):
+  - Instant, single recipient: a lookup or mailer error rethrows. The retry writes the same bell row (its `source` is the
+    delivery id) and pushes only if that row is new, so nothing is shown or pushed twice.
+  - Digest, named or role-routed, a throw before any e-mail has left the run (a lookup, a first send refused): rethrows.
+    On the final attempt the failing batch is marked `failed` instead.
+  - Digest, a throw outside the batches (the congregation lookup, the expiry cancel) before any send: rethrows. On the
+    final attempt the notices still `sent` in the job are marked `failed` (best effort, logged), then the error is rethrown.
+- Digest, a throw once an e-mail has left the run: the failing batch is marked `failed` and the job completes, since a
+  retry would mail the batches that went out again. The closing `updateMany` that marks them is logged, never thrown.
+- Instant, role-routed fan-out: each recipient is caught and logged, so one failing recipient does not stop the others,
+  and the job completes.
+- A job that exhausts its attempts by throwing is kept as failed by BullMQ (`removeOnFail`, the last 20). Nothing else
+  keeps it: the rows of a digest are marked `failed` by the paths above, not by BullMQ.
 ```
 
 ## Files
@@ -110,13 +114,13 @@ Failure handling (worker side, `handle-notification-email.server.ts`):
 | `app/features/notifications/server/handle-notification-email.server.ts`  | Digest/instant worker plumbing                                              |
 | `app/features/notifications/server/cleanup.server.ts`                    | Cleanup of old notification events                                          |
 | `app/features/notifications/server/deliver-notice.server.ts`            | One notice to one recipient: bell, then push, then e-mail (`Delivery`)      |
-| `app/features/notifications/server/digest-batches.server.ts`            | Groups a digest's events into the e-mails told together (`batch`)           |
+| `app/features/notifications/server/digest-batches.server.ts`            | Groups a digest's events into the e-mails told together (`batchesOf`)       |
 | `app/features/notifications/server/push-notice.server.ts`               | Pushes a new bell notice to the recipient's devices; "Hide details"         |
 | `app/features/notifications/server/push-devices.server.ts`              | A browser's push subscription: register, forget, send limits                |
 | `app/features/notifications/server/push-devices.queries.ts`             | The devices of an account, for the notifications page                       |
 | `app/features/notifications/server/push-keys.server.ts`                 | The instance's VAPID key pair (made once, or from the environment)          |
 | `app/features/notifications/server/preference-reach.server.ts`          | The preference types a reader can receive (`reachableNotificationTypes`)    |
-| `app/features/notifications/jobs/handle-email-work.server.tsx`          | The e-mail queue's worker: digest or instant, with the attempt number       |
+| `app/features/notifications/jobs/handle-email-work.server.tsx`          | The e-mail queue's worker: digest or instant; passes a digest whether it is the final attempt |
 | `app/shared/infra/after-commit.server.ts`                               | Holds an instant notice's queue push until its transaction commits          |
 | `app/shared/infra/savepoint.server.ts`                                  | `inSavepoint`: a best-effort write whose failure does not abort the caller  |
 | `app/features/notifications/routes/preferences.tsx`                      | Preference toggle UI                                                        |
@@ -162,7 +166,7 @@ await notify(db, {
 | `actorId`        | User who triggered the event (optional)                                                     |
 | `payload`        | Event-specific data, serialized to JSON (optional) — must match the definition's Zod schema |
 
-The function is fire-and-forget — failures are logged but never block the calling operation.
+The function is fire-and-forget — failures are logged but never block the calling operation. It resolves to whether the notice was written or queued: `false` when it was dropped (its write failed) or its type is unknown. The reminder sweeps count a `false` as failed.
 
 ## Event part dispatch gate
 

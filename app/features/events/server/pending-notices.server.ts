@@ -13,6 +13,8 @@ const REMINDER_ENTITIES = ['AssignmentReminder', 'GroupDutyReminder']
  * The evening's reminders waiting on them lose their lines for these items; one left with none is cancelled, so a
  * withdrawn schedule's people are not reminded of it. Returns how many notices were cancelled. Never runs an empty
  * `in: []`, which a refactor could turn into every pending notice of the congregation.
+ * Item-wide: it drops these items from every recipient's notices and reminders. It must not be used to unassign one
+ * holder of a shared item; that needs a notice or line keyed on the holder.
  */
 export async function cancelPendingAssignmentNotices(
   db: TransactionClient,

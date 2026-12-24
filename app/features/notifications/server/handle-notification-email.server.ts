@@ -22,19 +22,13 @@ const channels = (sent: boolean, off: { mailOff: boolean; pushOff: boolean }) =>
   push: sent && !off.pushOff,
 })
 
-// Delivery semantics: a digest is a batch of events pre-marked `sent` by
-// flush-settled. Successful sends require no DB write. Render failures and
-// transient mailer failures are caught per-event and flipped to `failed` so
-// the row survives inside the 30-day cleanup window and shows up in ops
-// queries against `status: 'failed'`. There is no automatic retry for
-// `failed` rows — recovery is manual today (see notifications.md follow-up
-// on resend tooling).
-// A failure before any e-mail has left this run (a lookup that hits the DB,
-// a mailer that refuses the first send) rethrows, so BullMQ retries the job:
-// nothing was mailed, so the retry cannot duplicate one. On the final attempt
-// the notices are marked failed instead. Once an e-mail has left, a retry would
-// mail it again, so the failing batch is marked failed and the job goes on.
-// The closing updateMany is logged, never thrown: a retry would re-mail.
+// Delivery semantics: a digest is a batch of events pre-marked `sent` by flush-settled; a successful send needs no DB
+// write. A batch whose send fails (render, lookup or mailer) is marked `failed`, and stays queryable in ops until cleanup
+// deletes it at 30 days; nothing retries `failed` rows automatically (resend is manual, see notifications.md). Before any
+// e-mail has left the run, a failure rethrows instead, so BullMQ retries the job: nothing was mailed, so nothing can be
+// mailed twice. On the job's final attempt the failing batches are marked `failed` instead. Once an e-mail has left, a
+// retry would mail it again, so a failing batch is marked and the job goes on. The closing updateMany is logged, never
+// thrown.
 // A visitor's demo copy holds whatever addresses they typed: it never mails
 // anyone. Judged on the copy itself, not on the demo mode's flag, so no setting can turn it into a relay.
 function isDemoCopy(congregation: Pick<CongregationInfo, 'demoExpiresAt'>, congregationId: number): boolean {
