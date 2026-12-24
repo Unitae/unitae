@@ -1,5 +1,6 @@
 import { loanStatus } from '~/features/territories/model/loan-status'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { dayStartIn } from '~/shared/utils/date.server'
 
 // `memberId` — Attribution.publisherId is a Member FK, never pass a UserAccount id.
 // Paused attributions are hidden by default — the territory left the
@@ -45,10 +46,16 @@ export async function getUserTerritoriesWithDetails(
     orderBy: { lateDate: 'asc' },
   })
 
-  return attributions.map(a => ({
-    ...a,
-    status: loanStatus(a.lateDate, options.now ?? new Date(), options.timeZone),
-  }))
+  // The days were entered at the server's midnight: handed out as the start of those days in the congregation's zone.
+  return attributions.map(a => {
+    const lateDate = dayStartIn(a.lateDate, options.timeZone)
+    return {
+      ...a,
+      startDate: dayStartIn(a.startDate, options.timeZone),
+      lateDate,
+      status: loanStatus(lateDate, options.now ?? new Date(), options.timeZone),
+    }
+  })
 }
 
 export async function getUserTerritoryDetail(db: TransactionClient, memberId: number, territoryId: number) {

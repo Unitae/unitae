@@ -14,6 +14,7 @@ import { getEnrolmentOptions, getRecordReportMonths } from '~/features/publisher
 import { findActiveAttributionsForPublisher } from '~/features/territories/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { CongregationId, MemberId } from '~/shared/types/branded'
+import { dayStartIn } from '~/shared/utils/date.server'
 
 const skip = <T>(value: T) => Promise.resolve(value)
 
@@ -77,8 +78,8 @@ export async function loadRecordBlocks(db: TransactionClient, rights: PublisherR
       territoryId: attribution.territoryId,
       number: attribution.territory.number,
       type: attribution.territory.type,
-      startDate: attribution.startDate,
-      lateDate: attribution.lateDate,
+      startDate: dayStartIn(attribution.startDate, timeZone),
+      lateDate: dayStartIn(attribution.lateDate, timeZone),
       pausedAt: attribution.pausedAt,
     })),
     assignments: assignments && withAbsences(assignments, absences),

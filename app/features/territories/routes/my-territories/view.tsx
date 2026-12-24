@@ -17,6 +17,7 @@ import { getBoolSetting } from '~/shared/domain/settings.server'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 import { Button } from '~/shared/ui/button'
 import { PageHeader } from '~/shared/ui/PageHeader'
+import { dayStartIn } from '~/shared/utils/date.server'
 import { requireParamId } from '~/shared/utils/params.server'
 import { cn } from '~/shared/utils/utils'
 
@@ -64,12 +65,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
         phones: entrances.reduce((sum, entrance) => sum + entrance.phones, 0),
       },
       attribution: {
-        startDate: attribution.startDate,
-        lateDate: attribution.lateDate,
+        startDate: dayStartIn(attribution.startDate, timezone),
+        lateDate: dayStartIn(attribution.lateDate, timezone),
         pausedAt: attribution.pausedAt,
         byPhone: attribution.type === TerritoryAttributionKind.Phone,
         campaignName: attribution.campaign?.name ?? null,
-        status: loanStatus(attribution.lateDate, new Date(), timezone),
+        status: loanStatus(dayStartIn(attribution.lateDate, timezone), new Date(), timezone),
       },
       showPhone: phoneTypeActive ?? false,
       map: holderMap,

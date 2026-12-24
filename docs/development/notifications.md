@@ -223,7 +223,7 @@ each person's choices applying. Reminders are on by default. Each kind has its o
   begins (the cron or the worker fell behind) is dropped as `cancelled`: it would come too late (`expiresAt`, below).
 - **A territory due back** (`territory.attribution.reminder`, `remindTerritoriesDue`, a sweep of its own in the same
   job). From 09:00 in the congregation's zone (`reminderMorning`), each holder of a territory due back within a week
-  (from tomorrow to a week from today; the day of its `lateDate` in that zone, as **My territories** shows it) gets one
+  (from tomorrow to a week from today; the day of its `lateDate` as entered, see below) gets one
   notice per due day listing them, keyed on that day (`TerritoryReminder` / `20261224`). Most are reminded the morning a
   week before; one whose due day moved closer since (extended, resumed after a pause), or that a worker down that day
   missed, the next morning. A territory is reminded of once per due day: the territories of earlier reminders are read
@@ -233,6 +233,11 @@ each person's choices applying. Reminders are on by default. Each kind has its o
   and read back with `formatLocalDate`). Its title says the due day from the day it is read. A failed run is retried the
   next hour, except the day's last. Its own category, **My territories**, for any account linked to a publisher record
   (`audience: { member: true }`).
+  A loan's `startDate` and `lateDate` are the days entered, written at the server's midnight (`parseLocalDate`; lifting
+  a pause moves `lateDate` by the hours it lasted). They are read back as such, with `formatLocalDate`, never as an
+  instant in the congregation's zone, where a day written so falls on the day before west of the server. What reaches
+  the holder (My territories, the home page, the publisher record) carries them as the start of those days in the
+  congregation's zone (`dayStartIn`), so `loanStatus`, the labels and the relative dates read the day entered.
 
 A campaign that returns its territories on its own (`endCloseCampaign`) tells their holders when it ends, by its date
 or by hand (`endCampaign` → `tellCampaignReturns`): `territory.campaign.returned`, one notice per holder listing their
