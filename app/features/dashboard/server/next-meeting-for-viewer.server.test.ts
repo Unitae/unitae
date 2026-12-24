@@ -28,10 +28,17 @@ const meeting = {
 }
 
 // The reader the loader computes once: prepares nothing, sees the meeting as the member 42 of account 3.
-const reader = { prepares: false, memberId: 42, groupIds: [], roleIds: [3] } as never
+const reader = { prepares: false, memberId: 42, groupIds: [], roleIds: [3] }
 
 function viewer(permissions: Permission[], audience: 'programmes' | 'board' | null) {
-  return { accountId: 3, memberId: 42, congregationId: 1, permissions: new Set(permissions), audience, reader }
+  return {
+    accountId: 3,
+    memberId: 42,
+    congregationId: 1,
+    permissions: new Set(permissions),
+    audience,
+    reader: reader as never,
+  }
 }
 
 beforeEach(() => {
