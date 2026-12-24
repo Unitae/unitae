@@ -8,9 +8,8 @@ import logger from '~/shared/infra/logger.server'
  * Per-request CSP nonce, produced by {@link securityHeaders}. The root loader hands it to the
  * inline scripts we render (`<Scripts>`, `<ScrollRestoration>`, the dark-mode boot script) and
  * entry.server.tsx to the ones React Router and React inject while streaming (the loader data,
- * Suspense boundaries), so all of them carry the nonce the CSP header advertises. While the
- * CSP is Report-Only nothing is actually blocked; the nonce is what will keep those
- * scripts allow-listed once the policy is switched to enforcement.
+ * Suspense boundaries), so all of them carry the nonce the CSP header advertises: browsers
+ * block an inline script without it.
  */
 export const nonceContext = createContext<string>()
 
@@ -51,9 +50,8 @@ export const CSP_REPORT_PATH = '/csp-report'
 /**
  * Builds the Content-Security-Policy value. Allow-lists the external origins the app
  * depends on (Google Fonts; the maps come from the instance itself) and locks down framing,
- * base-uri, and objects. Shipped in report mode first (per issue #284) — the header name that
- * makes it Report-Only is chosen in `applySecurityHeaders` — so real violations surface without
- * breaking Fonts or hydration while the policy is tightened toward enforcement.
+ * base-uri, and objects. Browsers enforce it: what it does not list is blocked, and reported to
+ * `CSP_REPORT_PATH`. A feature that needs a new source adds it here.
  */
 export function buildContentSecurityPolicy(nonce: string): string {
   return [
@@ -67,6 +65,8 @@ export function buildContentSecurityPolicy(nonce: string): string {
     "font-src 'self' https://fonts.gstatic.com",
     // Map tiles and glyphs are served by the instance.
     "connect-src 'self'",
+    // The PDF shown beside an imported speaker list is the person's own file, opened from memory.
+    "frame-src 'self' blob:",
     // MapLibre and pdf.js run their workers from the app's own files.
     "worker-src 'self'",
     "frame-ancestors 'none'",
@@ -89,9 +89,7 @@ export function applySecurityHeaders(headers: Headers, { nonce, isSecure }: Secu
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Permissions-Policy', PERMISSIONS_POLICY)
-  // Report-Only (not the enforcing `Content-Security-Policy`) is authoritative here:
-  // violations are reported, nothing is blocked, until the policy is tightened.
-  headers.set('Content-Security-Policy-Report-Only', buildContentSecurityPolicy(nonce))
+  headers.set('Content-Security-Policy', buildContentSecurityPolicy(nonce))
 
   // HSTS is meaningful (and spec-honoured) only over HTTPS; emitting it on plain
   // HTTP would be ignored and risks trapping self-hosters who serve over http on a LAN.

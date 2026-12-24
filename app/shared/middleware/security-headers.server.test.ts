@@ -154,16 +154,24 @@ describe('applySecurityHeaders', () => {
     expect(headers.get('Permissions-Policy')).toContain('camera=()')
     // Kept open for the maps "locate me" control — guard against a blanket lock-down.
     expect(headers.get('Permissions-Policy')).toContain('geolocation=(self)')
-    expect(headers.get('Content-Security-Policy-Report-Only')).toContain("'nonce-n0nce'")
+    expect(headers.get('Content-Security-Policy')).toContain("'nonce-n0nce'")
   })
 
-  it('ships CSP in report-only mode, never enforcing', () => {
+  it('enforces the CSP', () => {
     const headers = new Headers()
 
     applySecurityHeaders(headers, { nonce: 'n', isSecure: true })
 
-    expect(headers.get('Content-Security-Policy-Report-Only')).toBeTruthy()
-    expect(headers.get('Content-Security-Policy')).toBeNull()
+    expect(headers.get('Content-Security-Policy')).toBeTruthy()
+    expect(headers.get('Content-Security-Policy-Report-Only')).toBeNull()
+  })
+
+  it('lets a page show the PDF a person just picked, which is framed from memory', () => {
+    const headers = new Headers()
+
+    applySecurityHeaders(headers, { nonce: 'n', isSecure: true })
+
+    expect(headers.get('Content-Security-Policy')).toContain("frame-src 'self' blob:")
   })
 
   it('sets HSTS only over a secure connection', () => {
@@ -206,7 +214,7 @@ describe('securityHeaders middleware', () => {
 
     const nonce = context.get(nonceContext)
     expect(nonce).toBeTruthy()
-    expect(response.headers.get('Content-Security-Policy-Report-Only')).toContain(`'nonce-${nonce}'`)
+    expect(response.headers.get('Content-Security-Policy')).toContain(`'nonce-${nonce}'`)
   })
 
   it('still hardens a thrown redirect response', async () => {
