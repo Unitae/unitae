@@ -15,6 +15,9 @@ Unitae has an event-driven notification system with debouncing, cancellation, an
     (defineNotificationType({...}))                    ─┐
                                                         │
 ~/features/display-board/server/notifications.server.tsx│
+    (defineNotificationType({...}))                    ─┤
+                                                        │
+~/features/events/server/notifications.server.tsx      │
     (defineNotificationType({...}))                    ─┴──▶  NOTIFICATION_REGISTRY
                                                                 (registry.server.ts)
                                                                        │
@@ -32,7 +35,9 @@ An instant notice is pushed to the queue only once its transaction commits (`aft
 transaction rolls back. A savepoint that rolls back (`inSavepoint`) drops the pushes held since it opened. So an action
 that is refused after telling someone (the workbook apply's order, for example) e-mails nobody. A client no
 `withScope` holds, such as a test's own transaction or a job's unscoped client, pushes at once. A debounced notice is a
-row in the transaction, so it goes with the rollback anyway.
+row in the transaction, so it goes with the rollback anyway. Its writes (the debounced row, a cancellation) run in a savepoint
+(`inSavepoint`): a failure there is logged and the notice dropped, and the caller's action goes on. Only a lost transaction
+(`SavepointLostError`) is rethrown, since its commit would discard the action anyway.
 
 ```
 notify(db, params)
@@ -69,19 +74,24 @@ NOTIFICATION_REGISTRY.get(type).routing
                                 ▼
                         sendEmail()
 
-Failure handling (worker side):
-- Renderer returns null (unregistered / bad payload) → mark event row `failed`,
-  logger.error, don't retry the job.
-- Template callback throws (programmer bug) → propagate to BullMQ, job retries
-  3× with exponential backoff, then dead-letters.
-- sendEmail throws (transient Resend outage / rate limit) → propagates
-  out of sendNotificationToUser. Callers decide:
-  - Instant, single recipient (recipientId branch): let it propagate so BullMQ
-    retries. Duplicate-safe — exactly one email attempted per job.
-  - Instant, role fan-out & digest (per-event or per-recipient): caught in the
-    caller, logged at error, that specific event row flipped to `failed`. The
-    job resolves so BullMQ does not retry — retrying would re-mail every
-    recipient already delivered earlier in the batch.
+Failure handling (worker side, `handle-notification-email.server.ts`; the worker passes each digest run whether it is the job's final attempt, `handleEmailWork`):
+- Renderer returns null (unregistered type / bad payload) → the notice is `failed` (digest) or dropped (instant), logged,
+  and the job is not retried.
+- A template callback that throws (a programmer bug) fails its job, so BullMQ retries it.
+- Retried, up to `EMAIL_QUEUE_ATTEMPTS` (3) with exponential backoff from `EMAIL_QUEUE_BACKOFF_MS`
+  (`app/shared/constants/queue-delays.ts`):
+  - Instant, single recipient: a lookup or mailer error rethrows. The retry writes the same bell row (its `source` is the
+    delivery id) and pushes only if that row is new, so nothing is shown or pushed twice.
+  - Digest, named or role-routed, a throw before any e-mail has left the run (a lookup, a first send refused): rethrows.
+    On the final attempt the failing batch is marked `failed` instead.
+  - Digest, a throw outside the batches (the congregation lookup, the expiry cancel) before any send: rethrows. On the
+    final attempt the notices still `sent` in the job are marked `failed` (best effort, logged), then the error is rethrown.
+- Digest, a throw once an e-mail has left the run: the failing batch is marked `failed` and the job completes, since a
+  retry would mail the batches that went out again. The closing `updateMany` that marks them is logged, never thrown.
+- Instant, role-routed fan-out: each recipient is caught and logged, so one failing recipient does not stop the others,
+  and the job completes.
+- A job that exhausts its attempts by throwing is kept as failed by BullMQ (`removeOnFail`, the last 20). Nothing else
+  keeps it: the rows of a digest are marked `failed` by the paths above, not by BullMQ.
 ```
 
 ## Files
@@ -103,6 +113,16 @@ Failure handling (worker side):
 | `app/features/notifications/server/render-notification-email.server.tsx` | Registry lookup + delegates to `def.renderEmail`                            |
 | `app/features/notifications/server/handle-notification-email.server.ts`  | Digest/instant worker plumbing                                              |
 | `app/features/notifications/server/cleanup.server.ts`                    | Cleanup of old notification events                                          |
+| `app/features/notifications/server/deliver-notice.server.ts`            | One notice to one recipient: bell, then push, then e-mail (`Delivery`)      |
+| `app/features/notifications/server/digest-batches.server.ts`            | Groups a digest's events into the e-mails told together (`batchesOf`)       |
+| `app/features/notifications/server/push-notice.server.ts`               | Pushes a new bell notice to the recipient's devices; "Hide details"         |
+| `app/features/notifications/server/push-devices.server.ts`              | A browser's push subscription: register, forget, send limits                |
+| `app/features/notifications/server/push-devices.queries.ts`             | The devices of an account, for the notifications page                       |
+| `app/features/notifications/server/push-keys.server.ts`                 | The instance's VAPID key pair (made once, or from the environment)          |
+| `app/features/notifications/server/preference-reach.server.ts`          | The preference types a reader can receive (`reachableNotificationTypes`)    |
+| `app/features/notifications/jobs/handle-email-work.server.tsx`          | The e-mail queue's worker: digest or instant; passes a digest whether it is the final attempt |
+| `app/shared/infra/after-commit.server.ts`                               | Holds an instant notice's queue push until its transaction commits          |
+| `app/shared/infra/savepoint.server.ts`                                  | `inSavepoint`: a best-effort write whose failure does not abort the caller  |
 | `app/features/notifications/routes/preferences.tsx`                      | Preference toggle UI                                                        |
 | `app/features/notifications/routes/inbox.tsx`                            | The bell's list, and marking its notices read                               |
 | `app/features/notifications/ui/Inbox*.tsx`                               | The bell, its panel, and their shared state                                 |
@@ -146,13 +166,13 @@ await notify(db, {
 | `actorId`        | User who triggered the event (optional)                                                     |
 | `payload`        | Event-specific data, serialized to JSON (optional) — must match the definition's Zod schema |
 
-The function is fire-and-forget — failures are logged but never block the calling operation.
+The function is fire-and-forget — failures are logged but never block the calling operation. It resolves to whether the notice was written or queued: `false` when it was dropped (its write failed) or its type is unknown. The reminder sweeps count a `false` as failed.
 
 ## Event part dispatch gate
 
 `programme.assignment.{assigned,unassigned}` (event-part notifications — the type strings kept the legacy `programme.assignment.*` name so pending `NotificationEvent` rows survive the model rename) are **whitelist-gated on the item's own schedule being `published`** in `notify-assignment.server.ts` (`dispatchAssignmentDiffs`, which reads it from the item, never from the caller). Each schedule of an event is published on its own, so an assignment in the draft program of a meeting whose duties are published stays silent. Assignments on a draft schedule never call `notify()` — no `NotificationEvent` row is created, no debounce is armed, nothing shows up in the queue.
 
-When a schedule is published (`publishSchedule`, or `publishEvent` for the whole event), `fireReleaseNotifications` (`app/features/events/server/event-status.server.ts`) iterates every current item assignee and calls `notifyAssignment` for each — the _same_ code path that runs during a live edit, so the debounce, cancellation, and preference filter all apply uniformly. Withdrawing a schedule (`unpublishSchedule`, or `unpublishEvent` for the whole event) marks every `pending` `NotificationEvent` row targeting its assignments as `cancelled`. An item outside any schedule, or one that no longer exists, is silent too, and logged as a warning: every writer puts an item in a schedule.
+When a schedule is published (`publishSchedule`, or `publishEvent` for the whole event), `fireReleaseNotifications` (`app/features/events/server/event-status.server.ts`) iterates every current item assignee and calls `notifyAssignment` for each — the _same_ code path that runs during a live edit, so the debounce, cancellation, and preference filter all apply uniformly. Withdrawing a schedule (`unpublishSchedule`, or `unpublishEvent` for the whole event) marks every `pending` `NotificationEvent` row targeting its assignments as `cancelled`, and takes its items out of the evening's reminders waiting for them (`cancelPendingAssignmentNotices`, `pending-notices.server.ts`): a reminder left with no line is cancelled, one left with other assignments is rewritten with those. An item outside any schedule, or one that no longer exists, is silent too, and logged as a warning: every writer puts an item in a schedule.
 
 The gate is a **whitelist, not a blacklist**: the code checks `status === published`, not `status !== draft`. If we ever introduce a third status (e.g. `archived`), the safe default is "don't notify". Un-release wins over release only by not running — assignments made on a draft are silent by construction, so the release-time re-fire is the single source of "you were assigned" emails.
 
@@ -193,6 +213,12 @@ each person's choices applying. Reminders are on by default. Each kind has its o
   per congregation. A reminder whose delivery failed is not written again (the bell and the push may have gone). It
   leaves with the next pass of
   `/cron/process-notifications`, a few minutes later. A failed run is retried the next hour, except the evening's last.
+  Each line names its item (`itemId`), which is how a withdrawal finds it. A reminder written before `itemId` existed is
+  not found by a withdrawal and is sent as written.
+  A reminder cancelled by a withdrawal still counts as that evening's, so a schedule published again the same evening
+  sends no reminder to those whose reminder was cancelled. They get the assignment notice of the new publication
+  instead (an item told the same day is never in the reminder anyway, `toldSince`), unless they turned that
+  notification off: then they get nothing that evening. Accepted, publishing again within the evening being rare.
   The type's delay must stay above 0: only a delayed type is written as a waiting row. One still waiting when its day
   begins (the cron or the worker fell behind) is dropped as `cancelled`: it would come too late (`expiresAt`, below).
 - **A territory due back** (`territory.attribution.reminder`, `remindTerritoriesDue`, a sweep of its own in the same
@@ -228,14 +254,14 @@ never appears.
 - **Checked first.** A notice the bell cannot word (its type unregistered, a payload its definition no longer reads) is
   drift: no row, no email, and the delivery reports a permanent failure.
 - **Once per delivery.** The row's `source` is unique per account: a delivery run again writes it once.
-  - A digest's is its event ids (`event:12,13`). A digest run again after something outside its send loop failed (the
-    trailing `updateMany`) writes no second row. A digest without event ids (queued before they were carried) gets a
-    random source.
+  - A digest's is its event ids (`event:12,13`). A digest run again (a retry, or after the closing `updateMany` failed)
+    writes no second row. A digest without event ids (queued before they were carried) gets a random source.
   - An instant notice's is the `deliveryId` `notify()` gives its job (`job:<uuid>`), the same on each BullMQ retry and
     unique across Redis resets; a job queued before it carries its queue id instead. The single-recipient instant path
     is the one that retries after a failed email.
 - **A failed write.** When an email goes too, it is logged and the email still goes. When the bell is the only channel
-  (email turned off, a demo copy), it fails the delivery: the instant job retries, a digest marks its event `failed`.
+  (email turned off, a demo copy), it fails the delivery: the instant job retries, and a digest is retried or marks its
+  event `failed` as in the failure handling above.
 - **Demo copies** keep their notices behind the bell and mail nobody. **Suspended** congregations get neither.
 - **Words.** A row stores the type and the payloads; its words are rendered when read, in the reader's language, by the
   definition's `inbox` (`title`, `text`, `link`), or `batch.inbox` for several (`renderInboxLine`, which also gives the
@@ -293,11 +319,19 @@ words (`pushNotice`, `push-notice.server.ts`), from `deliverNotice` (`deliver-no
   across a wait), subscribes, and saves the device; `PushDevices` (the notifications page) and `PushOffer` (the top of
   the bell's panel, until answered or put off on that device; never in a demo copy) use it.
 
+## Board end-date notices
+
+`checkExpiringDocuments` (`app/features/display-board/server/expiration-notifications.server.tsx`) runs from the daily
+`/cron/board-expirations` route. It looks 48 hours ahead and announces each document to the validators with
+`board.document.expiring`, an instant notice with no waiting row. A document already in a validator's bell as expiring
+(read from `InboxNotification`, the last three days) is skipped, so it is announced once, by the first run that finds it.
+
 ## Debounce & Flush
 
 When `debounceMinutes > 0`, `notify()` creates a `NotificationEvent` row in PostgreSQL with `status: 'pending'` and `debounceUntil` set to `now + debounceMinutes`.
 
-The `/cron/process-notifications` endpoint calls `flushSettledNotifications()`, which:
+The flush is the cron route `app/shell/cron.process-notifications.tsx` (`/cron/process-notifications`), which calls
+`flushSettledNotifications()`, which:
 
 1. Fetches the pending events where `debounceUntil <= now` (with `FOR UPDATE SKIP LOCKED`), in pages of 500, 20 at most
 2. Marks `cancelled` those past their definition's `expiresAt` (no longer worth sending), with a warning in the log
@@ -311,13 +345,13 @@ This endpoint should be called every 5–10 minutes. See [Cron Jobs](../self-hos
 
 ## Cancellation
 
-Cancellation types (e.g., `board.document.deleted`) attempt to cancel pending debounced events for the same entity. If matching pending events are found, they are marked as cancelled. If none are found, the `fallback` config is used to send a notification instead.
+Cancellation types (e.g., `board.document.deleted`) attempt to cancel pending debounced events for the same entity. If matching pending events are found, they are marked as cancelled. If none are found, the `fallback` config is used to send a notification instead. The cancelling writes run in a savepoint, like the debounced ones (see Overview).
 
 ## Recipient Resolution
 
 `resolveRoleRecipients()` finds the `UserAccount`s a role's notice reaches (`namedRecipient()` the one an `entity-user` notice names):
 
-1. Queries active accounts in the congregation that hold the configured permission via either source (account-scoped `UserRoleAssignment` → role permissions, or identity-scoped `MemberRoleAssignment` on the linked Member → role permissions). Uses `findAccountsWithPermission`, which builds the two-branch OR filter.
+1. Queries active accounts in the congregation that hold the configured permission via either source (account-scoped `UserRoleAssignment` → role permissions, or identity-scoped `MemberRoleAssignment` on the linked Member → role permissions). Uses `findNotificationRecipientsWithPermission` (`app/shared/auth/permissions.server.ts`), which builds the two-branch OR filter and leaves out the inactive, left and anonymised accounts (`notificationRecipientFilter`).
 2. Loads `NotificationPreference` records for those accounts.
 3. Flags (`mailOff`) the accounts that turned this notification's email off (exact match or wildcard `category.*`): they still get it behind the bell.
 4. Resolves the display firstname per account (prefers linked Member's firstname over UserAccount's) via `displayFirstname`.
@@ -427,16 +461,17 @@ export { myfeatureNotifications } from './server/notifications.server'
 
 ### 6. Register in the central aggregation
 
-`app/features/notifications/server/registry.server.ts` — one import + one spread:
+`app/features/notifications/server/registry.server.ts` — one import + one entry in `manifests`:
 
 ```typescript
 import { myfeatureNotifications } from '~/features/<feature>/index.server'
 
-const definitions: NotificationTypeDefinition<unknown>[] = [
-  ...boardNotifications,
-  ...territoryNotifications,
-  ...myfeatureNotifications, // ← added
-]
+const manifests = {
+  boardNotifications,
+  eventsNotifications,
+  territoryNotifications,
+  myfeatureNotifications, // ← added
+}
 ```
 
 ### 7. Call `notify()` from your service function

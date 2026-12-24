@@ -10,6 +10,8 @@ vi.mock('~/shared/infra/logger.server', () => {
 })
 
 import { emailQueue } from '~/shared/infra/email-queue.server'
+import { createLogger } from '~/shared/infra/logger.server'
+import { SavepointLostError } from '~/shared/infra/savepoint.server'
 import { notify } from './notify.server'
 
 const mockDb = {
@@ -17,6 +19,7 @@ const mockDb = {
     updateMany: vi.fn(),
     create: vi.fn(),
   },
+  $executeRawUnsafe: vi.fn(),
 }
 
 beforeEach(() => {
@@ -145,5 +148,62 @@ describe('notify', () => {
 
     expect(emailQueue.add).not.toHaveBeenCalled()
     expect(mockDb.notificationEvent.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('notify never blocks the action that calls it', () => {
+  const debounced = {
+    type: 'board.document.created',
+    entityType: 'BoardDocument',
+    entityId: 42,
+    congregationId: 1,
+    payload: { title: 'Test doc' },
+  }
+
+  it('a debounced notice that cannot be written is dropped and the action goes on', async () => {
+    mockDb.notificationEvent.updateMany.mockResolvedValue({ count: 0 })
+    mockDb.notificationEvent.create.mockRejectedValue(new Error('foreign key violation'))
+
+    await expect(notify(mockDb as never, debounced)).resolves.toBe(false)
+  })
+
+  it('reports a notice written as written', async () => {
+    mockDb.notificationEvent.updateMany.mockResolvedValue({ count: 0 })
+    mockDb.notificationEvent.create.mockResolvedValue({ id: 1 })
+
+    await expect(notify(mockDb as never, debounced)).resolves.toBe(true)
+  })
+
+  it('reports a type it does not know as not written', async () => {
+    await expect(notify(mockDb as never, { ...debounced, type: 'no.such.type' })).resolves.toBe(false)
+  })
+
+  it('a lost transaction is not swallowed: the commit would drop what the action wrote', async () => {
+    mockDb.$executeRawUnsafe.mockRejectedValueOnce(new Error('current transaction is aborted'))
+
+    await expect(notify(mockDb as never, debounced)).rejects.toBeInstanceOf(SavepointLostError)
+    expect(mockDb.notificationEvent.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('notify cancellation path never blocks the action either', () => {
+  const deleted = {
+    type: 'board.document.deleted',
+    entityType: 'BoardDocument',
+    entityId: 42,
+    congregationId: 1,
+    leavesAt: new Date(),
+    payload: { title: 'Gone' },
+  }
+
+  it('a cancellation whose write fails is logged, returns false, and the action goes on', async () => {
+    const logger = createLogger('notifications')
+    mockDb.notificationEvent.updateMany.mockRejectedValueOnce(new Error('connection reset'))
+
+    await expect(notify(mockDb as never, deleted)).resolves.toBe(false)
+    expect(logger.error).toHaveBeenCalledWith(
+      'Notification not written: the action goes on without it',
+      expect.objectContaining({ type: 'board.document.deleted', entityId: 42 }),
+    )
   })
 })

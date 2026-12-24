@@ -45,7 +45,7 @@ export async function tellCampaignReturns(
   for (const [recipientId, territories] of byAccount) {
     const ok = await inSavepoint(db, async () => {
       const payload = CAMPAIGN_RETURNED_PAYLOAD.parse({ campaign: campaign.name, territories, link: '/me/territories' })
-      await notify(db, {
+      return await notify(db, {
         type: CAMPAIGN_RETURNED_TYPE,
         entityType: 'Campaign',
         entityId: campaign.id,
@@ -54,7 +54,6 @@ export async function tellCampaignReturns(
         leavesAt: ctx.now,
         payload,
       })
-      return true
     }).catch(error => {
       if (error instanceof SavepointLostError) throw error
       logger.error('Campaign return notice not written', {

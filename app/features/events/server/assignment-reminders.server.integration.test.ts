@@ -11,6 +11,7 @@ import {
   type Tx,
   waitingAssigned,
 } from '~/tests/fixtures/stoppable-repetition'
+import { unpublishSchedule } from './schedule-status.server'
 
 // The evening's reminder of tomorrow's own assignments: who gets one, once, and what it says. Under the runtime role,
 // rolled back.
@@ -347,5 +348,50 @@ describe('remindTomorrowsAssignments', () => {
       return free[0]?.taken
     })
     expect(o).toBe(false)
+  })
+})
+
+// A reminder queued before its schedule was withdrawn: the withdrawal takes it back, and the next run's pass sends nothing.
+describe('a withdrawn schedule’s reminders', () => {
+  it('cancels the reminder waiting for a withdrawn schedule, so nobody is told of it', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const event = await f.event(TOMORROW)
+      const queued = await remind(tx, f)
+      const withdrawn = await unpublishSchedule(tx, event.schedule, congregationId, f.actorId)
+      return { queued, withdrawn: withdrawn?.changed, pending: await reminders(tx) }
+    })
+    expect(o).toEqual({ queued: 1, withdrawn: true, pending: [] })
+  })
+
+  it('keeps the reminder of the assignments still published, without the withdrawn ones', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const withdrawn = await f.event(TOMORROW)
+      const kept = await f.event(TOMORROW, { hour: '14:00', rule: await otherRule(tx, f) })
+      await remind(tx, f)
+      await unpublishSchedule(tx, withdrawn.schedule, congregationId, f.actorId)
+      return { f, kept: kept.id, pending: await reminders(tx) }
+    })
+    const alain = o.pending.filter(notice => notice.recipientId === o.f.alain.account)
+    expect(alain).toHaveLength(1)
+    expect(alain[0]?.payload.assignments).toMatchObject([{ eventId: o.kept }])
+    expect(o.pending.filter(notice => notice.recipientId === o.f.julien.account)).toEqual([])
+  })
+
+  it('cancels a group duty reminder waiting for a withdrawn schedule, for its overseer and assistant alike', async () => {
+    const o = await inCongregation(async (tx, congregationId) => {
+      const f = await stoppable(tx, congregationId)
+      const duty = await f.event(TOMORROW)
+      const group = await tx.publisherGroup.create({
+        data: { name: 'Nord', adress: '', responsibleId: f.alain.member, deputyId: f.julien.member, congregationId },
+      })
+      await tx.item.update({ where: { id: duty.item }, data: { assigneeId: null, assigneeGroupId: group.id } })
+      const queued = await remind(tx, f)
+      await unpublishSchedule(tx, duty.schedule, congregationId, f.actorId)
+      return { queued, pending: await noticesOf(tx) }
+    })
+    expect(o.queued).toBe(2)
+    expect(o.pending.filter(notice => notice.type === 'programme.group-duty.reminder')).toEqual([])
   })
 })

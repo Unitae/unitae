@@ -4,8 +4,8 @@ import type { EmailJobData } from '~/shared/infra/email-queue.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import { runInWorkerContext } from '~/shared/utils/worker-locale.server'
 import { deliverNotice, type EventSendResult } from './deliver-notice.server'
-import { batchesOf, type DigestEvent, digestSource } from './digest-batches.server'
-import { NOTIFICATION_TYPES, noticeExpiresAt } from './notification-types.server'
+import { batchesOf, type DigestEvent, digestSource, dropExpired } from './digest-batches.server'
+import { NOTIFICATION_TYPES } from './notification-types.server'
 import { namedRecipient, resolveRoleRecipients } from './resolve-recipients.server'
 
 const logger = createLogger('notification-email')
@@ -22,15 +22,11 @@ const channels = (sent: boolean, off: { mailOff: boolean; pushOff: boolean }) =>
   push: sent && !off.pushOff,
 })
 
-// Delivery semantics: a digest is a batch of events pre-marked `sent` by
-// flush-settled. Successful sends require no DB write. Render failures and
-// transient mailer failures are caught per-event and flipped to `failed` so
-// the row survives inside the 30-day cleanup window and shows up in ops
-// queries against `status: 'failed'`. There is no automatic retry for
-// `failed` rows — recovery is manual today (see notifications.md follow-up
-// on resend tooling). The send LOOP itself never throws; the trailing
-// updateMany can throw (DB blip) and would trigger a BullMQ retry, but by
-// then all sends have already happened, so this is the one uncovered edge.
+// Delivery semantics: a digest's events are pre-marked `sent` by flush-settled; a successful send needs no DB write. A
+// failing batch is marked `failed` (kept in ops until cleanup; resend is manual). Before any e-mail has left the run, a
+// failure rethrows so BullMQ retries the job (nothing was mailed, so nothing can be mailed twice); on the final attempt
+// the batch is marked instead. Once an e-mail has left, a retry would mail it again: the batch is marked and the job
+// goes on. The closing updateMany is logged, never thrown.
 // A visitor's demo copy holds whatever addresses they typed: it never mails
 // anyone. Judged on the copy itself, not on the demo mode's flag, so no setting can turn it into a relay.
 function isDemoCopy(congregation: Pick<CongregationInfo, 'demoExpiresAt'>, congregationId: number): boolean {
@@ -39,7 +35,37 @@ function isDemoCopy(congregation: Pick<CongregationInfo, 'demoExpiresAt'>, congr
   return true
 }
 
-export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'notification-digest' }>): Promise<void> {
+/** `finalAttempt`: whether BullMQ will run the job again if it throws (see handleEmailWork). */
+export async function handleDigestEmail(
+  data: Extract<EmailJobData, { type: 'notification-digest' }>,
+  { finalAttempt = true }: { finalAttempt?: boolean } = {},
+): Promise<void> {
+  try {
+    await deliverDigest(data, finalAttempt)
+  } catch (error) {
+    // Thrown before any send: on the last attempt, the notices still `sent` are marked failed, not left sent for good.
+    if (finalAttempt) await markUnsentFailed(data.notificationEventIds)
+    throw error
+  }
+}
+
+/** Marks the notices still `sent` (not cancelled, not failed) as failed. Best effort: logged, never thrown. */
+async function markUnsentFailed(eventIds: number[]): Promise<void> {
+  if (eventIds.length === 0) return
+  try {
+    await unscopedDb.notificationEvent.updateMany({
+      where: { id: { in: eventIds }, status: 'sent' },
+      data: { status: 'failed', processedAt: new Date() },
+    })
+  } catch (error) {
+    logger.error('Could not mark digest notices failed after the job failed', { eventIds, error })
+  }
+}
+
+async function deliverDigest(
+  data: Extract<EmailJobData, { type: 'notification-digest' }>,
+  finalAttempt: boolean,
+): Promise<void> {
   const congregation = await resolveCongregation(data.congregationId)
   if (congregation.suspendedAt) {
     // Suspended tenants must not send email. Rows stay in whatever status
@@ -55,6 +81,8 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
   }
 
   const failedEventIds: number[] = []
+  // Shared by every batch of this run: whether an e-mail has left (from then on a retry would mail it again).
+  const run: DigestRun = { finalAttempt, mailed: false }
   // A demo copy's visitor finds their notices behind the bell; nothing is mailed or pushed.
   const sent = !isDemoCopy(congregation, data.congregationId)
   const { live, expiredIds } = dropExpired(data, new Date())
@@ -71,13 +99,11 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
       const [event] = batch.events
       let result: EventSendResult
       try {
-        result = await sendEventsEmail(batch, data.recipientId, congregation, data.congregationId, sent)
+        result = await sendEventsEmail(batch, data.recipientId, congregation, data.congregationId, sent, run)
       } catch (error) {
-        // Transient mailer failure. Do NOT re-throw — the retry would re-mail
-        // events earlier in this loop that already reached Resend. Mark these
-        // specific events `failed` so they stay queryable in ops until cleanup
-        // deletes them at 30 days.
-        logger.error('Digest event failed transiently — marking failed', {
+        // Before any e-mail left, a retry is safe; after, it would re-mail, so these events are marked `failed`.
+        if (!run.mailed && !run.finalAttempt) throw error
+        logger.error('Digest event failed — marking failed', {
           notificationType: event.type,
           entityType: event.entityType,
           entityId: event.entityId,
@@ -97,43 +123,21 @@ export async function handleDigestEmail(data: Extract<EmailJobData, { type: 'not
   // `failed` (those dropped as expired are `cancelled` above). Successful
   // events keep the `sent` status — no redundant re-mark.
   if (failedEventIds.length > 0) {
-    await unscopedDb.notificationEvent.updateMany({
-      where: { id: { in: failedEventIds } },
-      data: { status: 'failed', processedAt: new Date() },
-    })
-  }
-}
-
-type DigestData = Extract<EmailJobData, { type: 'notification-digest' }>
-
-/**
- * The digest without its notices past their definition's `expiresAt`: queued in time, it waited in the queue (a stopped
- * worker) until a reminder of "tomorrow" came too late. flush-settled drops those it finds; these are the rest.
- */
-function dropExpired(data: DigestData, now: Date): { live: DigestData; expiredIds: number[] } {
-  const events: DigestEvent[] = []
-  const ids: number[] = []
-  const expiredIds: number[] = []
-  data.events.forEach((event, index) => {
-    const id = data.notificationEventIds[index]
-    const expiresAt = noticeExpiresAt({ id, type: event.type, payload: event.payload })
-    if (expiresAt != null && expiresAt <= now) {
-      if (typeof id === 'number') expiredIds.push(id)
-      return
+    try {
+      await unscopedDb.notificationEvent.updateMany({
+        where: { id: { in: failedEventIds } },
+        data: { status: 'failed', processedAt: new Date() },
+      })
+    } catch (error) {
+      // Logged, never thrown: the job would run again and mail the batches that went out.
+      logger.error('Could not mark digest notices failed', {
+        eventIds: failedEventIds,
+        recipientId: data.recipientId,
+        congregationId: data.congregationId,
+        error,
+      })
     }
-    events.push(event)
-    if (typeof id === 'number') ids.push(id)
-  })
-  if (events.length < data.events.length) {
-    logger.warn('Dropped notices that waited in the queue until they were no longer worth sending', {
-      congregationId: data.congregationId,
-      recipientId: data.recipientId,
-      dropped: data.events.length - events.length,
-      eventIds: expiredIds,
-      types: [...new Set(data.events.filter(event => !events.includes(event)).map(event => event.type))],
-    })
   }
-  return { live: { ...data, events, notificationEventIds: ids }, expiredIds }
 }
 
 /**
@@ -146,10 +150,7 @@ export async function handleInstantEmail(
 ): Promise<void> {
   const congregation = await resolveCongregation(data.congregationId)
   if (congregation.suspendedAt) {
-    // Same account-level gate as handleDigestEmail. No DB row exists for
-    // instant notifications (they bypass NotificationEvent) — nothing to
-    // replay on reinstatement, so the digest's `suppressed`-status
-    // consideration doesn't apply here.
+    // Same account-level gate as handleDigestEmail; no DB row exists to replay on reinstatement.
     logger.info('Instant notification suppressed: congregation is suspended', {
       congregationId: data.congregationId,
       notificationType: data.notificationType,
@@ -229,59 +230,30 @@ async function sendInstantToUser(
   })
 }
 
+/** One run of a digest job: its attempt, and whether an e-mail has left in it (set as each one does). */
+interface DigestRun {
+  finalAttempt: boolean
+  mailed: boolean
+}
+
 async function sendEventsEmail(
   { events, ids }: { events: [DigestEvent, ...DigestEvent[]]; ids: number[] },
   recipientId: number,
   congregation: CongregationInfo,
   congregationId: number,
   sent: boolean,
+  run: DigestRun,
 ): Promise<EventSendResult> {
-  // One type throughout: a batch's events share it.
   const [event] = events
   const source = digestSource(ids, event)
-  if (recipientId === 0) {
-    // recipientId=0 means resolve by role — role-based debounced notifications.
-    const config = NOTIFICATION_TYPES[event.type]
-    if (!config || !('recipientRole' in config) || !config.recipientRole) {
-      // Type is not registered (drift after a rename) or lacks a recipientRole:
-      // no way to deliver. Permanent failure so the drift surfaces in the DB.
-      logger.error('Digest event references unresolvable role config', { type: event.type })
-      return 'permanent-failure'
-    }
-    const recipients = await resolveRoleRecipients(unscopedDb, congregationId, config.recipientRole, event.type)
-    // Empty recipient list is not a failure — the definition is valid, just
-    // nobody eligible. `delivered` for accounting purposes.
-    let result: EventSendResult = 'delivered'
-    for (const { mailOff, pushOff, ...recipient } of recipients) {
-      try {
-        const status = await deliverNotice(event.type, [event.payload], recipient, congregation, {
-          source,
-          ...channels(sent, { mailOff, pushOff }),
-        })
-        if (status === 'permanent-failure') result = 'permanent-failure'
-      } catch (error) {
-        // Per-recipient catch mirrors the instant role-fan-out. One recipient's
-        // transient mailer failure must not abort the fan-out — the earlier
-        // recipients already received the email, and the caller can't undo
-        // that even if we throw. Log and continue; the surrounding digest
-        // loop still records a per-event failure through the result flag.
-        logger.error('Digest role-fanout: mailer failed for recipient', {
-          notificationType: event.type,
-          userId: recipient.userId,
-          congregationId,
-          error,
-        })
-        result = 'permanent-failure'
-      }
-    }
-    return result
+  if (recipientId === 0) return sendToRole(event, source, congregation, congregationId, sent, run)
+  const onMailed = () => {
+    run.mailed = true
   }
 
   const user = await namedRecipient(unscopedDb, congregationId, recipientId, event.type)
   if (!user) {
-    // Recipient was deactivated/deleted between flush-settled and the digest
-    // job firing. Not a render failure — no row flip — but worth a warn so
-    // this is distinguishable from a delivery no-op.
+    // Deactivated or deleted since the flush: not a render failure, so no row flip.
     logger.warn('Digest event skipped: recipient not found or inactive', {
       notificationType: event.type,
       recipientId,
@@ -297,6 +269,51 @@ async function sendEventsEmail(
     events.map(each => each.payload),
     recipient,
     congregation,
-    { source, ...channels(sent, { mailOff, pushOff }) },
+    { source, ...channels(sent, { mailOff, pushOff }), onMailed },
   )
+}
+
+/** A digest's event sent to the role's holders: each one's e-mail is its own, a failure of one does not stop the rest. */
+async function sendToRole(
+  event: DigestEvent,
+  source: string,
+  congregation: CongregationInfo,
+  congregationId: number,
+  sent: boolean,
+  run: DigestRun,
+): Promise<EventSendResult> {
+  const onMailed = () => {
+    run.mailed = true
+  }
+  const config = NOTIFICATION_TYPES[event.type]
+  if (!config || !('recipientRole' in config) || !config.recipientRole) {
+    // Type is not registered (drift after a rename) or lacks a recipientRole:
+    // no way to deliver. Permanent failure so the drift surfaces in the DB.
+    logger.error('Digest event references unresolvable role config', { type: event.type })
+    return 'permanent-failure'
+  }
+  const recipients = await resolveRoleRecipients(unscopedDb, congregationId, config.recipientRole, event.type)
+  // An empty list is not a failure: nobody is eligible.
+  let result: EventSendResult = 'delivered'
+  for (const { mailOff, pushOff, ...recipient } of recipients) {
+    try {
+      const status = await deliverNotice(event.type, [event.payload], recipient, congregation, {
+        source,
+        ...channels(sent, { mailOff, pushOff }),
+        onMailed,
+      })
+      if (status === 'permanent-failure') result = 'permanent-failure'
+    } catch (error) {
+      // Before any e-mail has left, rethrow so the job retries. Afterwards, the fan-out goes on: a retry would re-mail.
+      if (!run.mailed && !run.finalAttempt) throw error
+      logger.error('Digest role-fanout: mailer failed for recipient', {
+        notificationType: event.type,
+        userId: recipient.userId,
+        congregationId,
+        error,
+      })
+      result = 'permanent-failure'
+    }
+  }
+  return result
 }

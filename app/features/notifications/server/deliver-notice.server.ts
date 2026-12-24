@@ -19,6 +19,8 @@ export interface Delivery {
   source: string
   mail: boolean
   push: boolean
+  /** Called once an e-mail has left (the mailer accepted it). */
+  onMailed?: () => void
 }
 
 // Return value of the per-event send loop.
@@ -96,6 +98,7 @@ async function renderAndSend(
   // backoff; the multi-recipient digest and role-fan-out paths catch here
   // to avoid re-mailing recipients that already succeeded on retry.
   await sendEmail({ to: recipient.email, from: congregation.emailFrom, subject, react })
+  delivery.onMailed?.()
 
   return 'delivered'
 }
