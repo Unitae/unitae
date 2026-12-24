@@ -101,9 +101,8 @@ async function deliverDigest(
       try {
         result = await sendEventsEmail(batch, data.recipientId, congregation, data.congregationId, sent, run)
       } catch (error) {
-        // Nothing has left yet: the retry is safe, and the last one marks the notices failed.
+        // Before any e-mail left, a retry is safe; after, it would re-mail, so these events are marked `failed`.
         if (!run.mailed && !run.finalAttempt) throw error
-        // An e-mail already left: a retry would mail it again, so these events are marked `failed`.
         logger.error('Digest event failed — marking failed', {
           notificationType: event.type,
           entityType: event.entityType,
