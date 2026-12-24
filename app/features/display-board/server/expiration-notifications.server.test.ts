@@ -5,6 +5,9 @@ vi.mock('~/shared/infra/db.server', () => ({
     boardDocument: {
       findMany: vi.fn(),
     },
+    inboxNotification: {
+      findMany: vi.fn(),
+    },
   },
   withScope: vi.fn((_congregationId: number, fn: (tx: unknown) => unknown) => fn({})),
 }))
@@ -24,6 +27,8 @@ import { checkExpiringDocuments } from './expiration-notifications.server'
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // Nothing was announced yet unless a test says so.
+  vi.mocked(unscopedDb.inboxNotification.findMany).mockResolvedValue([] as never)
   vi.mocked(withScope).mockImplementation((id, fn) => Promise.resolve(fn({} as never, id)))
 })
 
@@ -92,5 +97,44 @@ describe('checkExpiringDocuments', () => {
 
     expect(result).toEqual({ congregationsNotified: 1, documentsFound: 2 })
     expect(notify).toHaveBeenCalledTimes(2)
+  })
+
+  // The announcement is instant, so nothing records it but the bell: a document already in a validator's bell is not
+  // announced again on the next morning's run, and the others are.
+  it('does not announce a document already in a validator’s bell', async () => {
+    vi.mocked(unscopedDb.boardDocument.findMany).mockResolvedValue([
+      { id: 101, title: 'Reunion publique', congregationId: 7 },
+      { id: 102, title: 'Ecole du ministere', congregationId: 7 },
+    ] as never)
+    vi.mocked(unscopedDb.inboxNotification.findMany).mockResolvedValue([
+      {
+        congregationId: 7,
+        payloads: [{ documents: [{ id: 101, title: 'Reunion publique' }] }],
+      },
+    ] as never)
+
+    await checkExpiringDocuments()
+
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        payload: { documents: [{ id: 102, title: 'Ecole du ministere' }] },
+      }),
+    )
+  })
+
+  it('announces nothing again when every expiring document was already in a bell', async () => {
+    vi.mocked(unscopedDb.boardDocument.findMany).mockResolvedValue([
+      { id: 101, title: 'Reunion publique', congregationId: 7 },
+    ] as never)
+    vi.mocked(unscopedDb.inboxNotification.findMany).mockResolvedValue([
+      { congregationId: 7, payloads: [{ documents: [{ id: 101, title: 'Reunion publique' }] }] },
+    ] as never)
+
+    const result = await checkExpiringDocuments()
+
+    expect(result).toEqual({ congregationsNotified: 0, documentsFound: 1 })
+    expect(notify).not.toHaveBeenCalled()
   })
 })
