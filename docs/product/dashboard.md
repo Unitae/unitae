@@ -39,17 +39,17 @@ A list of time-sensitive items drawn from across features, under the heading “
 
 | Priority | Item | When it appears | Leads to |
 | -------- | ---- | --------------- | -------- |
-| 0 | You are assigned to a part | One of the viewer's parts on a published schedule, for an event within three days, whatever the event's type | The program viewer for that meeting on the board, the same link as the assignment e-mail |
+| 0 | You are assigned to a part | One of the viewer's parts on a published schedule, for an event within three days, whatever the event's type | The program viewer for that meeting on the board, the same link as the assignment e-mail; none without the board right |
 | 1 | Territory overdue | A territory the viewer holds is past its return date | The territory's page |
 | 1 | You are assigned during an absence | An absence of the viewer overlaps an event where they are assigned (published schedules only). Shown in red | The absences page |
 | 2 | Absence conflicts to resolve | Someone on a program the viewer answers for has an absence overlapping a part (only with access to programs) | The programs list, prepared for conflicts |
 | 2 | Unassigned parts | An event within the next seven days has parts with no one assigned, for those who may fill them | The event |
-| 3 | You will soon cover a service role | A service role of the viewer, for an event within three days | The program viewer on the board |
+| 3 | You will soon cover a service role | A service role of the viewer, for an event within three days | The program viewer on the board; none without the board right |
 | 3 | Group reports missing | The group the viewer oversees or assists is missing reports for the month being collected | The group's page |
 | 4 | Territory due soon | A territory the viewer holds is due within two weeks | The territory's page |
 | 5 | Unread documents | At least one board document the viewer has not opened | The board |
 
-Each item is a clickable row with an icon and a relative date; its icon is coloured by urgency (red, amber or teal).
+Each item is a clickable row with an icon and a relative date (an item with no destination shows the same, without a link); its icon is coloured by urgency (red, amber or teal).
 
 ## My territories
 
