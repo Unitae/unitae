@@ -206,7 +206,7 @@ export async function loadDashboard(db: TransactionClient, context: DashboardCon
     return { data: await safe('open-parts', () => getOpenParts(db, congregationId, { roleIds, ...horizon })) }
   }
 
-  // The history is asked only when « Mes territoires » would be empty: a member holding a territory now needs no more.
+  // The history is asked only when « Mes territoires » would be empty: a member holding one now needs no more.
   async function loadPersonalTerritories() {
     const territories = await forMember('territories', id => getUserTerritories(db, id))
     const heldTerritory =

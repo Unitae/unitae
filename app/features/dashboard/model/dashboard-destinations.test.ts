@@ -13,10 +13,10 @@ import { type DashboardViewer, dashboardVisibility } from './dashboard-visibilit
 //
 // The guards are those of the destinations: the area doors where the destination exports one (canEnterPublishersArea,
 // canEnterTerritoriesArea), otherwise the permission the destination's loader requires (named in each guard, read from
-// its route file). Limits: data-dependent guards are modelled from the persona itself. A group page opens to a leader of
-// that group (member.responsibleFor / deputyFor). A programme creation follows the kind's responsibility the loader
-// reads (createsProgrammes), as the programmes list does. The guards do not check a row (a publisher, a territory,
-// a programme), only the door the destination's loader asks for first.
+// its route file). Limits: data-dependent guards are modelled from the persona itself. A group page opens to a leader
+// of that group (member.responsibleFor / deputyFor). A programme creation follows the kind's responsibility the loader
+// reads (createsProgrammes), as the programmes list does. The guards do not check a row (a publisher, a territory, a
+// programme), only the door the destination's loader asks for first.
 
 type Member = NonNullable<DashboardViewer['member']>
 
