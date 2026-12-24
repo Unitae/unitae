@@ -23,7 +23,7 @@ The menu only lists what the destination page would accept, so it never sends so
 
 ## Getting started
 
-When an administrator (someone who can do anything in the congregation) opens the dashboard of a congregation that is not fully set up, a **Getting started** checklist appears under the greeting. It lists what is still to do, out of five steps:
+When an administrator (someone who can do anything in the congregation) opens the dashboard of a congregation that is not fully set up, a **Getting started** checklist appears under the greeting, above the cards. It lists what is still to do, out of five steps:
 
 - **Create my record** — the account is linked to a member record of its own
 - **Add publishers**
@@ -31,7 +31,7 @@ When an administrator (someone who can do anything in the congregation) opens th
 - **Give access to other people in charge** — another account besides the administrator's
 - **Set up territories**
 
-A step leaves the list as soon as it is done. Anyone holding a right beyond board access is also asked to **Turn on two-step verification** while it is off. The checklist is closed for good with **Dismiss**: the dismissal is stored on the account, so it follows the person to every browser. It disappears by itself once every step is done. A demo copy of a congregation never shows it.
+A step leaves the list as soon as it is done. Anyone holding a right beyond board access, administrators included, is also asked to **Turn on two-step verification** while it is off; for someone who is not an administrator, that step is the only one the checklist holds. The checklist is closed for good with **Dismiss**: the dismissal is stored on the account, so it follows the person to every browser. It disappears by itself once every step is done. A demo copy of a congregation never shows it.
 
 ## Needs attention
 
@@ -82,7 +82,7 @@ Each row shows:
 - **Topic** — shown when the part has one
 - **Your group** — when the assignment is given to the viewer's group
 
-Each row links to the program viewer for that meeting on the board, the same link the assignment e-mail points at. Only [published schedules](events.md#schedules) count: assignments on drafts do not appear. When nothing is scheduled, the card says “No upcoming assignments”. A **View the program** button opens the [board](display-board.md) when there are assignments. A **Turn on** prompt offers to get assignments in the calendar, until the member subscribes (see [calendar feed](calendar-feed.md)).
+Each row links to the program viewer for that meeting on the board, the same link the assignment e-mail points at (the board itself when the meeting has no programme document). Only [published schedules](events.md#schedules) count: assignments on drafts do not appear. When nothing is scheduled, the card says “No upcoming assignments”. A **View the program** button opens the [board](display-board.md) when there are assignments. Without the board right, the rows show the same details with no link, and the button is not shown: the viewer may not open the board. A **Turn on** prompt offers to get assignments in the calendar, until the member subscribes (see [calendar feed](calendar-feed.md)).
 
 ## Responsibilities
 
@@ -90,17 +90,15 @@ These cards are for the people whose responsibility they show. Each is built fro
 
 - **Events** — the next four weeks of programs: how many parts are unassigned, and which events have drafts. It appears for those who view programs. **New event** and **View events** are offered, as the programs allow.
 - **Territories** — the figures for the congregation: territories out for work, their share of all territories, and a month-on-month trend. **Assign** appears for those who may assign. It is shown to those who can view territory assignments.
-- **Group** — for the overseer or assistant of a group: its publishers, the baptism anniversaries and new arrivals to welcome, its inactive publishers (since when), the emergency records still incomplete, and the reports of the month being collected. **Enter a report** and **View the group** lead to its pages.
+- **Group** — for the overseer or assistant of a group: its publishers, the baptism anniversaries and new arrivals to welcome, its inactive publishers (since when), the emergency records still incomplete, and the reports of the month being collected. **Enter a report** (while reports are missing) and **View the group** both open the group's page, where its overseer enters the month's reports.
 - **Publishers** — for those who keep the roll: the active publishers and the arrivals and departures since September, the start of the service year, with **View publishers**.
-- **Activity** — for those who follow the reports: the month being collected, how many groups have not reported, and the reports received against those expected. **Enter a report** is offered to those who may record activity.
+- **Activity** — for those who follow the reports: the month being collected, how many groups have not reported, and the reports received against those expected. It also holds the [pioneers behind pace](#at-risk-pioneers). **Enter a report** opens the activity page on the month being collected, for those who may record activity.
 
 ### At-risk pioneers
 
-Members with the **Can view field service reports and exports** permission see a card flagging pioneers who are **behind pace** for the current service year. It gives the count (e.g., _2 pioneers behind_) and the most-behind ones with their hour deficit (e.g., _-12 h_). Names and links appear only to those who may open the page behind them. The card links to the [pioneers roster](publishers.md#pioneer-activity-monitoring) through **View pioneers**. When no pioneer is behind, the card stays quiet.
+Inside the **Activity** card, those who follow the reports see the pioneers who are **behind pace** for the current service year. It gives the count (e.g., _2 pioneers behind_), and, under it, the most-behind ones with their hour deficit (e.g., _-12 h_). Names and deficits appear only to those who may open a publisher page; for everyone else, the count alone. The card links to the [pioneers roster](publishers.md#pioneer-activity-monitoring) through **View pioneers**, for those who may open it. When no pioneer is behind, the card stays quiet.
 
-This card sits in the responsibilities column, right after the group card, because it is a manager-attention signal. On a wide screen the responsibilities take the wide column and the viewer's own cards the narrow one.
-
-Meetings under way also get an attendance card, for those who enter or correct the counts of the meeting. It is described in the [events](events.md) product page.
+Meetings under way also get an attendance card, right under the greeting and above the Getting started checklist, for those who enter or correct the counts of the meeting. It is described in the [events](events.md) product page.
 
 ## My absences
 
@@ -120,7 +118,7 @@ Each card loads its own data on its own. If one fails (for example after a tempo
 
 The page adapts to the screen size:
 
-- **On a phone** — a single column. The greeting and the **+** menu come first, then the Needs attention list, the viewer's own cards, and the responsibilities.
+- **On a phone** — a single column. The greeting and the **+** menu come first, then any attendance card and the Getting started checklist, then the Needs attention list, the viewer's own cards, and the responsibilities.
 - **On a tablet** — the viewer's own cards flow into two columns.
 - **On a wide screen** — the responsibilities and the congregation's cards (next meeting, recent documents) take the wide column, and the viewer's own cards sit beside them. The layout uses only the blocks the viewer has, so it never leaves an empty column.
 
