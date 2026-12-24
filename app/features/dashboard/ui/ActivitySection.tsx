@@ -71,18 +71,12 @@ export function ActivitySection({ activity, rights }: ActivitySectionProps) {
               {pioneers.pioneers.map(pioneer => (
                 <li key={pioneer.memberId} className="flex min-w-0 items-baseline gap-2 text-sm">
                   <span className="min-w-0">
-                    {rights.canOpenPublisher ? (
-                      <Link
-                        to={`/publishers/${pioneer.memberId}/view#activity`}
-                        className="font-medium underline-offset-4 hover:underline"
-                      >
-                        {pioneer.firstname} {pioneer.lastname}
-                      </Link>
-                    ) : (
-                      <span className="font-medium">
-                        {pioneer.firstname} {pioneer.lastname}
-                      </span>
-                    )}
+                    <Link
+                      to={`/publishers/${pioneer.memberId}/view#activity`}
+                      className="font-medium underline-offset-4 hover:underline"
+                    >
+                      {pioneer.firstname} {pioneer.lastname}
+                    </Link>
                     {pioneer.groupName && (
                       <span className="block truncate text-faint text-xs">{formatGroupName(pioneer.groupName)}</span>
                     )}
