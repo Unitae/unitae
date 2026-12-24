@@ -215,12 +215,12 @@ export class S3ArchiveSource implements Source {
 }
 
 /**
- * The limit on the archive's index entries in memory. The reader drops one as soon as it reaches the limit, so nine
- * stay: the header, the root and seven sections. A section of a worldwide archive is some 60,000 objects, about 5 MB of
+ * The limit on the archive's index entries in memory. The reader drops one as soon as it reaches the limit, so eleven
+ * stay: the header, the root and nine sections. A section of a worldwide archive is some 60,000 objects, about 5 MB of
  * heap; the reader's default of 100 is more than the whole heap of a server with 512 MB. A section covers a wide area
- * at one zoom, so a place needs a few of them; one that has gone costs one more ranged read.
+ * at one zoom: one congregation's maps read six to eight of them. One that has gone costs one more ranged read.
  */
-export const MAX_INDEX_ENTRIES = 10
+export const MAX_INDEX_ENTRIES = 12
 
 /**
  * The reader's index cache, without the failed reads. The reader keeps them: one failed read of the header would
