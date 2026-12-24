@@ -7,6 +7,7 @@ import type { RankedUrgentItem } from '~/features/dashboard/ui/build-urgent-item
 import { DashboardSection } from '~/features/dashboard/ui/DashboardSection'
 import * as m from '~/i18n/paraglide/messages'
 import { RelativeTime } from '~/shared/ui/RelativeTime'
+import { cn } from '~/shared/utils/utils'
 
 /** How many items show before the rest fold behind a button. */
 const SHOWN = 5
@@ -78,7 +79,10 @@ function UrgentRow({ item }: { item: RankedUrgentItem }) {
   return (
     <Link
       to={item.to}
-      className={`${rowClass} transition-colors duration-(--u-duration-fast) hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
+      className={cn(
+        rowClass,
+        'transition-colors duration-(--u-duration-fast) hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+      )}
     >
       {content}
       <ChevronRight
