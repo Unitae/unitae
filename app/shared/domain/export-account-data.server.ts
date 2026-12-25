@@ -63,6 +63,7 @@ export async function exportAccountData(
           inactiveAt: true,
           anonymizedAt: true,
           arrivedAt: true,
+          publisherSince: true,
           lastPastoralVisitAt: true,
         },
       },

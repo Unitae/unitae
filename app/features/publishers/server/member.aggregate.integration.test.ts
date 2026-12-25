@@ -55,6 +55,7 @@ let congId: number
 const congregationInfo = { id: 0, maxMembers: null, maxTerritories: null }
 
 const memberAggregate = await import('./member.aggregate')
+const { getGroup, listGroups } = await import('./groups.server')
 const { requireKindUnchangedSince, requireSamePublisherStatus } = await import('./member-preconditions.server')
 const { ConflictError, NotFoundError } = await import('~/shared/errors/app-error.server')
 const { LastAdminError } = await import('~/shared/auth/permissions.server')
@@ -166,7 +167,8 @@ describe('member.aggregate — integration', () => {
   })
 
   describe('the kinds of person', () => {
-    type KindFields = Partial<Omit<typeof baseFormParams, 'baptismDate'>> & {
+    type KindFields = Partial<Omit<typeof baseFormParams, 'baptismDate' | 'groupId'>> & {
+      groupId?: number | null
       baptismDate?: string | null
       isPublisher?: boolean
     }
@@ -221,6 +223,40 @@ describe('member.aggregate — integration', () => {
       auditMock.mockClear()
       await save(student.id, { ...baptized, phone: '0612345678' })
       expect(auditMock, 'an edit that keeps the status').not.toHaveBeenCalledWith(statusChanged)
+    })
+
+    it('expects the reports of a former student from the month they became a publisher', async () => {
+      const now = new Date()
+      const student = await create({ isPublisher: false, baptismDate: null })
+      expect(student.publisherSince).toBeNull()
+      // On record for four months.
+      await testDb.member.update({
+        where: { id: student.id },
+        data: { createdAt: new Date(now.getFullYear(), now.getMonth() - 4, 2) },
+      })
+      const group = await testDb.publisherGroup.create({
+        data: { name: `Kind-${ts}`, adress: '', congregationId: congId, responsibleId: student.id },
+      })
+      const saved = await save(student.id, { isPublisher: true, baptismDate: null, groupId: group.id })
+      expect(saved.publisherSince?.getTime()).toBeGreaterThanOrEqual(now.getTime() - 1000)
+
+      const page = await withScope(congId, tx => getGroup(tx, group.id, congId, { timezone: 'UTC', now }))
+      const statuses = page?.members[0]?.reports.map(report => report.status)
+      expect(new Set(statuses)).toEqual(new Set(['not-expected']))
+      const [listed] = await withScope(congId, tx =>
+        listGroups(tx, congId, { timezone: 'UTC', now, withReports: true }),
+      )
+      expect(listed?.reports).toMatchObject({ expected: 0 })
+
+      const again = await save(student.id, {
+        isPublisher: true,
+        baptismDate: null,
+        groupId: group.id,
+        phone: '0612345678',
+      })
+      expect(again.publisherSince, 'a later edit').toEqual(saved.publisherSince)
+      await testDb.member.update({ where: { id: student.id }, data: { publisherGroupId: null } })
+      await testDb.publisherGroup.delete({ where: { id: group.id } })
     })
 
     it('keeps a student a student when the save does not say', async () => {

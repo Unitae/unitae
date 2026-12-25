@@ -2,6 +2,7 @@
 
 export { type ActivityMonth, formatActivityMonth, reportWindow } from './model/activity-months'
 export { canEnterPublishersArea } from './model/area-access'
+export { reportsExpectedFrom } from './model/expected-reports'
 export { canRecordAnyActivity } from './model/group-activity-access'
 
 export { PERSON_KINDS, type PersonKind } from './model/person-kind'

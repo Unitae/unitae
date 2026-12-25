@@ -3,6 +3,7 @@ import { Download, Users } from 'lucide-react'
 import { useState } from 'react'
 import { redirect, type ShouldRevalidateFunctionArgs, useSearchParams } from 'react-router'
 import { HelpEntryButton, onlyHelpPanelChanged } from '~/features/help'
+import { wasStudentIn } from '~/features/publishers/model/expected-reports'
 import {
   ACTIVITY_FILTER_PARAM_NAMES,
   filterPublisherActivities,
@@ -83,7 +84,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
     throw redirect('/')
   }
 
-  const now = zonedNow(context.get(congregationContext).timezone)
+  const { timezone } = context.get(congregationContext)
+  const now = zonedNow(timezone)
   let { month, year, explicit } = requestedMonth(new URL(request.url).searchParams, now)
   const member = currentUser.member
   const leader =
@@ -106,7 +108,11 @@ export function loader({ request, context }: Route.LoaderArgs) {
     })
     const availableYears = await listTheocraticYearsWithActivity(db, congregationId)
 
-    const rows: ActivityReportRow[] = members.map(({ activities, publisherGroup, ...publisher }) => {
+    // Someone who was still a student that month owed no report.
+    const listed = members.filter(
+      publisher => publisher.activities.length > 0 || !wasStudentIn({ month, year }, publisher, timezone),
+    )
+    const rows: ActivityReportRow[] = listed.map(({ activities, publisherGroup, ...publisher }) => {
       const report = activities[0] ?? null
       const access = reportAccess({ permissions, leader, publisherGroupId: publisher.publisherGroupId })
       return {

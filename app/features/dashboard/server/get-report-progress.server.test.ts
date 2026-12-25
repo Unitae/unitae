@@ -13,15 +13,29 @@ describe('summarizeReportProgress', () => {
   it('counts the reports expected and received for the month, as the group pages do', () => {
     const progress = summarizeReportProgress(
       [
-        { createdAt: added(0), inactiveAt: null, publisherGroupId: 1, activities: [{ isPublisher: true }] },
+        {
+          publisherSince: null,
+          createdAt: added(0),
+          inactiveAt: null,
+          publisherGroupId: 1,
+          activities: [{ isPublisher: true }],
+        },
         // A report without ministry still counts as received (« irrégulier »).
-        { createdAt: added(0), inactiveAt: null, publisherGroupId: 1, activities: [{ isPublisher: false }] },
-        { createdAt: added(0), inactiveAt: null, publisherGroupId: 2, activities: [] },
-        { createdAt: added(0), inactiveAt: null, publisherGroupId: null, activities: [] },
+        {
+          publisherSince: null,
+          createdAt: added(0),
+          inactiveAt: null,
+          publisherGroupId: 1,
+          activities: [{ isPublisher: false }],
+        },
+        { publisherSince: null, createdAt: added(0), inactiveAt: null, publisherGroupId: 2, activities: [] },
+        { publisherSince: null, createdAt: added(0), inactiveAt: null, publisherGroupId: null, activities: [] },
         // Added after October: nobody expected an October report.
-        { createdAt: added(10), inactiveAt: null, publisherGroupId: 3, activities: [] },
+        { publisherSince: null, createdAt: added(10), inactiveAt: null, publisherGroupId: 3, activities: [] },
+        // Still a student in October, though on record since January.
+        { publisherSince: added(10), createdAt: added(0), inactiveAt: null, publisherGroupId: 3, activities: [] },
         // Inactive publishers sit apart on the group page and are not chased for reports.
-        { createdAt: added(0), inactiveAt: added(5), publisherGroupId: 3, activities: [] },
+        { publisherSince: null, createdAt: added(0), inactiveAt: added(5), publisherGroupId: 3, activities: [] },
       ],
       OCTOBER,
       PARIS,
@@ -41,11 +55,17 @@ describe('getReportProgress', () => {
   it('sets the month before beside it, counted the same way', async () => {
     const report = (month: number) => ({ month, year: 2026, isPublisher: true })
     vi.mocked(db.member.findMany).mockResolvedValue([
-      { createdAt: added(0), inactiveAt: null, publisherGroupId: 1, activities: [report(8), report(9)] },
-      { createdAt: added(0), inactiveAt: null, publisherGroupId: 1, activities: [report(8)] },
-      { createdAt: added(0), inactiveAt: null, publisherGroupId: 2, activities: [] },
+      {
+        publisherSince: null,
+        createdAt: added(0),
+        inactiveAt: null,
+        publisherGroupId: 1,
+        activities: [report(8), report(9)],
+      },
+      { publisherSince: null, createdAt: added(0), inactiveAt: null, publisherGroupId: 1, activities: [report(8)] },
+      { publisherSince: null, createdAt: added(0), inactiveAt: null, publisherGroupId: 2, activities: [] },
       // Added in October: owed an October report, not a September one.
-      { createdAt: added(9), inactiveAt: null, publisherGroupId: 2, activities: [report(9)] },
+      { publisherSince: null, createdAt: added(9), inactiveAt: null, publisherGroupId: 2, activities: [report(9)] },
     ] as never)
     const progress = await getReportProgress(db, 1, PARIS, new Date(Date.UTC(2026, 10, 7, 12)))
     expect(progress).toEqual({
