@@ -33,7 +33,17 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
       const congregationId = (await tx.congregation.create({ data: { name: stamp, slug: stamp, active: true } })).id
       await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
       const db = tx as unknown as TransactionClient
-      const memberId = (await tx.member.create({ data: { firstname: 'Luc', lastname: 'ROUX', congregationId } })).id
+      const memberId = (
+        await tx.member.create({
+          data: {
+            firstname: 'Luc',
+            lastname: 'ROUX',
+            phone: 'private-phone',
+            address: 'private-address',
+            congregationId,
+          },
+        })
+      ).id
       const written = await writeFixtureEvent(
         db,
         congregationId,
@@ -41,7 +51,7 @@ async function withMeeting(fn: (fixture: Fixture) => Promise<void>) {
         {
           schedules: [{ kind: 'programme' }, { kind: 'duty' }],
           items: [
-            { name: 'Discours', kind: 'programme' },
+            { name: 'Discours', kind: 'programme', assigneeId: memberId },
             { name: 'Sono', kind: 'duty', assigneeId: memberId },
           ],
         },
@@ -78,6 +88,32 @@ describe('getEventProgramme', () => {
     await withMeeting(async ({ db, congregationId, eventId }) => {
       const programme = await getEventProgramme(db, eventId, congregationId)
       expect(programme?.schedules.map(schedule => schedule.kind)).toEqual(expect.arrayContaining(['programme', 'duty']))
+    })
+  })
+  // The page sends this read to whoever may see the programmes.
+  it('carries the names of the people assigned, never their record nor a speaker’s contact details', async () => {
+    await withMeeting(async ({ db, congregationId, eventId, partItemId }) => {
+      const read = () => getEventProgramme(db, eventId, congregationId)
+      const named = await read()
+      expect(Object.keys(named?.eventParts[0]?.assignee ?? {}).sort()).toEqual(['firstname', 'id', 'lastname'])
+      expect(Object.keys(named?.eventServiceParts[0]?.assignee ?? {}).sort()).toEqual(['firstname', 'id', 'lastname'])
+      expect(JSON.stringify(named)).not.toContain('private-')
+
+      const speaker = await db.externalSpeaker.create({
+        data: {
+          name: 'Paul PETIT',
+          phone: 'private-phone',
+          email: 'private-email',
+          notes: 'private-notes',
+          congregationId,
+        },
+      })
+      const to = { assigneeId: null, externalSpeakerId: speaker.id }
+      await db.item.update({ where: { id: partItemId }, data: to })
+      await db.itemRoom.updateMany({ where: { itemId: partItemId }, data: to })
+      const given = await read()
+      expect(given?.eventParts[0]?.externalSpeaker?.name).toBe('Paul PETIT')
+      expect(JSON.stringify(given)).not.toContain('private-')
     })
   })
 })

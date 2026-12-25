@@ -1,3 +1,4 @@
+import type { Prisma } from '~/database/generated/client'
 import { DUTY_HOLDER_SELECT, withDuty } from '~/features/events/model/duty-holder'
 import { asItsMainRoom } from '~/features/events/model/part-rooms'
 import { TEMPLATE_PROGRAMME_COUNT } from '~/features/events/server/give-programme.server'
@@ -11,6 +12,18 @@ import {
 } from '~/features/events/server/item-projection.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { programmeTotals } from './template-item-reads.server'
+
+// The event page sends these to every reader of the programmes: names, never a person's record or a speaker's contact
+// details.
+const PERSON = { id: true, firstname: true, lastname: true } satisfies Prisma.MemberSelect
+const SPEAKER = {
+  id: true,
+  name: true,
+  congregationName: true,
+  archivedAt: true,
+  anonymizedAt: true,
+  speakerCongregation: { select: { name: true } },
+} satisfies Prisma.ExternalSpeakerSelect
 
 export async function getEventProgramme(db: TransactionClient, eventId: number, congregationId: number) {
   // With the counts of its template, which say whether an empty event waits for its programme (isAwaitingProgramme),
@@ -37,18 +50,18 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
   const parts = await db.item.findMany({
     where: { eventId, congregationId, ...PART_ITEMS },
     include: {
-      assignee: true,
-      assistant: true,
+      assignee: { select: PERSON },
+      assistant: { select: PERSON },
       // archivedAt and the congregation: a speaker retired after being planned is flagged on the programme.
-      externalSpeaker: { include: { speakerCongregation: { select: { name: true } } } },
+      externalSpeaker: { select: SPEAKER },
       // Read live rather than denormalized: an improved wording should reach assignments that already exist.
       preset: true,
       // Its rooms' people (parallel rooms): one line per part reads its main room (asItsMainRoom).
       rooms: {
         include: {
-          assignee: true,
-          assistant: true,
-          externalSpeaker: { include: { speakerCongregation: { select: { name: true } } } },
+          assignee: { select: PERSON },
+          assistant: { select: PERSON },
+          externalSpeaker: { select: SPEAKER },
           room: { select: { key: true } },
         },
       },
@@ -57,7 +70,7 @@ export async function getEventProgramme(db: TransactionClient, eventId: number, 
   })
   const services = await db.item.findMany({
     where: { eventId, congregationId, ...SERVICE_ITEMS },
-    include: { assignee: true, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
+    include: { assignee: { select: PERSON }, assigneeGroup: DUTY_HOLDER_SELECT.assigneeGroup },
     orderBy: SERVICE_ITEM_ORDER,
   })
   // The page reads its template's counts as one total, its schedule templates' together.
