@@ -188,6 +188,25 @@ describe('updateCampaign', () => {
     expect(mockDb.campaign.update.mock.lastCall?.[0].data.name).toBe('Renamed')
   })
 
+  it('moves its dates beside an ended campaign already on them, but onto no other', async () => {
+    mockDb.campaign.findFirst.mockResolvedValue({
+      id: 1,
+      activatedAt: new Date(2026, 2, 1),
+      endedAt: null,
+      startDate: new Date(2026, 2, 1),
+      endDate: new Date(2026, 2, 31),
+    } as never)
+    mockDb.campaign.findMany.mockResolvedValue([
+      { id: 7, startDate: new Date(2026, 2, 10), endDate: new Date(2026, 2, 20) },
+      { id: 8, startDate: new Date(2026, 3, 10), endDate: new Date(2026, 3, 20) },
+    ] as never)
+    const endOn = (endDate: string) => updateCampaign(mockDb as never, 1, 10, 99, { ...baseParams, endDate })
+
+    await endOn('2026-04-05')
+    expect(mockDb.campaign.update.mock.lastCall?.[0].data.endDate).toEqual(new Date(2026, 3, 5))
+    await expect(endOn('2026-04-10')).rejects.toThrow('campaign_overlap')
+  })
+
   it('never touches the scope — scope edits go through the lifecycle workflow', async () => {
     await updateCampaign(mockDb as never, 1, 10, 99, baseParams)
 

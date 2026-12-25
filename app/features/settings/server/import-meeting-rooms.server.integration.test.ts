@@ -35,7 +35,11 @@ interface Read {
   copies: { id: number; track: string; trackOrder: number | null; assignee: string | null }[]
   rows: number
   /** The restored part: its items, and its rooms with their speaker. */
-  restored: { items: number; rooms: { room: string | null; key: string | null; speaker: string | null }[] }
+  restored: {
+    items: number
+    labels: (string | null)[]
+    rooms: { room: string | null; key: string | null; speaker: string | null }[]
+  }
   /** On the restored meeting of copies: the parts holding two rooms or more, and the « Salle B » copy's room. */
   copiesMeeting: { held: number; secondCopyRoom: string | null; speakerInB: string | null }
   /** Restored parts still holding people on their item, not their rows (none). */
@@ -91,6 +95,7 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
           where: { eventId: seeded.rows, rooms: { some: { assigneeId: marc } } },
           select: { id: true, name: true },
         })
+        await tx.item.update({ where: { id: part.id }, data: { speakerLabel: 'Orateur', readerLabel: 'Lecteur' } })
 
         // The archive, as the export writes it.
         const zip = new JsZip()
@@ -145,6 +150,8 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
           where: { eventId: restoredEvent, name: part.name, schedule: { kind: 'programme' } },
           select: {
             id: true,
+            speakerLabel: true,
+            readerLabel: true,
             rooms: {
               select: {
                 room: { select: { name: true, key: true, order: true } },
@@ -199,6 +206,7 @@ async function roundTrip({ legacy = false } = {}): Promise<Read> {
           rows,
           restored: {
             items: items.length,
+            labels: items.flatMap(item => [item.speakerLabel, item.readerLabel]),
             rooms: (items[0]?.rooms ?? [])
               .sort((a, b) => a.room.order - b.room.order)
               .map(row => ({ room: row.room.name, key: row.room.key, speaker: row.assignee?.firstname ?? null })),
@@ -252,6 +260,7 @@ describe('a meeting’s rooms through the archive', () => {
   it('restores the part once, held in its two rooms with their speakers', async () => {
     const { restored } = await roundTrip()
     expect(restored.items).toBe(1)
+    expect(restored.labels).toEqual(['Orateur', 'Lecteur'])
     expect(restored.rooms).toEqual([
       expect.objectContaining({ key: 'main', speaker: 'Paul' }),
       expect.objectContaining({ room: 'Salle B', speaker: 'Marc' }),

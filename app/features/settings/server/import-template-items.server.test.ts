@@ -81,6 +81,9 @@ describe('importTemplateParts', () => {
         durationMin: 10,
         allowExternalSpeaker: true,
         scheduleTemplateId: 70,
+        // An archive up to 2.48 names neither.
+        speakerLabel: null,
+        readerLabel: null,
         congregationId: 1,
       }),
     ])

@@ -482,6 +482,7 @@ describe('a campaign left out', () => {
     ['an unknown option', { endRegularAction: 'Forget' }],
     ['no name', { name: null }],
     ['a rest period that is no whole number', { restPeriodDays: 1.5 }],
+    ['a rest period the database cannot hold', { restPeriodDays: 3_000_000_000 }],
   ])('is one whose row does not read, the rest being restored: %s', async (_, changes) => {
     await inWorld(async world => {
       await world.restore(withCampaign(world.files, 'Memorial', changes))

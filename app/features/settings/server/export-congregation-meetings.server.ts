@@ -120,6 +120,8 @@ export function meetingTemplateSteps(db: TransactionClient): ExportStep[] {
             trackOrder: true,
             order: true,
             durationMin: true,
+            speakerLabel: true,
+            readerLabel: true,
             allowExternalSpeaker: true,
             presetId: true,
             scheduleTemplateId: true,

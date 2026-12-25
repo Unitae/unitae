@@ -50,7 +50,8 @@ const ZIP64_MARKER_32 = 0xffffffff
 /**
  * Refuses an archive whose central directory holds more records than allowed, before JSZip builds an object for each.
  * The records are walked by their own signatures, the way JSZip reads them: the count the end record states may lie.
- * Zip64 archives are refused, since Unitae's own archives never need them.
+ * Zip64 archives are refused, since Unitae's own archives never need them. So is a record that states no size but has a
+ * checksum: JSZip would read it as empty, and its rows would go missing without a word.
  */
 export function assertEntryCountWithinLimits(archive: Buffer, maxEntries: number): void {
   const earliest = Math.max(0, archive.length - END_RECORD_LENGTH - MAX_ZIP_COMMENT)
@@ -74,6 +75,9 @@ export function assertEntryCountWithinLimits(archive: Buffer, maxEntries: number
   while (at + CENTRAL_HEADER_LENGTH <= archive.length && archive.readUInt32LE(at) === CENTRAL_HEADER) {
     records++
     if (records > maxEntries) throw new ArchiveRefusedError(`too many entries (more than ${maxEntries})`)
+    if (archive.readUInt32LE(at + 24) === 0 && archive.readUInt32LE(at + 16) !== 0) {
+      throw new ArchiveRefusedError('an entry that is not empty declares itself empty')
+    }
     at +=
       CENTRAL_HEADER_LENGTH +
       archive.readUInt16LE(at + 28) +
@@ -116,8 +120,7 @@ export function assertArchiveWithinLimits(zip: JsZip, limits: ArchiveLimits = AR
   let total = 0
   for (const file of entries) {
     const declared = declaredSizesOf(file)
-    // An entry declared empty: JsZip drops what it holds, whatever that is. An export writes one for each kind of data
-    // the congregation has none of.
+    // A declared empty entry: an export writes one for each kind of data the congregation has none of.
     if (!declared) continue
     const { uncompressedSize, compressedSize } = declared
     total += uncompressedSize

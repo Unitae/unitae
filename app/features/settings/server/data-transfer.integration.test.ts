@@ -138,6 +138,24 @@ beforeAll(async () => {
       },
     })
 
+    // A second building of the entrance, and one no one has placed on the map.
+    for (const [number, latitude, longitude] of [
+      ['44', 48.858, 2.354],
+      ['46', null, null],
+    ] as const) {
+      await tx.building.create({
+        data: {
+          number,
+          street: `Rue de Test ${ts}`,
+          zip: '75001',
+          latitude,
+          longitude,
+          entrances: { connect: { id: entrance.id } },
+          congregationId: sourceId,
+        },
+      })
+    }
+
     await tx.buildingAccess.create({
       data: { entranceId: entrance.id, type: 1, position: 0, congregationId: sourceId },
     })
@@ -236,6 +254,8 @@ beforeAll(async () => {
         section: 'intro',
         order: 1,
         durationMin: 5,
+        speakerLabel: 'Orateur',
+        readerLabel: 'Lecteur',
         presetId: preset.id,
         scheduleTemplateId: programmeTemplate,
         congregationId: sourceId,
@@ -267,6 +287,8 @@ beforeAll(async () => {
             section: 'intro',
             order: 1,
             topic: 'Welcome',
+            speakerLabel: 'Président',
+            readerLabel: 'Assistant',
             presetId: preset.id,
             templateItemId: part.id,
           },
@@ -666,7 +688,7 @@ describe('Export/Import round-trip', () => {
     expect(entityCounts.members).toBe(2)
     expect(entityCounts['user-accounts']).toBe(2)
     expect(entityCounts.territories).toBe(1)
-    expect(entityCounts.buildings).toBe(1)
+    expect(entityCounts.buildings).toBe(3)
     expect(entityCounts['building-entrances']).toBe(1)
     expect(entityCounts['building-accesses']).toBe(1)
     expect(entityCounts.attributions).toBe(1)
@@ -866,9 +888,8 @@ describe('Export/Import round-trip', () => {
       expect(territories[0].number).toBe(`T-${ts}`)
 
       // Buildings
-      const buildings = await tx.building.findMany({})
-      expect(buildings).toHaveLength(1)
-      expect(buildings[0].latitude).toBe(48.856)
+      const buildings = await tx.building.findMany({ orderBy: { number: 'asc' } })
+      expect(buildings.map(each => each.latitude)).toEqual([48.856, 48.858, null])
 
       // Entrances with many-to-many links
       const entrances = await tx.buildingEntrance.findMany({
@@ -877,7 +898,10 @@ describe('Export/Import round-trip', () => {
       expect(entrances).toHaveLength(1)
       expect(entrances[0].homes).toBe(10)
       expect(entrances[0].territories).toHaveLength(1)
-      expect(entrances[0].buildings).toHaveLength(1)
+      expect(entrances[0].buildings).toHaveLength(3)
+      // Its position on the map, which the archive does not carry: the centre of its placed buildings.
+      expect(entrances[0].latitude).toBeCloseTo(48.857, 6)
+      expect(entrances[0].longitude).toBeCloseTo(2.353, 6)
 
       // Building accesses
       const accesses = await tx.buildingAccess.findMany({})
@@ -886,6 +910,7 @@ describe('Export/Import round-trip', () => {
       // Residential data
       const residentialData = await tx.buildingResidentialData.findMany({})
       expect(residentialData).toHaveLength(1)
+      expect(residentialData[0].buildingId).toBe(buildings[0].id)
 
       // Attributions — FK references point to new IDs
       const attributions = await tx.attribution.findMany({})
@@ -908,6 +933,7 @@ describe('Export/Import round-trip', () => {
       expect(templates[0].color).toBe('#ff0000')
       const templateParts = await tx.templateItem.findMany({ where: { scheduleTemplate: { kind: 'programme' } } })
       expect(templateParts).toHaveLength(1)
+      expect(templateParts[0]).toMatchObject({ speakerLabel: 'Orateur', readerLabel: 'Lecteur' })
       const linked = await tx.eventKindScheduleTemplate.findFirstOrThrow({ where: { eventKindId: templates[0].id } })
       expect(templateParts[0].scheduleTemplateId).toBe(linked.scheduleTemplateId)
       expect(templateParts[0].trackOrder).toBe(1)
@@ -956,6 +982,10 @@ describe('Export/Import round-trip', () => {
         [events[0].id, questions[1].id, '', aliceMember.id],
       ])
       const restoredItems = await tx.item.findMany({ orderBy: { id: 'asc' } })
+      expect(restoredItems.find(item => item.name === 'Opening')).toMatchObject({
+        speakerLabel: 'Président',
+        readerLabel: 'Assistant',
+      })
       const eventParts = restoredItems.filter(item => item.name === 'Opening')
       expect(eventParts).toHaveLength(1)
       // A part's people end on its room rows (the rooms contract), its item keeps none.

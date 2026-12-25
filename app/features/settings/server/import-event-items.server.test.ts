@@ -85,6 +85,9 @@ describe('importEventParts', () => {
       expect.objectContaining({
         name: 'Lecture',
         topic: 'Actes',
+        // An archive up to 2.48 names neither.
+        speakerLabel: null,
+        readerLabel: null,
         eventId: 10,
         scheduleId: 50,
         templateItemId: 401,

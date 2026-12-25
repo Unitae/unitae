@@ -1,5 +1,6 @@
 import type JsZip from 'jszip'
 import type { EntranceKind } from '~/features/territories'
+import { computeEntranceCentroid } from '~/features/territories/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 import type { EntityIdMap } from './data-transfer.type'
@@ -67,6 +68,26 @@ export async function importBuildings(
   }
 }
 
+type Position = { latitude: number | null; longitude: number | null }
+
+/** The positions of each entrance's buildings, by archived ids. One linked twice counts once, as in the database. */
+async function buildingPositionsByEntrance(zip: JsZip): Promise<Map<number, Map<number, Position>>> {
+  const buildings = await readNdjsonFile<{ id: number } & Position>(zip, 'buildings')
+  const positions = new Map(buildings.map(building => [building.id, building]))
+  const byEntrance = new Map<number, Map<number, Position>>()
+  for (const link of await readNdjsonFile<{ buildingId: number; entranceId: number }>(zip, 'building-entrance-links')) {
+    const position = positions.get(link.buildingId)
+    if (position == null) continue
+    const ofEntrance = byEntrance.get(link.entranceId) ?? new Map<number, Position>()
+    byEntrance.set(link.entranceId, ofEntrance.set(link.buildingId, position))
+  }
+  return byEntrance
+}
+
+/**
+ * Restores the entrances. No archive carries an entrance's position, the centre of its placed buildings: worked out
+ * here, or the territory editor's map would leave it out until one of its buildings is edited.
+ */
 export async function importBuildingEntrances(
   zip: JsZip,
   db: TransactionClient,
@@ -86,8 +107,10 @@ export async function importBuildingEntrances(
     isMailboxOpen: boolean | null
     notes: string
   }>(zip, 'building-entrances')
+  const positions = await buildingPositionsByEntrance(zip)
 
   for (const record of records) {
+    const centre = computeEntranceCentroid([...(positions.get(record.id)?.values() ?? [])])
     const created = await db.buildingEntrance.create({
       data: {
         kind: record.kind as EntranceKind,
@@ -100,6 +123,8 @@ export async function importBuildingEntrances(
         isOpenEarly: record.isOpenEarly,
         isMailboxOpen: record.isMailboxOpen,
         notes: record.notes,
+        latitude: centre?.latitude ?? null,
+        longitude: centre?.longitude ?? null,
         congregationId,
       },
     })

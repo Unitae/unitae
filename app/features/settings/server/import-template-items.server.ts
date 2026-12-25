@@ -74,6 +74,9 @@ export async function importTemplateParts(
     trackOrder?: number | null
     order: number
     durationMin: number | null
+    /** The two below, from archive 2.49 on: what a part of no kind calls its speaker and its reader. */
+    speakerLabel?: string | null
+    readerLabel?: string | null
     allowExternalSpeaker: boolean
     templateId: number | null
     presetId?: number | null
@@ -93,6 +96,8 @@ export async function importTemplateParts(
         trackOrder: record.trackOrder ?? null,
         order: record.order,
         durationMin: record.durationMin,
+        speakerLabel: record.speakerLabel ?? null,
+        readerLabel: record.readerLabel ?? null,
         allowExternalSpeaker: record.allowExternalSpeaker,
         // Absent in pre-2.5 archives, which resolves to null.
         presetId: idMap.getOptional('part-presets', record.presetId),

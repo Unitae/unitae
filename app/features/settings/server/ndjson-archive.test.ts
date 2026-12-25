@@ -163,13 +163,12 @@ describe('reading an archive entry against its declared size', () => {
     expect(await readNdjsonFile(archive, 'campaigns')).toEqual([])
   })
 
-  it('reads nothing of an entry that declares itself empty and is not', async () => {
+  it('refuses an entry that declares itself empty and is not, rather than lose what it holds', async () => {
     const zip = new JsZip()
     zip.file('files/board/bomb.pdf', Buffer.alloc(ZEROS, 0), { compression: 'DEFLATE' })
     const archive = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
-    const understated = await loadArchive(declareUncompressedSize(archive, 0))
 
-    expect(await readArchiveFile(understated.file('files/board/bomb.pdf') as JSZipObject)).toHaveLength(0)
+    await expect(loadArchive(declareUncompressedSize(archive, 0))).rejects.toThrow('declares itself empty')
   })
 
   it('fails closed when an entry’s sizes are not finite numbers', async () => {

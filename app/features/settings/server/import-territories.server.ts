@@ -163,15 +163,24 @@ export async function importAttributions(
   congregationId: number,
 ): Promise<void> {
   const now = new Date()
-  const loanIds = { unlinked: [] as number[], resumed: [] as number[] }
+  const loanIds = {
+    leftOut: [] as number[],
+    unlinked: [] as number[],
+    resumed: [] as number[],
+    unreadPause: [] as number[],
+  }
   for (const record of await readNdjsonFile<ArchivedLoan>(zip, 'attributions')) {
     const publisherId = idMap.getOptional('members', record.publisherId)
     const territoryId = idMap.getOptional('territories', record.territoryId)
-    if (!publisherId || !territoryId) continue
+    if (!publisherId || !territoryId) {
+      loanIds.leftOut.push(record.id)
+      continue
+    }
 
     const { resumed, ...pause } = restoredPause(record, idMap, now)
     const campaignId = idMap.getOptional('campaigns', record.campaignId)
     if (resumed) loanIds.resumed.push(record.id)
+    if (record.pausedAt != null && instantOf(record.pausedAt) == null) loanIds.unreadPause.push(record.id)
     if (record.campaignId != null && campaignId == null) loanIds.unlinked.push(record.id)
 
     const created = await db.attribution.create({
@@ -189,7 +198,10 @@ export async function importAttributions(
     })
     idMap.set('attributions', record.id, created.id)
   }
-  if (loanIds.unlinked.length + loanIds.resumed.length > 0) {
-    logger.warn('Restored loans without their campaign, which was left out', { congregationId, loanIds })
+  if (Object.values(loanIds).some(ids => ids.length > 0)) {
+    logger.warn(
+      'Left out loans whose publisher or territory did not come back, or restored some without their campaign or pause',
+      { congregationId, loanIds },
+    )
   }
 }

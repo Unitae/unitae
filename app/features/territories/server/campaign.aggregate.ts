@@ -29,17 +29,22 @@ async function _assertNoWindowOverlap(
   congregationId: number,
   startDate: Date,
   endDate: Date,
-  excludeId?: number,
+  edited?: { id: number; startDate: Date; endDate: Date },
 ): Promise<void> {
   const candidates = await db.campaign.findMany({
     where: {
       congregationId,
-      ...(excludeId != null ? { id: { not: excludeId } } : {}),
+      ...(edited != null ? { id: { not: edited.id } } : {}),
     },
     select: { id: true, startDate: true, endDate: true },
   })
   const candidate = { startDate, endDate }
-  const overlap = candidates.find(existing => campaignWindowsOverlap(candidate, existing))
+  // An archive may have brought an ended campaign onto the edited one's days: an overlap it already had does not stop an
+  // edit, a new one does.
+  const overlap = candidates.find(
+    existing =>
+      campaignWindowsOverlap(candidate, existing) && !(edited != null && campaignWindowsOverlap(edited, existing)),
+  )
   if (overlap) {
     throw new ConflictError('campaign_overlap')
   }
@@ -144,11 +149,7 @@ export async function updateCampaign(
   const startDate = started ? existing.startDate : parseLocalDate(params.startDate)
   const endDate = parseLocalDate(params.endDate)
 
-  // Checked only when the dates move: an archive may have brought an ended campaign onto these days, and the name or the
-  // options must stay editable beside it.
-  if (startDate.getTime() !== existing.startDate.getTime() || endDate.getTime() !== existing.endDate.getTime()) {
-    await _assertNoWindowOverlap(db, congregationId, startDate, endDate, id)
-  }
+  await _assertNoWindowOverlap(db, congregationId, startDate, endDate, existing)
 
   // Scope deliberately untouched here — every scope edit goes through
   // campaign-lifecycle.workflow.applyScopeChange so an active campaign's

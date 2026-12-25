@@ -15,11 +15,12 @@ const instant = z.iso.datetime().transform(value => new Date(value))
 // a campaign start or end again.
 const campaignSchema = z
   .object({
+    id: z.int(),
     name: z.string(),
     notes: z.string(),
     startDate: instant,
     endDate: instant,
-    restPeriodDays: z.int().nullable(),
+    restPeriodDays: z.int32().min(0).nullable(),
     startRegularAction: z.enum(CampaignRegularStartAction),
     startAutoReassign: z.boolean(),
     endCloseCampaign: z.boolean(),
@@ -29,11 +30,14 @@ const campaignSchema = z
   })
   .refine(campaign => campaign.startDate <= campaign.endDate, { path: ['endDate'], message: 'before startDate' })
 
-type CampaignData = z.infer<typeof campaignSchema>
+type CampaignData = Omit<z.infer<typeof campaignSchema>, 'id'>
 
 function readCampaign(record: unknown): { data: CampaignData | null; fault: string } {
   const parsed = campaignSchema.safeParse(record)
-  if (parsed.success) return { data: parsed.data, fault: '' }
+  if (parsed.success) {
+    const { id: _, ...data } = parsed.data
+    return { data, fault: '' }
+  }
   const issue = parsed.error.issues[0]
   return { data: null, fault: `${issue.path.join('.')}, ${issue.message}` }
 }
@@ -77,6 +81,17 @@ async function reasonToStop(db: TransactionClient, congregationId: number, data:
   return rival == null ? null : `campaign ${rival.id}, not ended, is on the same days or has started too`
 }
 
+/** The territories each campaign covers, by archived ids. Grouped once, not searched per campaign: there may be many of both. */
+async function readScopes(zip: JsZip): Promise<Map<number, number[]>> {
+  const scopes = new Map<number, number[]>()
+  for (const row of await readNdjsonFile<{ campaignId: number; territoryId: number }>(zip, 'campaign-territories')) {
+    const scope = scopes.get(row.campaignId)
+    if (scope == null) scopes.set(row.campaignId, [row.territoryId])
+    else scope.push(row.territoryId)
+  }
+  return scopes
+}
+
 /** Adds the campaign and its territories. */
 async function createCampaign(
   db: TransactionClient,
@@ -114,7 +129,7 @@ export async function importCampaigns(
   if (records.length > 0 && !hasNdjsonFile(zip, 'campaign-territories')) {
     throw new ArchiveRefusedError('campaigns without the file of their territories')
   }
-  const scopes = await readNdjsonFile<{ campaignId: number; territoryId: number }>(zip, 'campaign-territories')
+  const scopes = await readScopes(zip)
 
   const toSettle: EndedCampaign[] = []
   for (const record of records) {
@@ -130,12 +145,20 @@ export async function importCampaigns(
     const existing = await findExisting(db, congregationId, data)
     if (existing != null) {
       idMap.set('campaigns', record.id, existing.id)
-      if (existing.endedAt != null && data.endedAt == null) toSettle.push(existing)
+      if (existing.endedAt != null && data.endedAt == null) {
+        toSettle.push(existing)
+        log(
+          'Kept a campaign that has ended here: its end options settle the loans of the archive, which has it running',
+          {
+            existingId: existing.id,
+          },
+        )
+      }
       continue
     }
 
-    const scope = scopes.filter(row => row.campaignId === record.id)
-    const territoryIds = scope.flatMap(row => idMap.getOptional('territories', row.territoryId) ?? [])
+    const scope = scopes.get(record.id) ?? []
+    const territoryIds = scope.flatMap(id => idMap.getOptional('territories', id) ?? [])
     const missing = scope.length - territoryIds.length
     const scopeLost = missing > 0 && territoryIds.length === 0
     const reason = scopeLost ? 'none of its territories came back' : await reasonToStop(db, congregationId, data)
