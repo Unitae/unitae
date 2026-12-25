@@ -4,7 +4,23 @@ The publishers module manages congregation member profiles, organizes them into 
 
 ## Publisher Profiles
 
-A **publisher** is a congregation member who participates in field ministry. The Publishers list also shows ministry-school students: people who are part of the congregation and can be assigned to program parts but aren't yet declared publishers. Publishers and students share the same profile shape; the only difference is the *Publisher* status flag.
+A **publisher** is a congregation member who participates in field ministry. The module also keeps **ministry-school students**: people who are part of the congregation and can be given meeting parts, but are not publishers yet. They have a list of their own, **Students**, beside the active, inactive and left publishers.
+
+### Publisher or student
+
+The first choice on the form, when creating someone and on their edit page, says which of three kinds they are:
+
+| Kind | Meeting parts | Activity reports and territories | Appointment, anointed, pioneer service |
+|---|---|---|---|
+| **Ministry-school student** | Yes | No | No |
+| **Unbaptized publisher** | Yes | Yes | No |
+| **Baptized publisher** | Yes | Yes | Yes |
+
+- A baptized publisher needs a **baptism date**, even an approximate one. A publisher without one counts as unbaptized: the list and the record show an **Unbaptized** tag, and the list can be filtered by baptism.
+- A **baptized publisher does not become a student again**. Someone who is no longer one of Jehovah's Witnesses is marked as having left the congregation; Unitae does not record why.
+- A baptism recorded by mistake is corrected by choosing **Unbaptized publisher**, once any appointment, the anointed mark and every pioneer enrolment have been removed.
+- An unbaptized publisher can go back to being a student once every territory they hold is returned and any pioneer enrolment left on an older record is deleted. Their past reports are kept, and so is their group, though groups only list publishers.
+- Switching between student and publisher takes the *Can mark publishers left, returned, active, inactive, publisher or student* permission, and nobody can switch themselves. Recording a baptism only takes the right to edit publishers.
 
 A publisher does not need a login. You can create a publisher profile without any login: they appear in attribution dropdowns, group rosters, and activity reports the same way. You can still record a contact email on the profile without giving them a sign-in account, and add a login later from the profile if they need one.
 
@@ -45,11 +61,13 @@ The publisher profile displays the list of territories currently assigned to the
 
 ## Pioneer service
 
-Pioneers are managed from the **Pioneer service** section of the publisher's edit page, not from a type dropdown, so a publisher's type and their real appointments always stay in sync. There are two ways a publisher serves as a pioneer.
+Only a **baptized publisher** serves as a pioneer: nobody else can be enrolled, from their record or from a monthly report. On an older record without a baptism date, an enrolment can still be stopped or removed.
+
+Pioneers are managed from the **Pioneer service** section of the publisher's record, not from a type dropdown, so a publisher's type and their real appointments always stay in sync. There are two ways a publisher serves as a pioneer.
 
 ### Standing appointment
 
-A lasting appointment: **regular pioneer**, **special pioneer**, **missionary**, or **continuous auxiliary pioneer**. You choose the type and the start month, and the appointment runs until you close it. While it's active, the publisher's type reflects it and the section shows the appointment read-only with a **Close** control (you pick the closing month). Closing it returns the publisher to *Publisher*.
+A lasting appointment: **regular pioneer**, **special pioneer**, **missionary**, or **continuous auxiliary pioneer**. You choose the type and the start month, and the appointment runs until you stop it. While it's active, the publisher's type reflects it and the section shows it with **Correct** and **Stop the service** (you pick the last month). Stopping it returns the publisher to *Publisher*.
 
 The **continuous auxiliary pioneer** option only appears when your congregation has enabled it in [Settings → Publishers](settings.md#publishers). Some congregations use a standing auxiliary status, others only the month-to-month form below.
 
@@ -95,9 +113,11 @@ Groups help organize field service and track activity at the group level.
 Publishers (and ministry-school students) have four independent lifecycle states:
 
 - **Present**: the default. Appears in selectors, attribution dropdowns, group rosters, and activity prompts.
-- **Inactive**: the publisher is still in the congregation but has reported "did not preach" for six consecutive monthly activity reports. They keep their group membership, role assignments, and full visibility for elders and managers, but they are hidden from the public-facing display board (group rosters and pioneer lists) and excluded from the active-publisher count in stats. The flag is set automatically when the sixth consecutive missed-preach report is filed, and is reviewed whenever a report says they preached, with or without hours: inactivity means six months in a row without preaching, so a report for a month in the six months before the inactive month or later (entered late, corrected, or simply the next one) moves the inactive month to the seventh month after their latest report where they preached, or clears the flag when that month is still to come. An older report leaves the flag alone. A publisher manager can also set it by hand (e.g. for a publisher who moved or is on long-term illness leave), with **Mark as inactive** and **Mark as active** on the publisher view or edit page. **Mark as inactive** asks from which month, the current one by default, so inactivity years old can be recorded when a congregation starts with Unitae; the S-1 counts the publisher as inactive from that month. The month is refused when it is in the future, less than seven months after the person's baptism (they are active in the month they are baptized, and six months without preaching come before the inactive month), before their birth, or less than seven months after a report saying they preached; the refusal names the earliest month allowed. Once inactive, **Change the month of inactivity** corrects it; the audit log records the change. An amber **Inactive** badge appears next to the publisher's name while this state is active. *Note*: a missing monthly report does not count toward the streak. Only an explicit "did not preach" entry filed by the elder does.
+- **Inactive**: the publisher is still in the congregation but has reported "did not preach" for six consecutive monthly activity reports. They keep their group membership, role assignments, and full visibility for elders and managers, but they are hidden from the public-facing display board (group rosters and pioneer lists) and excluded from the active-publisher count in stats. The flag is set automatically when the sixth consecutive missed-preach report is filed, and is reviewed whenever a report says they preached, with or without hours: inactivity means six months in a row without preaching, so a report for a month in the six months before the inactive month or later (entered late, corrected, or simply the next one) moves the inactive month to the seventh month after their latest report where they preached, or clears the flag when that month is still to come. An older report leaves the flag alone. A publisher manager can also set it by hand (e.g. for a publisher who moved or is on long-term illness leave), with **Mark as inactive** and **Mark as active** in the **…** menu of the publisher's record. **Mark as inactive** asks from which month, the current one by default, so inactivity years old can be recorded when a congregation starts with Unitae; the S-1 counts the publisher as inactive from that month. The month is refused when it is in the future, less than seven months after the person's baptism (they are active in the month they are baptized, and six months without preaching come before the inactive month), before their birth, or less than seven months after a report saying they preached; the refusal names the earliest month allowed. Once inactive, **Change the month of inactivity** corrects it; the audit log records the change. An amber **Inactive** badge appears next to the publisher's name while this state is active. *Note*: a missing monthly report does not count toward the streak. Only an explicit "did not preach" entry filed by the elder does.
 - **Left**: marks the person as no longer part of the congregation. They disappear from publisher-facing lists and the system stops asking for their monthly activity. Past data (attributions, activity reports, group history) is preserved untouched. Reversible: marking them as returned brings everything back as it was, except that after more than a year away the return date becomes their arrival date.
 - **Anonymized**: a permanent scrub. Name, contact details and emergency contacts are erased from the record, while activity reports are kept without a name for congregation statistics. Irreversible.
+
+The publishers list has four views: **Active**, **Inactive**, **Students** and **Left**. Students are never shown as inactive, since they file no reports; an inactive publisher who becomes a student is inactive again if they go back to being a publisher. A student can be marked as left like anyone else, and is then listed under **Left**.
 
 Inactive and left are orthogonal: a publisher can technically be both, though the UI only surfaces the "left" controls in that case. On return, the previous inactive flag is preserved.
 

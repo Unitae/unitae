@@ -60,14 +60,14 @@ interface ActivityRow {
  *   - `leftAt` and `inactiveAt` are orthogonal — both can be non-null at once.
  *     The evaluator no-ops when `leftAt != null`; we never auto-flip inactive
  *     on a member who has left.
- *   - `setMemberLeft`, `make-student`, and `togglePublisherStatus` do NOT
+ *   - leaving, and becoming a student on the edit form, do NOT
  *     clear `inactiveAt`. Rationale: if the member returns later (via
  *     `mark-as-returned` or a re-promotion to publisher), restoring their
  *     prior inactive state preserves history. A subsequent preached report will
  *     clear it through the normal path.
- *   - The UI subordinates inactive to left: the `LifecycleAction` component
- *     in `publisher.tsx` only renders `InactiveToggle` when
- *     `leftAt == null && isPublisher == true`. A left-and-inactive member
+ *   - The UI subordinates inactive to left: the record's “…” menu
+ *     (`RecordActions.tsx`) only offers the inactivity actions when
+ *     `leftAt == null && isPublisher`. A left-and-inactive member
  *     shows no inactive UI; on return, the badge resurfaces automatically.
  */
 export async function evaluateInactiveStatus(

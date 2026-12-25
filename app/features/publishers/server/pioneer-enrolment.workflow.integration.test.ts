@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { PublisherType } from '~/shared/types/publisher-type'
 import { standingTypeFromEnrolments } from '../model/pioneer-enrolment'
+import { PIONEER_ENROLMENT_CONFLICT } from './pioneer-enrolment.aggregate'
 import {
   endOngoingEnrolmentsOfType,
   endPioneerEnrolment,
@@ -358,5 +359,28 @@ describe('pioneer-enrolment workflow (integration)', () => {
     expect(closed).toEqual({ closed: 2, skippedFutureDated: expect.any(Number) })
     expect(await pioneerRoleAttached(a)).toBe(false)
     expect(await pioneerRoleAttached(b)).toBe(false)
+  })
+
+  // Only a baptized publisher serves as a pioneer; an older record without a date can still have its enrolment ended.
+  it('refuses to enrol someone unbaptized or to correct their enrolment, but lets it be stopped and removed', async () => {
+    const memberId = await makePublisher(`Unbaptized-${ts}`)
+    const start = { type: PublisherType.PionnierPermanant, startMonth: 8, startYear: 2025 }
+    const enrolment = await withScope(congId, tx => enrolPioneer(tx, memberId, congId, 1, start))
+    await testDb.member.update({ where: { id: memberId }, data: { baptismDate: null } })
+
+    const refused = { message: PIONEER_ENROLMENT_CONFLICT.notBaptized }
+    await expect(
+      withScope(congId, tx => enrolPioneer(tx, memberId, congId, 1, { ...start, startYear: 2028 })),
+    ).rejects.toMatchObject(refused)
+    await expect(
+      withScope(congId, tx => updatePioneerEnrolment(tx, enrolment.id, congId, 1, { ...start, startMonth: 9 })),
+    ).rejects.toMatchObject(refused)
+
+    const stopped = await withScope(congId, tx =>
+      endPioneerEnrolment(tx, enrolment.id, congId, 1, { endMonth: 10, endYear: 2025 }),
+    )
+    expect(stopped.endYear).toBe(2025)
+    await withScope(congId, tx => removePioneerEnrolment(tx, enrolment.id, congId, 1))
+    expect(await testDb.pioneerEnrolment.count({ where: { memberId } })).toBe(0)
   })
 })

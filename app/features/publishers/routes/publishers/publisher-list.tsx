@@ -166,7 +166,11 @@ export default function PublisherListPage({ loaderData }: Route.ComponentProps) 
 function ListEmpty({ filters }: { filters: PublisherListFilters }) {
   if (hasNarrowingFilters(filters)) {
     const searchOnly =
-      filters.search !== '' && filters.groupIds.length === 0 && !filters.noGroup && filters.privilege == null
+      filters.search !== '' &&
+      filters.groupIds.length === 0 &&
+      !filters.noGroup &&
+      filters.privilege == null &&
+      filters.baptism == null
     return (
       <EmptyState
         icon={Users}
@@ -185,6 +189,15 @@ function ListEmpty({ filters }: { filters: PublisherListFilters }) {
         icon={UserMinus}
         title={m.publishers_former_empty_title()}
         description={m.publishers_former_empty_description()}
+      />
+    )
+  }
+  if (filters.status === 'student') {
+    return (
+      <EmptyState
+        icon={Users}
+        title={m.publishers_status_empty_students_title()}
+        description={m.publishers_status_empty_students_description()}
       />
     )
   }

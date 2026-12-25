@@ -17,8 +17,8 @@ These roles ship with every congregation. Most are identity roles: the system as
 | Ministry-school students | Someone in the list who is not marked as a publisher                             |
 | Publishers           | Anyone marked as a publisher                                                         |
 | Baptized             | Publishers with a baptism date                                                       |
-| Brothers             | Anyone with a baptism date whose record is marked male, publisher or not            |
-| Sisters              | Anyone with a baptism date whose record is marked female, publisher or not          |
+| Brothers             | Baptized publishers whose record is marked male                                      |
+| Sisters              | Baptized publishers whose record is marked female                                    |
 | Anointed             | Baptized publishers marked as anointed                                               |
 | Elders               | Baptized men appointed as elders                                                     |
 | Ministerial servants | Baptized men appointed as ministerial servants                                       |
@@ -26,8 +26,8 @@ These roles ship with every congregation. Most are identity roles: the system as
 
 A few things worth noting about how membership is computed:
 
-- **Brothers and Sisters** are not limited to publishers. A baptized person who is not yet in the publisher list still counts.
-- **Members** and **Ministry-school students** let you address people who are in the congregation's list but not yet declared publishers. A ministry-school student can be given a part without first being marked as a publisher.
+- **Brothers and Sisters** are baptized publishers. A student or an unbaptized publisher is in neither, whatever their record says about being a brother or a sister.
+- **Members** and **Ministry-school students** let you address people who are not publishers yet. A ministry-school student can be given a part without being a publisher. Which one someone is, is chosen on their edit page: see [Publishers](./publishers.md#publisher-or-student).
 - When someone is **marked as left** the congregation, every identity role is removed automatically. When they return, the roles come back from their stored record.
 
 Two more built-in roles are granted by hand, not from the record:

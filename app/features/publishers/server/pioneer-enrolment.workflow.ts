@@ -1,5 +1,6 @@
 import type { PioneerEnrolment } from '~/database/generated/client'
 import { syncBuiltInRoleAssignments } from '~/shared/domain/built-in-roles.server'
+import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { PublisherType } from '~/shared/types/publisher-type'
 import {
@@ -7,6 +8,7 @@ import {
   deleteEnrolment,
   type OpenEnrolmentParams,
   openEnrolment,
+  PIONEER_ENROLMENT_CONFLICT,
   type UpdateEnrolmentParams,
   updateEnrolment,
 } from './pioneer-enrolment.aggregate'
@@ -30,6 +32,24 @@ function _syncMemberRoles(
   return syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)
 }
 
+/**
+ * Only a baptized publisher serves as a pioneer. Checked when a manager enrols someone or corrects an enrolment, not in
+ * the aggregate: the backfill turns past reports into enrolments whatever the record says, and an enrolment on a record
+ * without a baptism date must still be stopped or removed.
+ */
+async function _requireBaptized(
+  db: TransactionClient,
+  member: { id: number } | { enrolmentId: number },
+  congregationId: number,
+) {
+  const of = 'id' in member ? { id: member.id } : { pioneerEnrolments: { some: { id: member.enrolmentId } } }
+  const unbaptized = await db.member.findFirst({
+    where: { ...of, congregationId, OR: [{ baptismDate: null }, { isPublisher: false }] },
+    select: { id: true },
+  })
+  if (unbaptized) throw new ConflictError(PIONEER_ENROLMENT_CONFLICT.notBaptized)
+}
+
 export async function enrolPioneer(
   db: TransactionClient,
   memberId: number,
@@ -37,6 +57,7 @@ export async function enrolPioneer(
   actorId: number,
   params: OpenEnrolmentParams,
 ): Promise<PioneerEnrolment> {
+  await _requireBaptized(db, { id: memberId }, congregationId)
   const enrolment = await openEnrolment(db, memberId, congregationId, actorId, params)
   await _syncMemberRoles(db, memberId, congregationId, actorId)
   return enrolment
@@ -65,6 +86,7 @@ export async function updatePioneerEnrolment(
   actorId: number,
   params: UpdateEnrolmentParams,
 ): Promise<PioneerEnrolment> {
+  await _requireBaptized(db, { enrolmentId }, congregationId)
   const enrolment = await updateEnrolment(db, enrolmentId, congregationId, actorId, params)
   await _syncMemberRoles(db, enrolment.memberId, congregationId, actorId)
   return enrolment

@@ -31,8 +31,19 @@ const { reports, enrolments, stints } = vi.hoisted(() => ({
 }))
 
 const PUBLISHERS = new Map([
-  [41, { id: 41, firstname: 'Own', lastname: 'Group', groupId: 9, groupName: 'Sud' }],
-  [42, { id: 42, firstname: 'Other', lastname: 'Group', groupId: 4, groupName: 'Nord' }],
+  [41, { id: 41, firstname: 'Own', lastname: 'Group', groupId: 9, groupName: 'Sud', student: false, baptized: true }],
+  [
+    42,
+    { id: 42, firstname: 'Other', lastname: 'Group', groupId: 4, groupName: 'Nord', student: false, baptized: true },
+  ],
+  [
+    43,
+    { id: 43, firstname: 'Not', lastname: 'Baptized', groupId: 4, groupName: 'Nord', student: false, baptized: false },
+  ],
+  [
+    44,
+    { id: 44, firstname: 'Now', lastname: 'Student', groupId: 4, groupName: 'Nord', student: true, baptized: false },
+  ],
 ])
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -287,5 +298,64 @@ describe('the goal of an auxiliary month taken without an enrolment', () => {
 
     expect(reportOf(42)?.type).toBe('PionnierAuxiliaires')
     expect(stints).toEqual([])
+  })
+})
+
+describe('the report of a publisher who is not baptized', () => {
+  it('files their month as a publisher', async () => {
+    await submit(SECRETARY, { publisherId: '43', type: 'Normal', hours: '0', preached: 'on' })
+    expect([...reports.values()]).toMatchObject([{ publisherId: 43, type: 'Normal' }])
+  })
+
+  it('refuses a pioneer month, filing and enrolling nothing', async () => {
+    const response = await submit(MANAGER, {
+      publisherId: '43',
+      type: 'PionnierAuxiliaires',
+      hours: '15',
+      monthlyGoal: '15',
+    })
+    expect(response.status).toBe(409)
+    expect(reports.size).toBe(0)
+    expect(stints).toEqual([])
+  })
+
+  it('still files the month of someone already enrolled on an older record', async () => {
+    enrolments.set(43, { type: 'PionnierPermanant', goal: 50 })
+    const saved = await submit(SECRETARY, { publisherId: '43', type: 'Normal', hours: '50' })
+    expect(saved.status).toBe(200)
+    expect(reportOf(43)).toMatchObject({ type: 'PionnierPermanant', hours: 50 })
+  })
+
+  it('corrects an auxiliary report already filed, without enrolling them', async () => {
+    reports.set(1, {
+      id: 1,
+      publisherId: 43,
+      month: 9,
+      year: 2026,
+      type: 'PionnierAuxiliaires',
+      hours: 12,
+      creditHours: null,
+    })
+    expect((await open(43, MANAGER)).body.canSetAuxiliaryGoal).toBe(false)
+    const saved = await submit(MANAGER, {
+      publisherId: '43',
+      type: 'PionnierAuxiliaires',
+      hours: '15',
+      monthlyGoal: '15',
+    })
+    expect(saved.status).toBe(200)
+    expect(reportOf(43)).toMatchObject({ type: 'PionnierAuxiliaires', hours: 15 })
+    expect(stints).toEqual([])
+  })
+
+  it('refuses a new report for a student, and still corrects one from when they were a publisher', async () => {
+    const refused = await submit(SECRETARY, { publisherId: '44', type: 'Normal', hours: '0', preached: 'on' })
+    expect(refused.status).toBe(409)
+    expect(reportOf(44)).toBeUndefined()
+
+    reports.set(1, { id: 1, publisherId: 44, month: 9, year: 2026, type: 'Normal', hours: 0, creditHours: null })
+    const saved = await submit(SECRETARY, { publisherId: '44', type: 'Normal', hours: '3' })
+    expect(saved.status).toBe(200)
+    expect(reportOf(44)).toMatchObject({ hours: 3 })
   })
 })

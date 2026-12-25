@@ -67,6 +67,8 @@ export type MemberFormFields = {
   email: string
   /** When the person arrived in the congregation; left out, the stored date is kept. */
   arrivedAt?: string | null
+  /** Left out, a new person is a publisher and an existing one stays as they are. */
+  isPublisher?: boolean
 }
 
 export function memberDataFromForm(params: MemberFormFields) {
@@ -81,6 +83,7 @@ export function memberDataFromForm(params: MemberFormFields) {
     isHelder: params.isHelder,
     isServant: params.isServant,
     isAnointed: params.isAnointed,
+    ...(params.isPublisher !== undefined && { isPublisher: params.isPublisher }),
     publisherGroupId: Number.isNaN(params.groupId) ? null : params.groupId,
     address: params.address,
     phone: params.phone,

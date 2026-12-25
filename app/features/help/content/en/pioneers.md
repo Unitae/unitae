@@ -10,7 +10,7 @@ related: field-service-reports, activity-exports
 order: 2
 ---
 
-A pioneer is enrolled on their record, for one month or with no end date. Their reports are then compared with their goal, across the service year, from September to August.
+A pioneer is a baptized publisher, enrolled on their record, for one month or with no end date. Their reports are then compared with their goal, across the service year, from September to August.
 
 ## Enrolling a pioneer
 
@@ -25,7 +25,7 @@ With the right to edit publishers:
 
 **Continuous auxiliary pioneer** only shows if the congregation offers it, in **Settings › Publishers**.
 
-To end a service, click **Stop the service** and choose its last month: their months of service stay in their history. An enrolment made by mistake is removed with **Delete the enrolment…**, as if it had never existed.
+To end a service, click **Stop the service** and choose its last month: their months of service stay in their history. An enrolment made by mistake is removed with **Delete the enrollment…**, as if it had never existed.
 
 ## Following the hours
 

@@ -21,6 +21,7 @@ const ACTIVE: PublisherListFilters = {
   groupIds: [],
   noGroup: false,
   privilege: null,
+  baptism: null,
   status: 'active',
   sort: 'name',
 }
@@ -65,7 +66,6 @@ describe('publisherListWhere', () => {
       }),
     ).toEqual({
       congregationId: 1,
-      isPublisher: true,
       leftAt: { not: null },
       anonymizedAt: null,
       publisherGroupId: { in: [2] },
@@ -76,10 +76,26 @@ describe('publisherListWhere', () => {
       ],
     })
     expect(publisherListWhere(1, { ...ACTIVE, privilege: 'elder', status: 'inactive' })).toMatchObject({
+      isPublisher: true,
       leftAt: null,
       inactiveAt: { not: null },
       isHelder: true,
     })
+  })
+
+  it('lists the students apart, and those who left whatever they were', () => {
+    expect(publisherListWhere(1, { ...ACTIVE, status: 'student' })).toEqual({
+      congregationId: 1,
+      isPublisher: false,
+      leftAt: null,
+      anonymizedAt: null,
+    })
+    expect(publisherListWhere(1, { ...ACTIVE, status: 'left' })).not.toHaveProperty('isPublisher')
+  })
+
+  it('narrows to baptized or unbaptized publishers', () => {
+    expect(publisherListWhere(1, { ...ACTIVE, baptism: 'unbaptized' })).toMatchObject({ baptismDate: null })
+    expect(publisherListWhere(1, { ...ACTIVE, baptism: 'baptized' })).toMatchObject({ baptismDate: { not: null } })
   })
 
   it('keeps those in no group, alone or beside chosen groups, without touching the name search', () => {
@@ -102,6 +118,8 @@ describe('listPublishers', () => {
     firstname: 'Élodie',
     lastname: 'Martin',
     isMale: false,
+    isPublisher: true,
+    baptismDate: null,
     isHelder: false,
     isServant: false,
     leftAt: null,
@@ -127,6 +145,7 @@ describe('listPublishers', () => {
         lastname: 'Martin',
         isMale: false,
         group: { id: 2, name: 'Groupe 1' },
+        kind: 'unbaptized',
         privileges: ['auxiliary-pioneer'],
         leftAt: null,
         lastAssignment: { partName: 'Lecture de la Bible', date: new Date(2026, 9, 29) },
@@ -148,8 +167,9 @@ describe('listPublishers', () => {
 })
 
 describe('countPublishersByStatus', () => {
-  it('counts each list (active, inactive, left) under the same search, groups and privilege', async () => {
+  it('counts each list under the same search, groups and privilege', async () => {
     vi.mocked(db.member.count).mockImplementation((({ where }: { where: Record<string, unknown> }) => {
+      if (where.isPublisher === false) return Promise.resolve(2)
       if (where.inactiveAt === null) return Promise.resolve(41)
       if (where.leftAt === null) return Promise.resolve(3)
       return Promise.resolve(6)
@@ -162,7 +182,7 @@ describe('countPublishersByStatus', () => {
       status: 'left',
     })
 
-    expect(counts).toEqual({ active: 41, inactive: 3, left: 6 })
+    expect(counts).toEqual({ active: 41, inactive: 3, student: 2, left: 6 })
     for (const [args] of vi.mocked(db.member.count).mock.calls) {
       expect(args?.where).toMatchObject({ congregationId: 1, isHelder: true, OR: expect.any(Array) })
     }

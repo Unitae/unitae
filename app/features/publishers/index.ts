@@ -4,6 +4,8 @@ export { type ActivityMonth, formatActivityMonth, reportWindow } from './model/a
 export { canEnterPublishersArea } from './model/area-access'
 export { canRecordAnyActivity } from './model/group-activity-access'
 
+export { PERSON_KINDS, type PersonKind } from './model/person-kind'
+
 export {
   coversMonth,
   type EnrolmentPeriod,
@@ -29,3 +31,5 @@ export type {
   PioneerAuxiliaryRow,
 } from './model/pioneer-roster.type'
 export { type PioneerEnrolmentInput, pioneerEnrolmentSchema } from './schemas/pioneer-enrolment.schema'
+export { calendarDay, hasBaptismDate } from './schemas/publisher.schema'
+export { PersonKindField } from './ui/PersonKindField'

@@ -98,7 +98,6 @@ export default [
           route('edit', 'features/settings/routes/legacy.tsx', { id: 'settings-legacy-user-edit' }),
           route('export-data', 'features/settings/routes/users/export-data.tsx'),
           route('anonymize', 'features/settings/routes/users/anonymize.tsx'),
-          route('make-publisher', 'features/settings/routes/users/make-publisher.tsx'),
           route('add-to-congregation', 'features/settings/routes/users/add-to-congregation.tsx'),
           route('delete-account', 'features/settings/routes/users/delete-account.tsx'),
           route('reset-2fa', 'features/settings/routes/users/reset-2fa.tsx'),
@@ -160,8 +159,6 @@ export default [
         route('mark-as-returned', 'features/publishers/routes/publishers/mark-as-returned.tsx'),
         route('mark-as-inactive', 'features/publishers/routes/publishers/mark-as-inactive.tsx'),
         route('mark-as-active', 'features/publishers/routes/publishers/mark-as-active.tsx'),
-        route('make-publisher', 'features/publishers/routes/publishers/make-publisher.tsx'),
-        route('make-student', 'features/publishers/routes/publishers/make-student.tsx'),
       ]),
       ...prefix('activity', [
         layout('features/publishers/routes/activity/_layout.tsx', [

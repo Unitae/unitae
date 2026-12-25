@@ -57,7 +57,7 @@ See [Territories](territories.md) for details.
 Track publisher profiles, organize them into groups, and record field service activity. Profiles are the system's representation of the people in the congregation; logins (with email and password) are a separate, optional layer — you can keep an offline publisher in the system without giving them an account, and you can give a circuit overseer a login without making them a congregation member.
 
 - **Profiles** — Personal information, publisher type (publisher, auxiliary pioneer, regular pioneer, etc.), appointment status
-- **Ministry-school students** — People who attend the school but aren't yet declared publishers appear in the same list and can be assigned to program parts
+- **Ministry-school students** — People who attend the school but aren't yet publishers have their own list beside the publishers and can be assigned to program parts
 - **Field service groups** — Organize publishers into groups, each with a group overseer and an assistant
 - **Activity tracking** — Monthly records of hours, studies, and pioneer service, under a dedicated _Activity_ area with _Publishers_ and _Pioneers_ tabs
 - **Pioneer activity monitoring** — A service-year roster that measures each pioneer against a prorated hours goal, sorts them by risk (on track / at risk / behind), flags overdue reports, and surfaces pace, trend, projection, and "hours needed to finish" on the publisher's own profile — with an at-risk-pioneers widget on the dashboard and editable per-year goals in settings

@@ -2,12 +2,15 @@ import { Avatar, Status, Tag } from '@unitae/ui'
 import { Mail, MessageSquare, Phone } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { personKindOf } from '~/features/publishers/model/person-kind'
 import type { PublisherRecord } from '~/features/publishers/server/publisher-record.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatPersonName } from '~/shared/utils/format-person-name'
+
+import { personKindTag } from './person-kind-labels'
 
 /** The person: their initials, their name, and what they are in the congregation, as quiet tags. */
 export function RecordHeader({
@@ -21,12 +24,10 @@ export function RecordHeader({
   help?: ReactNode
 }) {
   const name = formatPersonName(record)
+  const kind = personKindOf(record)
   const tags = [
-    record.isPublisher
-      ? null
-      : record.isMale === false
-        ? m.publishers_record_not_publisher_f()
-        : m.publishers_record_not_publisher(),
+    // Someone who left may be anonymised, without a date left to read: only a student is told apart then.
+    kind === 'student' || record.leftAt == null ? personKindTag(kind, record.isMale) : null,
     record.leftAt
       ? record.isMale === false
         ? m.publishers_record_left_tag_f()
@@ -63,7 +64,7 @@ interface StatusNoteProps {
   anonymisedOn: Date | null
 }
 
-/** What the person's status means, and what will change it: inactive, gone, or not yet a publisher. */
+/** What the person's status means, and what will change it: gone, a student, or inactive. */
 export function RecordStatusNote({ record, timeZone, anonymisedOn }: StatusNoteProps) {
   const locale = getLocale()
   const day = (date: Date) =>
@@ -75,6 +76,10 @@ export function RecordStatusNote({ record, timeZone, anonymisedOn }: StatusNoteP
         {anonymisedOn && m.publishers_record_left_anonymised({ date: day(anonymisedOn) })}
       </Note>
     )
+  }
+  // Before the inactivity, kept on record for the day they are a publisher again.
+  if (!record.isPublisher) {
+    return <Note>{m.publishers_record_student_note()}</Note>
   }
   if (record.inactiveSince) {
     // The month the S-1 counts from, read on the server: the instant stored may fall on another day in this zone.
@@ -92,9 +97,6 @@ export function RecordStatusNote({ record, timeZone, anonymisedOn }: StatusNoteP
         {m.publishers_record_inactive_note()}
       </Note>
     )
-  }
-  if (!record.isPublisher) {
-    return <Note>{m.publishers_record_not_publisher_note()}</Note>
   }
   return null
 }

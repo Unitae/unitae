@@ -1,7 +1,8 @@
 import * as m from '~/i18n/paraglide/messages'
-import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
+import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
+import { type PersonKind, type PersonKindRefusal, personKindOf, personKindRefusal } from '../model/person-kind'
 import { GROUP_LISTING_SELECT, type GroupListing } from './group-listing.server'
 import { MEMBER_IDENTITY_SELECT, type MemberIdentityFlags } from './member-identity'
 
@@ -65,6 +66,62 @@ export async function _checkGroupMove(
     throw new ConflictError(m.groups_members_error_leads_group({ person: formatPersonName(member), name: led.name }))
   }
   return member
+}
+
+const KIND_REFUSAL: Record<PersonKindRefusal, () => string> = {
+  'baptized-to-student': m.publishers_form_kind_error_baptized_student,
+  appointed: m.publishers_form_kind_error_appointed,
+  pioneer: m.publishers_form_kind_error_pioneer,
+  territory: m.publishers_form_kind_error_territory,
+  'territory-paused': m.publishers_form_kind_error_territory_paused,
+}
+
+/** Refuses, with a ValidationError on `kind` saying why, a change of kind the person's record does not allow. */
+export async function _checkKindChange(
+  db: TransactionClient,
+  memberId: number,
+  congregationId: number,
+  before: MemberIdentityFlags,
+  next: PersonKind,
+): Promise<void> {
+  if (next === personKindOf(before) || next === 'baptized') return
+  const enrolments = await db.pioneerEnrolment.count({ where: { memberId, congregationId } })
+  // Paused ones included: a campaign gives them back to whoever holds them.
+  const held = await db.attribution.findMany({
+    where: { publisherId: memberId, congregationId, endDate: null },
+    select: { pausedAt: true },
+  })
+  const paused = held.length > 0 && held.every(attribution => attribution.pausedAt != null)
+  const refusal = personKindRefusal(before, next, {
+    pioneerService: enrolments > 0,
+    territory: paused ? 'paused' : held.length > 0 ? 'out' : null,
+  })
+  if (refusal != null) throw new ValidationError('kind', KIND_REFUSAL[refusal]())
+}
+
+/**
+ * The form always posts a kind, so a page opened before someone else changed it would put the old one back. `opened` is
+ * the kind the page showed when it was loaded.
+ */
+export async function requireKindUnchangedSince(
+  db: TransactionClient,
+  memberId: number,
+  congregationId: number,
+  opened: PersonKind | undefined,
+): Promise<void> {
+  const now = await _loadMemberIdentity(db, memberId, congregationId)
+  if (opened !== personKindOf(now)) throw new ValidationError('kind', m.publishers_form_kind_error_changed())
+}
+
+/** For someone without the right to change a publisher's status, over anyone or over themselves: refuses to change it. */
+export async function requireSamePublisherStatus(
+  db: TransactionClient,
+  memberId: number,
+  congregationId: number,
+  isPublisher: boolean,
+): Promise<void> {
+  const before = await _loadMemberIdentity(db, memberId, congregationId)
+  if (before.isPublisher !== isPublisher) throw new ValidationError('kind', m.publishers_form_kind_note_rights())
 }
 
 // PublisherGroup.responsibleId is a required unique FK — we cannot null it. The admin must

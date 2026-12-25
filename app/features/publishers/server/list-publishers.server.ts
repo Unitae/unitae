@@ -6,7 +6,12 @@ import {
   type LastAssignment,
   type NextAbsence,
 } from '~/features/events/index.server'
-import type { Privilege, PublisherListFilters } from '~/features/publishers/model/publisher-list-filters'
+import { type PersonKind, personKindOf } from '~/features/publishers/model/person-kind'
+import {
+  type Privilege,
+  PUBLISHER_STATUSES,
+  type PublisherListFilters,
+} from '~/features/publishers/model/publisher-list-filters'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { CongregationId, MemberId } from '~/shared/types/branded'
 import { PublisherType } from '~/shared/types/publisher-type'
@@ -18,6 +23,7 @@ export interface PublisherListRow {
   /** For the feminine form of the pioneer tags. */
   isMale: boolean | null
   group: { id: number; name: string } | null
+  kind: PersonKind
   privileges: Privilege[]
   leftAt: Date | null
   lastAssignment: LastAssignment | null
@@ -55,9 +61,10 @@ export function privilegesOf(member: PrivilegeSource): Privilege[] {
 }
 
 const STATUS_WHERE = {
-  active: { leftAt: null, inactiveAt: null },
-  inactive: { leftAt: null, inactiveAt: { not: null } },
-  // Anonymised rows have no identity left to show.
+  active: { isPublisher: true, leftAt: null, inactiveAt: null },
+  inactive: { isPublisher: true, leftAt: null, inactiveAt: { not: null } },
+  student: { isPublisher: false, leftAt: null, anonymizedAt: null },
+  // Publishers and students alike. Anonymised rows have no identity left to show.
   left: { leftAt: { not: null }, anonymizedAt: null },
 } satisfies Record<PublisherListFilters['status'], Prisma.MemberWhereInput>
 
@@ -79,10 +86,10 @@ function groupWhere({ groupIds, noGroup }: PublisherListFilters): Prisma.MemberW
 export function publisherListWhere(congregationId: number, filters: PublisherListFilters): Prisma.MemberWhereInput {
   return {
     congregationId,
-    isPublisher: true,
     ...STATUS_WHERE[filters.status],
     ...groupWhere(filters),
     ...privilegeWhere(filters.privilege),
+    ...(filters.baptism != null && { baptismDate: filters.baptism === 'baptized' ? { not: null } : null }),
     ...(filters.search !== ''
       ? {
           OR: [
@@ -94,15 +101,15 @@ export function publisherListWhere(congregationId: number, filters: PublisherLis
   }
 }
 
-/** How many publishers each list holds (active, inactive, left) under the same search, groups and privilege. */
+/** How many people each list holds (active, inactive, students, left) under the same search and filters. */
 export async function countPublishersByStatus(
   db: TransactionClient,
   congregationId: number,
   filters: PublisherListFilters,
 ): Promise<Record<PublisherListFilters['status'], number>> {
   // One query at a time: the transaction client runs one query at a time.
-  const counts: Record<PublisherListFilters['status'], number> = { active: 0, inactive: 0, left: 0 }
-  for (const status of ['active', 'inactive', 'left'] as const) {
+  const counts: Record<PublisherListFilters['status'], number> = { active: 0, inactive: 0, student: 0, left: 0 }
+  for (const status of PUBLISHER_STATUSES) {
     counts[status] = await db.member.count({ where: publisherListWhere(congregationId, { ...filters, status }) })
   }
   return counts
@@ -126,6 +133,8 @@ export async function listPublishers(
       firstname: true,
       lastname: true,
       isMale: true,
+      isPublisher: true,
+      baptismDate: true,
       isHelder: true,
       isServant: true,
       leftAt: true,
@@ -153,6 +162,7 @@ export async function listPublishers(
     lastname: member.lastname,
     isMale: member.isMale,
     group: member.publisherGroup,
+    kind: personKindOf(member),
     privileges: privilegesOf(member),
     leftAt: member.leftAt,
     lastAssignment: lastAssignments.get(member.id as MemberId) ?? null,

@@ -49,14 +49,14 @@ Defined by `BUILT_IN_ROLE_KEYS` in `app/shared/domain/built-in-roles.server.ts`:
 - `ministry-school-student` — a Member who attends but isn't yet a publisher
 - `publisher` — declared field-service publisher
 - `baptized` — publisher with a `baptismDate`
-- `brother` — baptized male (no longer publisher-gated, so a baptized non-publisher counts)
+- `brother` — baptized male. The predicate does not test `isPublisher`: the `member_baptism_requires_publisher` CHECK already keeps a baptism date off anyone who is not a publisher
 - `sister` — baptized female (same)
 - `anointed` — publisher + baptized + `isAnointed`
 - `elder` — baptized male + `isHelder`
 - `assistant-servant` — baptized male + `isServant`
 - `pioneer` — publisher + baptized + `type` is any pioneer type (i.e. not `normal` — permanent, auxiliary, special, or missionary). Compared against the `PublisherType` enum _names_ the Prisma client returns, not the `@map`-ed DB strings
 
-Membership is computed from `Member` flags (`isPublisher`, `type`, `isMale`, `baptismDate`, `isAnointed`, `isHelder`, `isServant`, `leftAt`) by `BUILT_IN_ROLE_PREDICATES`. `memberAggregate` (`app/features/publishers/server/member.aggregate.ts`) calls `syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)` itself after each of its mutations of those fields (creating, editing, toggling publisher, lifecycle changes, anonymising). Code that writes those fields outside the aggregate must call it too: the pioneer enrolment workflow (`pioneer-enrolment.workflow.ts`), the user-account import (`import-user-accounts.server.ts`), and the first-account and congregation registration flows. It diffs the desired vs current `MemberRoleAssignment` rows and audits the change. When `Member.leftAt` is set, every predicate evaluates to `false`, so soft-leaving a member drops every identity role automatically.
+Membership is computed from `Member` flags (`isPublisher`, `type`, `isMale`, `baptismDate`, `isAnointed`, `isHelder`, `isServant`, `leftAt`) by `BUILT_IN_ROLE_PREDICATES`. `memberAggregate` (`app/features/publishers/server/member.aggregate.ts`) calls `syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)` itself after each of its mutations of those fields (creating, editing, which includes switching between student and publisher, lifecycle changes, anonymising). Code that writes those fields outside the aggregate must call it too: the pioneer enrolment workflow (`pioneer-enrolment.workflow.ts`), the user-account import (`import-user-accounts.server.ts`), and the first-account and congregation registration flows. It diffs the desired vs current `MemberRoleAssignment` rows and audits the change. When `Member.leftAt` is set, every predicate evaluates to `false`, so soft-leaving a member drops every identity role automatically.
 
 ### Member lifecycle audit actions
 

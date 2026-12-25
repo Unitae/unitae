@@ -153,6 +153,9 @@ function refusal(error: unknown): { formErrors?: string[]; fieldErrors?: Record<
   if (error instanceof ConflictError && error.message === 'publisher_role_not_allowed') {
     return { fieldErrors: { publisher: [m.attributions_publisher_role_error()] } }
   }
+  if (error instanceof ConflictError && error.message === 'not_a_publisher') {
+    return { fieldErrors: { publisher: [m.attributions_not_publisher_error()] } }
+  }
   if (error instanceof ConflictError) return { formErrors: [(CONFLICTS[error.message] ?? m.error_conflict)()] }
   if (error instanceof ValidationError && FIELD_ERRORS[error.message] != null) {
     return { fieldErrors: { [error.field]: [FIELD_ERRORS[error.message]()] } }
