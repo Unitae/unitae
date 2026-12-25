@@ -5,7 +5,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { getKindAllowedRoleIds } from './territory-kinds.queries'
 
 /**
- * Role gating for territory attribution.
+ * Who may be given a territory: a publisher, never a ministry-school student, holding one of the roles the kind is
+ * reserved for, if any.
  *
  * Deliberately called from `createAttribution` / `updateAttribution` rather than
  * from the aggregate. Those two delegators are the human-initiated path — the
@@ -21,6 +22,12 @@ export async function assertPublisherAllowedForKind(
   publisherId: number,
   congregationId: number,
 ): Promise<void> {
+  const publisher = await db.member.findFirst({
+    where: { id: publisherId, congregationId, isPublisher: true },
+    select: { id: true },
+  })
+  if (publisher == null) throw new ConflictError('not_a_publisher')
+
   const allowedRoleIds = await getKindAllowedRoleIds(db, kindKey, congregationId)
   if (allowedRoleIds.length === 0) return
 

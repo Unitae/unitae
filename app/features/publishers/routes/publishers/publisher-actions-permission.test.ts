@@ -156,19 +156,25 @@ describe('arrival date', () => {
 })
 
 describe('switching between publisher and student', () => {
-  const makeStudent = (permissions: Parameters<typeof routeContext>[0]) =>
+  const makeStudent = (...caller: Parameters<typeof routeContext>) =>
     editPublisher.action({
       request: formRequest('https://unitae.example.test/publishers/42/edit', { ...PUBLISHER_FORM, kind: 'student' }),
       params: { publisherId: '42' },
-      context: routeContext(permissions),
+      context: routeContext(...caller),
     } as never)
 
-  it('takes the right to change a status, on top of editing', async () => {
+  it('takes the right to change a status, on top of editing, and never works on oneself', async () => {
     const refused = await makeStudent([Permission.CanManagePublishers])
     expect(refused).toMatchObject({ init: { status: 400 }, data: { error: { kind: ['not yours to switch'] } } })
     expect(members.get(42)).toEqual({ firstname: 'Jean', lastname: 'Dupont' })
 
-    await respond(() => makeStudent([Permission.CanManagePublishers, Permission.CanManagePublisherLifecycle]))
+    const rights = [Permission.CanManagePublishers, Permission.CanManagePublisherLifecycle]
+    expect(await makeStudent(rights, { member: { id: 42 } }), 'nobody switches themselves').toMatchObject({
+      init: { status: 400 },
+    })
+    expect(members.get(42)).toEqual({ firstname: 'Jean', lastname: 'Dupont' })
+
+    await respond(() => makeStudent(rights))
     expect(members.get(42)).toEqual({ firstname: 'Mallory', lastname: 'Intruder' })
   })
 })

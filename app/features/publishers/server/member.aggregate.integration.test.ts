@@ -78,6 +78,8 @@ afterAll(async () => {
     await tx.userAccount.deleteMany({})
     await tx.member.updateMany({ data: { publisherGroupId: null } })
     await tx.publisherGroup.deleteMany({})
+    await tx.attribution.deleteMany({})
+    await tx.territory.deleteMany({})
     await tx.member.deleteMany({})
     await tx.dataDeletionRecord.deleteMany({})
   })
@@ -228,6 +230,28 @@ describe('member.aggregate — integration', () => {
       const undated = await create({ baptismDate: null })
       await enrol(undated.id)
       expect((await save(undated.id, { baptismDate: null, phone: '0612345678' })).phone).toBe('0612345678')
+    })
+
+    it('refuses as a student someone holding a territory, until it is returned', async () => {
+      const holder = await create({ baptismDate: null })
+      const territory = await testDb.territory.create({
+        data: { number: `Kind-${ts}`, type: 'Classical', notes: '', congregationId: congId },
+      })
+      const held = await testDb.attribution.create({
+        data: {
+          publisherId: holder.id,
+          territoryId: territory.id,
+          startDate: new Date('2026-01-05'),
+          lateDate: new Date('2026-05-05'),
+          notes: '',
+          congregationId: congId,
+        },
+      })
+      const toStudent = () => save(holder.id, { baptismDate: null, isPublisher: false })
+      await expect(toStudent()).rejects.toMatchObject({ field: 'kind' })
+
+      await testDb.attribution.update({ where: { id: held.id }, data: { endDate: new Date('2026-02-05') } })
+      expect((await toStudent()).isPublisher).toBe(false)
     })
 
     it('keeps the status of someone the reader may not switch', async () => {

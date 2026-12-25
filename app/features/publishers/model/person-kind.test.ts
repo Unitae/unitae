@@ -33,38 +33,48 @@ describe('personKindChoices', () => {
 })
 
 describe('personKindRefusal', () => {
+  const nothing = { pioneerService: false, territory: false }
+  const pioneer = { pioneerService: true, territory: false }
+  const territory = { pioneerService: false, territory: true }
+
+  it('refuses as a student a publisher holding a territory, who may still have their baptism corrected', () => {
+    expect(personKindRefusal(unbaptized, 'student', territory)).toBe('territory')
+    expect(personKindRefusal(baptized, 'unbaptized', territory)).toBeNull()
+    expect(personKindRefusal(student, 'unbaptized', territory)).toBeNull()
+  })
+
   it('lets a student become a publisher, and a publisher be baptized', () => {
-    expect(personKindRefusal(student, 'unbaptized', false)).toBeNull()
-    expect(personKindRefusal(student, 'baptized', false)).toBeNull()
-    expect(personKindRefusal(unbaptized, 'baptized', false)).toBeNull()
+    expect(personKindRefusal(student, 'unbaptized', nothing)).toBeNull()
+    expect(personKindRefusal(student, 'baptized', nothing)).toBeNull()
+    expect(personKindRefusal(unbaptized, 'baptized', nothing)).toBeNull()
   })
 
   it('lets an unbaptized publisher become a student', () => {
-    expect(personKindRefusal(unbaptized, 'student', false)).toBeNull()
+    expect(personKindRefusal(unbaptized, 'student', nothing)).toBeNull()
   })
 
   it('refuses a baptized publisher as a student', () => {
-    expect(personKindRefusal(baptized, 'student', false)).toBe('baptized-to-student')
+    expect(personKindRefusal(baptized, 'student', nothing)).toBe('baptized-to-student')
   })
 
   it('corrects a baptism recorded by mistake', () => {
-    expect(personKindRefusal(baptized, 'unbaptized', false)).toBeNull()
+    expect(personKindRefusal(baptized, 'unbaptized', nothing)).toBeNull()
   })
 
   it.each(['isHelder', 'isServant', 'isAnointed'])('refuses to undo the baptism of someone with %s', flag => {
-    expect(personKindRefusal({ ...baptized, [flag]: true }, 'unbaptized', false)).toBe('appointed')
+    expect(personKindRefusal({ ...baptized, [flag]: true }, 'unbaptized', nothing)).toBe('appointed')
   })
 
   it('refuses to undo the baptism of someone with a pioneer service', () => {
-    expect(personKindRefusal(baptized, 'unbaptized', true)).toBe('pioneer')
+    expect(personKindRefusal(baptized, 'unbaptized', pioneer)).toBe('pioneer')
   })
 
   it('refuses as a student a publisher with a pioneer service on an older record', () => {
-    expect(personKindRefusal(unbaptized, 'student', true)).toBe('pioneer')
+    expect(personKindRefusal(unbaptized, 'student', pioneer)).toBe('pioneer')
   })
 
   it('leaves an older record that breaks a rule savable while its kind stays', () => {
-    expect(personKindRefusal(unbaptized, 'unbaptized', true)).toBeNull()
-    expect(personKindRefusal({ ...baptized, isHelder: true }, 'baptized', true)).toBeNull()
+    expect(personKindRefusal(unbaptized, 'unbaptized', pioneer)).toBeNull()
+    expect(personKindRefusal({ ...baptized, isHelder: true }, 'baptized', pioneer)).toBeNull()
   })
 })

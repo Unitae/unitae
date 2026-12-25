@@ -139,7 +139,7 @@ Some addresses may not have geographic coordinates yet (for example if the addre
 
 ## Assignments
 
-An **assignment** is when a territory is given to a publisher for a period of time.
+An **assignment** is when a territory is given to a publisher for a period of time. A [ministry-school student](publishers.md#publisher-or-student) cannot receive one.
 
 ### Assignment data
 

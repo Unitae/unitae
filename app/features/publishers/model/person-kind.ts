@@ -18,7 +18,7 @@ export function personKindChoices(current: PersonKind, canSwitchStudent: boolean
   return current === 'unbaptized' && canSwitchStudent ? PERSON_KINDS : ['unbaptized', 'baptized']
 }
 
-export type PersonKindRefusal = 'baptized-to-student' | 'appointed' | 'pioneer'
+export type PersonKindRefusal = 'baptized-to-student' | 'appointed' | 'pioneer' | 'territory'
 
 interface StoredPerson {
   isPublisher: boolean
@@ -31,17 +31,20 @@ interface StoredPerson {
 /**
  * Why the person on record may not become `next`, or null when they may. Only a change of kind is refused: an older
  * record that already breaks a rule can still be saved as it is. Appointments, being anointed and the pioneer service
- * belong to baptized publishers, so they are removed first, knowingly, never by the change of kind itself.
+ * belong to baptized publishers, and territories to publishers, so they are removed or returned first, knowingly,
+ * never by the change of kind itself.
  */
 export function personKindRefusal(
   stored: StoredPerson,
   next: PersonKind,
-  hasPioneerService: boolean,
+  has: { pioneerService: boolean; territory: boolean },
 ): PersonKindRefusal | null {
   const current = personKindOf(stored)
   if (next === current || next === 'baptized') return null
   if (current === 'baptized' && next === 'student') return 'baptized-to-student'
   if (stored.isHelder || stored.isServant || stored.isAnointed) return 'appointed'
   // A student becoming a publisher only gains rights.
-  return hasPioneerService && current !== 'student' ? 'pioneer' : null
+  if (current === 'student') return null
+  if (has.pioneerService) return 'pioneer'
+  return has.territory && next === 'student' ? 'territory' : null
 }

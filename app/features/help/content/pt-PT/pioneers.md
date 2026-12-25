@@ -10,7 +10,7 @@ related: field-service-reports, activity-exports
 order: 2
 ---
 
-Um pioneiro é registado no seu cartão, por um mês ou sem data de fim. Os seus relatórios são depois comparados com o requisito, ao longo do ano de serviço, de setembro a agosto.
+Um pioneiro é um publicador batizado, registado no seu cartão, por um mês ou sem data de fim. Os seus relatórios são depois comparados com o requisito, ao longo do ano de serviço, de setembro a agosto.
 
 ## Registar um pioneiro
 

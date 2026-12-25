@@ -72,6 +72,7 @@ const KIND_REFUSAL: Record<PersonKindRefusal, () => string> = {
   'baptized-to-student': m.publishers_form_kind_error_baptized_student,
   appointed: m.publishers_form_kind_error_appointed,
   pioneer: m.publishers_form_kind_error_pioneer,
+  territory: m.publishers_form_kind_error_territory,
 }
 
 /** Refuses, with a ValidationError on `kind` saying why, a change of kind the person's record does not allow. */
@@ -84,7 +85,9 @@ export async function _checkKindChange(
 ): Promise<void> {
   if (next === personKindOf(before) || next === 'baptized') return
   const enrolments = await db.pioneerEnrolment.count({ where: { memberId, congregationId } })
-  const refusal = personKindRefusal(before, next, enrolments > 0)
+  // Paused ones included: a campaign gives them back to whoever holds them.
+  const territories = await db.attribution.count({ where: { publisherId: memberId, congregationId, endDate: null } })
+  const refusal = personKindRefusal(before, next, { pioneerService: enrolments > 0, territory: territories > 0 })
   if (refusal != null) throw new ValidationError('kind', KIND_REFUSAL[refusal]())
 }
 

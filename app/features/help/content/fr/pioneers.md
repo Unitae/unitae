@@ -10,7 +10,7 @@ related: field-service-reports, activity-exports
 order: 2
 ---
 
-Un pionnier est inscrit sur sa fiche, pour un mois ou sans date de fin. Ses rapports se comparent ensuite à son objectif, sur l’année de service, de septembre à août.
+Un pionnier est un proclamateur baptisé, inscrit sur sa fiche, pour un mois ou sans date de fin. Ses rapports se comparent ensuite à son objectif, sur l’année de service, de septembre à août.
 
 ## Inscrire un pionnier
 

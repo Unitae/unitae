@@ -10,7 +10,7 @@ related: field-service-reports, activity-exports
 order: 2
 ---
 
-A pioneer is enrolled on their record, for one month or with no end date. Their reports are then compared with their goal, across the service year, from September to August.
+A pioneer is a baptized publisher, enrolled on their record, for one month or with no end date. Their reports are then compared with their goal, across the service year, from September to August.
 
 ## Enrolling a pioneer
 

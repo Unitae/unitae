@@ -343,13 +343,19 @@ describe('assertPublisherAllowedForKind', () => {
     })
   })
 
-  it('accepts anyone once the restriction is cleared', async () => {
+  it('accepts any publisher once the restriction is cleared, but no student', async () => {
     await withScope(primaryCongId, tx => setKindAllowedRoles(tx, TerritoryKindKey.Univ, [], primaryCongId, actorId))
 
     await withScope(primaryCongId, async tx => {
       await expect(
         assertPublisherAllowedForKind(tx, TerritoryKindKey.Univ, plainMemberId, primaryCongId),
       ).resolves.toBeUndefined()
+      const student = await tx.member.create({
+        data: { firstname: 'Zoé', lastname: 'Élève', isPublisher: false, congregationId: primaryCongId },
+      })
+      await expect(assertPublisherAllowedForKind(tx, TerritoryKindKey.Univ, student.id, primaryCongId)).rejects.toThrow(
+        'not_a_publisher',
+      )
     })
   })
 })
