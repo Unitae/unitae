@@ -6,7 +6,10 @@ import { commitSession, getSession } from '~/features/authentication/index.serve
 import { getEnrolmentsForMember } from '~/features/publishers/index.server'
 import { toRecordEnrolments } from '~/features/publishers/model/publisher-record'
 import { publisherFormSchema } from '~/features/publishers/schemas/publisher.schema'
-import { requireSamePublisherStatus } from '~/features/publishers/server/member-preconditions.server'
+import {
+  requireKindUnchangedSince,
+  requireSamePublisherStatus,
+} from '~/features/publishers/server/member-preconditions.server'
 import { getPublisherRecord } from '~/features/publishers/server/publisher-record.queries'
 import { updateMember } from '~/features/publishers/server/update-member.server'
 import { periodLabel, serviceLabel } from '~/features/publishers/ui/enrolment-labels'
@@ -76,8 +79,14 @@ export default function EditPublisher({ loaderData, actionData }: Route.Componen
   const { publisher, groups, ledGroup, current, canSwitchStudent } = loaderData
   const { blocker, setDirty } = useUnsavedChanges()
   const [version, setVersion] = useState(0)
+  // « Cancel » starts over from the record: the refusal of what was cancelled goes with it.
+  const [cancelled, setCancelled] = useState<unknown>(null)
   const name = formatPersonName(publisher)
   const record = `/publishers/${publisher.id}/view`
+  const cancel = () => {
+    setCancelled(actionData)
+    setVersion(value => value + 1)
+  }
 
   return (
     <div className="flex flex-col">
@@ -98,7 +107,7 @@ export default function EditPublisher({ loaderData, actionData }: Route.Componen
         ledGroup={ledGroup}
         canSwitchStudent={canSwitchStudent}
         loginEmail={publisher.login?.email}
-        actionData={actionData}
+        actionData={actionData === cancelled ? undefined : actionData}
         onDirtyChange={setDirty}
         after={
           (publisher.baptismDate != null || current != null) && (
@@ -119,7 +128,7 @@ export default function EditPublisher({ loaderData, actionData }: Route.Componen
         }
         actions={
           <>
-            <Button type="button" variant="ghost" onClick={() => setVersion(value => value + 1)}>
+            <Button type="button" variant="ghost" onClick={cancel}>
               {m.common_cancel()}
             </Button>
             <SubmitButton>{m.common_save()}</SubmitButton>
@@ -137,11 +146,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const submission = parseWithZod(await request.formData(), { schema: publisherFormSchema })
   if (submission.status !== 'success') return data(submission.reply(), { status: 400 })
 
-  const { birthDate, baptismDate, arrivedAt, group, email, ...fields } = submission.value
+  const { birthDate, baptismDate, arrivedAt, group, email, openedKind, ...fields } = submission.value
   let user: Awaited<ReturnType<typeof updateMember>>
   try {
     user = await withScopeFromContext(context, async (db, congregationId) => {
       const memberId = requireParamId(params.publisherId, '/publishers')
+      await requireKindUnchangedSince(db, memberId, congregationId, openedKind)
       const canSwitchStudent =
         permissions.has(Permission.CanManagePublisherLifecycle) && currentUser.member?.id !== memberId
       if (!canSwitchStudent) await requireSamePublisherStatus(db, memberId, congregationId, fields.isPublisher)

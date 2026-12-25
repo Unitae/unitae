@@ -21,6 +21,8 @@ export interface ReportPanelMonth {
     lastname: string
     groupId: number | null
     groupName: string | null
+    /** A student files no reports; those from when they were a publisher can still be corrected. */
+    student: boolean
     /** Only a baptized publisher serves as a pioneer. */
     baptized: boolean
   }

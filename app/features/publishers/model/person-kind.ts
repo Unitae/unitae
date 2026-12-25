@@ -9,8 +9,8 @@ export function personKindOf(person: { isPublisher: boolean; baptismDate: Date |
 }
 
 /**
- * The kinds the edit form offers someone of this kind. A baptized publisher never goes back to student: whoever is no
- * longer one of Jehovah's Witnesses has left the congregation. Switching between student and publisher takes the
+ * The kinds the edit form offers someone of this kind. A baptized publisher is not offered student: whoever is no
+ * longer one of Jehovah's Witnesses has left the congregation, and a baptism recorded by mistake is undone first. Switching between student and publisher takes the
  * right to change a publisher's status, which nobody has over their own record.
  */
 export function personKindChoices(current: PersonKind, canSwitchStudent: boolean): readonly PersonKind[] {
@@ -18,7 +18,7 @@ export function personKindChoices(current: PersonKind, canSwitchStudent: boolean
   return current === 'unbaptized' && canSwitchStudent ? PERSON_KINDS : ['unbaptized', 'baptized']
 }
 
-export type PersonKindRefusal = 'baptized-to-student' | 'appointed' | 'pioneer' | 'territory'
+export type PersonKindRefusal = 'baptized-to-student' | 'appointed' | 'pioneer' | 'territory' | 'territory-paused'
 
 interface StoredPerson {
   isPublisher: boolean
@@ -28,17 +28,20 @@ interface StoredPerson {
   isAnointed: boolean
 }
 
+interface HeldByPerson {
+  /** Any enrolment on record, those that ended included. */
+  pioneerService: boolean
+  /** What they still have to return. A paused one has to be resumed before it can be. */
+  territory: 'out' | 'paused' | null
+}
+
 /**
  * Why the person on record may not become `next`, or null when they may. Only a change of kind is refused: an older
  * record that already breaks a rule can still be saved as it is. Appointments, being anointed and the pioneer service
  * belong to baptized publishers, and territories to publishers, so they are removed or returned first, knowingly,
  * never by the change of kind itself.
  */
-export function personKindRefusal(
-  stored: StoredPerson,
-  next: PersonKind,
-  has: { pioneerService: boolean; territory: boolean },
-): PersonKindRefusal | null {
+export function personKindRefusal(stored: StoredPerson, next: PersonKind, has: HeldByPerson): PersonKindRefusal | null {
   const current = personKindOf(stored)
   if (next === current || next === 'baptized') return null
   if (current === 'baptized' && next === 'student') return 'baptized-to-student'
@@ -46,5 +49,6 @@ export function personKindRefusal(
   // A student becoming a publisher only gains rights.
   if (current === 'student') return null
   if (has.pioneerService) return 'pioneer'
-  return has.territory && next === 'student' ? 'territory' : null
+  if (has.territory == null || next !== 'student') return null
+  return has.territory === 'paused' ? 'territory-paused' : 'territory'
 }

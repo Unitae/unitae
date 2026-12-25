@@ -25,7 +25,7 @@ With the right to edit publishers:
 
 **Continuous auxiliary pioneer** only shows if the congregation offers it, in **Settings › Publishers**.
 
-To end a service, click **Stop the service** and choose its last month: their months of service stay in their history. An enrolment made by mistake is removed with **Delete the enrolment…**, as if it had never existed.
+To end a service, click **Stop the service** and choose its last month: their months of service stay in their history. An enrolment made by mistake is removed with **Delete the enrollment…**, as if it had never existed.
 
 ## Following the hours
 

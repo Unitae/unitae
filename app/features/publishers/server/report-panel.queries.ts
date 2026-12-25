@@ -41,6 +41,7 @@ export async function getReportPanelData(
       lastname: member.lastname,
       groupId: member.publisherGroupId,
       groupName: member.publisherGroup?.name ?? null,
+      student: !member.isPublisher,
       baptized: personKindOf(member) === 'baptized',
     },
     month,

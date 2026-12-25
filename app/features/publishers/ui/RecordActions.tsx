@@ -39,7 +39,7 @@ interface RecordActionsProps {
 }
 
 /**
- * The record's actions in the top bar, in words: the S-21, « Modifier », and « … » for the person's status and login.
+ * The record's actions in the top bar, in words: the S-21, “Edit”, and “…” for the person's status and login.
  * Someone who left gets their way back as the main button instead. Student or publisher is chosen on the edit page.
  */
 export function RecordActions({ record, rights, s21, today, earliestDeparture, retentionMonths }: RecordActionsProps) {

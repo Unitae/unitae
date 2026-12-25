@@ -196,9 +196,12 @@ export function PublisherForm({
         </Field>
       </FormSection>
 
-      {kind === 'baptized' && (
-        <BaptismFields values={values} brother={gender === 'male'} dateInvalid={invalid('baptismDate')} />
-      )}
+      <BaptismFields
+        shown={kind === 'baptized'}
+        values={values}
+        brother={gender === 'male'}
+        dateInvalid={invalid('baptismDate')}
+      />
 
       {after}
 
@@ -207,57 +210,69 @@ export function PublisherForm({
   )
 }
 
-/** What only a baptized publisher has: their baptism date, being anointed and, for a brother, an appointment. */
+/**
+ * What only a baptized publisher has: their baptism date, being anointed and, for a brother, an appointment.
+ * Kept while another kind is chosen, but neither shown nor posted: choosing « baptized » again brings back what was typed.
+ */
 function BaptismFields({
+  shown,
   values,
   brother,
   dateInvalid,
 }: {
+  shown: boolean
   values?: PublisherFormValues
   brother: boolean
   dateInvalid: boolean
 }) {
   const [nomination, setNomination] = useState<Nomination>(nominationOf(values))
   return (
-    <FormSection title={m.publishers_form_baptism_section()} description={m.publishers_form_baptism_section_hint()}>
-      <Field
-        id="baptismDate"
-        label={m.publishers_form_baptism_date()}
-        hint={m.publishers_form_baptism_hint()}
-        error={dateInvalid && m.publishers_form_error_baptism_date()}
+    <fieldset disabled={!shown} className={shown ? 'contents' : 'hidden'}>
+      {/* First in its fieldset, but not in the form: it keeps the line above it. */}
+      <FormSection
+        title={m.publishers_form_baptism_section()}
+        description={m.publishers_form_baptism_section_hint()}
+        className="first:border-t first:pt-6"
       >
-        <Input
+        <Field
           id="baptismDate"
-          name="baptismDate"
-          type="date"
-          defaultValue={day(values?.baptismDate ?? null)}
-          required
-          aria-invalid={dateInvalid}
-        />
-      </Field>
-      <div className="flex min-h-9 items-center gap-2.5 self-end">
-        <Checkbox id="isAnointed" name="isAnointed" defaultChecked={values?.isAnointed} />
-        <Label htmlFor="isAnointed" className="font-normal">
-          {m.publishers_form_anointed()}
-        </Label>
-      </div>
-      {brother && (
-        <Field label={m.publishers_record_nomination()} className="col-span-full">
-          <input type="hidden" name="nomination" value={nomination} />
-          <SegmentedControl
-            aria-label={m.publishers_record_nomination()}
-            className="max-w-120"
-            options={[
-              { value: 'none', label: m.publishers_form_nomination_none() },
-              { value: 'servant', label: m.publishers_record_servant() },
-              { value: 'elder', label: m.publishers_record_elder() },
-            ]}
-            value={nomination}
-            onValueChange={setNomination}
+          label={m.publishers_form_baptism_date()}
+          hint={m.publishers_form_baptism_hint()}
+          error={dateInvalid && m.publishers_form_error_baptism_date()}
+        >
+          <Input
+            id="baptismDate"
+            name="baptismDate"
+            type="date"
+            defaultValue={day(values?.baptismDate ?? null)}
+            required
+            aria-invalid={dateInvalid}
           />
         </Field>
-      )}
-    </FormSection>
+        <div className="flex min-h-9 items-center gap-2.5 self-end">
+          <Checkbox id="isAnointed" name="isAnointed" defaultChecked={values?.isAnointed} />
+          <Label htmlFor="isAnointed" className="font-normal">
+            {m.publishers_form_anointed()}
+          </Label>
+        </div>
+        {brother && (
+          <Field label={m.publishers_record_nomination()} className="col-span-full">
+            <input type="hidden" name="nomination" value={nomination} />
+            <SegmentedControl
+              aria-label={m.publishers_record_nomination()}
+              className="max-w-120"
+              options={[
+                { value: 'none', label: m.publishers_form_nomination_none() },
+                { value: 'servant', label: m.publishers_record_servant() },
+                { value: 'elder', label: m.publishers_record_elder() },
+              ]}
+              value={nomination}
+              onValueChange={setNomination}
+            />
+          </Field>
+        )}
+      </FormSection>
+    </fieldset>
   )
 }
 
@@ -277,6 +292,7 @@ function KindSection({
 }) {
   return (
     <FormSection title={m.publishers_form_kind_section()} description={m.publishers_form_kind_section_hint()}>
+      {stored && <input type="hidden" name="openedKind" value={stored} />}
       <PersonKindField
         value={kind}
         onValueChange={onKindChange}

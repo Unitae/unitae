@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import * as m from '~/i18n/paraglide/messages'
 import type { MemberId } from '~/shared/types/branded'
 import { PublisherType } from '~/shared/types/publisher-type'
 
@@ -54,7 +55,7 @@ let congId: number
 const congregationInfo = { id: 0, maxMembers: null, maxTerritories: null }
 
 const memberAggregate = await import('./member.aggregate')
-const { requireSamePublisherStatus } = await import('./member-preconditions.server')
+const { requireKindUnchangedSince, requireSamePublisherStatus } = await import('./member-preconditions.server')
 const { ConflictError, NotFoundError } = await import('~/shared/errors/app-error.server')
 const { LastAdminError } = await import('~/shared/auth/permissions.server')
 const { seedBuiltInRoles } = await import('~/shared/domain/setup.server')
@@ -203,8 +204,23 @@ describe('member.aggregate — integration', () => {
 
     it('makes a student a baptized publisher in one save', async () => {
       const student = await create({ isPublisher: false, baptismDate: null })
-      const saved = await save(student.id, { isPublisher: true, baptismDate: '2024-06-15' })
+      auditMock.mockClear()
+      const baptized = { isPublisher: true, baptismDate: '2024-06-15' }
+      const saved = await save(student.id, baptized)
       expect(saved).toMatchObject({ isPublisher: true, baptismDate: new Date('2024-06-15') })
+      const statusChanged = expect.objectContaining({ action: 'publisher.status_changed' })
+      expect(auditMock).toHaveBeenCalledWith(statusChanged)
+      const roles = await testDb.memberRoleAssignment.findMany({
+        where: { memberId: student.id },
+        select: { role: { select: { key: true } } },
+      })
+      const keys = roles.map(({ role }) => role.key)
+      expect(keys).toEqual(expect.arrayContaining(['publisher', 'baptized']))
+      expect(keys).not.toContain('ministry-school-student')
+
+      auditMock.mockClear()
+      await save(student.id, { ...baptized, phone: '0612345678' })
+      expect(auditMock, 'an edit that keeps the status').not.toHaveBeenCalledWith(statusChanged)
     })
 
     it('keeps a student a student when the save does not say', async () => {
@@ -224,8 +240,12 @@ describe('member.aggregate — integration', () => {
 
     it('refuses to undo the baptism of a pioneer, and saves an older record without a date as it is', async () => {
       const pioneer = await create({})
-      await enrol(pioneer.id)
+      const { id } = await enrol(pioneer.id)
       await expect(save(pioneer.id, { baptismDate: null })).rejects.toMatchObject({ field: 'kind' })
+      await testDb.pioneerEnrolment.update({ where: { id }, data: { endMonth: 7, endYear: 2021 } })
+      await expect(save(pioneer.id, { baptismDate: null }), 'a service that ended').rejects.toMatchObject({
+        field: 'kind',
+      })
 
       const undated = await create({ baptismDate: null })
       await enrol(undated.id)
@@ -248,7 +268,15 @@ describe('member.aggregate — integration', () => {
         },
       })
       const toStudent = () => save(holder.id, { baptismDate: null, isPublisher: false })
-      await expect(toStudent()).rejects.toMatchObject({ field: 'kind' })
+      await expect(toStudent()).rejects.toMatchObject({
+        field: 'kind',
+        message: m.publishers_form_kind_error_territory(),
+      })
+      await testDb.attribution.update({ where: { id: held.id }, data: { pausedAt: new Date('2026-02-01') } })
+      await expect(toStudent()).rejects.toMatchObject({
+        field: 'kind',
+        message: m.publishers_form_kind_error_territory_paused(),
+      })
 
       await testDb.attribution.update({ where: { id: held.id }, data: { endDate: new Date('2026-02-05') } })
       expect((await toStudent()).isPublisher).toBe(false)
@@ -260,6 +288,20 @@ describe('member.aggregate — integration', () => {
         withScope(congId, tx => requireSamePublisherStatus(tx, person.id, congId, isPublisher))
       await expect(check(true)).resolves.toBeUndefined()
       await expect(check(false)).rejects.toMatchObject({ field: 'kind' })
+
+      await save(person.id, { baptismDate: null, isPublisher: false })
+      await expect(check(false)).resolves.toBeUndefined()
+      await expect(check(true), 'nor make a student a publisher').rejects.toMatchObject({ field: 'kind' })
+    })
+
+    it('refuses a page opened before someone else changed the kind', async () => {
+      const person = await create({ isPublisher: false, baptismDate: null })
+      const openedAs = (kind: 'student' | 'unbaptized') =>
+        withScope(congId, tx => requireKindUnchangedSince(tx, person.id, congId, kind))
+      await expect(openedAs('student')).resolves.toBeUndefined()
+      await save(person.id, { isPublisher: true, baptismDate: null })
+      await expect(openedAs('student')).rejects.toMatchObject({ field: 'kind' })
+      await expect(openedAs('unbaptized')).resolves.toBeUndefined()
     })
   })
 

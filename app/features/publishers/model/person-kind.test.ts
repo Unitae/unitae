@@ -33,12 +33,13 @@ describe('personKindChoices', () => {
 })
 
 describe('personKindRefusal', () => {
-  const nothing = { pioneerService: false, territory: false }
-  const pioneer = { pioneerService: true, territory: false }
-  const territory = { pioneerService: false, territory: true }
+  const nothing = { pioneerService: false, territory: null }
+  const pioneer = { pioneerService: true, territory: null }
+  const territory = { pioneerService: false, territory: 'out' } as const
 
   it('refuses as a student a publisher holding a territory, who may still have their baptism corrected', () => {
     expect(personKindRefusal(unbaptized, 'student', territory)).toBe('territory')
+    expect(personKindRefusal(unbaptized, 'student', { ...territory, territory: 'paused' })).toBe('territory-paused')
     expect(personKindRefusal(baptized, 'unbaptized', territory)).toBeNull()
     expect(personKindRefusal(student, 'unbaptized', territory)).toBeNull()
   })

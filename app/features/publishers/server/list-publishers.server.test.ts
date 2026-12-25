@@ -76,6 +76,7 @@ describe('publisherListWhere', () => {
       ],
     })
     expect(publisherListWhere(1, { ...ACTIVE, privilege: 'elder', status: 'inactive' })).toMatchObject({
+      isPublisher: true,
       leftAt: null,
       inactiveAt: { not: null },
       isHelder: true,

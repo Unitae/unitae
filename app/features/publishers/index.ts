@@ -31,5 +31,5 @@ export type {
   PioneerAuxiliaryRow,
 } from './model/pioneer-roster.type'
 export { type PioneerEnrolmentInput, pioneerEnrolmentSchema } from './schemas/pioneer-enrolment.schema'
-export { hasBaptismDate } from './schemas/publisher.schema'
+export { calendarDay, hasBaptismDate } from './schemas/publisher.schema'
 export { PersonKindField } from './ui/PersonKindField'

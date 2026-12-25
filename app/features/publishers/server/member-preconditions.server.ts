@@ -73,6 +73,7 @@ const KIND_REFUSAL: Record<PersonKindRefusal, () => string> = {
   appointed: m.publishers_form_kind_error_appointed,
   pioneer: m.publishers_form_kind_error_pioneer,
   territory: m.publishers_form_kind_error_territory,
+  'territory-paused': m.publishers_form_kind_error_territory_paused,
 }
 
 /** Refuses, with a ValidationError on `kind` saying why, a change of kind the person's record does not allow. */
@@ -86,9 +87,30 @@ export async function _checkKindChange(
   if (next === personKindOf(before) || next === 'baptized') return
   const enrolments = await db.pioneerEnrolment.count({ where: { memberId, congregationId } })
   // Paused ones included: a campaign gives them back to whoever holds them.
-  const territories = await db.attribution.count({ where: { publisherId: memberId, congregationId, endDate: null } })
-  const refusal = personKindRefusal(before, next, { pioneerService: enrolments > 0, territory: territories > 0 })
+  const held = await db.attribution.findMany({
+    where: { publisherId: memberId, congregationId, endDate: null },
+    select: { pausedAt: true },
+  })
+  const paused = held.length > 0 && held.every(attribution => attribution.pausedAt != null)
+  const refusal = personKindRefusal(before, next, {
+    pioneerService: enrolments > 0,
+    territory: paused ? 'paused' : held.length > 0 ? 'out' : null,
+  })
   if (refusal != null) throw new ValidationError('kind', KIND_REFUSAL[refusal]())
+}
+
+/**
+ * The form always posts a kind, so a page opened before someone else changed it would put the old one back. `opened` is
+ * the kind the page showed when it was loaded.
+ */
+export async function requireKindUnchangedSince(
+  db: TransactionClient,
+  memberId: number,
+  congregationId: number,
+  opened: PersonKind | undefined,
+): Promise<void> {
+  const now = await _loadMemberIdentity(db, memberId, congregationId)
+  if (opened !== personKindOf(now)) throw new ValidationError('kind', m.publishers_form_kind_error_changed())
 }
 
 /** For someone without the right to change a publisher's status, over anyone or over themselves: refuses to change it. */

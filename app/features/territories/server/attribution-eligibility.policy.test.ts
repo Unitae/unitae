@@ -26,7 +26,7 @@ const { ConflictError } = await import('~/shared/errors/app-error.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.member.findFirst).mockResolvedValue({ id: 5 } as never)
+  vi.mocked(db.member.findFirst).mockResolvedValue({ isPublisher: true } as never)
 })
 
 describe('assertPublisherAllowedForKind', () => {
@@ -38,10 +38,13 @@ describe('assertPublisherAllowedForKind', () => {
   })
 
   it('rejects someone who is not a publisher, even for a kind without restriction', async () => {
-    vi.mocked(db.member.findFirst).mockResolvedValue(null as never)
+    vi.mocked(db.member.findFirst).mockResolvedValue({ isPublisher: false } as never)
     vi.mocked(getKindAllowedRoleIds).mockResolvedValue([])
 
     await expect(assertPublisherAllowedForKind(db, 'Classical', 5, 4)).rejects.toThrow('not_a_publisher')
+
+    vi.mocked(db.member.findFirst).mockResolvedValue(null as never)
+    await expect(assertPublisherAllowedForKind(db, 'Classical', 5, 4)).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
   it('passes when the publisher holds one of the allowed roles', async () => {

@@ -23,10 +23,6 @@ interface LifecycleActionConfig<T> {
   // the Member's firstname + lastname.
   successMessage: (name: string) => string
   errorMessage: (name: string) => string
-  // Optional post-condition: if returned false, the service ran but didn't
-  // produce the expected state (e.g. setLifecycle didn't set the
-  // flag). Surfaces an error flash instead of success.
-  assertSuccess?: (result: T) => boolean
   // Why the submitted form cannot be applied (e.g. a departure dated in the future): flashed as the
   // error instead of running the service.
   refusal?: string | null
@@ -88,7 +84,7 @@ export function runLifecycleAction<T>(config: LifecycleActionConfig<T>): Promise
   })
 }
 
-/** What to flash: the member is missing, the form was refused, or the service ran and did, or did not, get there. */
+/** What to flash: the member is missing, the form was refused, or the service ran. */
 async function outcome<T>(
   found: boolean,
   refusal: string | null | undefined,
@@ -106,13 +102,12 @@ async function outcome<T>(
 type ServiceOutcome = { kind: 'done' } | { kind: 'failed' } | { kind: 'refused'; message: string }
 
 /**
- * Runs the lifecycle service: whether it produced the state it was asked for, failed to (a missing member, a
- * post-condition not met), or, for a service that refuses by throwing, why it refused.
+ * Runs the lifecycle service: whether it is done, failed (a missing member), or, for a service that refuses by throwing, why it refused.
  */
 async function runService<T>(run: () => Promise<T>, config: LifecycleActionConfig<T>): Promise<ServiceOutcome> {
   try {
-    const result = await run()
-    return config.assertSuccess == null || config.assertSuccess(result) ? { kind: 'done' } : { kind: 'failed' }
+    await run()
+    return { kind: 'done' }
   } catch (error) {
     if (config.refusesByThrowing && (error instanceof ConflictError || error instanceof ValidationError)) {
       return { kind: 'refused', message: error.message }

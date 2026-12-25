@@ -98,7 +98,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
     const maySave = panel.report == null ? access.canRecord : access.canCorrect
     if (!maySave) return refused()
-    const forbidden = pioneerMonthRefusal(panel, input)
+    const forbidden = reportRefusal(panel, input)
     if (forbidden) return data(submission.reply({ formErrors: [forbidden] }), { status: 409 })
     return saved(
       await saveReport(db, {
@@ -111,6 +111,12 @@ export async function action({ request, context }: Route.ActionArgs) {
       }),
     )
   })
+}
+
+/** Why the report cannot be saved: a new one for a student (a page opened before they became one), or a pioneer's month. */
+function reportRefusal(panel: ReportPanelMonth, input: SaveInput): string | null {
+  if (panel.publisher.student && panel.report == null) return m.report_panel_error_student()
+  return pioneerMonthRefusal(panel, input)
 }
 
 /** Why the report may not newly make the month a pioneer's, for someone who is not a baptized publisher. */

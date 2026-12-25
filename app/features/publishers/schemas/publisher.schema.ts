@@ -7,19 +7,21 @@ const checkbox = z
   .string()
   .optional()
   .transform(v => v === 'on')
-const calendarDay = z.iso.date().optional().or(z.literal(''))
+export const calendarDay = z.iso.date().optional().or(z.literal(''))
 
 /** A baptized publisher comes with their baptism date: without one, nothing tells them from an unbaptized one. */
 export function hasBaptismDate({ kind, baptismDate }: { kind: PersonKind; baptismDate?: string }): boolean {
   return kind !== 'baptized' || !!baptismDate
 }
 
-// The publisher form, shared by the new and edit pages. The nomination is one choice (none, ministerial servant,
-// elder), turned into the two flags the member keeps; a sister is named to neither, whatever the form says. So is
-// the kind of person: baptized takes a date, and whatever belongs to baptized publishers is dropped for the others.
+// The publisher form, shared by the new and edit pages. The kind of person becomes the publisher flag; a baptized
+// publisher needs a baptism date, and whatever belongs to baptized publishers is dropped for the others. The
+// nomination is one choice (none, ministerial servant, elder), turned into the two flags the member keeps; a sister is
+// named to neither, whatever the form says. `openedKind` is what the edit page showed when it was loaded.
 export const publisherFormSchema = z
   .object({
     kind: z.enum(PERSON_KINDS),
+    openedKind: z.enum(PERSON_KINDS).optional(),
     firstname: nameSchema,
     lastname: nameSchema,
     email: z.string().email().optional().or(z.literal('')),

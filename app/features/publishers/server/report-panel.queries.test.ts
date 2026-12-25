@@ -64,13 +64,30 @@ describe('getReportPanelData', () => {
     const data = await getReportPanelData(fakeDb({ member: SYLVIE }), 1, { publisherId: 6, month: 9, year: 2026 })
 
     expect(data).toEqual({
-      publisher: { id: 6, firstname: 'Sylvie', lastname: 'BERNARD', groupId: 3, groupName: 'Sud', baptized: true },
+      publisher: {
+        id: 6,
+        firstname: 'Sylvie',
+        lastname: 'BERNARD',
+        groupId: 3,
+        groupName: 'Sud',
+        student: false,
+        baptized: true,
+      },
       month: 9,
       year: 2026,
       report: null,
       enrolment: { type: PublisherType.PionnierPermanant, goal: 50 },
       rates: { [PublisherType.PionnierAuxiliaires]: 30, [PublisherType.PionnierPermanant]: 50 },
     })
+  })
+
+  it.each([
+    ['an unbaptized publisher', { isPublisher: true, baptismDate: null }, false],
+    ['a student', { isPublisher: false, baptismDate: null }, true],
+  ])('says %s is not baptized, and whether they are a student', async (_who, flags, student) => {
+    const db = fakeDb({ member: { ...SYLVIE, ...flags } as never })
+    const data = await getReportPanelData(db, 1, { publisherId: 6, month: 9, year: 2026 })
+    expect(data?.publisher).toMatchObject({ baptized: false, student })
   })
 
   it('takes the rates of the service year the month belongs to', async () => {

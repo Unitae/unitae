@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { data, Form, redirect } from 'react-router'
 import { z } from 'zod'
 import { commitSession, getSession } from '~/features/authentication/index.server'
-import { hasBaptismDate, PERSON_KINDS, type PersonKind, PersonKindField } from '~/features/publishers'
+import { calendarDay, hasBaptismDate, PERSON_KINDS, type PersonKind, PersonKindField } from '~/features/publishers'
 import { linkMemberToAccount } from '~/features/settings/server/link-member-to-account.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -34,8 +34,8 @@ const addToCongregationSchema = z
     firstname: z.string().min(1),
     lastname: z.string().min(1),
     gender: z.enum(['male', 'female']),
-    birthDate: z.string().optional().or(z.literal('')),
-    baptismDate: z.string().optional().or(z.literal('')),
+    birthDate: calendarDay,
+    baptismDate: calendarDay,
   })
   .refine(hasBaptismDate, { path: ['baptismDate'] })
 
@@ -144,7 +144,8 @@ export default function AddToCongregationPage({ loaderData, actionData }: Route.
           </div>
         </div>
         <PersonKindField value={kind} onValueChange={setKind} choices={PERSON_KINDS} error={fields.kind.errors?.[0]} />
-        {kind === 'baptized' && (
+        {/* Kept, neither shown nor posted, while another kind is chosen: the date typed comes back with « baptized ». */}
+        <fieldset disabled={kind !== 'baptized'} className={kind === 'baptized' ? 'contents' : 'hidden'}>
           <div className="flex flex-col gap-2 sm:max-w-1/2">
             <Label htmlFor={fields.baptismDate.id}>{m.publishers_view_baptism_date_label()}</Label>
             <Input {...getInputProps(fields.baptismDate, { type: 'date' })} key={fields.baptismDate.id} required />
@@ -152,7 +153,7 @@ export default function AddToCongregationPage({ loaderData, actionData }: Route.
               <p className="text-destructive text-sm">{m.publishers_form_error_baptism_date()}</p>
             )}
           </div>
-        )}
+        </fieldset>
 
         <Button type="submit" size="lg" className="self-start">
           {isSelf ? m.settings_user_add_to_congregation_self_title() : m.settings_user_add_to_congregation_submit()}

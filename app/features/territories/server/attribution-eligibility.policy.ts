@@ -1,6 +1,6 @@
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { findMembersWithAnyRole } from '~/shared/auth/permissions.server'
-import { ConflictError } from '~/shared/errors/app-error.server'
+import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { getKindAllowedRoleIds } from './territory-kinds.queries'
 
@@ -23,10 +23,11 @@ export async function assertPublisherAllowedForKind(
   congregationId: number,
 ): Promise<void> {
   const publisher = await db.member.findFirst({
-    where: { id: publisherId, congregationId, isPublisher: true },
-    select: { id: true },
+    where: { id: publisherId, congregationId },
+    select: { isPublisher: true },
   })
-  if (publisher == null) throw new ConflictError('not_a_publisher')
+  if (publisher == null) throw new NotFoundError('Member', publisherId)
+  if (!publisher.isPublisher) throw new ConflictError('not_a_publisher')
 
   const allowedRoleIds = await getKindAllowedRoleIds(db, kindKey, congregationId)
   if (allowedRoleIds.length === 0) return
