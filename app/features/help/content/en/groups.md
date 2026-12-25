@@ -28,7 +28,7 @@ The overseer and the assistant join the group they lead, if they were in another
 - On a group’s page, **Edit** opens its form: **Add a publisher** brings them in and takes them out of their current group, **Remove** takes them out of the group.
 - From **Congregation › Publishers**, tick publishers, then click **Change group** to move them together.
 
-An overseer or assistant stays in the group they lead: to move them, first choose someone else in their place.
+An overseer or assistant stays in the group they lead: to move them, or to record that they are no longer an elder or ministerial servant, first choose someone else in their place.
 
 The groups list points out publishers with no group: **View the list** shows them.
 

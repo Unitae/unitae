@@ -5832,6 +5832,7 @@
     "territory_editor_search_chosen": "Chosen",
     "territories_delete_dialog_body_one": "It was never assigned. Its entrance becomes free for another territory.",
     "territory_editor_view_territory": "View {territory}",
+    "publishers_form_nomination_error_leads_group": "This person leads group {name}. Choose another overseer or assistant for that group first.",
     "publishers_form_group_led_hint": "He leads group {name} and stays in it. To move him, first change that group’s overseer or assistant.",
     "publishers_form_group_led_elsewhere_hint": "He leads group {name}: he can only be placed in that group.",
     "groups_list_column_group": "Group",

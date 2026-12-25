@@ -5832,6 +5832,7 @@
     "territory_editor_search_chosen": "Choisie",
     "territories_delete_dialog_body_one": "Il n’a jamais été attribué. Son entrée redevient libre pour un autre territoire.",
     "territory_editor_view_territory": "Voir {territory}",
+    "publishers_form_nomination_error_leads_group": "Cette personne dirige le groupe {name}. Choisissez d’abord un autre responsable ou adjoint pour ce groupe.",
     "publishers_form_group_led_hint": "Il dirige le groupe {name} et en reste membre. Pour le changer de groupe, changez d’abord le responsable ou l’adjoint de ce groupe.",
     "publishers_form_group_led_elsewhere_hint": "Il dirige le groupe {name} : il ne peut être placé que dans ce groupe.",
     "groups_list_column_group": "Groupe",

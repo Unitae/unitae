@@ -95,6 +95,8 @@ export function PublisherForm({
   const [gender, setGender] = useState<Gender | null>(values?.isMale == null ? null : values.isMale ? 'male' : 'female')
   const [kind, setKind] = useState<PersonKind>(values ? personKindOf(values) : 'unbaptized')
   const invalid = (name: keyof typeof fields) => fields[name].errors != null
+  // The appointment is not shown for a sister: what refuses it is said on the choice that took it away.
+  const nominationError = fields.nomination.errors?.[0]
 
   return (
     <Form method="post" {...getFormProps(form)} ref={ref} className="flex flex-col pb-24">
@@ -135,7 +137,7 @@ export function PublisherForm({
         </Field>
         <Field
           label={m.publishers_form_brother_or_sister()}
-          error={invalid('gender') && m.publishers_form_error_gender()}
+          error={invalid('gender') ? m.publishers_form_error_gender() : gender === 'female' && nominationError}
         >
           <input type="hidden" name="gender" value={gender ?? ''} />
           <SegmentedControl
@@ -201,6 +203,7 @@ export function PublisherForm({
         values={values}
         brother={gender === 'male'}
         dateInvalid={invalid('baptismDate')}
+        nominationError={nominationError}
       />
 
       {after}
@@ -219,11 +222,13 @@ function BaptismFields({
   values,
   brother,
   dateInvalid,
+  nominationError,
 }: {
   shown: boolean
   values?: PublisherFormValues
   brother: boolean
   dateInvalid: boolean
+  nominationError?: string
 }) {
   const [nomination, setNomination] = useState<Nomination>(nominationOf(values))
   return (
@@ -256,7 +261,7 @@ function BaptismFields({
           </Label>
         </div>
         {brother && (
-          <Field label={m.publishers_record_nomination()} className="col-span-full">
+          <Field label={m.publishers_record_nomination()} error={nominationError} className="col-span-full">
             <input type="hidden" name="nomination" value={nomination} />
             <SegmentedControl
               aria-label={m.publishers_record_nomination()}

@@ -28,7 +28,7 @@ Le responsable et l’adjoint rejoignent le groupe qu’ils dirigent, s’ils é
 - Sur la page d’un groupe, **Modifier** ouvre son formulaire : **Ajouter un proclamateur** l’y fait entrer et le retire de son groupe actuel, **Retirer** le sort du groupe.
 - Depuis **Assemblée › Proclamateurs**, cochez des proclamateurs, puis cliquez sur **Changer de groupe** pour les déplacer ensemble.
 
-Un responsable ou un adjoint reste dans le groupe qu’il dirige : pour le changer de groupe, choisissez d’abord quelqu’un d’autre à sa place.
+Un responsable ou un adjoint reste dans le groupe qu’il dirige : pour le changer de groupe, ou indiquer qu’il n’est plus ancien ou assistant ministériel, choisissez d’abord quelqu’un d’autre à sa place.
 
 La liste des groupes signale les proclamateurs sans groupe : **Voir la liste** les montre.
 

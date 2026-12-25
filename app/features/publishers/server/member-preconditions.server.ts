@@ -68,6 +68,25 @@ export async function _checkGroupMove(
   return member
 }
 
+const mayLeadGroup = (member: Pick<MemberIdentityFlags, 'isMale' | 'isHelder' | 'isServant'>) =>
+  member.isMale === true && (member.isHelder || member.isServant)
+
+/**
+ * A group is led by an elder or a ministerial servant (GROUP_LEADER_WHERE): refuses, with a ValidationError on
+ * `nomination`, to take the last appointment from someone while a group still has them as its overseer or assistant.
+ * Someone who already led without one (older data) stays editable.
+ */
+export function _checkLeaderAppointment(
+  member: Pick<Awaited<ReturnType<typeof _loadGroupMembership>>, 'responsibleFor' | 'deputyFor'>,
+  before: MemberIdentityFlags,
+  next: Pick<MemberIdentityFlags, 'isMale' | 'isHelder' | 'isServant'>,
+): void {
+  const led = member.responsibleFor ?? member.deputyFor
+  if (led && mayLeadGroup(before) && !mayLeadGroup(next)) {
+    throw new ValidationError('nomination', m.publishers_form_nomination_error_leads_group({ name: led.name }))
+  }
+}
+
 const KIND_REFUSAL: Record<PersonKindRefusal, () => string> = {
   'baptized-to-student': m.publishers_form_kind_error_baptized_student,
   appointed: m.publishers_form_kind_error_appointed,

@@ -558,6 +558,51 @@ describe('memberAggregate.setGroup — integration', () => {
     expect(await groupOf(overseer.id)).toBe(group.id)
   })
 
+  it.each(['overseer', 'assistant'] as const)(
+    "refuses to take the last appointment of a group's %s until someone else leads it",
+    async place => {
+      const { leader, group } = await withScope(congId, async tx => {
+        const data = { congregationId: congId, isPublisher: true, isMale: true, baptismDate: new Date('2010-05-15') }
+        const person = (firstname: string, isHelder: boolean) =>
+          tx.member.create({ data: { ...data, firstname, lastname: `${place}-${ts}`, isHelder } })
+        const leader = await person('Leads', true)
+        const other = await person('Other', true)
+        const group = await tx.publisherGroup.create({
+          data: {
+            name: `Led-${place}-${ts}`,
+            adress: '',
+            congregationId: congId,
+            responsibleId: place === 'overseer' ? leader.id : other.id,
+            deputyId: place === 'assistant' ? leader.id : null,
+          },
+        })
+        await tx.member.update({ where: { id: leader.id }, data: { publisherGroupId: group.id } })
+        return { leader, group }
+      })
+      const save = (fields: Partial<typeof baseFormParams>) =>
+        withScope(congId, tx =>
+          memberAggregate.updateIdentity(tx, leader.id, congId, 1, {
+            ...baseFormParams,
+            groupId: group.id,
+            ...fields,
+          } as never),
+        )
+
+      await expect(save({ isHelder: false })).rejects.toMatchObject({ field: 'nomination' })
+      await expect(save({ isHelder: false, gender: 'female' })).rejects.toMatchObject({ field: 'nomination' })
+      expect((await testDb.member.findUniqueOrThrow({ where: { id: leader.id } })).isHelder).toBe(true)
+      expect(await save({ isServant: true }), 'an elder may become a servant').toMatchObject({ isServant: true })
+
+      // Older data: someone already leading without an appointment can still be edited.
+      await testDb.member.update({ where: { id: leader.id }, data: { isServant: false } })
+      expect((await save({ phone: '0612345678' })).phone).toBe('0612345678')
+
+      await testDb.member.update({ where: { id: leader.id }, data: { isServant: true } })
+      await testDb.publisherGroup.delete({ where: { id: group.id } })
+      expect((await save({ groupId: null })).isServant, 'no longer leading').toBe(false)
+    },
+  )
+
   it("refuses to take a group's overseer out of the group he leads", async () => {
     const overseer = await person('SetResp4')
     const group = await groupLedBy(overseer.id, 'SetG4')
