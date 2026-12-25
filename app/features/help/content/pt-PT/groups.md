@@ -28,7 +28,7 @@ O superintendente e o ajudante passam para o grupo que dirigem, se estavam noutr
 - Na página de um grupo, **Editar** abre o formulário: **Adicionar um publicador** traz o publicador para o grupo e retira-o do grupo atual, **Remover** retira-o do grupo.
 - Em **Congregação › Publicadores**, selecione publicadores e clique em **Mudar de grupo** para os mover juntos.
 
-Um superintendente ou ajudante fica no grupo que dirige: para o mudar, escolha primeiro outra pessoa para o seu lugar.
+Um superintendente ou ajudante fica no grupo que dirige: para o mudar, ou para indicar que já não é ancião ou servo ministerial, escolha primeiro outra pessoa para o seu lugar.
 
 A lista de grupos indica os publicadores sem grupo: **Ver a lista** mostra-os.
 

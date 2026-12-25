@@ -65,6 +65,8 @@ const { formRequest, respond, routeContext } = await import('~/tests/helpers/rou
 const newPublisher = await import('./new-publisher')
 const editPublisher = await import('./edit-publisher')
 
+const { updateMember } = await import('~/features/publishers/server/update-member.server')
+
 const PUBLISHER_FORM = {
   firstname: 'Mallory',
   lastname: 'Intruder',
@@ -192,6 +194,16 @@ describe('switching between publisher and student', () => {
     await respond(() => makeStudent(rights))
     expect(members.get(42)).toEqual({ firstname: 'Mallory', lastname: 'Intruder' })
     expect(statuses.get(42)).toEqual({ isPublisher: false, baptismDate: null })
+  })
+
+  it('says on the appointment that a group still needs its leader', async () => {
+    vi.mocked(updateMember).mockRejectedValueOnce(new ValidationError('nomination', 'leads Sud'))
+    const refused = await editPublisher.action({
+      request: formRequest('https://unitae.example.test/publishers/42/edit', EDIT_FORM),
+      params: { publisherId: '42' },
+      context: routeContext([Permission.CanManagePublishers]),
+    } as never)
+    expect(refused).toMatchObject({ init: { status: 400 }, data: { error: { nomination: ['leads Sud'] } } })
   })
 
   it('refuses a page opened before someone else changed the kind, writing nothing', async () => {
