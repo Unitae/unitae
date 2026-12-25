@@ -55,7 +55,7 @@ archive without it restores the rule given here. Versions 2.28, 2.29 and 2.31 we
 
 | Version | Added | An archive of an older version restores as |
 | --- | --- | --- |
-| 2.49 | `speakerLabel` and `readerLabel`, a part's own names for its two roles, on each part in `programme-template-parts.ndjson` and `programme-part-assignments.ndjson` | Up to 2.48, null: such a part shows the default names |
+| 2.49 | `speakerLabel` and `readerLabel`, a part's own names for its two roles, on each part in `programme-template-parts.ndjson` and `programme-part-assignments.ndjson` | Up to 2.48, null: a part of no kind shows the default names, any other its kind's, as always |
 | 2.48 | `campaigns.ndjson`, `campaign-territories.ndjson`, and `campaignId`, `pausedAt`, `pausedByCampaignId` on each loan in `attributions.ndjson` | Up to 2.47, no campaign: every loan comes back as regular work, none paused, its due date as archived |
 | 2.47 | `unreadWeeks` on each workbook in `workbooks.ndjson`: the Mondays the read could not make out | Up to 2.46, none: a kept workbook lists no unread week |
 | 2.46 | `proposesWorkbook` on each event type in `programme-templates.ndjson`: a midweek type proposes its workbook on creation | Up to 2.45, no type proposes it: an existing type keeps its setting, a new one starts without it |
@@ -138,6 +138,8 @@ Other entities are inserted as-is; the import flow reassigns primary keys and st
 ## Identity remapping
 
 Imported rows get fresh database identities. The `EntityIdMap` (defined in `data-transfer.type.ts`) tracks the mapping from source ID → new ID per entity type so that foreign-key references in subsequent steps are rewritten. Anything that holds a reference to an exported entity must look itself up in the map, not in the raw NDJSON.
+
+An entrance's position is not archived: it is the centre of its placed buildings, and the import works it out for an archive of any version.
 
 Schedules (2.21) are restored in `ENTITY_FILES` order through the id map: schedule templates before the template items, their links after the templates, each event's schedules before its items. Last, `settleImportedSchedules` (`import-schedules.server.ts`) places whatever came without a schedule; for an archive older than 2.21, which carries none, that is every template and event, by the `add_schedules` migration's rule, so restoring it gives what migrating live data gives.
 

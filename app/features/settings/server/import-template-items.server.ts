@@ -74,7 +74,7 @@ export async function importTemplateParts(
     trackOrder?: number | null
     order: number
     durationMin: number | null
-    /** The part's own names for its two roles: from archive 2.49 on. */
+    /** The two below, from archive 2.49 on: what a part of no kind calls its speaker and its reader. */
     speakerLabel?: string | null
     readerLabel?: string | null
     allowExternalSpeaker: boolean

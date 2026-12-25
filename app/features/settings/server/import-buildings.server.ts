@@ -70,7 +70,7 @@ export async function importBuildings(
 
 type Position = { latitude: number | null; longitude: number | null }
 
-/** Each entrance's buildings' positions, by archived ids; a building linked twice counts once, as in the database. */
+/** The positions of each entrance's buildings, by archived ids. One linked twice counts once, as in the database. */
 async function buildingPositionsByEntrance(zip: JsZip): Promise<Map<number, Map<number, Position>>> {
   const buildings = await readNdjsonFile<{ id: number } & Position>(zip, 'buildings')
   const positions = new Map(buildings.map(building => [building.id, building]))
@@ -85,8 +85,8 @@ async function buildingPositionsByEntrance(zip: JsZip): Promise<Map<number, Map<
 }
 
 /**
- * Restores the entrances. No archive carries where each one is, since it is the centre of its buildings: worked out here,
- * or the map would not show it until one of them is edited.
+ * Restores the entrances. No archive carries an entrance's position, the centre of its placed buildings: worked out
+ * here, or the territory editor's map would leave it out until one of its buildings is edited.
  */
 export async function importBuildingEntrances(
   zip: JsZip,

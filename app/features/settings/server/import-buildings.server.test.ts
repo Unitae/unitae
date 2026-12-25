@@ -88,7 +88,17 @@ describe('importBuildingEntrances — where the entrance is', () => {
     expect(await importedPosition([link(3), link(99), link(1, 8)])).toEqual([null, null])
   })
 
-  it('reads a great many links to one entrance in time that grows with their number, not its square', async () => {
-    expect(await importedPosition(Array.from({ length: 200_000 }, () => link(1)))).toEqual([48, 2])
-  })
+  it('reads 100,000 entrances and 200,000 links in seconds: neither is searched once per row of the other', async () => {
+    const ids = Array.from({ length: 100_000 }, (_, index) => index + 1)
+    const zip = archive(ids.map(id => record({ id, latitude: 48, longitude: 2 })))
+    writeNdjsonFile(
+      zip,
+      'building-entrances',
+      ids.map(id => ({ id, kind: 'Residential', shopKind: '', notes: '' })),
+    )
+    writeNdjsonFile(zip, 'building-entrance-links', [...ids.map(id => link(id, 1)), ...ids.map(id => link(id, id))])
+    const create = vi.fn(async (_: object) => ({ id: 1 }))
+    await importBuildingEntrances(zip, { buildingEntrance: { create } } as never, { set: vi.fn() } as never, 42)
+    expect(create).toHaveBeenCalledTimes(100_000)
+  }, 10_000)
 })

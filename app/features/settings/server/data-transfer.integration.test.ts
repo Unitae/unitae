@@ -910,6 +910,7 @@ describe('Export/Import round-trip', () => {
       // Residential data
       const residentialData = await tx.buildingResidentialData.findMany({})
       expect(residentialData).toHaveLength(1)
+      expect(residentialData[0].buildingId).toBe(buildings[0].id)
 
       // Attributions — FK references point to new IDs
       const attributions = await tx.attribution.findMany({})

@@ -259,7 +259,7 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 
 ### Notes
 
-- `BuildingEntrance` carries a stored centroid (`latitude` / `longitude`) recomputed on building add/remove and on a building's coord change. Maintained by `recalculateEntranceCentroid` in `update-buildings-in-entrance.server.ts` and called by `createBuilding`, `editBuilding` and `updateBuildingsInEntrance`. The address sync (`saveSyncedAddresses`) writes a new entrance's position directly, since it holds a single building.
+- `BuildingEntrance` carries a stored centroid (`latitude` / `longitude`) recomputed on building add/remove and on a building's coord change. Maintained by `recalculateEntranceCentroid` in `update-buildings-in-entrance.server.ts`, called by `editBuilding`, `updateBuildingsInEntrance` and the survey when a building leaves a shared entrance. `createBuilding` and the address sync (`saveSyncedAddresses`) write a new entrance's position directly, since it holds a single building; an import works it out from the archived buildings (`importBuildingEntrances`).
 - The editor's reassignment flow validates source territory + entrance link before disconnect/connect, runs everything in a single Prisma transaction, and audits each move as `EntranceReassigned` (see [Audit Logging](#audit-logging)).
 
 ## Territory Search & Geocoding
