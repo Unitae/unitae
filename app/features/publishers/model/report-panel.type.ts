@@ -15,7 +15,15 @@ export interface ReportPanelReport {
 
 /** One publisher's month, as the report panel's query returns it. */
 export interface ReportPanelMonth {
-  publisher: { id: number; firstname: string; lastname: string; groupId: number | null; groupName: string | null }
+  publisher: {
+    id: number
+    firstname: string
+    lastname: string
+    groupId: number | null
+    groupName: string | null
+    /** Only a baptized publisher serves as a pioneer. */
+    baptized: boolean
+  }
   month: number
   year: number
   /** The report filed for the month, the latest one when it was filed twice. */

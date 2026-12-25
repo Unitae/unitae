@@ -19,7 +19,7 @@ import { formatPersonName } from '~/shared/utils/format-person-name'
 
 import { ConfirmDialog, LeftDialog, LinkLoginDialog } from './RecordDialogs'
 
-type DialogKind = 'inactive' | 'inactive-month' | 'active' | 'left' | 'make-publisher' | 'link-login' | 'unlink-login'
+type DialogKind = 'inactive' | 'inactive-month' | 'active' | 'left' | 'link-login' | 'unlink-login'
 
 interface RecordActionsProps {
   record: PublisherRecord
@@ -40,7 +40,7 @@ interface RecordActionsProps {
 
 /**
  * The record's actions in the top bar, in words: the S-21, « Modifier », and « … » for the person's status and login.
- * Someone who left, or is not yet a publisher, gets their way back as the main button instead.
+ * Someone who left gets their way back as the main button instead. Student or publisher is chosen on the edit page.
  */
 export function RecordActions({ record, rights, s21, today, earliestDeparture, retentionMonths }: RecordActionsProps) {
   const [dialog, setDialog] = useState<DialogKind | null>(null)
@@ -54,8 +54,8 @@ export function RecordActions({ record, rights, s21, today, earliestDeparture, r
     submit(null, { method: 'post', action: `${base}/${action}` })
   }
   const canChangeStatus = rights.canManageLifecycle && !rights.isSelf
-  const active = record.isPublisher && record.leftAt == null
-  const hasMenu = (rights.canManageLifecycle && active) || rights.canManageLogin
+  const present = record.leftAt == null
+  const hasMenu = (rights.canManageLifecycle && present) || rights.canManageLogin
 
   return (
     <>
@@ -90,17 +90,12 @@ export function RecordActions({ record, rights, s21, today, earliestDeparture, r
           </Button>
         </Form>
       )}
-      {canChangeStatus && record.leftAt == null && !record.isPublisher && (
-        <Button onClick={() => setDialog('make-publisher')}>
-          {record.isMale === false ? m.publishers_record_make_publisher_f() : m.publishers_record_make_publisher()}
-        </Button>
-      )}
       {hasMenu && (
         <RecordMoreMenu
           record={record}
           rights={rights}
           name={name}
-          showStatus={rights.canManageLifecycle && active}
+          showStatus={rights.canManageLifecycle && present}
           onOpen={setDialog}
         />
       )}
@@ -115,14 +110,6 @@ export function RecordActions({ record, rights, s21, today, earliestDeparture, r
         description={m.publishers_view_mark_as_active_dialog_description()}
         confirm={m.publishers_view_mark_as_active_confirm()}
         onConfirm={() => post('mark-as-active')}
-      />
-      <ConfirmDialog
-        open={dialog === 'make-publisher'}
-        onClose={close}
-        title={m.publishers_view_make_publisher_dialog_title()}
-        description={m.publishers_view_make_publisher_dialog_description()}
-        confirm={m.publishers_view_make_publisher_confirm()}
-        onConfirm={() => post('make-publisher')}
       />
       <ConfirmDialog
         open={dialog === 'unlink-login'}
@@ -175,15 +162,18 @@ function RecordMoreMenu({ record, rights, name, showStatus, onOpen }: RecordMore
             <DropdownMenuLabel className="font-medium text-faint text-xs">
               {m.publishers_record_menu_status()}
             </DropdownMenuLabel>
-            <DropdownMenuItem
-              disabled={rights.isSelf}
-              onSelect={() => onOpen(record.inactiveAt ? 'active' : 'inactive')}
-            >
-              {record.inactiveAt
-                ? m.publishers_view_mark_as_active_title()
-                : m.publishers_view_mark_as_inactive_title()}
-            </DropdownMenuItem>
-            {record.inactiveAt && (
+            {/* Only a publisher reports, so only a publisher can be inactive. */}
+            {record.isPublisher && (
+              <DropdownMenuItem
+                disabled={rights.isSelf}
+                onSelect={() => onOpen(record.inactiveAt ? 'active' : 'inactive')}
+              >
+                {record.inactiveAt
+                  ? m.publishers_view_mark_as_active_title()
+                  : m.publishers_view_mark_as_inactive_title()}
+              </DropdownMenuItem>
+            )}
+            {record.isPublisher && record.inactiveAt && (
               <DropdownMenuItem disabled={rights.isSelf} onSelect={() => onOpen('inactive-month')}>
                 {m.publishers_record_change_inactive_month()}
               </DropdownMenuItem>

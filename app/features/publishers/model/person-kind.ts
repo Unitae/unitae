@@ -1,0 +1,47 @@
+// What someone is in the congregation. Not stored as such: the publisher flag and the baptism date say it together.
+// A publisher without a baptism date counts as unbaptized everywhere, a date nobody recorded included.
+export const PERSON_KINDS = ['student', 'unbaptized', 'baptized'] as const
+export type PersonKind = (typeof PERSON_KINDS)[number]
+
+export function personKindOf(person: { isPublisher: boolean; baptismDate: Date | null }): PersonKind {
+  if (!person.isPublisher) return 'student'
+  return person.baptismDate == null ? 'unbaptized' : 'baptized'
+}
+
+/**
+ * The kinds the edit form offers someone of this kind. A baptized publisher never goes back to student: whoever is no
+ * longer one of Jehovah's Witnesses has left the congregation. Switching between student and publisher takes the
+ * right to change a publisher's status, which nobody has over their own record.
+ */
+export function personKindChoices(current: PersonKind, canSwitchStudent: boolean): readonly PersonKind[] {
+  if (current === 'student') return canSwitchStudent ? PERSON_KINDS : ['student']
+  return current === 'unbaptized' && canSwitchStudent ? PERSON_KINDS : ['unbaptized', 'baptized']
+}
+
+export type PersonKindRefusal = 'baptized-to-student' | 'appointed' | 'pioneer'
+
+interface StoredPerson {
+  isPublisher: boolean
+  baptismDate: Date | null
+  isHelder: boolean
+  isServant: boolean
+  isAnointed: boolean
+}
+
+/**
+ * Why the person on record may not become `next`, or null when they may. Only a change of kind is refused: an older
+ * record that already breaks a rule can still be saved as it is. Appointments, being anointed and the pioneer service
+ * belong to baptized publishers, so they are removed first, knowingly, never by the change of kind itself.
+ */
+export function personKindRefusal(
+  stored: StoredPerson,
+  next: PersonKind,
+  hasPioneerService: boolean,
+): PersonKindRefusal | null {
+  const current = personKindOf(stored)
+  if (next === current || next === 'baptized') return null
+  if (current === 'baptized' && next === 'student') return 'baptized-to-student'
+  if (stored.isHelder || stored.isServant || stored.isAnointed) return 'appointed'
+  // A student becoming a publisher only gains rights.
+  return hasPioneerService && current !== 'student' ? 'pioneer' : null
+}

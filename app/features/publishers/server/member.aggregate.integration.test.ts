@@ -54,6 +54,7 @@ let congId: number
 const congregationInfo = { id: 0, maxMembers: null, maxTerritories: null }
 
 const memberAggregate = await import('./member.aggregate')
+const { requireSamePublisherStatus } = await import('./member-preconditions.server')
 const { ConflictError, NotFoundError } = await import('~/shared/errors/app-error.server')
 const { LastAdminError } = await import('~/shared/auth/permissions.server')
 const { seedBuiltInRoles } = await import('~/shared/domain/setup.server')
@@ -128,9 +129,7 @@ describe('member.aggregate — integration', () => {
     )
   })
 
-  it('togglePublisher flips isPublisher and re-syncs identity roles', async () => {
-    // No baptismDate — otherwise the member_baptism_requires_publisher DB
-    // constraint blocks flipping isPublisher off.
+  it('updateIdentity makes an unbaptized publisher a student, re-syncs their roles and audits the change', async () => {
     const member = await withScope(congId, tx =>
       memberAggregate.createMember(tx, congregationInfo as never, {
         ...baseFormParams,
@@ -142,13 +141,102 @@ describe('member.aggregate — integration', () => {
     )
 
     auditMock.mockClear()
-    await withScope(congId, tx => memberAggregate.togglePublisher(tx, member.id as MemberId, congId, false, 1))
+    await withScope(congId, tx =>
+      memberAggregate.updateIdentity(tx, member.id, congId, 1, {
+        ...baseFormParams,
+        firstname: `Toggle-${ts}`,
+        baptismDate: null,
+        isPublisher: false,
+      }),
+    )
 
     const after = await testDb.member.findUniqueOrThrow({ where: { id: member.id } })
     expect(after.isPublisher).toBe(false)
     expect(auditMock).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'publisher.status_changed', metadata: { isPublisher: false } }),
     )
+    const roles = await testDb.memberRoleAssignment.findMany({
+      where: { memberId: member.id },
+      select: { role: { select: { key: true } } },
+    })
+    expect(roles.map(({ role }) => role.key).sort()).toEqual(['member', 'ministry-school-student'])
+  })
+
+  describe('the kinds of person', () => {
+    type KindFields = Partial<Omit<typeof baseFormParams, 'baptismDate'>> & {
+      baptismDate?: string | null
+      isPublisher?: boolean
+    }
+    const create = (fields: KindFields) =>
+      withScope(congId, tx =>
+        memberAggregate.createMember(tx, congregationInfo as never, {
+          ...baseFormParams,
+          ...fields,
+          firstname: `Kind-${ts}`,
+          congregationId: congId,
+          actorId: 1,
+        }),
+      )
+    const save = (id: number, fields: KindFields) =>
+      withScope(congId, tx =>
+        memberAggregate.updateIdentity(tx, id, congId, 1, { ...baseFormParams, firstname: `Kind-${ts}`, ...fields }),
+      )
+    const enrol = (memberId: number) =>
+      withScope(congId, tx =>
+        tx.pioneerEnrolment.create({
+          data: {
+            memberId,
+            congregationId: congId,
+            type: PublisherType.PionnierPermanant,
+            startMonth: 8,
+            startYear: 2020,
+          },
+        }),
+      )
+
+    it('creates a student', async () => {
+      const student = await create({ isPublisher: false, baptismDate: null })
+      expect(student.isPublisher).toBe(false)
+    })
+
+    it('makes a student a baptized publisher in one save', async () => {
+      const student = await create({ isPublisher: false, baptismDate: null })
+      const saved = await save(student.id, { isPublisher: true, baptismDate: '2024-06-15' })
+      expect(saved).toMatchObject({ isPublisher: true, baptismDate: new Date('2024-06-15') })
+    })
+
+    it('keeps a student a student when the save does not say', async () => {
+      const student = await create({ isPublisher: false, baptismDate: null })
+      expect((await save(student.id, { baptismDate: null })).isPublisher).toBe(false)
+    })
+
+    it.each([
+      ['a baptized publisher as a student', {}, { isPublisher: false, baptismDate: null }],
+      ['an elder as unbaptized', { isHelder: true }, { isPublisher: true, baptismDate: null }],
+    ])('refuses %s, on the kind, and changes nothing', async (_what, stored, wanted) => {
+      const person = await create(stored)
+      await expect(save(person.id, wanted)).rejects.toMatchObject({ code: 'VALIDATION_ERROR', field: 'kind' })
+      const after = await testDb.member.findUniqueOrThrow({ where: { id: person.id } })
+      expect(after).toMatchObject({ isPublisher: true, baptismDate: person.baptismDate, isHelder: person.isHelder })
+    })
+
+    it('refuses to undo the baptism of a pioneer, and saves an older record without a date as it is', async () => {
+      const pioneer = await create({})
+      await enrol(pioneer.id)
+      await expect(save(pioneer.id, { baptismDate: null })).rejects.toMatchObject({ field: 'kind' })
+
+      const undated = await create({ baptismDate: null })
+      await enrol(undated.id)
+      expect((await save(undated.id, { baptismDate: null, phone: '0612345678' })).phone).toBe('0612345678')
+    })
+
+    it('keeps the status of someone the reader may not switch', async () => {
+      const person = await create({ baptismDate: null })
+      const check = (isPublisher: boolean) =>
+        withScope(congId, tx => requireSamePublisherStatus(tx, person.id, congId, isPublisher))
+      await expect(check(true)).resolves.toBeUndefined()
+      await expect(check(false)).rejects.toMatchObject({ field: 'kind' })
+    })
   })
 
   it('setLifecycle(left) stamps leftAt and drops built-in role assignments', async () => {
@@ -706,12 +794,6 @@ describe('memberAggregate — the groups listing a person', () => {
           memberAggregate.setLastPastoralVisit(tx, member.id, congId, new Date(), 1),
     ],
     [
-      'the publisher status they already have',
-      ({ member }) =>
-        tx =>
-          memberAggregate.togglePublisher(tx, member.id as MemberId, congId, true, 1),
-    ],
-    [
       'the name they already have, from the login',
       ({ member }) =>
         tx =>
@@ -746,7 +828,14 @@ describe('memberAggregate — the groups listing a person', () => {
   it.each<[string, (id: MemberId) => (tx: Tx) => Promise<unknown>]>([
     [
       'stops being a publisher',
-      (id: MemberId) => (tx: Tx) => memberAggregate.togglePublisher(tx, id, congId, false, 1),
+      (id: MemberId) => async (tx: Tx) => {
+        const { firstname, lastname, publisherGroupId } = await tx.member.findUniqueOrThrow({ where: { id } })
+        return memberAggregate.updateIdentity(tx, id, congId, 1, {
+          ...form({ firstname, lastname }, publisherGroupId),
+          baptismDate: null,
+          isPublisher: false,
+        })
+      },
     ],
     ['becomes inactive', (id: MemberId) => (tx: Tx) => memberAggregate.setLifecycle(tx, id, congId, 1, 'inactive')],
     ['leaves the congregation', (id: MemberId) => (tx: Tx) => memberAggregate.setLifecycle(tx, id, congId, 1, 'left')],

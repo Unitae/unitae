@@ -5,7 +5,7 @@ title: Comment ajouter un proclamateur, ou noter son départ ?
 summary: Créer la fiche d’un nouveau proclamateur, lui donner un identifiant, puis noter qu’il est inactif, qu’il est parti, ou qu’il revient.
 module: publishers
 permission: CanManagePublishers, CanManagePublisherLifecycle
-keywords: proclamateur, nouveau, ajouter, fiche, arrivée, départ, parti, quitté, revenu, retour, inactif, actif, identifiant, connexion, compte, anonymisé
+keywords: proclamateur, élève, baptême, baptisé, non baptisé, nouveau, ajouter, fiche, arrivée, départ, parti, quitté, revenu, retour, inactif, actif, identifiant, connexion, compte, anonymisé
 related: groups, pioneers
 order: 1
 ---
@@ -15,10 +15,19 @@ order: 1
 Avec le droit de créer et modifier les proclamateurs :
 
 1. Ouvrez **Assemblée › Proclamateurs**, puis cliquez sur **Nouveau proclamateur**.
-2. Indiquez son **Prénom**, son **Nom**, et **Frère ou sœur**. Le reste peut attendre : coordonnées, date d’arrivée, **Groupe de prédication**, baptême, nomination.
-3. Cliquez sur **Créer la fiche**.
+2. Choisissez ce qu’il est : **Élève de l’école du ministère**, **Proclamateur non baptisé** ou **Proclamateur baptisé**. Pour un proclamateur baptisé, indiquez la **Date de baptême**, même approximative.
+3. Indiquez son **Prénom**, son **Nom**, et **Frère ou sœur**. Le reste peut attendre : coordonnées, date d’arrivée, **Groupe de prédication**, nomination.
+4. Cliquez sur **Créer la fiche**.
 
 L’adresse e-mail de la fiche sert à le contacter : elle ne lui permet pas de se connecter. Pour qu’il se connecte à Unitae, ouvrez sa fiche, puis le menu **…** › **Créer un identifiant…** : il reçoit un e-mail pour choisir son mot de passe. **Retirer l’identifiant…** supprime le compte et garde la fiche.
+
+## D’élève à proclamateur, puis baptisé
+
+Un élève peut recevoir des parties à la réunion ; les rapports d’activité et les territoires commencent quand il devient proclamateur. Les élèves sont sous **Élèves** dans la liste des proclamateurs.
+
+Quand il devient proclamateur ou se fait baptiser, ouvrez sa fiche, cliquez sur **Modifier**, choisissez ce qu’il est maintenant, puis enregistrez. Passer d’élève à proclamateur, ou l’inverse, demande le droit de changer le statut des proclamateurs.
+
+Un proclamateur baptisé ne redevient pas élève. S’il n’est plus Témoin de Jéhovah, notez son départ.
 
 ## Noter un départ
 

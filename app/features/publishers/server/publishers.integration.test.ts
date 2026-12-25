@@ -74,6 +74,7 @@ const ACTIVE: PublisherListFilters = {
   groupIds: [],
   noGroup: false,
   privilege: null,
+  baptism: null,
   status: 'active',
   sort: 'name',
 }

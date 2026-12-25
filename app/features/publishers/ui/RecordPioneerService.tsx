@@ -25,6 +25,8 @@ interface RecordPioneerServiceProps {
   enrolments: RecordEnrolment[]
   options: EnrolmentOptions
   canManage: boolean
+  /** Whether this person may be enrolled: only a baptized publisher serves as a pioneer. */
+  canEnrol: boolean
   /** The enrolment open in the side panel: `new` while enrolling, its id while correcting it. */
   editing: number | 'new' | null
   /** Opens the side panel to enrol, or to correct `enrolment`. */
@@ -44,6 +46,7 @@ export function RecordPioneerService({
   enrolments,
   options,
   canManage,
+  canEnrol,
   editing,
   onEdit,
 }: RecordPioneerServiceProps) {
@@ -62,14 +65,14 @@ export function RecordPioneerService({
       onStop={setStopping}
     />
   )
-  const enrol = canManage && current == null && (
+  const enrol = canEnrol && current == null && (
     <Button variant="outline" size="sm" onClick={event => onEdit(event.currentTarget)}>
       <Plus />
       {m.publishers_record_enrol()}
     </Button>
   )
 
-  if (!activity && !canManage && enrolments.length === 0) return null
+  if (!activity && !canEnrol && enrolments.length === 0) return null
   return (
     <div ref={ref} className={cn('scroll-mt-4 rounded-lg', editing != null && 'ring-2 ring-ring')}>
       {activity ? (

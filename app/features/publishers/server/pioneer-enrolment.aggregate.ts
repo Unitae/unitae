@@ -15,6 +15,7 @@ export const PIONEER_ENROLMENT_CONFLICT = {
   overlap: 'pioneer_enrolment_overlap',
   endBeforeStart: 'pioneer_enrolment_end_before_start',
   endBoundsUnpaired: 'pioneer_enrolment_end_bounds_unpaired',
+  notBaptized: 'pioneer_enrolment_not_baptized',
 } as const
 
 interface MonthRange {

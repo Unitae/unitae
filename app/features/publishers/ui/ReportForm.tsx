@@ -21,9 +21,14 @@ import { serviceLabel } from './publisher-type-labels'
 import { ReportGoal } from './ReportGoal'
 import { formatMonth } from './report-month-format'
 
-/** Without an enrolment, a month is a publisher's or an auxiliary pioneer's; a report filed otherwise keeps its type. */
-function serviceOptions(recorded: PublisherType | undefined) {
-  const types: PublisherType[] = [PublisherType.Normal, PublisherType.PionnierAuxiliaires]
+/**
+ * Without an enrolment, a month is a publisher's or an auxiliary pioneer's; a report filed otherwise keeps its type.
+ * Only a baptized publisher may take a pioneer month.
+ */
+function serviceOptions(recorded: PublisherType | undefined, baptized: boolean) {
+  const types: PublisherType[] = baptized
+    ? [PublisherType.Normal, PublisherType.PionnierAuxiliaires]
+    : [PublisherType.Normal]
   if (recorded != null && !types.includes(recorded)) types.push(recorded)
   return types.map(type => ({
     value: type,
@@ -88,6 +93,7 @@ export function ReportForm({ data, fetcher, formId, formRef, className }: Report
         chosen={chosen}
         onChoose={setChosen}
         monthName={monthName}
+        baptized={data.publisher.baptized}
       />
 
       {picker && <GoalField {...picker} monthName={monthName} />}
@@ -157,10 +163,11 @@ interface ServiceFieldProps {
   chosen: PublisherType
   onChoose: (type: PublisherType) => void
   monthName: string
+  baptized: boolean
 }
 
-/** The month's service: stated when an enrolment covers it, asked otherwise. */
-function ServiceField({ enrolment, recorded, chosen, onChoose, monthName }: ServiceFieldProps) {
+/** The month's service: stated when an enrolment covers it, asked otherwise, when there is a choice. */
+function ServiceField({ enrolment, recorded, chosen, onChoose, monthName, baptized }: ServiceFieldProps) {
   if (enrolment != null) {
     return (
       <div className="flex flex-col gap-1.5">
@@ -175,6 +182,9 @@ function ServiceField({ enrolment, recorded, chosen, onChoose, monthName }: Serv
     )
   }
 
+  const options = serviceOptions(recorded, baptized)
+  if (options.length === 1) return null
+
   const label = m.report_panel_service_label({ month: monthName })
   return (
     <div className={fieldClass}>
@@ -183,7 +193,7 @@ function ServiceField({ enrolment, recorded, chosen, onChoose, monthName }: Serv
         aria-label={label}
         value={chosen}
         onValueChange={onChoose}
-        options={serviceOptions(recorded)}
+        options={options}
         className="w-full"
       />
       <span className={helpClass}>{m.report_panel_service_help({ month: monthName })}</span>

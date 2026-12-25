@@ -6,6 +6,7 @@ import { commitSession, getSession } from '~/features/authentication/index.serve
 import { getEnrolmentsForMember } from '~/features/publishers/index.server'
 import { toRecordEnrolments } from '~/features/publishers/model/publisher-record'
 import { publisherFormSchema } from '~/features/publishers/schemas/publisher.schema'
+import { requireSamePublisherStatus } from '~/features/publishers/server/member-preconditions.server'
 import { getPublisherRecord } from '~/features/publishers/server/publisher-record.queries'
 import { updateMember } from '~/features/publishers/server/update-member.server'
 import { periodLabel, serviceLabel } from '~/features/publishers/ui/enrolment-labels'
@@ -18,7 +19,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
-import { ConflictError } from '~/shared/errors/app-error.server'
+import { ConflictError, ValidationError } from '~/shared/errors/app-error.server'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { useUnsavedChanges } from '~/shared/ui/hooks/use-unsaved-changes'
@@ -42,6 +43,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [
 export function loader({ params, context }: Route.LoaderArgs) {
   const permissions = context.get(permissionsContext)
   requirePermission(permissions, Permission.CanManagePublishers)
+  const viewer = context.get(currentAccountContext).member
   const now = zonedNow(context.get(congregationContext).timezone)
 
   return withScopeFromContext(context, async (db, congregationId) => {
@@ -65,12 +67,13 @@ export function loader({ params, context }: Route.LoaderArgs) {
       groups: groups.map(({ id, name }) => ({ id, name })),
       ledGroup: led ? { id: led.id, name: led.name } : null,
       current: current ?? null,
+      canSwitchStudent: permissions.has(Permission.CanManagePublisherLifecycle) && viewer?.id !== memberId,
     }
   })
 }
 
 export default function EditPublisher({ loaderData, actionData }: Route.ComponentProps) {
-  const { publisher, groups, ledGroup, current } = loaderData
+  const { publisher, groups, ledGroup, current, canSwitchStudent } = loaderData
   const { blocker, setDirty } = useUnsavedChanges()
   const [version, setVersion] = useState(0)
   const name = formatPersonName(publisher)
@@ -93,23 +96,26 @@ export default function EditPublisher({ loaderData, actionData }: Route.Componen
         values={{ ...publisher, publisherGroupId: publisher.group?.id ?? null }}
         groups={groups}
         ledGroup={ledGroup}
+        canSwitchStudent={canSwitchStudent}
         loginEmail={publisher.login?.email}
         actionData={actionData}
         onDirtyChange={setDirty}
         after={
-          <FormSection title={m.pioneers_detail_title()} description={m.publishers_form_pioneer_hint()}>
-            <div className="col-span-full flex flex-col gap-1.5 rounded-md bg-sidebar px-3.5 py-3 text-sm">
-              <span className="font-medium">
-                {current
-                  ? `${serviceLabel(current.mode)} · ${periodLabel(current)}`
-                  : m.publishers_record_enrolment_none()}
-              </span>
-              <p className="text-muted-foreground">{m.publishers_form_pioneer_where()}</p>
-              <Link to={`${record}#activity`} className="self-start text-brand-text hover:underline">
-                {m.publishers_form_pioneer_open()}
-              </Link>
-            </div>
-          </FormSection>
+          (publisher.baptismDate != null || current != null) && (
+            <FormSection title={m.pioneers_detail_title()} description={m.publishers_form_pioneer_hint()}>
+              <div className="col-span-full flex flex-col gap-1.5 rounded-md bg-sidebar px-3.5 py-3 text-sm">
+                <span className="font-medium">
+                  {current
+                    ? `${serviceLabel(current.mode)} · ${periodLabel(current)}`
+                    : m.publishers_record_enrolment_none()}
+                </span>
+                <p className="text-muted-foreground">{m.publishers_form_pioneer_where()}</p>
+                <Link to={`${record}#activity`} className="self-start text-brand-text hover:underline">
+                  {m.publishers_form_pioneer_open()}
+                </Link>
+              </div>
+            </FormSection>
+          )
         }
         actions={
           <>
@@ -134,17 +140,25 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const { birthDate, baptismDate, arrivedAt, group, email, ...fields } = submission.value
   let user: Awaited<ReturnType<typeof updateMember>>
   try {
-    user = await withScopeFromContext(context, db =>
-      updateMember(db, requireParamId(params.publisherId, '/publishers'), currentUser.congregationId, currentUser.id, {
+    user = await withScopeFromContext(context, async (db, congregationId) => {
+      const memberId = requireParamId(params.publisherId, '/publishers')
+      const canSwitchStudent =
+        permissions.has(Permission.CanManagePublisherLifecycle) && currentUser.member?.id !== memberId
+      if (!canSwitchStudent) await requireSamePublisherStatus(db, memberId, congregationId, fields.isPublisher)
+      return updateMember(db, memberId, congregationId, currentUser.id, {
         ...fields,
         birthDate: birthDate || null,
         baptismDate: baptismDate || null,
         arrivedAt: arrivedAt || null,
         groupId: group ?? null,
         email: email ?? '',
-      }),
-    )
+      })
+    })
   } catch (error) {
+    // A kind the record does not allow, or not from this person: said on the choice.
+    if (error instanceof ValidationError && error.field === 'kind') {
+      return data(submission.reply({ fieldErrors: { kind: [error.message] } }), { status: 400 })
+    }
     // A group's overseer or assistant moved out of the group they lead (a stale page): said on the group field.
     if (error instanceof ConflictError) {
       return data(submission.reply({ fieldErrors: { group: [error.message] } }), { status: 409 })

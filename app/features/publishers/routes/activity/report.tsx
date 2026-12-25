@@ -62,7 +62,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       report: panel.report && { ...panel.report, creditHours: access.canGrantCredit ? panel.report.creditHours : null },
       canGrantCredit: access.canGrantCredit,
       canDelete: access.canDelete && panel.report != null,
-      canSetAuxiliaryGoal: permissions.has(Permission.CanManagePublishers),
+      canSetAuxiliaryGoal: permissions.has(Permission.CanManagePublishers) && panel.publisher.baptized,
     }
   })
 }
@@ -96,7 +96,10 @@ export async function action({ request, context }: Route.ActionArgs) {
       return saved(m.activity_delete_success({ name }))
     }
 
-    if (!(panel.report == null ? access.canRecord : access.canCorrect)) return refused()
+    const maySave = panel.report == null ? access.canRecord : access.canCorrect
+    if (!maySave) return refused()
+    const forbidden = pioneerMonthRefusal(panel, input)
+    if (forbidden) return data(submission.reply({ formErrors: [forbidden] }), { status: 409 })
     return saved(
       await saveReport(db, {
         panel,
@@ -110,9 +113,18 @@ export async function action({ request, context }: Route.ActionArgs) {
   })
 }
 
+/** Why the report may not newly make the month a pioneer's, for someone who is not a baptized publisher. */
+function pioneerMonthRefusal({ publisher, enrolment, report }: ReportPanelMonth, input: SaveInput): string | null {
+  if (publisher.baptized || enrolment != null) return null
+  const type = reportTypeForMonth(enrolment, input.type)
+  return type === PublisherType.Normal || type === report?.type ? null : m.publishers_enrolment_error_not_baptized()
+}
+
+type SaveInput = Extract<ReportActionInput, { intent: 'save' }>
+
 interface SaveReportInput {
   panel: ReportPanelMonth
-  input: Extract<ReportActionInput, { intent: 'save' }>
+  input: SaveInput
   canGrantCredit: boolean
   /** May enrol pioneers: an auxiliary month taken without an enrolment is then recorded as one, at its goal. */
   canEnrol: boolean
@@ -141,7 +153,8 @@ async function saveReport(
   const creditField = canGrantCredit ? { creditHours: credit } : {}
   // The goal lives on an enrolment: an auxiliary month without one becomes a one-month enrolment at the chosen goal, so
   // the report, the pace and the pioneers list read the same goal. Without the right to enrol, the congregation's rate.
-  if (canEnrol && panel.enrolment == null && type === PublisherType.PionnierAuxiliaires && input.monthlyGoal != null) {
+  const mayEnrol = canEnrol && panel.publisher.baptized
+  if (mayEnrol && panel.enrolment == null && type === PublisherType.PionnierAuxiliaires && input.monthlyGoal != null) {
     await enrolPioneer(db, panel.publisher.id, congregationId, actorId, {
       type,
       startMonth: input.month,

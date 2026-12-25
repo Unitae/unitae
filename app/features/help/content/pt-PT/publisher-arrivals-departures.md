@@ -5,7 +5,7 @@ title: Como acrescento um publicador, ou registo que saiu?
 summary: Criar o registo de um novo publicador, dar-lhe uma conta e, depois, registar que está inativo, que saiu ou que regressou.
 module: publishers
 permission: CanManagePublishers, CanManagePublisherLifecycle
-keywords: publicador, novo, acrescentar, registo, chegada, saída, saiu, mudou-se, regressou, voltou, inativo, ativo, conta, início de sessão, anonimizado
+keywords: publicador, estudante, batismo, batizado, não batizado, novo, acrescentar, registo, chegada, saída, saiu, mudou-se, regressou, voltou, inativo, ativo, conta, início de sessão, anonimizado
 related: groups, pioneers
 order: 1
 ---
@@ -15,10 +15,19 @@ order: 1
 Com o direito de criar e editar publicadores:
 
 1. Abra **Congregação › Publicadores** e clique em **Novo publicador**.
-2. Indique o **Nome próprio**, o **Apelido** e **Irmão ou irmã**. O resto pode esperar: contactos, data de chegada, **Grupo de serviço de campo**, batismo, nomeação.
-3. Clique em **Criar registo**.
+2. Escolha o que a pessoa é: **Estudante da escola do ministério**, **Publicador não batizado** ou **Publicador batizado**. Para um publicador batizado, indique a **Data de batismo**, mesmo aproximada.
+3. Indique o **Nome próprio**, o **Apelido** e **Irmão ou irmã**. O resto pode esperar: contactos, data de chegada, **Grupo de serviço de campo**, nomeação.
+4. Clique em **Criar registo**.
 
 O endereço de e-mail do registo serve para o contactar: não lhe permite iniciar sessão. Para que possa iniciar sessão no Unitae, abra o registo e depois o menu **…** › **Criar conta de início de sessão…**: recebe um e-mail para escolher a palavra-passe. **Remover a conta de início de sessão…** elimina a conta e mantém o registo.
+
+## De estudante a publicador, e depois batizado
+
+Um estudante pode receber partes nas reuniões; os relatórios de atividade e os territórios começam quando se torna publicador. Os estudantes estão em **Estudantes** na lista de publicadores.
+
+Quando se torna publicador ou é batizado, abra o registo, clique em **Editar**, escolha o que é agora e guarde. Mudar entre estudante e publicador requer o direito de alterar a situação dos publicadores.
+
+Um publicador batizado não volta a ser estudante. Se já não for Testemunha de Jeová, registe a saída.
 
 ## Registar uma saída
 

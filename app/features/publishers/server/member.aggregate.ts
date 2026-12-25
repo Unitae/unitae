@@ -8,6 +8,7 @@ import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { MemberId } from '~/shared/types/branded'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
+import { personKindOf } from '../model/person-kind'
 import { purgeEmergencyContacts } from './emergency-info.aggregate'
 import { touchGroupOfNewMember, touchGroupsListing, touchGroupsOnListingChange } from './group-listing.server'
 import {
@@ -19,6 +20,7 @@ import {
 import { arrivalUpdate, LIFECYCLE_MUTATION, type LifecycleState } from './member-lifecycle'
 import {
   _checkGroupMove,
+  _checkKindChange,
   _ensureMemberIsNotGroupResponsible,
   _loadGroupListing,
   _loadMemberIdentity,
@@ -38,7 +40,7 @@ export async function createMember(db: TransactionClient, congregation: Congrega
   await limits.errorIfWouldGoOverLimit('members')
 
   const member = await db.member.create({
-    data: { ...memberDataFromForm(params), isPublisher: true, congregationId: params.congregationId },
+    data: { isPublisher: true, ...memberDataFromForm(params), congregationId: params.congregationId },
   })
   await touchGroupOfNewMember(db, params.congregationId, member)
 
@@ -89,6 +91,8 @@ export async function updateIdentity(
   const data = memberDataFromForm(params)
   // The form may not take a group's overseer or deputy out of the group they lead, as setGroup refuses.
   await _checkGroupMove(db, id, congregationId, data.publisherGroupId)
+  const isPublisher = data.isPublisher ?? before.isPublisher
+  await _checkKindChange(db, id, congregationId, before, personKindOf({ isPublisher, baptismDate: data.baptismDate }))
 
   // No `select:` here — `haveIdentityFlagsChanged` below diffs `before` against
   // this row's identity fields. Adding a `select` that omits any of the 8
@@ -113,35 +117,16 @@ export async function updateIdentity(
     entityId: id,
   })
 
-  return member
-}
-
-export async function togglePublisher(
-  db: TransactionClient,
-  memberId: MemberId,
-  congregationId: number,
-  isPublisher: boolean,
-  actorId: number,
-) {
-  const existing = await _loadGroupListing(db, memberId, congregationId)
-
-  const member = await db.member.update({
-    // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
-    where: { id_congregationId: { id: memberId, congregationId } },
-    data: { isPublisher },
-  })
-  await touchGroupsOnListingChange(db, congregationId, memberId, existing, member)
-
-  await syncBuiltInRoleAssignments(db, memberId, congregationId, actorId)
-
-  audit({
-    action: AuditAction.PublisherStatusChanged,
-    congregationId,
-    actorId,
-    entityType: 'Member',
-    entityId: memberId,
-    metadata: { isPublisher },
-  })
+  if (isPublisher !== before.isPublisher) {
+    audit({
+      action: AuditAction.PublisherStatusChanged,
+      congregationId,
+      actorId,
+      entityType: 'Member',
+      entityId: id,
+      metadata: { isPublisher },
+    })
+  }
 
   return member
 }

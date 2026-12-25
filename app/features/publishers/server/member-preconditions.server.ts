@@ -1,7 +1,8 @@
 import * as m from '~/i18n/paraglide/messages'
-import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
+import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
+import { type PersonKind, type PersonKindRefusal, personKindOf, personKindRefusal } from '../model/person-kind'
 import { GROUP_LISTING_SELECT, type GroupListing } from './group-listing.server'
 import { MEMBER_IDENTITY_SELECT, type MemberIdentityFlags } from './member-identity'
 
@@ -65,6 +66,37 @@ export async function _checkGroupMove(
     throw new ConflictError(m.groups_members_error_leads_group({ person: formatPersonName(member), name: led.name }))
   }
   return member
+}
+
+const KIND_REFUSAL: Record<PersonKindRefusal, () => string> = {
+  'baptized-to-student': m.publishers_form_kind_error_baptized_student,
+  appointed: m.publishers_form_kind_error_appointed,
+  pioneer: m.publishers_form_kind_error_pioneer,
+}
+
+/** Refuses, with a ValidationError on `kind` saying why, a change of kind the person's record does not allow. */
+export async function _checkKindChange(
+  db: TransactionClient,
+  memberId: number,
+  congregationId: number,
+  before: MemberIdentityFlags,
+  next: PersonKind,
+): Promise<void> {
+  if (next === personKindOf(before) || next === 'baptized') return
+  const enrolments = await db.pioneerEnrolment.count({ where: { memberId, congregationId } })
+  const refusal = personKindRefusal(before, next, enrolments > 0)
+  if (refusal != null) throw new ValidationError('kind', KIND_REFUSAL[refusal]())
+}
+
+/** For someone without the right to change a publisher's status, over anyone or over themselves: refuses to change it. */
+export async function requireSamePublisherStatus(
+  db: TransactionClient,
+  memberId: number,
+  congregationId: number,
+  isPublisher: boolean,
+): Promise<void> {
+  const before = await _loadMemberIdentity(db, memberId, congregationId)
+  if (before.isPublisher !== isPublisher) throw new ValidationError('kind', m.publishers_form_kind_note_rights())
 }
 
 // PublisherGroup.responsibleId is a required unique FK — we cannot null it. The admin must

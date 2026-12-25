@@ -1,8 +1,10 @@
 import { getFormProps, getInputProps, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
+import { useState } from 'react'
 import { data, Form, redirect } from 'react-router'
 import { z } from 'zod'
 import { commitSession, getSession } from '~/features/authentication/index.server'
+import { hasBaptismDate, PERSON_KINDS, type PersonKind, PersonKindField } from '~/features/publishers'
 import { linkMemberToAccount } from '~/features/settings/server/link-member-to-account.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
@@ -26,17 +28,16 @@ import { safeRedirectUrl } from '~/shared/utils/safe-redirect.server'
 
 import type { Route } from './+types/add-to-congregation'
 
-const addToCongregationSchema = z.object({
-  firstname: z.string().min(1),
-  lastname: z.string().min(1),
-  gender: z.enum(['male', 'female']),
-  birthDate: z.string().optional().or(z.literal('')),
-  baptismDate: z.string().optional().or(z.literal('')),
-  isPublisher: z
-    .string()
-    .optional()
-    .transform(v => v === 'on'),
-})
+const addToCongregationSchema = z
+  .object({
+    kind: z.enum(PERSON_KINDS),
+    firstname: z.string().min(1),
+    lastname: z.string().min(1),
+    gender: z.enum(['male', 'female']),
+    birthDate: z.string().optional().or(z.literal('')),
+    baptismDate: z.string().optional().or(z.literal('')),
+  })
+  .refine(hasBaptismDate, { path: ['baptismDate'] })
 
 export const meta: Route.MetaFunction = () => {
   return [{ title: m.settings_user_add_to_congregation_meta_title() }]
@@ -79,6 +80,7 @@ export default function AddToCongregationPage({ loaderData, actionData }: Route.
   const { account, isSelf, returnTo } = loaderData
   const title = isSelf ? m.settings_user_add_to_congregation_self_title() : m.settings_user_add_to_congregation_title()
   useFocusError(actionData)
+  const [kind, setKind] = useState<PersonKind>('unbaptized')
 
   const [form, fields] = useForm({
     lastResult: actionData,
@@ -140,15 +142,17 @@ export default function AddToCongregationPage({ loaderData, actionData }: Route.
             <Label htmlFor={fields.birthDate.id}>{m.publishers_view_birth_date_label()}</Label>
             <Input {...getInputProps(fields.birthDate, { type: 'date' })} key={fields.birthDate.id} />
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={fields.baptismDate.id}>{m.publishers_view_baptism_date_label()}</Label>
-            <Input {...getInputProps(fields.baptismDate, { type: 'date' })} key={fields.baptismDate.id} />
-          </div>
         </div>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="isPublisher" defaultChecked />
-          {m.settings_user_add_to_congregation_is_publisher_label()}
-        </label>
+        <PersonKindField value={kind} onValueChange={setKind} choices={PERSON_KINDS} error={fields.kind.errors?.[0]} />
+        {kind === 'baptized' && (
+          <div className="flex flex-col gap-2 sm:max-w-1/2">
+            <Label htmlFor={fields.baptismDate.id}>{m.publishers_view_baptism_date_label()}</Label>
+            <Input {...getInputProps(fields.baptismDate, { type: 'date' })} key={fields.baptismDate.id} required />
+            {fields.baptismDate.errors && (
+              <p className="text-destructive text-sm">{m.publishers_form_error_baptism_date()}</p>
+            )}
+          </div>
+        )}
 
         <Button type="submit" size="lg" className="self-start">
           {isSelf ? m.settings_user_add_to_congregation_self_title() : m.settings_user_add_to_congregation_submit()}
@@ -191,8 +195,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         lastname: submission.value.lastname,
         isMale: submission.value.gender === 'male',
         birthDate: submission.value.birthDate ? new Date(submission.value.birthDate) : null,
-        baptismDate: submission.value.baptismDate ? new Date(submission.value.baptismDate) : null,
-        isPublisher: submission.value.isPublisher,
+        baptismDate:
+          submission.value.kind === 'baptized' && submission.value.baptismDate
+            ? new Date(submission.value.baptismDate)
+            : null,
+        isPublisher: submission.value.kind !== 'student',
         isHelder: false,
         isServant: false,
         isAnointed: false,

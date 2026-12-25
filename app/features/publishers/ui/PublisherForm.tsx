@@ -4,6 +4,7 @@ import { FormSection, SegmentedControl } from '@unitae/ui'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Form } from 'react-router'
 
+import { PERSON_KINDS, type PersonKind, personKindChoices, personKindOf } from '~/features/publishers/model/person-kind'
 import { publisherFormSchema } from '~/features/publishers/schemas/publisher.schema'
 import * as m from '~/i18n/paraglide/messages'
 import { Checkbox } from '~/shared/ui/checkbox'
@@ -14,6 +15,9 @@ import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { formatGroupName } from '~/shared/utils/format-group-name'
+
+import { PersonKindField } from './PersonKindField'
+import { countPublisherFormChanges } from './publisher-form-changes'
 
 const NO_GROUP = '__none__'
 type Gender = 'male' | 'female'
@@ -31,6 +35,7 @@ export interface PublisherFormValues {
   email: string
   address: string
   publisherGroupId: number | null
+  isPublisher: boolean
   isAnointed: boolean
   isHelder: boolean
   isServant: boolean
@@ -41,6 +46,8 @@ interface PublisherFormProps {
   groups: { id: number; name: string }[]
   /** The group this person oversees or assists: they belong in it, and may not be moved to any other. */
   ledGroup?: { id: number; name: string } | null
+  /** Whether the reader may switch this person between student and publisher. */
+  canSwitchStudent?: boolean
   /** A new publisher's arrival date: today, on the congregation's calendar. */
   arrivalDefault?: string
   /** Their login's own e-mail, said apart from the contact one. */
@@ -67,6 +74,7 @@ export function PublisherForm({
   values,
   groups,
   ledGroup,
+  canSwitchStudent = true,
   arrivalDefault,
   loginEmail,
   actionData,
@@ -75,7 +83,7 @@ export function PublisherForm({
   onDirtyChange,
 }: PublisherFormProps) {
   const creating = values == null
-  const { ref, changes } = useFormChanges()
+  const { ref, changes } = useFormChanges(countPublisherFormChanges)
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
   useFocusError(actionData as never)
   const [form, fields] = useForm({
@@ -85,11 +93,19 @@ export function PublisherForm({
     onValidate: ({ formData }) => parseWithZod(formData, { schema: publisherFormSchema }),
   })
   const [gender, setGender] = useState<Gender | null>(values?.isMale == null ? null : values.isMale ? 'male' : 'female')
-  const [nomination, setNomination] = useState<Nomination>(nominationOf(values))
+  const [kind, setKind] = useState<PersonKind>(values ? personKindOf(values) : 'unbaptized')
   const invalid = (name: keyof typeof fields) => fields[name].errors != null
 
   return (
     <Form method="post" {...getFormProps(form)} ref={ref} className="flex flex-col pb-24">
+      <KindSection
+        stored={values ? personKindOf(values) : null}
+        kind={kind}
+        onKindChange={setKind}
+        canSwitchStudent={canSwitchStudent}
+        error={fields.kind.errors?.[0]}
+      />
+
       <FormSection title={m.publishers_form_identity()} description={m.publishers_form_identity_hint()}>
         <Field
           id="firstname"
@@ -180,44 +196,102 @@ export function PublisherForm({
         </Field>
       </FormSection>
 
-      <FormSection title={m.publishers_form_baptism_section()} description={m.publishers_form_baptism_section_hint()}>
-        <Field
-          id="baptismDate"
-          label={m.publishers_form_baptism_date()}
-          hint={m.publishers_form_baptism_hint()}
-          error={invalid('baptismDate') && m.publishers_form_error_date()}
-        >
-          <Input id="baptismDate" name="baptismDate" type="date" defaultValue={day(values?.baptismDate ?? null)} />
-        </Field>
-        <div className="flex min-h-9 items-center gap-2.5 self-end">
-          <Checkbox id="isAnointed" name="isAnointed" defaultChecked={values?.isAnointed} />
-          <Label htmlFor="isAnointed" className="font-normal">
-            {m.publishers_form_anointed()}
-          </Label>
-        </div>
-        {gender === 'male' && (
-          <Field label={m.publishers_record_nomination()} className="col-span-full">
-            <input type="hidden" name="nomination" value={nomination} />
-            <SegmentedControl
-              aria-label={m.publishers_record_nomination()}
-              className="max-w-120"
-              options={[
-                { value: 'none', label: m.publishers_form_nomination_none() },
-                { value: 'servant', label: m.publishers_record_servant() },
-                { value: 'elder', label: m.publishers_record_elder() },
-              ]}
-              value={nomination}
-              onValueChange={setNomination}
-            />
-          </Field>
-        )}
-      </FormSection>
+      {kind === 'baptized' && (
+        <BaptismFields values={values} brother={gender === 'male'} dateInvalid={invalid('baptismDate')} />
+      )}
 
       {after}
 
       {(creating || changes > 0) && <FormSaveBar changes={creating ? null : changes}>{actions}</FormSaveBar>}
     </Form>
   )
+}
+
+/** What only a baptized publisher has: their baptism date, being anointed and, for a brother, an appointment. */
+function BaptismFields({
+  values,
+  brother,
+  dateInvalid,
+}: {
+  values?: PublisherFormValues
+  brother: boolean
+  dateInvalid: boolean
+}) {
+  const [nomination, setNomination] = useState<Nomination>(nominationOf(values))
+  return (
+    <FormSection title={m.publishers_form_baptism_section()} description={m.publishers_form_baptism_section_hint()}>
+      <Field
+        id="baptismDate"
+        label={m.publishers_form_baptism_date()}
+        hint={m.publishers_form_baptism_hint()}
+        error={dateInvalid && m.publishers_form_error_baptism_date()}
+      >
+        <Input
+          id="baptismDate"
+          name="baptismDate"
+          type="date"
+          defaultValue={day(values?.baptismDate ?? null)}
+          required
+          aria-invalid={dateInvalid}
+        />
+      </Field>
+      <div className="flex min-h-9 items-center gap-2.5 self-end">
+        <Checkbox id="isAnointed" name="isAnointed" defaultChecked={values?.isAnointed} />
+        <Label htmlFor="isAnointed" className="font-normal">
+          {m.publishers_form_anointed()}
+        </Label>
+      </div>
+      {brother && (
+        <Field label={m.publishers_record_nomination()} className="col-span-full">
+          <input type="hidden" name="nomination" value={nomination} />
+          <SegmentedControl
+            aria-label={m.publishers_record_nomination()}
+            className="max-w-120"
+            options={[
+              { value: 'none', label: m.publishers_form_nomination_none() },
+              { value: 'servant', label: m.publishers_record_servant() },
+              { value: 'elder', label: m.publishers_record_elder() },
+            ]}
+            value={nomination}
+            onValueChange={setNomination}
+          />
+        </Field>
+      )}
+    </FormSection>
+  )
+}
+
+/** Which kind of person this is: for someone already on record (`stored`), the kinds they may become. */
+function KindSection({
+  stored,
+  kind,
+  onKindChange,
+  canSwitchStudent,
+  error,
+}: {
+  stored: PersonKind | null
+  kind: PersonKind
+  onKindChange: (kind: PersonKind) => void
+  canSwitchStudent: boolean
+  error?: string
+}) {
+  return (
+    <FormSection title={m.publishers_form_kind_section()} description={m.publishers_form_kind_section_hint()}>
+      <PersonKindField
+        value={kind}
+        onValueChange={onKindChange}
+        choices={stored ? personKindChoices(stored, canSwitchStudent) : PERSON_KINDS}
+        note={kindNote(stored, canSwitchStudent)}
+        error={error}
+      />
+    </FormSection>
+  )
+}
+
+/** Why « student » is missing from the choices, for a baptized publisher or a reader who may not switch. */
+function kindNote(stored: PersonKind | null, canSwitchStudent: boolean): string | null {
+  if (stored === 'baptized') return m.publishers_form_kind_note_baptized()
+  return stored != null && !canSwitchStudent ? m.publishers_form_kind_note_rights() : null
 }
 
 /**

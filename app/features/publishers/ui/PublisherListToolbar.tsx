@@ -37,8 +37,8 @@ interface PublisherListToolbarProps {
 }
 
 /**
- * The search, the three lists (actifs, inactifs, partis) with their counts, « Filtres » (groups, privilege) and the
- * order, on one row; the active filters below. Everything lives in the address.
+ * The search, the lists (active, inactive, students, left) with their counts, the filters and the order,
+ * on one row; the active filters below. Everything lives in the address.
  */
 export function PublisherListToolbar({ groups, filters, counts }: PublisherListToolbarProps) {
   const [params, setParams] = useSearchParams()
@@ -65,6 +65,7 @@ export function PublisherListToolbar({ groups, filters, counts }: PublisherListT
           views={[
             { value: 'active', label: m.publishers_status_active(), count: counts.active },
             { value: 'inactive', label: m.publishers_status_inactive(), count: counts.inactive },
+            { value: 'student', label: m.publishers_status_students(), count: counts.student },
             { value: 'left', label: m.publishers_status_left(), count: counts.left },
           ]}
           value={filters.status}
@@ -100,6 +101,15 @@ function publisherFilterFields(groups: PublisherGroupOption[]): FilterField[] {
       label: m.publishers_filter_privilege_label(),
       allLabel: m.publishers_filter_privilege_all(),
       options: PRIVILEGES.map(privilege => ({ value: privilege, label: privilegeFilterLabel(privilege) })),
+    },
+    {
+      param: 'baptism',
+      label: m.publishers_record_baptism(),
+      allLabel: m.publishers_filter_baptism_all(),
+      options: [
+        { value: 'baptized', label: m.publishers_filter_baptism_baptized() },
+        { value: 'unbaptized', label: m.publishers_filter_baptism_unbaptized() },
+      ],
     },
   ]
 }

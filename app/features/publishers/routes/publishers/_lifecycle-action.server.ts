@@ -24,7 +24,7 @@ interface LifecycleActionConfig<T> {
   successMessage: (name: string) => string
   errorMessage: (name: string) => string
   // Optional post-condition: if returned false, the service ran but didn't
-  // produce the expected state (e.g. togglePublisherStatus didn't flip the
+  // produce the expected state (e.g. setLifecycle didn't set the
   // flag). Surfaces an error flash instead of success.
   assertSuccess?: (result: T) => boolean
   // Why the submitted form cannot be applied (e.g. a departure dated in the future): flashed as the
@@ -41,7 +41,7 @@ interface LifecycleActionConfig<T> {
 
 /**
  * Shared shell for the Member lifecycle action routes (mark-as-left, mark-as-returned,
- * mark-as-active, mark-as-inactive, make-publisher, make-student). All share:
+ * mark-as-active, mark-as-inactive). All share:
  *
  *  1. Gate on `Permission.CanManagePublisherLifecycle`.
  *  2. Parse `:publisherId` as a `MemberId` brand.

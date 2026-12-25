@@ -60,7 +60,7 @@ interface ActivityRow {
  *   - `leftAt` and `inactiveAt` are orthogonal — both can be non-null at once.
  *     The evaluator no-ops when `leftAt != null`; we never auto-flip inactive
  *     on a member who has left.
- *   - `setMemberLeft`, `make-student`, and `togglePublisherStatus` do NOT
+ *   - leaving, and becoming a student on the edit form, do NOT
  *     clear `inactiveAt`. Rationale: if the member returns later (via
  *     `mark-as-returned` or a re-promotion to publisher), restoring their
  *     prior inactive state preserves history. A subsequent preached report will

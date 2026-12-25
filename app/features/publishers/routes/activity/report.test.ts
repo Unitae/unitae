@@ -31,8 +31,9 @@ const { reports, enrolments, stints } = vi.hoisted(() => ({
 }))
 
 const PUBLISHERS = new Map([
-  [41, { id: 41, firstname: 'Own', lastname: 'Group', groupId: 9, groupName: 'Sud' }],
-  [42, { id: 42, firstname: 'Other', lastname: 'Group', groupId: 4, groupName: 'Nord' }],
+  [41, { id: 41, firstname: 'Own', lastname: 'Group', groupId: 9, groupName: 'Sud', baptized: true }],
+  [42, { id: 42, firstname: 'Other', lastname: 'Group', groupId: 4, groupName: 'Nord', baptized: true }],
+  [43, { id: 43, firstname: 'Not', lastname: 'Baptized', groupId: 4, groupName: 'Nord', baptized: false }],
 ])
 
 vi.mock('~/shared/auth/route-context.server', async importOriginal => ({
@@ -286,6 +287,25 @@ describe('the goal of an auxiliary month taken without an enrolment', () => {
     await submit(SECRETARY, { publisherId: '42', type: 'PionnierAuxiliaires', hours: '15', monthlyGoal: '15' })
 
     expect(reportOf(42)?.type).toBe('PionnierAuxiliaires')
+    expect(stints).toEqual([])
+  })
+})
+
+describe('the report of a publisher who is not baptized', () => {
+  it('files their month as a publisher', async () => {
+    await submit(SECRETARY, { publisherId: '43', type: 'Normal', hours: '0', preached: 'on' })
+    expect([...reports.values()]).toMatchObject([{ publisherId: 43, type: 'Normal' }])
+  })
+
+  it('refuses a pioneer month, filing and enrolling nothing', async () => {
+    const response = await submit(MANAGER, {
+      publisherId: '43',
+      type: 'PionnierAuxiliaires',
+      hours: '15',
+      monthlyGoal: '15',
+    })
+    expect(response.status).toBe(409)
+    expect(reports.size).toBe(0)
     expect(stints).toEqual([])
   })
 })

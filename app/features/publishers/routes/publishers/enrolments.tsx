@@ -126,6 +126,7 @@ function successMessage(intent: EnrolmentActionInput['intent']) {
 
 /** The rule a refused change broke, in words a manager can act on. */
 function conflictMessage(error: AppError) {
+  if (error.message === PIONEER_ENROLMENT_CONFLICT.notBaptized) return m.publishers_enrolment_error_not_baptized()
   if (error.message === PIONEER_ENROLMENT_CONFLICT.overlap) return m.publishers_enrolment_error_overlap()
   if (error.message === PIONEER_ENROLMENT_CONFLICT.endBeforeStart)
     return m.publishers_enrolment_error_end_before_start()

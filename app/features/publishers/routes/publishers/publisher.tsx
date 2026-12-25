@@ -5,6 +5,7 @@ import { HelpEntryButton } from '~/features/help'
 import { toServiceYear } from '~/features/publishers'
 import { earliestDeparture } from '~/features/publishers/model/departure-date'
 import { reportAccess } from '~/features/publishers/model/group-activity-access'
+import { personKindOf } from '~/features/publishers/model/person-kind'
 import { ageOn, anonymisationDate } from '~/features/publishers/model/publisher-record'
 import { publisherRecordRights } from '~/features/publishers/model/publisher-record-access'
 import { getPublisherRecord } from '~/features/publishers/server/publisher-record.queries'
@@ -164,6 +165,7 @@ export default function PublisherPage({ loaderData }: Route.ComponentProps) {
                 enrolments={loaderData.enrolments}
                 options={enrolmentOptions ?? EMPTY_OPTIONS}
                 canManage={rights.canManageEnrolments && enrolmentOptions != null}
+                canEnrol={rights.canManageEnrolments && enrolmentOptions != null && personKindOf(record) === 'baptized'}
                 editing={editor.enrolmentOpen}
                 onEdit={editor.openEnrolment}
               />

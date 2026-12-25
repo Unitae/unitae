@@ -5,6 +5,7 @@ const baseInput = {
   firstname: 'Jean',
   lastname: 'Dupont',
   gender: 'male' as const,
+  kind: 'unbaptized' as const,
 }
 
 // The pioneer type is not a member field any more — it is an enrolment, appointed from the pioneer
@@ -134,7 +135,8 @@ describe.each([['publisherFormSchema', publisherFormSchema]])('%s — arrival da
 // The nomination is one choice, so a brother cannot be both elder and ministerial servant, and a sister is neither,
 // whatever the form says.
 describe('publisherFormSchema — nomination', () => {
-  const parse = (fields: Record<string, string>) => publisherFormSchema.parse({ ...baseInput, ...fields })
+  const parse = (fields: Record<string, string>) =>
+    publisherFormSchema.parse({ ...baseInput, kind: 'baptized', baptismDate: '2010-05-15', ...fields })
 
   it('makes a brother an elder or a ministerial servant, never both', () => {
     expect(parse({ nomination: 'elder' })).toMatchObject({ isHelder: true, isServant: false })
@@ -149,5 +151,43 @@ describe('publisherFormSchema — nomination', () => {
   it('reads the dates as calendar days, and refuses a date that is not one', () => {
     expect(parse({ birthDate: '1981-05-14' }).birthDate).toBe('1981-05-14')
     expect(publisherFormSchema.safeParse({ ...baseInput, birthDate: '14/05/1981' }).success).toBe(false)
+  })
+})
+
+describe('publisherFormSchema — kind of person', () => {
+  const baptismFields = { baptismDate: '2010-05-15', isAnointed: 'on', nomination: 'elder' }
+
+  it('asks which kind', () => {
+    expect(publisherFormSchema.safeParse({ ...baseInput, kind: undefined }).success).toBe(false)
+    expect(publisherFormSchema.safeParse({ ...baseInput, kind: 'visitor' }).success).toBe(false)
+  })
+
+  it('asks a baptized publisher for their baptism date', () => {
+    const result = publisherFormSchema.safeParse({ ...baseInput, kind: 'baptized', baptismDate: '' })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map(issue => issue.path)).toEqual([['baptismDate']])
+  })
+
+  it('keeps what belongs to a baptized publisher', () => {
+    expect(publisherFormSchema.parse({ ...baseInput, kind: 'baptized', ...baptismFields })).toMatchObject({
+      isPublisher: true,
+      baptismDate: '2010-05-15',
+      isAnointed: true,
+      isHelder: true,
+    })
+  })
+
+  // The form hides those fields: only a crafted request, or one sent as the choice changed, carries them.
+  it.each([
+    ['unbaptized', true],
+    ['student', false],
+  ])('drops it for %s', (kind, isPublisher) => {
+    expect(publisherFormSchema.parse({ ...baseInput, kind, ...baptismFields })).toMatchObject({
+      isPublisher,
+      baptismDate: '',
+      isAnointed: false,
+      isHelder: false,
+      isServant: false,
+    })
   })
 })

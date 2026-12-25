@@ -26,6 +26,8 @@ const SYLVIE = {
   id: 6,
   firstname: 'Sylvie',
   lastname: 'BERNARD',
+  isPublisher: true,
+  baptismDate: new Date('2010-05-15'),
   publisherGroupId: 3,
   publisherGroup: { name: 'Sud' },
 }
@@ -62,7 +64,7 @@ describe('getReportPanelData', () => {
     const data = await getReportPanelData(fakeDb({ member: SYLVIE }), 1, { publisherId: 6, month: 9, year: 2026 })
 
     expect(data).toEqual({
-      publisher: { id: 6, firstname: 'Sylvie', lastname: 'BERNARD', groupId: 3, groupName: 'Sud' },
+      publisher: { id: 6, firstname: 'Sylvie', lastname: 'BERNARD', groupId: 3, groupName: 'Sud', baptized: true },
       month: 9,
       year: 2026,
       report: null,

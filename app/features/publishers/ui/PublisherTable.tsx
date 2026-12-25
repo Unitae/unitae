@@ -5,6 +5,7 @@ import type { PublisherStatus } from '~/features/publishers/model/publisher-list
 import type { PublisherListRow } from '~/features/publishers/server/list-publishers.server'
 import { MoveToGroupItems, useMoveToGroup } from '~/features/publishers/ui/move-to-group'
 import type { PublisherGroupOption } from '~/features/publishers/ui/PublisherListToolbar'
+import { personKindTag } from '~/features/publishers/ui/person-kind-labels'
 import { formatAbsence, formatListDate, privilegeLabel } from '~/features/publishers/ui/publisher-list-format'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -61,7 +62,8 @@ export function PublisherTable({
   onToggleAll,
 }: PublisherTableProps) {
   const left = status === 'left'
-  const selectable = rights.canMove && !left
+  // Groups are made of publishers: a student is not moved into one from here.
+  const movable = rights.canMove && !left && status !== 'student'
   const showAbsence = rights.canViewAbsences && !left
   const allSelected = rows.length > 0 && rows.every(row => selected.has(row.id))
   const someSelected = !allSelected && rows.some(row => selected.has(row.id))
@@ -72,7 +74,7 @@ export function PublisherTable({
       <table className="w-full border-collapse text-sm">
         <thead className={wideOnly}>
           <tr>
-            {selectable && (
+            {movable && (
               <th className={cn(headClass, 'w-9 pr-0')}>
                 <Checkbox
                   aria-label={m.publishers_select_all()}
@@ -101,7 +103,7 @@ export function PublisherTable({
               key={row.id}
               row={row}
               left={left}
-              selectable={selectable}
+              selectable={movable}
               showAbsence={showAbsence}
               isSelected={selected.has(row.id)}
               onToggle={onToggle}
@@ -184,6 +186,7 @@ function PublisherRow({
       </td>
       <td className={cn(cellClass, wideOnly)}>
         <span className="inline-flex gap-1">
+          <KindTag row={row} />
           {row.privileges.map(privilege => (
             <Tag key={privilege}>{privilegeLabel(privilege, row.isMale)}</Tag>
           ))}
@@ -202,18 +205,29 @@ function PublisherRow({
         </td>
       )}
       <td className={cn(cellClass, wideOnly, 'relative z-10 w-11 px-1.5 text-right')}>
-        <RowMenu row={row} name={name} left={left} groups={groups} rights={rights} />
+        <RowMenu row={row} name={name} left={left} canMove={selectable} groups={groups} rights={rights} />
       </td>
     </tr>
   )
 }
 
-/** Under the name on phones: the group, then the privileges. */
+/** Students have a list of their own: they are only told apart among those who left. */
+function kindTagOf(row: PublisherListRow): string | null {
+  return row.kind === 'student' && row.leftAt == null ? null : personKindTag(row.kind, row.isMale)
+}
+
+function KindTag({ row }: { row: PublisherListRow }) {
+  const tag = kindTagOf(row)
+  return tag && <Tag>{tag}</Tag>
+}
+
+/** Under the name on phones: the group, what they are, then the privileges. */
 function PhoneDetails({ row }: { row: PublisherListRow }) {
-  if (row.group == null && row.privileges.length === 0) return null
+  if (row.group == null && row.privileges.length === 0 && kindTagOf(row) == null) return null
   return (
     <span className="flex flex-wrap items-center gap-1 font-normal text-muted-foreground text-xs md:hidden">
       {row.group && <span className="mr-1">{formatGroupName(row.group.name)}</span>}
+      <KindTag row={row} />
       {row.privileges.map(privilege => (
         <Tag key={privilege}>{privilegeLabel(privilege, row.isMale)}</Tag>
       ))}
@@ -251,15 +265,15 @@ interface RowMenuProps {
   row: PublisherListRow
   name: string
   left: boolean
+  canMove: boolean
   groups: PublisherGroupOption[]
   rights: PublisherListRights
 }
 
 /** Edit, change group, or bring back someone who left: only what the viewer may do there. */
-function RowMenu({ row, name, left, groups, rights }: RowMenuProps) {
+function RowMenu({ row, name, left, canMove, groups, rights }: RowMenuProps) {
   const submit = useSubmit()
   const move = useMoveToGroup()
-  const canMove = rights.canMove && !left
   if (!rights.canEdit && !canMove) return null
 
   return (

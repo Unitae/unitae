@@ -60,13 +60,11 @@ export function AccountActions({ account, rights, isSelf }: AccountActionsProps)
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-w-72">
             {rights.makePublisher && (
-              <DropdownMenuItem
-                onSelect={() =>
-                  fetcher.submit(null, { method: 'post', action: `/settings/users/${account.id}/make-publisher` })
-                }
-              >
-                <UserPlus />
-                {m.settings_account_make_publisher()}
+              <DropdownMenuItem asChild>
+                <Link to={`/publishers/${account.memberId}/edit`}>
+                  <UserPlus />
+                  {m.settings_account_make_publisher()}
+                </Link>
               </DropdownMenuItem>
             )}
             {rights.makePublisher && (rights.anonymise || rights.delete) && <DropdownMenuSeparator />}

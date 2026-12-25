@@ -72,8 +72,14 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     rights: {
       viewRecord: can(Permission.CanViewPublishers),
       createRecord: allowed && can(Permission.CanManagePublishers) && page.anonymizedAt == null,
+      // Their edit page is where a student becomes a publisher, for whoever may change a status, never their own.
       makePublisher:
-        can(Permission.CanManagePublishers) && page.memberId != null && !page.isPublisher && page.anonymizedAt == null,
+        can(Permission.CanManagePublishers) &&
+        can(Permission.CanManagePublisherLifecycle) &&
+        !isSelf &&
+        page.memberId != null &&
+        !page.isPublisher &&
+        page.anonymizedAt == null,
       anonymise: allowed && can(Permission.CanAnonymisePeople) && page.anonymizedAt == null,
       delete: allowed && can(Permission.CanDeleteUserAccounts),
     },

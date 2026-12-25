@@ -12,7 +12,6 @@ const LEFT_MENU_ITEM_RE = /a quitté l.assemblée/i
 const CONFIRM_LEFT_RE = /marquer comme parti/i
 const MARK_AS_RETURNED_RE = /marquer comme revenu/i
 const RECORD_URL_RE = /\/publishers\/\d+\/view/
-const ACCOUNT_ID_FROM_URL_RE = /\/settings\/users\/(\d+)/
 
 async function createPublisherWithoutEmail(page: Page, lastname: string): Promise<boolean> {
   await page.goto('/publishers/new')
@@ -80,49 +79,47 @@ test.describe('Member lifecycle', () => {
     await expect(page.getByText(lastname)).toBeVisible()
   })
 
-  test('demoting a publisher to ministry-school student keeps them as a Member', async ({ page, request, baseURL }) => {
-    const uniqueSuffix = Date.now()
-    const lastname = `Student-${uniqueSuffix}`
+  test('a student is added, listed apart, becomes a publisher, then is baptized', async ({ page }) => {
+    const lastname = `Student-${Date.now()}`
+    const kind = (name: string) => page.getByRole('radio', { name })
 
-    const created = await createPublisherWithoutEmail(page, lastname)
-    if (!created) test.skip()
+    await page.goto('/publishers/new')
+    await page.waitForLoadState('networkidle')
+    await kind('Élève de l’école du ministère').click()
+    await expect(page.getByLabel('Date de baptême')).toBeHidden()
+    await page.getByLabel(FIRSTNAME_FIELD_RE).fill('Lifecycle')
+    await page.getByLabel(LASTNAME_FIELD_RE).fill(lastname)
+    await page.getByRole('button', { name: 'Frère', exact: true }).click()
+    await page.getByRole('button', { name: SUBMIT_BUTTON_RE }).click()
+    await page.waitForURL(RECORD_URL_RE)
+    const editUrl = page.url().replace('/view', '/edit')
 
-    // The new publisher shows up in the publisher-filtered list
+    // Students have a list of their own.
     await page.goto('/publishers')
     await page.waitForLoadState('networkidle')
+    await expect(page.getByText(lastname)).toBeHidden()
+    await page.goto('/publishers?status=student')
     await expect(page.getByText(lastname)).toBeVisible()
 
-    // Look the account up by visiting the Users list and clicking the row to
-    // reach the account page — we need the accountId for the POST below.
-    await page.goto('/settings/users')
+    await page.goto(editUrl)
     await page.waitForLoadState('networkidle')
-    const userRow = page.getByText(lastname).first()
-    if (!(await userRow.isVisible({ timeout: 3000 }).catch(() => false))) test.skip()
-    await userRow.click()
-    await page.waitForLoadState('networkidle')
-
-    const editUrl = page.url()
-    const idMatch = editUrl.match(ACCOUNT_ID_FROM_URL_RE)
-    if (!idMatch) test.skip()
-    const accountId = idMatch![1]
-
-    // Demote to ministry-school student via the action endpoint. We forward
-    // the session cookies so the request is authenticated.
-    const cookies = await page.context().cookies()
-    const cookieHeader = cookies.map(c => `${c.name}=${c.value}`).join('; ')
-    const resp = await request.post(`${baseURL ?? ''}/settings/users/${accountId}/make-student`, {
-      headers: { cookie: cookieHeader },
-    })
-    expect(resp.status()).toBeLessThan(500)
-
-    // After demotion: the user is no longer in the publisher-filtered list,
-    // but the Member row (and account) still exists in the admin Users list.
+    await kind('Proclamateur non baptisé').click()
+    await page.getByRole('button', { name: SUBMIT_BUTTON_RE }).click()
+    await page.waitForURL(RECORD_URL_RE)
     await page.goto('/publishers')
-    await page.waitForLoadState('networkidle')
-    await expect(page.getByText(lastname)).not.toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: lastname })).toContainText('Non baptisé')
 
-    await page.goto('/settings/users')
+    await page.goto(editUrl)
     await page.waitForLoadState('networkidle')
-    await expect(page.getByText(lastname)).toBeVisible()
+    await kind('Proclamateur baptisé').click()
+    await page.getByLabel('Date de baptême').fill('2024-06-15')
+    await page.getByRole('button', { name: SUBMIT_BUTTON_RE }).click()
+    await page.waitForURL(RECORD_URL_RE)
+
+    // Once baptized, nobody goes back to being a student.
+    await page.goto(editUrl)
+    await page.waitForLoadState('networkidle')
+    await expect(kind('Proclamateur baptisé')).toBeChecked()
+    await expect(kind('Élève de l’école du ministère')).toHaveCount(0)
   })
 })

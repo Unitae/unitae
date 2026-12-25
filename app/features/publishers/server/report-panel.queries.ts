@@ -1,4 +1,5 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { personKindOf } from '../model/person-kind'
 import { toServiceYear } from '../model/pioneer-pace'
 import type { ReportPanelMonth, ReportPanelReport } from '../model/report-panel.type'
 import { getMonthEnrolment } from './pioneer-enrolment.queries'
@@ -16,6 +17,8 @@ export async function getReportPanelData(
       id: true,
       firstname: true,
       lastname: true,
+      isPublisher: true,
+      baptismDate: true,
       publisherGroupId: true,
       publisherGroup: { select: { name: true } },
     },
@@ -38,6 +41,7 @@ export async function getReportPanelData(
       lastname: member.lastname,
       groupId: member.publisherGroupId,
       groupName: member.publisherGroup?.name ?? null,
+      baptized: personKindOf(member) === 'baptized',
     },
     month,
     year,

@@ -39,12 +39,27 @@ vi.mock('~/features/publishers/server/update-member.server', () => ({
   }),
 }))
 
+// Member 42 is an unbaptized publisher on record.
+vi.mock('~/features/publishers/server/member-preconditions.server', () => ({
+  requireSamePublisherStatus: vi.fn((_db: unknown, _id: number, _c: number, isPublisher: boolean) =>
+    isPublisher ? Promise.resolve() : Promise.reject(new ValidationError('kind', 'not yours to switch')),
+  ),
+}))
+
+const { ValidationError } = await import('~/shared/errors/app-error.server')
 const { Permission } = await import('~/shared/types/permission')
 const { formRequest, respond, routeContext } = await import('~/tests/helpers/route-action')
 const newPublisher = await import('./new-publisher')
 const editPublisher = await import('./edit-publisher')
 
-const PUBLISHER_FORM = { firstname: 'Mallory', lastname: 'Intruder', gender: 'male', phone: '', address: '' }
+const PUBLISHER_FORM = {
+  firstname: 'Mallory',
+  lastname: 'Intruder',
+  gender: 'male',
+  kind: 'unbaptized',
+  phone: '',
+  address: '',
+}
 
 beforeEach(() => {
   members.clear()
@@ -137,5 +152,23 @@ describe('arrival date', () => {
     )
 
     expect(arrivals.get(42)).toBe(stored)
+  })
+})
+
+describe('switching between publisher and student', () => {
+  const makeStudent = (permissions: Parameters<typeof routeContext>[0]) =>
+    editPublisher.action({
+      request: formRequest('https://unitae.example.test/publishers/42/edit', { ...PUBLISHER_FORM, kind: 'student' }),
+      params: { publisherId: '42' },
+      context: routeContext(permissions),
+    } as never)
+
+  it('takes the right to change a status, on top of editing', async () => {
+    const refused = await makeStudent([Permission.CanManagePublishers])
+    expect(refused).toMatchObject({ init: { status: 400 }, data: { error: { kind: ['not yours to switch'] } } })
+    expect(members.get(42)).toEqual({ firstname: 'Jean', lastname: 'Dupont' })
+
+    await respond(() => makeStudent([Permission.CanManagePublishers, Permission.CanManagePublisherLifecycle]))
+    expect(members.get(42)).toEqual({ firstname: 'Mallory', lastname: 'Intruder' })
   })
 })
