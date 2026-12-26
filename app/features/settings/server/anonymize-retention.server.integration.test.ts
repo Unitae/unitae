@@ -135,4 +135,48 @@ describe('autoAnonymizeRetentionCandidates', () => {
       })
     },
   )
+
+  // Marked as left before the app refused it: the group cannot be without an overseer, and nobody was told to choose one.
+  it('anonymizes a leaver who is still a group’s overseer, and keeps the group', async () => {
+    let read: unknown
+    await owner
+      .$transaction(async raw => {
+        const tx = raw as unknown as TransactionClient
+        const slug = `retention-overseer-${process.pid}`
+        const congregationId = (await tx.congregation.create({ data: { name: slug, slug, active: true } })).id
+        await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
+        const leftAt = new Date('2098-01-01T00:00:00Z')
+        const { id } = await tx.member.create({
+          data: { firstname: 'Paul', lastname: 'TEST', phone: '0604', leftAt, congregationId },
+        })
+        const group = await tx.publisherGroup.create({
+          data: { name: 'Centre', adress: '', responsibleId: id, congregationId },
+        })
+
+        const result = await autoAnonymizeRetentionCandidates(
+          tx,
+          congregationId,
+          6,
+          new Date('2099-06-01T03:00:00Z'),
+          0,
+        )
+        const after = await tx.publisherGroup.findFirstOrThrow({
+          where: { id: group.id },
+          select: { name: true, responsible: { select: { firstname: true, phone: true, anonymizedAt: true } } },
+        })
+        read = { result, after }
+        throw new Rollback()
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof Rollback)) throw error
+      })
+
+    expect(read).toEqual({
+      result: { anonymized: 1, skipped: 0 },
+      after: {
+        name: 'Centre',
+        responsible: { firstname: 'Utilisateur', phone: '', anonymizedAt: expect.any(Date) },
+      },
+    })
+  })
 })

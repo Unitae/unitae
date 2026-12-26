@@ -83,15 +83,15 @@ describe('autoAnonymizeRetentionCandidates', () => {
     const result = await autoAnonymizeRetentionCandidates(dbCast, 42, 6, new Date('2026-07-01T00:00:00Z'), 0)
 
     expect(mockAnonymize).toHaveBeenCalledTimes(2)
-    expect(mockAnonymize).toHaveBeenCalledWith(dbCast, 10, 42, 0)
-    expect(mockAnonymize).toHaveBeenCalledWith(dbCast, 20, 42, 0)
+    expect(mockAnonymize).toHaveBeenCalledWith(dbCast, 10, 42, 0, { evenGroupOverseer: true })
+    expect(mockAnonymize).toHaveBeenCalledWith(dbCast, 20, 42, 0, { evenGroupOverseer: true })
     // Off our list of speakers too, with what they shared there.
     expect(mockRemoveOurSpeakerEntry).toHaveBeenCalledWith(dbCast, 42, 20)
     expect(result.anonymized).toBe(2)
     expect(result.skipped).toBe(0)
   })
 
-  it('logs and continues past a candidate that throws (e.g. group responsible)', async () => {
+  it('logs and continues past a candidate that throws', async () => {
     mockFindMany.mockResolvedValue([{ id: 10 }, { id: 20 }, { id: 30 }])
     mockAnonymize
       .mockResolvedValueOnce(undefined)

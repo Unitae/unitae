@@ -56,7 +56,9 @@ const congregationInfo = { id: 0, maxMembers: null, maxTerritories: null }
 
 const memberAggregate = await import('./member.aggregate')
 const { getGroup, listGroups } = await import('./groups.server')
-const { requireKindUnchangedSince, requireSamePublisherStatus } = await import('./member-preconditions.server')
+const { LeadsGroupError, requireKindUnchangedSince, requireSamePublisherStatus } = await import(
+  './member-preconditions.server'
+)
 const { ConflictError, NotFoundError } = await import('~/shared/errors/app-error.server')
 const { LastAdminError } = await import('~/shared/auth/permissions.server')
 const { seedBuiltInRoles } = await import('~/shared/domain/setup.server')
@@ -394,6 +396,39 @@ describe('member.aggregate — integration', () => {
     await leave()
     expect((await testDb.member.findUniqueOrThrow({ where: { id: memberId } })).leftAt).not.toBeNull()
   })
+
+  it.each(['overseer', 'assistant'] as const)(
+    'setLifecycle(left) refuses a group’s %s until someone else has that role, and changes nothing',
+    async role => {
+      const person = (firstname: string) =>
+        testDb.member.create({ data: { firstname: `${firstname}-${ts}`, lastname: role, congregationId: congId } })
+      const [leader, other, replacement] = [await person('Leads'), await person('Other'), await person('Next')]
+      const group = await testDb.publisherGroup.create({
+        data: {
+          name: `Leaves-${role}-${ts}`,
+          adress: '',
+          responsibleId: role === 'overseer' ? leader.id : other.id,
+          deputyId: role === 'assistant' ? leader.id : null,
+          congregationId: congId,
+        },
+      })
+      const leave = () =>
+        withScope(congId, tx => memberAggregate.setLifecycle(tx, leader.id as MemberId, congId, 1, 'left'))
+
+      const refused = await leave().catch((error: unknown) => error)
+      expect(refused).toBeInstanceOf(LeadsGroupError)
+      expect((refused as Error).message).toContain(group.name)
+      expect((await testDb.member.findUniqueOrThrow({ where: { id: leader.id } })).leftAt).toBeNull()
+
+      await testDb.publisherGroup.update({
+        where: { id: group.id },
+        data: role === 'overseer' ? { responsibleId: replacement.id } : { deputyId: null },
+      })
+      await leave()
+      expect((await testDb.member.findUniqueOrThrow({ where: { id: leader.id } })).leftAt).not.toBeNull()
+      await testDb.publisherGroup.delete({ where: { id: group.id } })
+    },
+  )
 
   it('setLifecycle(returned) clears leftAt and re-attaches built-in role assignments', async () => {
     const member = await withScope(congId, tx =>
