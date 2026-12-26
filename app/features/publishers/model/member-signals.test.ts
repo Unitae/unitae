@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emergencyGaps, pastoralSignals, reportStatus } from './member-signals'
+import { emergencyGaps, hasRecordedVisit, pastoralSignals, reportStatus } from './member-signals'
 
 const OCTOBER = { month: 9, year: 2026 }
 
@@ -92,5 +92,15 @@ describe('emergencyGaps', () => {
       'backpack',
       'contact',
     ])
+  })
+})
+
+describe('hasRecordedVisit', () => {
+  it('is true as soon as one member has a visit, among other signals', () => {
+    const visited = { signals: [{ kind: 'new-arrival' as const }, { kind: 'last-visit' as const, on: OCTOBER }] }
+
+    expect(hasRecordedVisit([{ signals: [] }, visited])).toBe(true)
+    expect(hasRecordedVisit([{ signals: [{ kind: 'new-arrival' }] }])).toBe(false)
+    expect(hasRecordedVisit([])).toBe(false)
   })
 })

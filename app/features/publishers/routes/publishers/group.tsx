@@ -6,9 +6,11 @@ import { HelpEntryButton } from '~/features/help'
 import { formatActivityMonth } from '~/features/publishers/model/activity-months'
 import { canViewEmergencyInfo } from '~/features/publishers/model/emergency-access'
 import { canCorrectAnyActivity, canManageGroupActivity } from '~/features/publishers/model/group-activity-access'
+import { hasRecordedVisit } from '~/features/publishers/model/member-signals'
 import { canRecordPastoralVisit } from '~/features/publishers/model/pastoral-visit-access'
 import { reportProgress } from '~/features/publishers/model/report-progress'
 import { getGroup } from '~/features/publishers/server/groups.server'
+import { EmergencySummary } from '~/features/publishers/ui/GroupMemberActions'
 import { type GroupMemberRow, GroupMembersTable } from '~/features/publishers/ui/GroupMembersTable'
 import { ReportLegend } from '~/features/publishers/ui/GroupReportCells'
 import { useGroupReportEditor } from '~/features/publishers/ui/use-group-report-editor'
@@ -91,8 +93,9 @@ export function loader({ params, context }: Route.LoaderArgs) {
       targetGroupId: group.id,
     })
     // Whether someone preached is a pastoral fact, kept to those who record the group's reports; the
-    // missing emergency information, to those who may see emergency information; the last visit, which only
-    // the visit dialog shows, to those who may open it.
+    // missing emergency information, to those who may see emergency information; the exact day of the last
+    // visit, which only the visit dialog needs, to those who may record one. Its month, in `signals`, is for
+    // every reader of the page.
     const visible = (member: (typeof group.members)[number]) => ({
       ...member,
       reports: canManageGroupReports ? member.reports : [],
@@ -146,6 +149,8 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
       setVisit({ publisherId: member.id, name: formatPersonName(member), lastVisit: member.lastPastoralVisitAt })
     }
   })
+  // No column of dashes for a group where no visit is recorded.
+  const showVisits = hasRecordedVisit([...group.members, ...group.inactiveMembers])
   const membersTable = (members: GroupMemberRow[]) => (
     <GroupMembersTable
       members={members}
@@ -155,6 +160,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
       canRecordVisits={roles.canRecordVisits}
       canEditPublishers={roles.canEditPublishers}
       canViewPublishers={roles.canViewPublishers}
+      showVisits={showVisits}
       selected={editor.selected}
       onOpenReport={editor.open}
       onOpenEmergency={editor.openEmergency}
@@ -242,6 +248,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
               )
             }
           />
+          <EmergencySummary members={group.members} />
           {group.members.length > 0 ? (
             membersTable(group.members)
           ) : (
@@ -263,6 +270,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
                 className="mt-4"
               />
               <p className="-mt-1 text-faint text-sm">{m.groups_view_inactive_subtitle()}</p>
+              <EmergencySummary members={group.inactiveMembers} />
               {membersTable(group.inactiveMembers)}
             </>
           )}

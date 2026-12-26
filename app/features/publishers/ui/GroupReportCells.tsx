@@ -64,7 +64,7 @@ export function ReportDots({
 }) {
   const locale = getLocale()
   return (
-    <div className="flex items-center">
+    <div className="flex flex-wrap items-center">
       {reports.map(report => {
         const key = `${report.year}-${report.month}`
         const label = m.groups_report_dot_aria({
@@ -95,7 +95,7 @@ export function ReportDots({
             aria-pressed={selected}
             onClick={event => onOpen(report, event.currentTarget)}
             className={cn(
-              'flex size-6 items-center justify-center rounded-full outline-none transition-colors duration-(--u-duration-fast) focus-visible:ring-2 focus-visible:ring-ring',
+              'focus-visible:ring-ring flex size-6 items-center justify-center rounded-full transition-colors duration-(--u-duration-fast) outline-none focus-visible:ring-2',
               selected ? 'bg-selected' : 'hover:bg-hover',
             )}
           >
@@ -109,7 +109,10 @@ export function ReportDots({
 
 const STATUS_TONE: Record<'filed' | 'irregular', StatusTone> = { filed: 'success', irregular: 'warning' }
 
-/** The month being reported: « Saisir » while it is missing, its status once filed. */
+/**
+ * The month being reported: its status, which opens a filed report when `canCorrect`. While the report is missing, the
+ * row's hover or keyboard focus puts « Enter » in place of « No report »; a touch screen has the button alone.
+ */
 export function ReportStatusCell({
   report,
   canCorrect,
@@ -121,7 +124,7 @@ export function ReportStatusCell({
 }) {
   if (report.status === 'filed' || report.status === 'irregular') {
     const status = <Status tone={STATUS_TONE[report.status]}>{STATUS_LABEL[report.status]()}</Status>
-    if (!canCorrect) return status
+    if (!canCorrect) return <span className="px-1">{status}</span>
     return (
       <button
         type="button"
@@ -133,18 +136,23 @@ export function ReportStatusCell({
     )
   }
   if (report.status === 'not-expected') {
-    return <span className="text-faint text-xs">{STATUS_LABEL[report.status]()}</span>
+    return <span className="text-faint block px-1 text-xs">{STATUS_LABEL[report.status]()}</span>
   }
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={event => onOpen(report, event.currentTarget)}
-      className={ROW_ACTION_REVEAL}
-    >
-      {m.activity_row_enter()}
-    </Button>
+    <span className="grid items-center justify-items-start *:col-start-1 *:row-start-1">
+      <span className="px-1 pointer-coarse:hidden pointer-fine:group-focus-within:invisible pointer-fine:group-hover:invisible">
+        <Status tone="neutral">{STATUS_LABEL['not-filed']()}</Status>
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={event => onOpen(report, event.currentTarget)}
+        className={ROW_ACTION_REVEAL}
+      >
+        {m.activity_row_enter()}
+      </Button>
+    </span>
   )
 }
 

@@ -27,7 +27,7 @@ O superintendente e o ajudante de um grupo introduzem os relatórios do seu grup
    - um publicador batizado sem registo de pioneiro que fez o serviço nesse mês: escolha **Pioneiro auxiliar** em **Serviço de pioneiro em …**. Com o direito de gerir publicadores, escolha também o requisito, o da congregação ou 15 horas: ao guardar, fica registado como pioneiro auxiliar nesse mês
 4. Clique em **Guardar**, ou em **Guardar e avançar** para passar ao publicador seguinte sem relatório.
 
-Os pontos da coluna **Últimos 6 meses** abrem o relatório desse mês: um relatório esquecido ainda pode ser introduzido, e um relatório entregue pode ser corrigido.
+Os pontos dos últimos seis meses, na sua coluna ou por baixo do nome, abrem o relatório desse mês: um relatório esquecido ainda pode ser introduzido, e um relatório entregue pode ser corrigido.
 
 Um pioneiro passou tempo numa escola, num projeto de construção ou numa missão? Escreva-o em **Observações**: o secretário converte-o em crédito de horas.
 

@@ -1514,9 +1514,22 @@
     "groups_signal_inactive_since": "Inactive since {date}",
     "groups_signal_baptism_anniversary": "1 year since baptism",
     "groups_signal_new_arrival": "New in the congregation",
-    "groups_signal_last_visit": "Last visit: {date}",
+    "groups_view_last_visit_column": "Last visit",
     "groups_member_visit_aria": "Record a pastoral visit for {name}",
     "groups_member_emergency_aria": "Missing emergency information for {name}: {items}",
+    "groups_emergency_incomplete": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} person is missing emergency information",
+                "countPlural=*": "{count} people are missing emergency information"
+            }
+        }
+    ],
     "groups_signal_emergency_card": "DPA card",
     "groups_signal_emergency_backpack": "survival backpack",
     "groups_signal_emergency_contact": "emergency contact",

@@ -63,6 +63,11 @@ export function pastoralSignals(
   return signals
 }
 
+/** Whether a last visit is known for any of these members. */
+export function hasRecordedVisit(members: { signals: PastoralSignal[] }[]): boolean {
+  return members.some(member => member.signals.some(signal => signal.kind === 'last-visit'))
+}
+
 /** A piece of emergency information a publisher is missing. */
 export type EmergencyGap = 'card' | 'backpack' | 'contact'
 
