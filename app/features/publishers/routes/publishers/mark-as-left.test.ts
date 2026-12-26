@@ -31,6 +31,7 @@ const { formRequest, respond, routeContext } = await import('~/tests/helpers/rou
 const { Permission } = await import('~/shared/types/permission')
 const { ConflictError } = await import('~/shared/errors/app-error.server')
 const { LastAdminError } = await import('~/shared/auth/permissions.server')
+const { LeadsGroupError } = await import('~/features/publishers/server/member-preconditions.server')
 const route = await import('./mark-as-left')
 
 function leave(fields: Record<string, string>) {
@@ -86,6 +87,13 @@ describe('marking a publisher as left', () => {
 
     await leave({ leftOn: '2027-03-01' })
     expect(flashes).toEqual([['error', expect.stringContaining('dernier administrateur')]])
+  })
+
+  it('says which group needs someone else before its overseer or assistant can leave', async () => {
+    thrown.error = new LeadsGroupError('Centre')
+
+    await leave({ leftOn: '2027-03-01' })
+    expect(flashes).toEqual([['error', expect.stringContaining('Centre')]])
   })
 
   // Only a service that refuses before writing may have its conflict shown as a message: a departure's could come after

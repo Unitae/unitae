@@ -1,4 +1,5 @@
 import * as m from '~/i18n/paraglide/messages'
+import { requireNotLastAdmin } from '~/shared/auth/permissions.server'
 import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatPersonName } from '~/shared/utils/format-person-name'
@@ -87,6 +88,29 @@ export function _checkLeaderAppointment(
   }
 }
 
+/** Someone cannot leave while they lead a group. The message names the group and says what to do first. */
+export class LeadsGroupError extends ConflictError {
+  constructor(groupName: string) {
+    super(m.publishers_form_nomination_error_leads_group({ name: groupName }))
+  }
+}
+
+/**
+ * Checked before anything of a departure is written. Refuses a group's overseer or assistant (LeadsGroupError), and the
+ * last administrator (LastAdminError): leaving takes the login's roles.
+ */
+export async function _requireMayLeave(
+  db: TransactionClient,
+  memberId: number,
+  accountId: number | undefined,
+  congregationId: number,
+): Promise<void> {
+  const member = await _loadGroupMembership(db, memberId, congregationId)
+  const led = member.responsibleFor ?? member.deputyFor
+  if (led) throw new LeadsGroupError(led.name)
+  if (accountId != null) await requireNotLastAdmin(accountId, congregationId, db)
+}
+
 const KIND_REFUSAL: Record<PersonKindRefusal, () => string> = {
   'baptized-to-student': m.publishers_form_kind_error_baptized_student,
   appointed: m.publishers_form_kind_error_appointed,
@@ -143,9 +167,9 @@ export async function requireSamePublisherStatus(
   if (before.isPublisher !== isPublisher) throw new ValidationError('kind', m.publishers_form_kind_note_rights())
 }
 
-// PublisherGroup.responsibleId is a required unique FK — we cannot null it. The admin must
-// reassign the group's responsibility BEFORE anonymize, otherwise the group would retain an
-// inbound pointer to the scrubbed row.
+// PublisherGroup.responsibleId is a required unique FK — we cannot null it. An admin who anonymizes
+// someone reassigns the group's responsibility first, otherwise the group would retain an inbound
+// pointer to the scrubbed row. The retention sweep does not wait for that: see `anonymize`.
 export async function _ensureMemberIsNotGroupResponsible(db: TransactionClient, memberId: number): Promise<void> {
   const group = await db.publisherGroup.findFirst({
     where: { responsibleId: memberId },

@@ -39,7 +39,9 @@ With the right to change publishers’ status, open their record, then the **…
 
 ![The window that records a publisher’s departure, and what will happen to their record](capture:publisher-departure)
 
-They leave the lists and lose any group responsibility. Their record stays for six months under the **Left** status of the publishers list; it is then anonymised: their name, contact details and emergency contacts are erased, and their reports are kept without a name. Their login account is closed and erased as well, unless they are the congregation’s only administrator.
+If they lead a group, or assist its overseer, first choose someone else: open the group, then **Edit**. Until then, the departure is refused.
+
+They leave the lists. Their record stays for six months under the **Left** status of the publishers list; it is then anonymised: their name, contact details and emergency contacts are erased, and their reports are kept without a name. Their login account is closed and erased as well, unless they are the congregation’s only administrator.
 
 They come back? Open their record and click **Mark as returned**. Before the anonymisation, nothing is lost.
 

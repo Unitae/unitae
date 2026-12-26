@@ -1,5 +1,6 @@
 import { memberAggregate } from '~/features/publishers/index.server'
 import { type DepartureRefusal, departureRefusal } from '~/features/publishers/model/departure-date'
+import { LeadsGroupError } from '~/features/publishers/server/member-preconditions.server'
 import * as m from '~/i18n/paraglide/messages'
 import { LastAdminError } from '~/shared/auth/permissions.server'
 import { congregationContext } from '~/shared/auth/route-context.server'
@@ -39,7 +40,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         day ? startOfDay(day, timeZone) : undefined,
       ),
     successMessage: name => m.publishers_view_mark_as_left_success({ name }),
-    refusalOf: error => (error instanceof LastAdminError ? m.settings_user_last_admin() : null),
+    refusalOf: error => {
+      if (error instanceof LeadsGroupError) return error.message
+      return error instanceof LastAdminError ? m.settings_user_last_admin() : null
+    },
     errorMessage: name => m.publishers_view_mark_as_left_error({ name }),
   })
 }

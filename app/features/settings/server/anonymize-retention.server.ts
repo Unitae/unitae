@@ -39,9 +39,9 @@ export async function findRetentionCandidates(
 }
 
 /**
- * Runs `memberAggregate.anonymize` for every retention candidate. Skips any
- * candidate whose anonymize throws (e.g. because the member is a group's
- * responsible — the aggregate's Wave 8 guard). Each candidate runs in a
+ * Runs `memberAggregate.anonymize` for every retention candidate. A group's
+ * overseer is anonymized like anyone else: marking them as left is refused
+ * now, but it was not always. Skips any candidate whose anonymize throws. Each candidate runs in a
  * savepoint of its own, one after the other: a statement that fails undoes
  * that candidate only, where it would otherwise abort the congregation's
  * transaction, skip every later candidate and discard the ones done. A
@@ -77,7 +77,7 @@ export async function autoAnonymizeRetentionCandidates(
         // (outside the transaction), so nothing in its own step can fail after it and roll back a leaver the log calls
         // anonymized. A transaction lost later still can (the batch-level gap of an audit written outside it).
         await removeOurSpeakerEntry(db, congregationId, memberId)
-        await memberAggregate.anonymize(db, memberId as MemberId, congregationId, actorId)
+        await memberAggregate.anonymize(db, memberId as MemberId, congregationId, actorId, { evenGroupOverseer: true })
       })
       anonymized++
     } catch (error) {

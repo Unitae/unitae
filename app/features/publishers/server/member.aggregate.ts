@@ -1,4 +1,3 @@
-import { requireNotLastAdmin } from '~/shared/auth/permissions.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { syncBuiltInRoleAssignments } from '~/shared/domain/built-in-roles.server'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
@@ -25,6 +24,7 @@ import {
   _ensureMemberIsNotGroupResponsible,
   _loadGroupListing,
   _loadMemberIdentity,
+  _requireMayLeave,
 } from './member-preconditions.server'
 
 export type { CreateDirectParams }
@@ -155,9 +155,8 @@ export async function setLifecycle(
 
   const currentValue = current[spec.field]
   if (spec.setNull ? currentValue == null : currentValue != null) return current
-  // Leaving takes the login's roles, below: never the last administrator's. Checked before any write.
   const account = (current as { account?: { id: number } | null }).account
-  if (state === 'left' && account) await requireNotLastAdmin(account.id, congregationId, db)
+  if (state === 'left') await _requireMayLeave(db, memberId, account?.id, congregationId)
 
   const updated = await db.member.update({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
@@ -267,11 +266,16 @@ export async function setLastPastoralVisit(
   })
 }
 
+/**
+ * Erases who a member was. A group's overseer is refused until the group has another, unless `evenGroupOverseer`: the
+ * retention sweep erases a leaver on time, and their group shows a deleted user until someone chooses its overseer.
+ */
 export async function anonymize(
   db: TransactionClient,
   memberId: MemberId,
   congregationId: number,
   actorId: number,
+  { evenGroupOverseer = false }: { evenGroupOverseer?: boolean } = {},
 ): Promise<void> {
   const member = await db.member.findFirst({
     where: { id: memberId, congregationId },
@@ -279,7 +283,7 @@ export async function anonymize(
   })
   if (!member) throw new NotFoundError('Member')
   if (member.anonymizedAt) return
-  await _ensureMemberIsNotGroupResponsible(db, memberId)
+  if (!evenGroupOverseer) await _ensureMemberIsNotGroupResponsible(db, memberId)
   // Before the scrub, which clears their group and the deputy link: the groups that list them, their own and the one
   // they assist.
   await touchGroupsListing(db, congregationId, memberId, [member.publisherGroupId])
