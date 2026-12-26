@@ -51,8 +51,10 @@ function readProgress(read: ReadState, file: string): string | null {
   return read.kind === 'read' ? m.external_speakers_update_read({ file, count: read.count }) : null
 }
 
-/** What the read could not do: drawn lines, a list read from the picture, nothing read, not a PDF. */
-function ReadNotice({ read }: { read: ReadState }) {
+/** What the read could not do: a reading that failed, drawn lines, a list read from the picture, nothing read, not a PDF. */
+export function ReadNotice({ read }: { read: ReadState }) {
+  if ((read.kind === 'read' || read.kind === 'scanned') && read.imageFailed)
+    return <Callout tone="warning" title={m.external_speakers_update_image_failed()} />
   if (read.kind === 'read' && read.drawn) return <Callout tone="warning" title={m.external_speakers_update_drawn()} />
   if (read.kind === 'read' && read.fromImage)
     return <Callout tone="warning" title={m.external_speakers_update_from_image()} />

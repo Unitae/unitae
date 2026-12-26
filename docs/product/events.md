@@ -414,7 +414,7 @@ runs on the device and calls no outside service. A scan is also turned straight 
 its table borders, lines of 300 pt or more in its picture, mark its rows as a PDF's drawn rules do; a narrower table is
 read without them. That read is kept only when it finds more than the text (names, phones, e-mails and talks counted),
 so a list written as text is read as before; if the recognition fails or takes too long (30 seconds a step), the text
-read stands. A list read from its picture says so, and an e-mail the recognition doubted, a speaker's or a contact's, is
+read stands and the page says that the reading failed, not the PDF. A list read from its picture says so, and an e-mail the recognition doubted, a speaker's or a contact's, is
 marked **Check e-mail**. When nothing can be read, the rows are typed by hand; a drawn part the picture did not read is
 still flagged. Not read: a page scanned sideways or upside down, and the picture of a scan that carries a text layer of
 its own (some scanner apps add one), whose text is read instead. Only PDFs are taken, not photos.

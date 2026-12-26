@@ -33,7 +33,7 @@ Num computador ou tablet:
 
 Um PDF digitalizado (uma imagem), ou com parte do texto desenhada em vez de escrita (algumas impressoras de PDF fazem-no), é lido a partir da imagem das páginas. Demora mais alguns segundos, e esta leitura é feita no seu dispositivo, sem nenhum serviço externo. Uma página digitalizada ligeiramente torta é endireitada, e as linhas de uma tabela digitalizada separam os oradores como num PDF.
 
-O ecrã indica então que a lista foi lida a partir da imagem: confira as linhas com o PDF, sobretudo os e-mails marcados **Verificar e-mail**, tanto os dos oradores como os dos contactos. Uma página digitalizada de lado ou ao contrário não pode ser lida. Se não for possível ler nada, introduza as linhas manualmente, com o PDF ao lado.
+O ecrã indica então que a lista foi lida a partir da imagem: confira as linhas com o PDF, sobretudo os e-mails marcados **Verificar e-mail**, tanto os dos oradores como os dos contactos. Uma página digitalizada de lado ou ao contrário não pode ser lida. Se o ecrã indicar que a leitura da imagem não resultou, recarregue a página e tente de novo. Se não for possível ler nada, introduza as linhas manualmente, com o PDF ao lado.
 
 Para uma leitura sem erros, peça antes à congregação o PDF guardado a partir do seu processador de texto: o texto é lido tal como está.
 

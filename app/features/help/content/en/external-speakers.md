@@ -33,7 +33,7 @@ A congregation’s first list? Click **New congregation**, then **Create and imp
 
 A scanned PDF (an image), or one with part of its text drawn rather than written (some PDF printers do so), is read from the image of its pages. It takes a few more seconds, and this reading happens on your device, with no outside service. A page scanned slightly askew is straightened, and the lines of a scanned table separate its speakers as in a PDF.
 
-The screen then says the list was read from the image: check the rows against the PDF, especially the e-mails marked **Check e-mail**, the speakers’ and the contacts’ alike. A page scanned sideways or upside down cannot be read. If nothing can be read, type the rows in by hand, with the PDF beside them.
+The screen then says the list was read from the image: check the rows against the PDF, especially the e-mails marked **Check e-mail**, the speakers’ and the contacts’ alike. A page scanned sideways or upside down cannot be read. If the screen says that reading the image did not work, reload the page and try again. If nothing can be read, type the rows in by hand, with the PDF beside them.
 
 For a reading without mistakes, ask the congregation for the PDF saved from its word processor instead: its text is read as it is.
 
