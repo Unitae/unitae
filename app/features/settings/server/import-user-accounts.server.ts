@@ -54,6 +54,8 @@ export async function importMembers(
     // Optional: absent in pre-2.11 archives.
     arrivedAt?: string | null
     lastPastoralVisitAt?: string | null
+    // Optional: absent in pre-2.50 archives.
+    publisherSince?: string | null
     publisherGroupId: number | null
     createdAt: string
     updatedAt: string
@@ -80,6 +82,7 @@ export async function importMembers(
         dpaCardUpToDate: record.dpaCardUpToDate ?? false,
         survivalBackpackReady: record.survivalBackpackReady ?? false,
         arrivedAt: dateOrNull(record.arrivedAt),
+        publisherSince: dateOrNull(record.publisherSince),
         lastPastoralVisitAt: dateOrNull(record.lastPastoralVisitAt),
         leftAt: dateOrNull(record.leftAt),
         inactiveAt: dateOrNull(record.inactiveAt),

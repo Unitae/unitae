@@ -165,9 +165,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       })
     })
   } catch (error) {
-    // A kind the record does not allow, or not from this person: said on the choice.
-    if (error instanceof ValidationError && error.field === 'kind') {
-      return data(submission.reply({ fieldErrors: { kind: [error.message] } }), { status: 400 })
+    // A kind the record does not allow, or not from this person, or an appointment a group's leader still needs: said on
+    // the choice.
+    if (error instanceof ValidationError && (error.field === 'kind' || error.field === 'nomination')) {
+      return data(submission.reply({ fieldErrors: { [error.field]: [error.message] } }), { status: 400 })
     }
     // A group's overseer or assistant moved out of the group they lead (a stale page): said on the group field.
     if (error instanceof ConflictError) {

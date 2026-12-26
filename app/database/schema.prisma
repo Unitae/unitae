@@ -224,6 +224,9 @@ model Member {
   // pioneer is NOT stored here — it is their PioneerEnrolment stints, so that a standing status and
   // the period it covers cannot disagree.
   isPublisher Boolean   @default(false)
+  // When a student last became a publisher: their monthly reports are expected from that month. Null for
+  // someone added as a publisher, whose reports are expected from `createdAt`.
+  publisherSince DateTime?
   baptismDate DateTime?
   isAnointed  Boolean   @default(false)
   isHelder    Boolean   @default(false)

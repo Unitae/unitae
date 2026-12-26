@@ -21,6 +21,7 @@ import { arrivalUpdate, LIFECYCLE_MUTATION, type LifecycleState } from './member
 import {
   _checkGroupMove,
   _checkKindChange,
+  _checkLeaderAppointment,
   _ensureMemberIsNotGroupResponsible,
   _loadGroupListing,
   _loadMemberIdentity,
@@ -90,9 +91,10 @@ export async function updateIdentity(
   const before = await _loadMemberIdentity(db, id, congregationId)
   const data = memberDataFromForm(params)
   // The form may not take a group's overseer or deputy out of the group they lead, as setGroup refuses.
-  await _checkGroupMove(db, id, congregationId, data.publisherGroupId)
+  const membership = await _checkGroupMove(db, id, congregationId, data.publisherGroupId)
   const isPublisher = data.isPublisher ?? before.isPublisher
   await _checkKindChange(db, id, congregationId, before, personKindOf({ isPublisher, baptismDate: data.baptismDate }))
+  _checkLeaderAppointment(membership, before, data)
 
   // No `select:` here — `haveIdentityFlagsChanged` below diffs `before` against
   // this row's identity fields. Adding a `select` that omits any of the 8
@@ -101,7 +103,8 @@ export async function updateIdentity(
   const member = await db.member.update({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
     where: { id_congregationId: { id, congregationId } },
-    data,
+    // Reports are expected from the month a student becomes a publisher.
+    data: { ...data, ...(isPublisher && !before.isPublisher && { publisherSince: new Date() }) },
   })
   await touchGroupsOnListingChange(db, congregationId, id, before, member)
 
@@ -295,6 +298,7 @@ export async function anonymize(
       birthDate: null,
       baptismDate: null,
       arrivedAt: null,
+      publisherSince: null,
       lastPastoralVisitAt: null,
       isMale: null,
       isHelder: false,
