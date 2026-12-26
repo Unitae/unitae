@@ -1,4 +1,4 @@
-import { type ActivityMonth, reportWindow } from '~/features/publishers'
+import { type ActivityMonth, reportsExpectedFrom, reportWindow } from '~/features/publishers'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { zonedNow } from '~/shared/utils/zoned-now'
 
@@ -20,6 +20,7 @@ export interface ReportProgress extends MonthReports {
 
 interface ReportingMember {
   createdAt: Date
+  publisherSince: Date | null
   inactiveAt: Date | null
   publisherGroupId: number | null
   /** The member's reports for the month (zero or one). */
@@ -30,7 +31,7 @@ const ordinal = ({ month, year }: ActivityMonth) => year * 12 + month
 
 /**
  * The same arithmetic as the group pages, so the congregation total is their sum: inactive
- * publishers are set apart, and a publisher added after the month owed no report for it.
+ * publishers are set apart, and one added, or still a student, after the month owed no report for it.
  */
 export function summarizeReportProgress(
   members: ReportingMember[],
@@ -42,8 +43,7 @@ export function summarizeReportProgress(
   const incomplete = new Set<number>()
   for (const member of members) {
     if (member.inactiveAt != null) continue
-    const added = zonedNow(timezone, member.createdAt)
-    if (ordinal(month) < ordinal({ month: added.getMonth(), year: added.getFullYear() })) continue
+    if (ordinal(month) < ordinal(reportsExpectedFrom(member, timezone))) continue
     expected++
     if (member.activities.length > 0) received++
     else if (member.publisherGroupId != null) incomplete.add(member.publisherGroupId)
@@ -62,6 +62,7 @@ export async function getReportProgress(
     where: { congregationId, isPublisher: true, leftAt: null, inactiveAt: null },
     select: {
       createdAt: true,
+      publisherSince: true,
       inactiveAt: true,
       publisherGroupId: true,
       activities: {

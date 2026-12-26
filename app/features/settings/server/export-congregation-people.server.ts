@@ -86,6 +86,7 @@ export function congregationPeopleSteps(db: TransactionClient, congregationId: n
             inactiveAt: true,
             anonymizedAt: true,
             arrivedAt: true,
+            publisherSince: true,
             lastPastoralVisitAt: true,
             publisherGroupId: true,
             createdAt: true,

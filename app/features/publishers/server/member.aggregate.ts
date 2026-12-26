@@ -103,7 +103,8 @@ export async function updateIdentity(
   const member = await db.member.update({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
     where: { id_congregationId: { id, congregationId } },
-    data,
+    // Reports are expected from the month a student becomes a publisher.
+    data: { ...data, ...(isPublisher && !before.isPublisher && { publisherSince: new Date() }) },
   })
   await touchGroupsOnListingChange(db, congregationId, id, before, member)
 
@@ -297,6 +298,7 @@ export async function anonymize(
       birthDate: null,
       baptismDate: null,
       arrivedAt: null,
+      publisherSince: null,
       lastPastoralVisitAt: null,
       isMale: null,
       isHelder: false,

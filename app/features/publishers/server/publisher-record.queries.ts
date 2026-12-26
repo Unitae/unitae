@@ -11,7 +11,7 @@ import { getBoolSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { CongregationSettingKey } from '~/shared/types/congregation-setting-key'
 import { PublisherType } from '~/shared/types/publisher-type'
-import { zonedNow } from '~/shared/utils/zoned-now'
+import { reportsExpectedFrom } from '../model/expected-reports'
 import { type CalendarMonth, monthOfInactivity } from '../model/inactive-month'
 
 import { listAuxiliaryRates, listPioneerGoalsForYear } from './pioneer-goals.queries'
@@ -164,15 +164,16 @@ export async function getRecordReportMonths(
   // One query at a time: the transaction client runs one query at a time.
   const member = await db.member.findFirst({
     where: { id: memberId, congregationId },
-    select: { createdAt: true },
+    select: { createdAt: true, publisherSince: true },
   })
   const reports = await db.publisherActivity.findMany({
     where: { publisherId: memberId, congregationId, OR: months.map(({ month, year }) => ({ month, year })) },
     select: { id: true, month: true, year: true, isPublisher: true },
     orderBy: { id: 'desc' },
   })
-  const added = member ? zonedNow(timeZone, member.createdAt) : today
-  const expectedFrom = { month: added.getMonth(), year: added.getFullYear() }
+  const expectedFrom = member
+    ? reportsExpectedFrom(member, timeZone)
+    : { month: today.getMonth(), year: today.getFullYear() }
   const current = today.getFullYear() * 12 + today.getMonth()
 
   return months.map(({ month, year }) => {

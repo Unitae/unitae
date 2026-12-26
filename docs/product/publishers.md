@@ -20,6 +20,7 @@ The first choice on the form, when creating someone and on their edit page, says
 - A **baptized publisher does not become a student again**. Someone who is no longer one of Jehovah's Witnesses is marked as having left the congregation; Unitae does not record why.
 - A baptism recorded by mistake is corrected by choosing **Unbaptized publisher**, once any appointment, the anointed mark and every pioneer enrolment have been removed.
 - An unbaptized publisher can go back to being a student once every territory they hold is returned and any pioneer enrolment left on an older record is deleted. Their past reports are kept, and so is their group, though groups only list publishers.
+- When a student becomes a publisher, their monthly reports are expected **from that month on**: the months before show no missing report on their record, in their group, on the activity page or on the dashboard. A report filed earlier still shows.
 - Switching between student and publisher takes the *Can mark publishers left, returned, active, inactive, publisher or student* permission, and nobody can switch themselves. Recording a baptism only takes the right to edit publishers.
 
 A publisher does not need a login. You can create a publisher profile without any login: they appear in attribution dropdowns, group rosters, and activity reports the same way. You can still record a contact email on the profile without giving them a sign-in account, and add a login later from the profile if they need one.

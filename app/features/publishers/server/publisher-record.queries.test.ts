@@ -142,9 +142,13 @@ describe('getEnrolmentOptions years', () => {
 })
 
 describe('getRecordReportMonths', () => {
-  function reportsDb(reports: { id: number; month: number; year: number; isPublisher: boolean }[], createdAt: Date) {
+  function reportsDb(
+    reports: { id: number; month: number; year: number; isPublisher: boolean }[],
+    createdAt: Date,
+    publisherSince: Date | null = null,
+  ) {
     return {
-      member: { findFirst: vi.fn(() => ({ createdAt })) },
+      member: { findFirst: vi.fn(() => ({ createdAt, publisherSince })) },
       publisherActivity: { findMany: vi.fn(() => [...reports].sort((a, b) => b.id - a.id)) },
     } as unknown as TransactionClient
   }
@@ -179,5 +183,20 @@ describe('getRecordReportMonths', () => {
       timeZone: 'UTC',
     })
     expect(months.slice(0, 3).map(month => month.status)).toEqual(['not-expected', 'not-filed', 'not-filed'])
+  })
+
+  it('expects nothing of the months a former student was not a publisher yet', async () => {
+    const db = reportsDb([], new Date(2025, 0, 5), new Date(2026, 9, 20))
+    const months = await getRecordReportMonths(db, 12, 1, {
+      serviceYear: 2026,
+      today: new Date(2026, 11, 3),
+      timeZone: 'UTC',
+    })
+    expect(months.slice(0, 4).map(({ month, status }) => [month, status])).toEqual([
+      [8, 'not-expected'],
+      [9, 'not-filed'],
+      [10, 'not-filed'],
+      [11, 'not-expected'],
+    ])
   })
 })

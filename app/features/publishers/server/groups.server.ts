@@ -4,6 +4,7 @@ import { reportProgress } from '~/features/publishers/model/report-progress'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { zonedNow } from '~/shared/utils/zoned-now'
 
+import { reportsExpectedFrom } from '../model/expected-reports'
 import { GROUP_LEADER_WHERE } from './group-leaders.server'
 
 // What the group pages show about a person. Every query below selects field by field: a whole
@@ -50,6 +51,7 @@ export async function listGroups(
         select: {
           inactiveAt: true,
           createdAt: true,
+          publisherSince: true,
           activities: { where: month, select: { isPublisher: true }, take: 1 },
         },
       },
@@ -59,10 +61,9 @@ export async function listGroups(
 
   return groups.map(({ adress, members, ...group }) => {
     const active = members.filter(member => member.inactiveAt == null)
-    const statuses = active.map(member => {
-      const added = zonedNow(timezone, member.createdAt)
-      return reportStatus(member.activities[0], month, { month: added.getMonth(), year: added.getFullYear() })
-    })
+    const statuses = active.map(member =>
+      reportStatus(member.activities[0], month, reportsExpectedFrom(member, timezone)),
+    )
     return {
       ...group,
       address: adress,
@@ -168,6 +169,7 @@ export async function getGroup(
           arrivedAt: true,
           lastPastoralVisitAt: true,
           createdAt: true,
+          publisherSince: true,
           dpaCardUpToDate: true,
           survivalBackpackReady: true,
           _count: { select: { emergencyContacts: true } },
@@ -192,8 +194,7 @@ export async function getGroup(
   const day = (date: Date | null) =>
     date ? new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) : null
   const rows = group.members.map(member => {
-    const added = zonedNow(timezone, member.createdAt)
-    const expectedFrom = { month: added.getMonth(), year: added.getFullYear() }
+    const expectedFrom = reportsExpectedFrom(member, timezone)
     return {
       inactive: member.inactiveAt != null,
       member: {
