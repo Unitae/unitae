@@ -9,7 +9,8 @@ import type { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
 import type { CardOverlayPath } from '~/features/territories/model/card-overlay'
-import { tileFailed, useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
+import { baseMapFailed } from '~/features/territories/ui/map/map-state'
+import { useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { useDarkMode } from '~/shared/ui/hooks/use-dark-mode'
@@ -70,7 +71,7 @@ export default function CardOverlayMapCanvas({ map, home, onReady, onFail, ...pr
           onReady()
         }}
         onError={event => {
-          if (tileFailed(event)) onFail()
+          if (baseMapFailed(event.error)) onFail()
         }}
       >
         <Shapes {...props} />

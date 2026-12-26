@@ -4,7 +4,8 @@ import { Map as MapLibreMap, Marker, useMap } from '@vis.gl/react-maplibre'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
-import { tileFailed, useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
+import { baseMapFailed } from '~/features/territories/ui/map/map-state'
+import { useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
 import * as m from '~/i18n/paraglide/messages'
 
 // The territory's map itself, on MapLibre: loaded only in the browser, as its own chunk. Our pins, our controls, our
@@ -84,7 +85,7 @@ export default function HolderMapCanvas({
           onReady()
         }}
         onError={event => {
-          if (tileFailed(event)) onFail()
+          if (baseMapFailed(event.error)) onFail()
         }}
       >
         {(drawn ? pins : []).map(pin => {
