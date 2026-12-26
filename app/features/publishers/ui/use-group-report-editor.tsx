@@ -20,7 +20,8 @@ interface Options {
 }
 
 /**
- * The group page's report panel: any member's month, opened from a dot, the name or « Saisir »; docked beside the list
+ * The group page's report panel: any member's month, opened from a dot, the month's status or « Saisir »,
+ * or from the name for a reader who may not open the record; docked beside the list
  * from 1280 px, in a sheet below. On the month being reported, « Enregistrer et suivant » goes to the next member of
  * the group still without a report.
  */

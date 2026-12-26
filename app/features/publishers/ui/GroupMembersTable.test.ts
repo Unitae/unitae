@@ -11,6 +11,8 @@ import { type GroupMemberRow, GroupMembersTable } from './GroupMembersTable'
 
 const MEMBER_ID = 8841
 const SIREN_BUTTON = /<button type="button"[^>]*aria-label="[^"]*Ana LIMA/
+const NAME_LINK = /<a [^>]*href="\/publishers\/8841\/view"[^>]*>Ana LIMA<\/a>/
+const NAME_BUTTON = /<button type="button"[^>]*>Ana LIMA<\/button>/
 const WINDOW = [{ month: 9, year: 2026 }]
 
 const member = (overrides: Partial<GroupMemberRow> = {}): GroupMemberRow => ({
@@ -96,6 +98,17 @@ describe('GroupMembersTable', () => {
 
   it('shows no emergency icon when nothing is missing', () => {
     expect(render([member()])).not.toContain('/emergency')
+  })
+
+  it('leads from the name to the record for a viewer who may open it, even when a report could open', () => {
+    const missing = member({ reports: [{ month: 9, year: 2026, status: 'not-filed', id: null }] })
+
+    expect(render([missing])).toMatch(NAME_LINK)
+    expect(render([missing], { canCorrectReports: true })).toMatch(NAME_LINK)
+    // An overseer on his own group: the name opens the month's report instead.
+    const own = render([missing], { canViewPublishers: false })
+    expect(own).not.toMatch(NAME_LINK)
+    expect(own).toMatch(NAME_BUTTON)
   })
 
   it('leaves the name unlinked for a viewer who may not open records', () => {

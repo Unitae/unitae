@@ -278,7 +278,10 @@ function MemberRow({
   )
 }
 
-/** The name opens the month being reported when the reader may; else it leads to the record, or reads as text. */
+/**
+ * The name leads to the publisher's record, on a phone too, for a reader who may open it. For the others (an overseer on
+ * his own group) it opens the month being reported when they may, or reads as text.
+ */
 function MemberName({
   name,
   record,
@@ -288,6 +291,16 @@ function MemberName({
   record: string | null
   onOpen: ((trigger: HTMLElement) => void) | null
 }) {
+  if (record) {
+    return (
+      <Link
+        className="focus-visible:ring-ring max-w-[calc(100%-2rem)] shrink-0 truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-2"
+        to={record}
+      >
+        {name}
+      </Link>
+    )
+  }
   if (onOpen) {
     return (
       <button
@@ -297,13 +310,6 @@ function MemberName({
       >
         {name}
       </button>
-    )
-  }
-  if (record) {
-    return (
-      <Link className="max-w-[calc(100%-2rem)] shrink-0 truncate font-medium hover:underline" to={record}>
-        {name}
-      </Link>
     )
   }
   return <span className="max-w-[calc(100%-2rem)] shrink-0 truncate font-medium">{name}</span>
