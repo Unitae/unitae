@@ -8,7 +8,8 @@ import type { Bbox } from '~/features/territories/model/bbox.type'
 import { pinState } from '~/features/territories/model/territory-draft'
 import { territoryOutline } from '~/features/territories/model/territory-outline'
 import MapSearchBox from '~/features/territories/ui/MapSearchBox'
-import { tileFailed, useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
+import { baseMapFailed } from '~/features/territories/ui/map/map-state'
+import { useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
 import { useBboxEntrances } from '~/features/territories/ui/map/use-bbox-entrances'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -69,7 +70,7 @@ export default function EditorMapCanvas({ tiles, area, onReady, onFail, ...layer
           onReady()
         }}
         onError={event => {
-          if (tileFailed(event)) onFail()
+          if (baseMapFailed(event.error)) onFail()
         }}
       >
         <EditorLayer {...layer} opening={opening} />
