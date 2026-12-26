@@ -15,6 +15,8 @@ export interface ReceivedListRead {
   list: ParsedSpeakerList
   /** Part of the PDF is drawn as outlines and the picture did not read it either. */
   drawn: boolean
+  /** The picture had to be read and could not be, whatever the PDF: some lines may be missing. */
+  imageFailed: boolean
   /** The list comes from the picture of its pages. */
   fromImage: boolean
   /** The e-mails read from the picture that the engine doubted. */
@@ -25,7 +27,7 @@ export async function readReceivedList(file: File, onRecognising: () => void): P
   // pdf.js hands the buffer to its worker: each read gets its own.
   const pages = await extractPdfLayout(await file.arrayBuffer())
   const text = readSpeakerList(pages)
-  const asText = { list: text, drawn: hasDrawnText(pages), fromImage: false, doubtful: [] }
+  const asText = { list: text, drawn: hasDrawnText(pages), imageFailed: false, fromImage: false, doubtful: [] }
   const wanted = pagesToRecognise(pages)
   if (wanted.length === 0) return asText
 
@@ -42,9 +44,18 @@ export async function readReceivedList(file: File, onRecognising: () => void): P
     })
     const image = readSpeakerList(recognised)
     if (preferredRead(text, image) === 'text') return asText
-    return { list: image, drawn: false, fromImage: true, doubtful: doubtfulEmails(read.flatMap(each => each.words)) }
-  } catch {
-    // The engine could not run (memory, a file it could not fetch): the text read stands, as before.
-    return asText
+    return {
+      list: image,
+      drawn: false,
+      imageFailed: false,
+      fromImage: true,
+      doubtful: doubtfulEmails(read.flatMap(each => each.words)),
+    }
+  } catch (failure) {
+    // The engine could not run (memory, a file it could not fetch, a step too long): the text read stands, and the
+    // screen says so instead of blaming the PDF.
+    // biome-ignore lint/suspicious/noConsole: no client error reporter exists, the console is the only trace
+    console.error('The image of a received list could not be read', failure)
+    return { ...asText, imageFailed: true }
   }
 }

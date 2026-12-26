@@ -53,7 +53,8 @@ Then Tesseract (tesseract.js, French, LSTM-only data) recognises the words. `ocr
 
 `readReceivedList` keeps the picture's read only when it reads **more fields** than the text (names, phones, e-mails,
 talks: `preferredRead`). A page wrongly taken for drawn therefore keeps its text read, which is better on e-mails than any
-picture. If the engine fails, or a step takes more than 30 s, the text read stands. `doubtfulEmails` lists the e-mails
+picture. If the engine fails, or a step takes more than 30 s, the text read stands with `imageFailed`: the screen says so
+and the console keeps the error. `doubtfulEmails` lists the e-mails
 the engine was unsure of (confidence < 60), which the screen marks **Check e-mail**.
 
 ### The engine's files

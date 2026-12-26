@@ -7167,6 +7167,7 @@
     "external_speakers_update_scanned": "No line could be read from this PDF. Correct the list by hand with the PDF beside it; it will be kept on the congregation’s record.",
     "external_speakers_update_reading_image": "Reading the image of the pages…",
     "external_speakers_update_from_image": "This list was read from the image of its pages: check the rows against the PDF, especially the e-mails flagged.",
+    "external_speakers_update_image_failed": "Reading the image of the pages did not work on this device: rows may be missing. Reload the page to try again, or complete the list by hand from the PDF.",
     "external_speakers_update_drawn": "Part of this PDF is drawn, not written: it could not be read. Check the rows against the PDF.",
     "external_speakers_update_unreadable": "This file does not open as a PDF.",
     "external_speakers_update_list_date": "List of",

@@ -7167,6 +7167,7 @@
     "external_speakers_update_scanned": "Não foi possível ler nenhuma linha deste PDF. Corrija a lista manualmente, consultando o PDF, que será guardado no registo da congregação.",
     "external_speakers_update_reading_image": "A ler a imagem das páginas…",
     "external_speakers_update_from_image": "Esta lista foi lida a partir da imagem das páginas: confira as linhas com o PDF, sobretudo os e-mails assinalados.",
+    "external_speakers_update_image_failed": "A leitura da imagem das páginas não resultou neste dispositivo: podem faltar linhas. Recarregue a página para tentar de novo ou complete a lista à mão com o PDF.",
     "external_speakers_update_drawn": "Parte deste PDF está desenhada, não escrita: não foi possível lê-la. Confira as linhas com o PDF.",
     "external_speakers_update_unreadable": "Não foi possível abrir este ficheiro como PDF.",
     "external_speakers_update_list_date": "Lista de",

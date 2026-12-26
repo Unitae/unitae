@@ -84,15 +84,28 @@ describe('readReceivedList', () => {
     ])
   })
 
-  it('keeps the text read when the engine fails: a scan then reads nothing, as before', async () => {
+  it('keeps the text read when the engine fails, and says that the reading failed, not the PDF', async () => {
     browser.pages = [{ ...A4, boxes: [], shapes: [], images: 1 }]
     browser.recognise = async () => {
       throw new Error('OCR: starting took too long')
     }
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     const read = await readReceivedList(file, () => undefined)
 
-    expect(read).toMatchObject({ fromImage: false, doubtful: [] })
+    expect(read).toMatchObject({ imageFailed: true, fromImage: false, doubtful: [] })
+    expect(read.list.speakers).toEqual([])
+    expect(logged).toHaveBeenCalledOnce()
+    logged.mockRestore()
+  })
+
+  it('does not call a scan with nothing to read a failure', async () => {
+    browser.pages = [{ ...A4, boxes: [], shapes: [], images: 1 }]
+    browser.recognise = async () => [{ words: [], rules: [], scale: OCR_SCALE }]
+
+    const read = await readReceivedList(file, () => undefined)
+
+    expect(read).toMatchObject({ imageFailed: false, fromImage: false })
     expect(read.list.speakers).toEqual([])
   })
 })

@@ -33,7 +33,7 @@ La première liste d’une assemblée ? Cliquez sur **Nouvelle assemblée**, pui
 
 Un PDF scanné (une image), ou dont une partie est dessinée plutôt qu’écrite (c’est le cas de certaines imprimantes PDF), est lu sur l’image de ses pages. Cela prend quelques secondes de plus, et cette lecture se fait sur votre appareil, sans service extérieur. Une page scannée un peu de travers est redressée, et les traits d’un tableau scanné séparent ses orateurs comme dans un PDF.
 
-L’écran indique alors que la liste a été lue sur l’image : vérifiez les lignes avec le PDF, en particulier les e-mails marqués **E-mail à vérifier**, ceux des orateurs comme ceux des contacts. Une page scannée de côté ou à l’envers ne se lit pas. Si rien n’a pu être lu, saisissez les lignes à la main, le PDF à côté.
+L’écran indique alors que la liste a été lue sur l’image : vérifiez les lignes avec le PDF, en particulier les e-mails marqués **E-mail à vérifier**, ceux des orateurs comme ceux des contacts. Une page scannée de côté ou à l’envers ne se lit pas. Si l’écran indique que la lecture de l’image n’a pas abouti, rechargez la page et réessayez. Si rien n’a pu être lu, saisissez les lignes à la main, le PDF à côté.
 
 Pour une lecture sans erreur, demandez plutôt à l’assemblée le PDF enregistré depuis son traitement de texte : son texte se lit tel quel.
 

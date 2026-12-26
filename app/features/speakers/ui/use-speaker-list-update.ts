@@ -25,10 +25,19 @@ export type ReadState =
   | { kind: 'reading'; image: boolean }
   /**
    * `drawn`: part of the PDF is drawn as outlines, so some lines could not be read. `fromImage`: the list was read
-   * from the pages' picture; `doubtful`, the e-mails read there that are worth checking.
+   * from the pages' picture; `doubtful`, the e-mails read there that are worth checking. `imageFailed`: the picture
+   * could not be read on this device, so lines may be missing.
    */
-  | { kind: 'read'; count: number; drawn: boolean; fromImage: boolean; doubtful: string[] }
-  | { kind: 'scanned' }
+  | {
+      kind: 'read'
+      count: number
+      drawn: boolean
+      imageFailed: boolean
+      fromImage: boolean
+      doubtful: string[]
+    }
+  /** Nothing was read: `imageFailed` when that is the reading's fault rather than the PDF's. */
+  | { kind: 'scanned'; imageFailed: boolean }
   | { kind: 'error' }
 
 const CONTACT_KEYS = [
@@ -85,11 +94,12 @@ export function useSpeakerListUpdate({
       const {
         list: parsed,
         drawn,
+        imageFailed,
         fromImage,
         doubtful,
       } = await readReceivedList(next, () => setRead({ kind: 'reading', image: true }))
       if (parsed.speakers.length === 0) {
-        setRead({ kind: 'scanned' })
+        setRead({ kind: 'scanned', imageFailed })
         return
       }
       setRows(diffSpeakerList({ current, elsewhere, received: parsed.speakers }))
@@ -97,7 +107,7 @@ export function useSpeakerListUpdate({
       const found = CONTACT_KEYS.filter(key => (parsed.contacts[key] ?? '') !== '')
       setContacts(previous => ({ ...previous, ...Object.fromEntries(found.map(key => [key, parsed.contacts[key]])) }))
       setContactsRead(new Set(found))
-      setRead({ kind: 'read', count: parsed.speakers.length, drawn, fromImage, doubtful })
+      setRead({ kind: 'read', count: parsed.speakers.length, drawn, imageFailed, fromImage, doubtful })
     } catch {
       setRead({ kind: 'error' })
     }
