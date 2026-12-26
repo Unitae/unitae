@@ -12,7 +12,7 @@ vi.mock('~/shared/infra/db.server', () => ({
       deleteMany: vi.fn(),
       delete: vi.fn(),
     },
-    userAccount: { update: vi.fn(), findUnique: vi.fn() },
+    userAccount: { updateMany: vi.fn(), findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
 }))
@@ -121,17 +121,17 @@ describe('verifyEmailVerificationToken', () => {
 })
 
 describe('consumeEmailVerificationToken', () => {
-  it('burns the token and marks the address as verified', async () => {
+  it('marks the address as verified, and keeps the token until it expires', async () => {
     vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue({ id: 1, userId: 42 } as never)
-    vi.mocked(db.emailVerificationToken.deleteMany).mockResolvedValue({ count: 1 } as never)
+    vi.mocked(db.userAccount.updateMany).mockResolvedValue({ count: 1 } as never)
 
     expect(await consumeEmailVerificationToken('valid-token')).toBe(true)
 
-    expect(db.emailVerificationToken.deleteMany).toHaveBeenCalledWith({ where: { id: 1 } })
-    expect(db.userAccount.update).toHaveBeenCalledWith({
-      where: { id: 42 },
+    expect(db.userAccount.updateMany).toHaveBeenCalledWith({
+      where: { id: 42, active: true, emailVerifiedAt: null, emailVerificationTokens: { some: { id: 1 } } },
       data: { emailVerifiedAt: expect.any(Date) },
     })
+    expect(db.emailVerificationToken.deleteMany).not.toHaveBeenCalled()
   })
 
   it('only accepts an unexpired token of an active, unverified account', async () => {
@@ -148,15 +148,14 @@ describe('consumeEmailVerificationToken', () => {
         },
       }),
     )
-    expect(db.userAccount.update).not.toHaveBeenCalled()
+    expect(db.userAccount.updateMany).not.toHaveBeenCalled()
   })
 
-  it('answers false when another press burnt the token first', async () => {
+  it('answers false when another press verified the address first', async () => {
     vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue({ id: 1, userId: 42 } as never)
-    vi.mocked(db.emailVerificationToken.deleteMany).mockResolvedValue({ count: 0 } as never)
+    vi.mocked(db.userAccount.updateMany).mockResolvedValue({ count: 0 } as never)
 
     expect(await consumeEmailVerificationToken('valid-token')).toBe(false)
-    expect(db.userAccount.update).not.toHaveBeenCalled()
   })
 })
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// In-memory token "database": verify reads it, consume removes the row — so tests assert on
-// observable token state (still valid vs. burnt) rather than on spy call counts.
+// In-memory token "database": verify reads it, consume marks its account's address as verified — so tests
+// assert on observable state (still usable vs. spent) rather than on spy call counts.
 type Account = { id: number; email: string; active: boolean; emailVerifiedAt: Date | null; congregationId: number }
 
 const { tokenStore, sessionData, state, audit, logger } = vi.hoisted(() => ({
@@ -20,7 +20,12 @@ const { tokenStore, sessionData, state, audit, logger } = vi.hoisted(() => ({
 
 vi.mock('~/features/authentication/server/email-verification.server', () => ({
   verifyEmailVerificationToken: vi.fn(async (token: string) => tokenStore.get(token) ?? null),
-  consumeEmailVerificationToken: vi.fn(async (token: string) => tokenStore.delete(token) && !state.lostRace),
+  consumeEmailVerificationToken: vi.fn(async (token: string) => {
+    const account = tokenStore.get(token)
+    if (account == null || account.emailVerifiedAt != null || state.lostRace) return false
+    tokenStore.set(token, { ...account, emailVerifiedAt: new Date() })
+    return true
+  }),
   isEmailVerified: vi.fn(async () => state.verified),
 }))
 
@@ -55,7 +60,6 @@ vi.mock('~/shared/domain/congregation.server', () => ({
 
 const m = await import('~/i18n/paraglide/messages')
 const { action, isConfirmable, loader } = await import('./verify-email-confirm')
-const { verifyEmailVerificationToken } = await import('~/features/authentication/server/email-verification.server')
 
 const request = new Request('https://unitae.app/verify-email/abc')
 const account: Account = { id: 7, email: 'user@example.com', active: true, emailVerifiedAt: null, congregationId: 3 }
@@ -66,6 +70,11 @@ beforeEach(() => {
   Object.assign(state, { twoFactor: false, urlCongregation: null, lostRace: false, verified: true, signInFails: false })
   vi.clearAllMocks()
 })
+
+/** Whether the link has verified its address, and so can no longer sign anyone in. */
+function isSpent(token: string): boolean {
+  return tokenStore.get(token)?.emailVerifiedAt != null
+}
 
 function confirm(token: string) {
   return action({ request, params: { token } } as Parameters<typeof action>[0])
@@ -92,22 +101,45 @@ describe('verify-email-confirm loader', () => {
 
     const result = await loader({ request, params: { token: 'good' } } as Parameters<typeof loader>[0])
 
-    expect(result).toEqual({ valid: true, email: 'user@example.com', congregation: 'Assemblée des Lilas' })
+    expect(result).toEqual({
+      valid: true,
+      confirmed: false,
+      email: 'user@example.com',
+      congregation: 'Assemblée des Lilas',
+    })
     // The token survives the GET — a subsequent verification still resolves the user.
-    expect(await verifyEmailVerificationToken('good')).not.toBeNull()
+    expect(isSpent('good')).toBe(false)
   })
 
   it('reports an invalid token', async () => {
     const result = await loader({ request, params: { token: 'missing' } } as Parameters<typeof loader>[0])
 
-    expect(result).toEqual({ valid: false, email: null, congregation: 'Assemblée des Lilas' })
+    expect(result).toEqual({
+      valid: false,
+      confirmed: false,
+      email: null,
+      congregation: 'Assemblée des Lilas',
+    })
+  })
+
+  it('says the address is confirmed when the link was used before, without naming the address', async () => {
+    tokenStore.set('used', { ...account, emailVerifiedAt: new Date() })
+
+    const result = await loader({ request, params: { token: 'used' } } as Parameters<typeof loader>[0])
+
+    expect(result).toEqual({ valid: false, confirmed: true, email: null, congregation: 'Assemblée des Lilas' })
+    expect(sessionData.size).toBe(0)
   })
 })
 
 describe('a link that cannot be used here', () => {
   it.each([
     ['a deactivated account', { ...account, active: false }, null],
-    ['an address already verified', { ...account, emailVerifiedAt: new Date() }, null],
+    [
+      'a deactivated account whose address is verified',
+      { ...account, active: false, emailVerifiedAt: new Date() },
+      null,
+    ],
     ["another congregation's address", account, { id: 4, slug: 'other' }],
   ])('is refused for %s, without burning it', async (_case, holder, urlCongregation) => {
     tokenStore.set('good', holder)
@@ -115,10 +147,10 @@ describe('a link that cannot be used here', () => {
 
     const page = await loader({ request, params: { token: 'good' } } as Parameters<typeof loader>[0])
 
-    expect(page).toMatchObject({ valid: false, email: null })
+    expect(page).toMatchObject({ valid: false, confirmed: false, email: null })
     expect(await confirm('good')).toEqual({ valid: false })
     expect(sessionData.size).toBe(0)
-    expect(tokenStore.has('good')).toBe(true)
+    expect(tokenStore.get('good')).toBe(holder)
   })
 })
 
@@ -154,8 +186,8 @@ describe('verify-email-confirm action', () => {
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'user.login', congregationId: 3, actorId: 7, entityId: 7 }),
     )
-    // The token is now burnt.
-    expect(tokenStore.has('good')).toBe(false)
+    // The link is now spent.
+    expect(isSpent('good')).toBe(true)
   })
 
   it('replaces the session of someone else signed in on this browser', async () => {
@@ -177,7 +209,7 @@ describe('verify-email-confirm action', () => {
     expect(response.headers.get('Location')).toBe('/login/2fa')
     expect(JSON.parse(cookieOf(response))).toEqual({ pending2faUserId: '7' })
     expect(audit).not.toHaveBeenCalled()
-    expect(tokenStore.has('good')).toBe(false)
+    expect(isSpent('good')).toBe(true)
   })
 
   it('redirects home without a new sign-in when the owner is already signed in', async () => {
@@ -187,11 +219,24 @@ describe('verify-email-confirm action', () => {
     const response = await captureRedirect(() => confirm('good'))
 
     expect(response.headers.get('Location')).toBe('/')
-    expect(tokenStore.has('good')).toBe(false)
+    expect(isSpent('good')).toBe(true)
     expect(audit).not.toHaveBeenCalled()
   })
 
   describe('when another press used the link first', () => {
+    it('sends a second press to sign in, and opens no session', async () => {
+      tokenStore.set('good', account)
+      await captureRedirect(() => confirm('good'))
+      sessionData.clear()
+      audit.mockClear()
+
+      const response = await captureRedirect(() => confirm('good'))
+
+      expect(response.headers.get('Location')).toBe('/login')
+      expect(JSON.parse(cookieOf(response))).toEqual({ success: m.verify_email_confirmed() })
+      expect(audit).not.toHaveBeenCalled()
+    })
+
     it('sends the person to sign in, saying the address is confirmed', async () => {
       tokenStore.set('good', account)
       sessionData.set('userId', '99')
@@ -243,6 +288,6 @@ describe('verify-email-confirm action', () => {
 
     expect(await confirm('missing')).toEqual({ valid: false })
     // The unrelated valid token is untouched.
-    expect(tokenStore.has('good')).toBe(true)
+    expect(isSpent('good')).toBe(false)
   })
 })

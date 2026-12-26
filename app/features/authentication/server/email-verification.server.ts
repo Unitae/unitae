@@ -35,10 +35,13 @@ export async function verifyEmailVerificationToken(token: string) {
 }
 
 /**
- * Burns the token and marks its account's address as verified. Returns whether this call is the one
- * that did it: the caller signs the person in on that answer, so of two simultaneous presses only
- * one may get `true`. An expired token or a deactivated account gets `false`, and so does an address
+ * Marks the address of the token's account as verified. Returns whether this call is the one that did it:
+ * the caller signs the person in on that answer, so a link signs in once, and of two simultaneous presses
+ * only one gets `true`. An expired token or a deactivated account gets `false`, and so does an address
  * already verified: a password reset verifies it too, and must end every older link.
+ *
+ * The verified address is what spends the link. The token stays until it expires, so that a second press
+ * can be told the address is confirmed; changing the address deletes it (`updateAccount`).
  */
 export function consumeEmailVerificationToken(token: string): Promise<boolean> {
   const where = {
@@ -51,15 +54,18 @@ export function consumeEmailVerificationToken(token: string): Promise<boolean> {
     const verificationToken = await tx.emailVerificationToken.findFirst({ where, select: { id: true, userId: true } })
     if (verificationToken == null) return false
 
-    // The row's deletion decides the race: a second transaction waits on it, then finds nothing left to delete.
-    const { count } = await tx.emailVerificationToken.deleteMany({ where: { id: verificationToken.id } })
-    if (count === 0) return false
-
-    await tx.userAccount.update({
-      where: { id: verificationToken.userId },
+    // The account's row decides the race: a second transaction waits on it, then finds the address verified. The
+    // token is looked for again in the same statement: revoking the sessions may have deleted it meanwhile.
+    const { count } = await tx.userAccount.updateMany({
+      where: {
+        id: verificationToken.userId,
+        active: true,
+        emailVerifiedAt: null,
+        emailVerificationTokens: { some: { id: verificationToken.id } },
+      },
       data: { emailVerifiedAt: new Date() },
     })
-    return true
+    return count === 1
   })
 }
 

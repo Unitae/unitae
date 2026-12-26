@@ -8,6 +8,7 @@ import { hashToken } from '../../shared/auth/crypto.server'
 // French UI strings rendered by the confirm route.
 const CONFIRM_BUTTON_RE = /confirmer mon adresse/i
 const INVALID_TOKEN_RE = /plus valable/i
+const ALREADY_CONFIRMED_RE = /adresse déjà confirmée/i
 const CONSENT_URL_RE = /\/consent$/
 
 const connectionString = process.env.DB_RUNTIME_URL ?? process.env.DB_URL
@@ -105,12 +106,13 @@ test.describe('Email verification confirm flow', () => {
       // page only a signed-in person gets.
       await page.waitForURL(CONSENT_URL_RE, { timeout: 10_000 })
 
-      // The token is burnt and the account is now verified.
-      const consumed = await db.emailVerificationToken.findUnique({ where: { token: hashToken(token) } })
-      expect(consumed).toBeNull()
-
       const account = await db.userAccount.findUnique({ where: { id: userId } })
       expect(account?.emailVerifiedAt).not.toBeNull()
+
+      // Opening the link again says the address is confirmed, not that the link is invalid.
+      await page.goto(`/verify-email/${token}`)
+      await expect(page.getByText(ALREADY_CONFIRMED_RE)).toBeVisible()
+      await expect(page.getByRole('button', { name: CONFIRM_BUTTON_RE })).toBeHidden()
     })
   })
 })

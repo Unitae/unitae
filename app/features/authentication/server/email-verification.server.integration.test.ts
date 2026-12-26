@@ -5,6 +5,7 @@ import {
   consumeEmailVerificationToken,
   createEmailVerificationToken,
   isEmailVerified,
+  verifyEmailVerificationToken,
 } from './email-verification.server'
 import { resetAccountPassword } from './reset-account-password.server'
 import { revokeAccountSessions } from './revoke-account-sessions.server'
@@ -43,7 +44,16 @@ describe('consumeEmailVerificationToken against PostgreSQL', () => {
 
     expect(answers.filter(Boolean)).toHaveLength(1)
     expect(await isEmailVerified(userId)).toBe(true)
-    expect(await unscopedDb.emailVerificationToken.count({ where: { userId } })).toBe(0)
+  })
+
+  it('refuses a second press, and still knows whose verified address the link was for', async () => {
+    const token = await createEmailVerificationToken(userId)
+    await consumeEmailVerificationToken(token)
+
+    expect(await consumeEmailVerificationToken(token)).toBe(false)
+    const account = await verifyEmailVerificationToken(token)
+    expect(account?.id).toBe(userId)
+    expect(account?.emailVerifiedAt).not.toBeNull()
   })
 
   it('refuses an expired token', async () => {
