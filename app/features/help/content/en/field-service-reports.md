@@ -27,7 +27,7 @@ A group’s overseer and assistant enter their group’s reports, with no other 
    - a baptized publisher with no pioneer enrolment who took up the service that month: choose **Auxiliary pioneer** under **Pioneer service in …**. With the right to manage publishers, also choose their goal, the congregation’s or 15 hours: saving enrols them as an auxiliary pioneer for that month
 4. Click **Save**, or **Save and next** to move on to the next publisher with no report.
 
-The dots in the **Last 6 months** column open their month’s report: a forgotten report can still be entered, and a filed one corrected.
+The dots of the last six months, in their own column or under the name, open their month’s report: a forgotten report can still be entered, and a filed one corrected.
 
 A pioneer spent time at school, on a construction project or on a mission? Write it in **Remarks**: the secretary turns it into a credit of hours.
 

@@ -16,7 +16,7 @@ Le registre des urgences réunit, pour chaque proclamateur : ses coordonnées, s
 
 Avec le droit de modifier les informations d’urgence, ou comme responsable ou adjoint pour votre groupe :
 
-- sur la page du groupe, une ligne au-dessus du tableau dit combien de fiches sont incomplètes, et une sirène après un nom signale ce qui manque : carte DPA, sac de survie, contact d’urgence. Cliquez dessus pour compléter ;
+- sur la page du groupe, une ligne au-dessus du tableau dit combien de fiches d’urgence sont incomplètes, et une sirène après un nom signale ce qui manque : carte DPA, sac de survie, contact d’urgence. Cliquez sur la sirène pour compléter ;
 - ou ouvrez la fiche du proclamateur : la section **Urgence** a un lien **Modifier**.
 
 ![Les informations d’urgence d’un proclamateur : carte DPA, sac de survie et contacts d’urgence](capture:emergency-info)

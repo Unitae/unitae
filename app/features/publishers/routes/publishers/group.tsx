@@ -6,6 +6,7 @@ import { HelpEntryButton } from '~/features/help'
 import { formatActivityMonth } from '~/features/publishers/model/activity-months'
 import { canViewEmergencyInfo } from '~/features/publishers/model/emergency-access'
 import { canCorrectAnyActivity, canManageGroupActivity } from '~/features/publishers/model/group-activity-access'
+import { hasRecordedVisit } from '~/features/publishers/model/member-signals'
 import { canRecordPastoralVisit } from '~/features/publishers/model/pastoral-visit-access'
 import { reportProgress } from '~/features/publishers/model/report-progress'
 import { getGroup } from '~/features/publishers/server/groups.server'
@@ -92,8 +93,9 @@ export function loader({ params, context }: Route.LoaderArgs) {
       targetGroupId: group.id,
     })
     // Whether someone preached is a pastoral fact, kept to those who record the group's reports; the
-    // missing emergency information, to those who may see emergency information; the last visit, which only
-    // the visit dialog shows, to those who may open it.
+    // missing emergency information, to those who may see emergency information; the exact day of the last
+    // visit, which only the visit dialog needs, to those who may record one. Its month, in `signals`, is for
+    // every reader of the page.
     const visible = (member: (typeof group.members)[number]) => ({
       ...member,
       reports: canManageGroupReports ? member.reports : [],
@@ -127,11 +129,11 @@ function PersonName({
   linked: boolean
 }) {
   return linked ? (
-    <Link to={`/publishers/${person.id}/view`} className="text-foreground font-medium hover:underline">
+    <Link to={`/publishers/${person.id}/view`} className="font-medium text-foreground hover:underline">
       {formatPersonName(person)}
     </Link>
   ) : (
-    <span className="text-foreground font-medium">{formatPersonName(person)}</span>
+    <span className="font-medium text-foreground">{formatPersonName(person)}</span>
   )
 }
 
@@ -148,9 +150,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
     }
   })
   // No column of dashes for a group where no visit is recorded.
-  const showVisits = [...group.members, ...group.inactiveMembers].some(member =>
-    member.signals.some(signal => signal.kind === 'last-visit'),
-  )
+  const showVisits = hasRecordedVisit([...group.members, ...group.inactiveMembers])
   const membersTable = (members: GroupMemberRow[]) => (
     <GroupMembersTable
       members={members}
@@ -196,7 +196,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
               {group.deputy ? (
                 <PersonName person={group.deputy} linked={roles.canViewPublishers} />
               ) : (
-                <span className="text-foreground font-medium">{m.groups_view_no_deputy()}</span>
+                <span className="font-medium text-foreground">{m.groups_view_no_deputy()}</span>
               )}
             </span>
             {group.address && <span>{group.address}</span>}
@@ -236,10 +236,10 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
               reported &&
               roles.canManageActivity &&
               progress.expected > 0 && (
-                <span className="text-muted-foreground flex items-center gap-3 text-sm">
+                <span className="flex items-center gap-3 text-muted-foreground text-sm">
                   <span>
                     {m.groups_view_reports_progress({ month: formatActivityMonth(reported, getLocale(), 'long') })}{' '}
-                    <b className="text-foreground font-medium tabular-nums">
+                    <b className="font-medium text-foreground tabular-nums">
                       {m.groups_view_reports_count({ filed: progress.filed, total: progress.expected })}
                     </b>
                   </span>
@@ -269,7 +269,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
                 meta={group.inactiveMembers.length}
                 className="mt-4"
               />
-              <p className="text-faint -mt-1 text-sm">{m.groups_view_inactive_subtitle()}</p>
+              <p className="-mt-1 text-faint text-sm">{m.groups_view_inactive_subtitle()}</p>
               <EmergencySummary members={group.inactiveMembers} />
               {membersTable(group.inactiveMembers)}
             </>

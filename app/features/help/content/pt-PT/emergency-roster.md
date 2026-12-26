@@ -16,7 +16,7 @@ A lista de contactos de emergência reúne, para cada publicador: os seus contac
 
 Com o direito de editar as informações de emergência, ou como superintendente ou ajudante do seu grupo:
 
-- na página do grupo, uma linha por cima da tabela diz quantas fichas estão incompletas, e uma sirene a seguir a um nome indica o que falta: cartão DPA, mochila de emergência, contacto de emergência. Clique nela para completar;
+- na página do grupo, uma linha por cima da tabela diz quantos registos de emergência estão incompletos, e uma sirene a seguir a um nome indica o que falta: cartão DPA, mochila de emergência, contacto de emergência. Clique na sirene para completar;
 - ou abra o registo do publicador: a secção **Emergência** tem uma ligação **Editar**.
 
 ![As informações de emergência de um publicador: cartão DPA, mochila de emergência e contactos de emergência](capture:emergency-info)

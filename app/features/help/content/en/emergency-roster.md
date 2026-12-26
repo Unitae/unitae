@@ -16,7 +16,7 @@ The emergency roster gathers, for each publisher: their contact details, whether
 
 With the right to edit emergency information, or as overseer or assistant for your group:
 
-- on the group’s page, a line above the table says how many people are missing some, and a siren after a name points out what is missing: DPA card, survival backpack, emergency contact. Click it to complete;
+- on the group’s page, a line above the table says how many people are missing emergency information, and a siren after a name points out what is missing: DPA card, survival backpack, emergency contact. Click the siren to complete;
 - or open the publisher’s record: the **Emergency** section has an **Edit** link.
 
 ![A publisher’s emergency information: DPA card, survival backpack and emergency contacts](capture:emergency-info)

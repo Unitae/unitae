@@ -16,8 +16,9 @@ const iconClass =
   'opacity-0 transition-opacity duration-(--u-duration-fast) focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100'
 
 // Missing emergency information is common enough that a label or a coloured icon on every row would drown the rest: a
-// quiet icon after the name instead, titled with what is missing and opening the member's emergency panel; the
-// warning itself is said once, above the table (EmergencySummary). The padding makes it a touch target; the negative margin keeps the row's height.
+// quiet icon after the name instead, titled with what is missing and opening the member's emergency panel. The
+// warning is said once above each table (EmergencySummary). The padding makes it a touch target; the negative margin
+// keeps the row's height.
 export function EmergencyLink({
   name,
   gaps,
@@ -74,7 +75,7 @@ export function MemberActions({
   onOpenVisit: () => void
 }) {
   return (
-    <div className="absolute inset-y-0 right-0 flex items-center justify-end gap-0.5 px-2 group-focus-within:bg-inherit group-hover:bg-inherit @max-5xl:pointer-events-none @max-5xl:group-focus-within:pointer-events-auto @max-5xl:group-hover:pointer-events-auto">
+    <div className="absolute inset-y-0 right-0 flex items-center justify-end gap-0.5 px-1 group-focus-within:bg-inherit group-hover:bg-inherit @max-5xl:pointer-events-none @max-5xl:group-focus-within:pointer-events-auto @max-5xl:group-hover:pointer-events-auto">
       {member.email && (
         <Button asChild variant="ghost" size="icon-sm" className={iconClass}>
           <a href={`mailto:${member.email}`} aria-label={m.groups_member_email_aria({ name })}>

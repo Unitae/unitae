@@ -1525,8 +1525,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ficha de emergência incompleta",
-                "countPlural=*": "{count} fichas de emergência incompletas"
+                "countPlural=one": "{count} registo de emergência incompleto",
+                "countPlural=*": "{count} registos de emergência incompletos"
             }
         }
     ],

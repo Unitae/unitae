@@ -1,5 +1,3 @@
-import { Avatar, Tag } from '@unitae/ui'
-import { Link } from 'react-router'
 import { type ActivityMonth, formatActivityMonth } from '~/features/publishers/model/activity-months'
 import type { EmergencyGap, PastoralSignal } from '~/features/publishers/model/member-signals'
 import {
@@ -15,7 +13,8 @@ import { getLocale } from '~/i18n/paraglide/runtime'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 import { cn } from '~/shared/utils/utils'
 
-import { EmergencyLink, MemberActions } from './GroupMemberActions'
+import { MemberActions } from './GroupMemberActions'
+import { MemberNameCell } from './GroupMemberName'
 
 export interface GroupMemberRow {
   id: number
@@ -29,39 +28,6 @@ export interface GroupMemberRow {
   signals: PastoralSignal[]
   /** Empty for a viewer who may not see emergency information. */
   emergencyGaps: EmergencyGap[]
-}
-
-/** What a label beside the name may say. The last visit is a column of its own. */
-type LabelSignal = Exclude<PastoralSignal, { kind: 'last-visit' }>
-
-// What may prompt a visit. Quiet tags, all alike: the words say which is which.
-function MemberLabels({ signals, locale, className }: { signals: LabelSignal[]; locale: string; className?: string }) {
-  return (
-    <div className={cn('flex min-w-0 gap-1', className)}>
-      {signals.map(signal => (
-        // Cut short, not wrapped, where a long name leaves no room: every row keeps its height.
-        <span key={signal.kind} title={signalLabel(signal, locale)} className="flex min-w-0">
-          <Tag className="block min-w-0 truncate leading-5">{signalLabel(signal, locale)}</Tag>
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function signalLabel(signal: LabelSignal, locale: string): string {
-  switch (signal.kind) {
-    case 'inactive':
-      return m.groups_signal_inactive_since({ date: formatActivityMonth(signal.since, locale) })
-    case 'new-arrival':
-      return m.groups_signal_new_arrival()
-    case 'baptism-anniversary':
-      return m.groups_signal_baptism_anniversary()
-    default: {
-      // Every signal has a label: a new kind must get one here before it compiles.
-      const unhandled: never = signal
-      return unhandled
-    }
-  }
 }
 
 const headClass = 'h-10 whitespace-nowrap border-border border-b px-3 text-left font-medium text-faint text-sm'
@@ -89,12 +55,13 @@ interface GroupMembersTableProps {
 }
 
 /**
- * A group's publishers, one line each: the name with its pastoral signals as labels and an icon when emergency
+ * A group's publishers, one row each: the name with its pastoral signals as labels and an icon when emergency
  * information is missing, the last visit and, with `canManageActivity`, a dot per month of `reportWindow` and the
- * status of the month being reported; each opens that month's report in the page's panel. Laid out from the table's
- * own width: below 48rem the last visit steps aside; below 42rem (a phone, a tablet beside the sidebar) the actions
- * too, and the dots and the labels go under the name. Without `canViewPublishers` (an overseer on his own group), names do not link to
- * records he cannot open.
+ * status of the month being reported. A dot or a status opens its month's report in the page's panel, when the reader
+ * may (`opensReport`). Laid out from the table's own width: below 64rem the actions cover the last visit on hover;
+ * below 48rem the last visit goes, and the labels move under the name; below 42rem (a phone, a tablet, a laptop with
+ * the panel docked) the actions go too, and the dots move under the name. Without `canViewPublishers` (an overseer or
+ * assistant on his own group), names do not link to records he cannot open.
  */
 export function GroupMembersTable({
   members,
@@ -116,7 +83,7 @@ export function GroupMembersTable({
 
   return (
     // Sized from its own width, not the screen's: the sidebar appears at `md`, and the docked panel takes its share.
-    <div className="border-border bg-card @container overflow-x-auto rounded-lg border">
+    <div className="@container overflow-x-auto rounded-lg border border-border bg-card">
       {/* Fixed layout: the page stacks two of these (active, then inactive publishers) and their
           columns line up only if neither sizes them from its own content. */}
       <table className="w-full table-fixed border-collapse text-sm">
@@ -126,7 +93,7 @@ export function GroupMembersTable({
             <th className={cn(headClass, '@5xl:w-96')}>{m.groups_view_name_column()}</th>
             {reported && (
               <>
-                {/* In a narrow table the dots go under the name: the column folds to nothing, so the spans still add up. */}
+                {/* In a narrow table the dots go under the name, and their column folds to nothing. */}
                 <th className={cn(headClass, 'w-40 @max-2xl:w-0 @max-2xl:p-0')}>
                   <span className="@max-2xl:hidden">{m.groups_view_reports_column()}</span>
                 </th>
@@ -138,7 +105,7 @@ export function GroupMembersTable({
             {showVisits && (
               <th className={cn(headClass, 'w-32 @max-3xl:hidden')}>{m.groups_view_last_visit_column()}</th>
             )}
-            {/* Between 48 and 64rem the icons have no column: they cover the hovered row's last visit. */}
+            {/* Between 48 and 64rem, when the last visits show, the icons have no column: they cover the hovered row's. */}
             <th className={cn(headClass, 'w-32 p-0 @max-2xl:hidden @5xl:w-auto', showVisits && '@3xl:@max-5xl:w-0')}>
               <span className="sr-only">{m.common_actions()}</span>
             </th>
@@ -202,9 +169,7 @@ function MemberRow({
   onOpenVisit,
 }: MemberRowProps) {
   const name = formatPersonName(member)
-  const record = `/publishers/${member.id}/view`
   const current = member.reports.at(-1)
-  const labels = member.signals.filter(signal => signal.kind !== 'last-visit')
   const visit = member.signals.find(signal => signal.kind === 'last-visit')
   const open: OpenReport = (month, trigger) => onOpenReport(member.id, month, trigger)
   const opensCurrent = reported != null && current != null && opensReport(current, canCorrectReports)
@@ -226,28 +191,14 @@ function MemberRow({
       )}
     >
       <td className={cellClass}>
-        <span className="flex items-center gap-2.5">
-          <Avatar name={name} />
-          <span className="flex min-w-0 flex-1 flex-col gap-1 @max-2xl:py-2">
-            <span className="flex min-w-0 items-center">
-              <MemberName
-                name={name}
-                record={canViewPublishers ? record : null}
-                onOpen={opensCurrent && current ? trigger => open(current, trigger) : null}
-              />
-              {member.emergencyGaps.length > 0 && (
-                <EmergencyLink
-                  name={name}
-                  gaps={member.emergencyGaps}
-                  onOpen={trigger => onOpenEmergency(member.id, trigger)}
-                />
-              )}
-              {labels.length > 0 && <MemberLabels signals={labels} locale={locale} className="ml-2 @max-2xl:hidden" />}
-            </span>
-            {reported && <div className="@2xl:hidden">{dots}</div>}
-            {labels.length > 0 && <MemberLabels signals={labels} locale={locale} className="@2xl:hidden" />}
-          </span>
-        </span>
+        <MemberNameCell
+          member={member}
+          name={name}
+          record={canViewPublishers ? `/publishers/${member.id}/view` : null}
+          onOpenReport={opensCurrent && current ? trigger => open(current, trigger) : null}
+          onOpenEmergency={trigger => onOpenEmergency(member.id, trigger)}
+          dots={reported ? dots : null}
+        />
       </td>
       {reported && (
         <>
@@ -276,41 +227,4 @@ function MemberRow({
       </td>
     </tr>
   )
-}
-
-/**
- * The name leads to the publisher's record, on a phone too, for a reader who may open it. For the others (an overseer on
- * his own group) it opens the month being reported when they may, or reads as text.
- */
-function MemberName({
-  name,
-  record,
-  onOpen,
-}: {
-  name: string
-  record: string | null
-  onOpen: ((trigger: HTMLElement) => void) | null
-}) {
-  if (record) {
-    return (
-      <Link
-        className="focus-visible:ring-ring max-w-[calc(100%-2rem)] shrink-0 truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-2"
-        to={record}
-      >
-        {name}
-      </Link>
-    )
-  }
-  if (onOpen) {
-    return (
-      <button
-        type="button"
-        onClick={event => onOpen(event.currentTarget)}
-        className="focus-visible:ring-ring max-w-[calc(100%-2rem)] shrink-0 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-2"
-      >
-        {name}
-      </button>
-    )
-  }
-  return <span className="max-w-[calc(100%-2rem)] shrink-0 truncate font-medium">{name}</span>
 }

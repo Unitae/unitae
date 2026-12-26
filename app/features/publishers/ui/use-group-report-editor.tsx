@@ -15,15 +15,14 @@ const EMERGENCY = 'emergency'
 interface Options {
   members: GroupMemberRow[]
   inactiveMembers: GroupMemberRow[]
-  /** The month being reported, where « Enregistrer et suivant » walks the missing reports. */
+  /** The month being reported, where « Save and next » walks the missing reports. */
   reported: ActivityMonth | undefined
 }
 
 /**
- * The group page's report panel: any member's month, opened from a dot, the month's status or « Saisir »,
- * or from the name for a reader who may not open the record; docked beside the list
- * from 1280 px, in a sheet below. On the month being reported, « Enregistrer et suivant » goes to the next member of
- * the group still without a report.
+ * The group page's report panel: any member's month, opened from a dot, from the month's status or « Enter », or from
+ * the name for a reader who may not open the record; docked beside the list from 1280 px, in a sheet below. On the
+ * month being reported, « Save and next » goes to the next member of the group still without a report.
  */
 export function useGroupReportEditor({ members, inactiveMembers, reported }: Options) {
   const editor = useSideEditor<string>(target =>

@@ -64,7 +64,7 @@ export function ReportDots({
 }) {
   const locale = getLocale()
   return (
-    <div className="flex items-center">
+    <div className="flex flex-wrap items-center">
       {reports.map(report => {
         const key = `${report.year}-${report.month}`
         const label = m.groups_report_dot_aria({
@@ -110,7 +110,7 @@ export function ReportDots({
 const STATUS_TONE: Record<'filed' | 'irregular', StatusTone> = { filed: 'success', irregular: 'warning' }
 
 /**
- * The month being reported: its status, which opens a filed report for correction. While the report is missing, the
+ * The month being reported: its status, which opens a filed report when `canCorrect`. While the report is missing, the
  * row's hover or keyboard focus puts « Enter » in place of « No report »; a touch screen has the button alone.
  */
 export function ReportStatusCell({
@@ -129,7 +129,7 @@ export function ReportStatusCell({
       <button
         type="button"
         onClick={event => onOpen(report, event.currentTarget)}
-        className="hover:bg-hover focus-visible:ring-ring rounded-md px-1 py-0.5 outline-none focus-visible:ring-2"
+        className="rounded-md px-1 py-0.5 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
       >
         {status}
       </button>
@@ -173,7 +173,7 @@ export function ReportColumnHeading({ month }: { month: ActivityMonth }) {
 export function ReportLegend() {
   const statuses: ReportStatus[] = ['filed', 'irregular', 'not-filed', 'not-expected']
   return (
-    <p className="text-faint flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint text-xs">
       {statuses.map(status => (
         <span key={status} className="inline-flex items-center gap-1.5">
           <Dot status={status} />
