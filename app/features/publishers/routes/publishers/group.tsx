@@ -9,6 +9,7 @@ import { canCorrectAnyActivity, canManageGroupActivity } from '~/features/publis
 import { canRecordPastoralVisit } from '~/features/publishers/model/pastoral-visit-access'
 import { reportProgress } from '~/features/publishers/model/report-progress'
 import { getGroup } from '~/features/publishers/server/groups.server'
+import { EmergencySummary } from '~/features/publishers/ui/GroupMemberActions'
 import { type GroupMemberRow, GroupMembersTable } from '~/features/publishers/ui/GroupMembersTable'
 import { ReportLegend } from '~/features/publishers/ui/GroupReportCells'
 import { useGroupReportEditor } from '~/features/publishers/ui/use-group-report-editor'
@@ -126,11 +127,11 @@ function PersonName({
   linked: boolean
 }) {
   return linked ? (
-    <Link to={`/publishers/${person.id}/view`} className="font-medium text-foreground hover:underline">
+    <Link to={`/publishers/${person.id}/view`} className="text-foreground font-medium hover:underline">
       {formatPersonName(person)}
     </Link>
   ) : (
-    <span className="font-medium text-foreground">{formatPersonName(person)}</span>
+    <span className="text-foreground font-medium">{formatPersonName(person)}</span>
   )
 }
 
@@ -146,6 +147,10 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
       setVisit({ publisherId: member.id, name: formatPersonName(member), lastVisit: member.lastPastoralVisitAt })
     }
   })
+  // No column of dashes for a group where no visit is recorded.
+  const showVisits = [...group.members, ...group.inactiveMembers].some(member =>
+    member.signals.some(signal => signal.kind === 'last-visit'),
+  )
   const membersTable = (members: GroupMemberRow[]) => (
     <GroupMembersTable
       members={members}
@@ -155,6 +160,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
       canRecordVisits={roles.canRecordVisits}
       canEditPublishers={roles.canEditPublishers}
       canViewPublishers={roles.canViewPublishers}
+      showVisits={showVisits}
       selected={editor.selected}
       onOpenReport={editor.open}
       onOpenEmergency={editor.openEmergency}
@@ -190,7 +196,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
               {group.deputy ? (
                 <PersonName person={group.deputy} linked={roles.canViewPublishers} />
               ) : (
-                <span className="font-medium text-foreground">{m.groups_view_no_deputy()}</span>
+                <span className="text-foreground font-medium">{m.groups_view_no_deputy()}</span>
               )}
             </span>
             {group.address && <span>{group.address}</span>}
@@ -230,10 +236,10 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
               reported &&
               roles.canManageActivity &&
               progress.expected > 0 && (
-                <span className="flex items-center gap-3 text-muted-foreground text-sm">
+                <span className="text-muted-foreground flex items-center gap-3 text-sm">
                   <span>
                     {m.groups_view_reports_progress({ month: formatActivityMonth(reported, getLocale(), 'long') })}{' '}
-                    <b className="font-medium text-foreground tabular-nums">
+                    <b className="text-foreground font-medium tabular-nums">
                       {m.groups_view_reports_count({ filed: progress.filed, total: progress.expected })}
                     </b>
                   </span>
@@ -242,6 +248,7 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
               )
             }
           />
+          <EmergencySummary members={group.members} />
           {group.members.length > 0 ? (
             membersTable(group.members)
           ) : (
@@ -262,7 +269,8 @@ export default function ViewGroup({ loaderData }: Route.ComponentProps) {
                 meta={group.inactiveMembers.length}
                 className="mt-4"
               />
-              <p className="-mt-1 text-faint text-sm">{m.groups_view_inactive_subtitle()}</p>
+              <p className="text-faint -mt-1 text-sm">{m.groups_view_inactive_subtitle()}</p>
+              <EmergencySummary members={group.inactiveMembers} />
               {membersTable(group.inactiveMembers)}
             </>
           )}

@@ -95,7 +95,7 @@ export function ReportDots({
             aria-pressed={selected}
             onClick={event => onOpen(report, event.currentTarget)}
             className={cn(
-              'flex size-6 items-center justify-center rounded-full outline-none transition-colors duration-(--u-duration-fast) focus-visible:ring-2 focus-visible:ring-ring',
+              'focus-visible:ring-ring flex size-6 items-center justify-center rounded-full transition-colors duration-(--u-duration-fast) outline-none focus-visible:ring-2',
               selected ? 'bg-selected' : 'hover:bg-hover',
             )}
           >
@@ -109,7 +109,10 @@ export function ReportDots({
 
 const STATUS_TONE: Record<'filed' | 'irregular', StatusTone> = { filed: 'success', irregular: 'warning' }
 
-/** The month being reported: « Saisir » while it is missing, its status once filed. */
+/**
+ * The month being reported: its status, which opens a filed report for correction. While the report is missing, the
+ * row's hover or keyboard focus puts « Enter » in place of « No report »; a touch screen has the button alone.
+ */
 export function ReportStatusCell({
   report,
   canCorrect,
@@ -121,30 +124,35 @@ export function ReportStatusCell({
 }) {
   if (report.status === 'filed' || report.status === 'irregular') {
     const status = <Status tone={STATUS_TONE[report.status]}>{STATUS_LABEL[report.status]()}</Status>
-    if (!canCorrect) return status
+    if (!canCorrect) return <span className="px-1">{status}</span>
     return (
       <button
         type="button"
         onClick={event => onOpen(report, event.currentTarget)}
-        className="rounded-md px-1 py-0.5 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
+        className="hover:bg-hover focus-visible:ring-ring rounded-md px-1 py-0.5 outline-none focus-visible:ring-2"
       >
         {status}
       </button>
     )
   }
   if (report.status === 'not-expected') {
-    return <span className="text-faint text-xs">{STATUS_LABEL[report.status]()}</span>
+    return <span className="text-faint block px-1 text-xs">{STATUS_LABEL[report.status]()}</span>
   }
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={event => onOpen(report, event.currentTarget)}
-      className={ROW_ACTION_REVEAL}
-    >
-      {m.activity_row_enter()}
-    </Button>
+    <span className="grid items-center justify-items-start *:col-start-1 *:row-start-1">
+      <span className="px-1 pointer-coarse:hidden pointer-fine:group-focus-within:invisible pointer-fine:group-hover:invisible">
+        <Status tone="neutral">{STATUS_LABEL['not-filed']()}</Status>
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={event => onOpen(report, event.currentTarget)}
+        className={ROW_ACTION_REVEAL}
+      >
+        {m.activity_row_enter()}
+      </Button>
+    </span>
   )
 }
 
@@ -165,7 +173,7 @@ export function ReportColumnHeading({ month }: { month: ActivityMonth }) {
 export function ReportLegend() {
   const statuses: ReportStatus[] = ['filed', 'irregular', 'not-filed', 'not-expected']
   return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint text-xs">
+    <p className="text-faint flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
       {statuses.map(status => (
         <span key={status} className="inline-flex items-center gap-1.5">
           <Dot status={status} />

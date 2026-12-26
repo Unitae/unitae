@@ -1519,9 +1519,22 @@
     "groups_signal_inactive_since": "Inactif depuis {date}",
     "groups_signal_baptism_anniversary": "1 an de baptême",
     "groups_signal_new_arrival": "Nouveau dans l’assemblée",
-    "groups_signal_last_visit": "Dernière visite : {date}",
+    "groups_view_last_visit_column": "Dernière visite",
     "groups_member_visit_aria": "Noter une visite pastorale pour {name}",
     "groups_member_emergency_aria": "Informations d’urgence manquantes pour {name} : {items}",
+    "groups_emergency_incomplete": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} fiche d’urgence incomplète",
+                "countPlural=*": "{count} fiches d’urgence incomplètes"
+            }
+        }
+    ],
     "groups_signal_emergency_card": "carte DPA",
     "groups_signal_emergency_backpack": "sac de survie",
     "groups_signal_emergency_contact": "contact d’urgence",

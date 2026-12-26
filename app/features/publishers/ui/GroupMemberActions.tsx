@@ -15,9 +15,9 @@ const EMERGENCY_GAP_LABEL: Record<EmergencyGap, () => string> = {
 const iconClass =
   'opacity-0 transition-opacity duration-(--u-duration-fast) focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100'
 
-// Missing emergency information is common enough that a label on every row would drown the
-// others: an icon after the name instead, titled with what is missing and opening the member's
-// emergency panel. The padding makes it a touch target; the negative margin keeps the row's height.
+// Missing emergency information is common enough that a label or a coloured icon on every row would drown the rest: a
+// quiet icon after the name instead, titled with what is missing and opening the member's emergency panel; the
+// warning itself is said once, above the table (EmergencySummary). The padding makes it a touch target; the negative margin keeps the row's height.
 export function EmergencyLink({
   name,
   gaps,
@@ -33,7 +33,7 @@ export function EmergencyLink({
     <button
       type="button"
       onClick={event => onOpen(event.currentTarget)}
-      className="-my-1 ml-0.5 inline-flex rounded-md p-1 align-middle text-warning-text outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
+      className="text-faint hover:bg-hover hover:text-warning-text focus-visible:text-warning-text focus-visible:ring-ring -my-1 ml-0.5 inline-flex shrink-0 rounded-md p-1 outline-none focus-visible:ring-2"
       aria-label={label}
       title={label}
     >
@@ -42,7 +42,22 @@ export function EmergencyLink({
   )
 }
 
-/** Write, record a visit, open or edit the record: on hover, in a wide table. */
+/** How many of the listed members miss emergency information; nothing when none does. */
+export function EmergencySummary({ members }: { members: GroupMemberRow[] }) {
+  const count = members.filter(member => member.emergencyGaps.length > 0).length
+  if (count === 0) return null
+  return (
+    <p className="text-warning-text -mt-1 flex items-center gap-1.5 text-sm">
+      <Siren className="size-4 shrink-0" aria-hidden="true" />
+      {m.groups_emergency_incomplete({ count })}
+    </p>
+  )
+}
+
+/**
+ * Write, record a visit, open or edit the record: on hover, in a wide table. Where the last visit leaves them no column
+ * (GroupMembersTable), they cover it, on the row's own colour.
+ */
 export function MemberActions({
   member,
   name,
@@ -59,7 +74,7 @@ export function MemberActions({
   onOpenVisit: () => void
 }) {
   return (
-    <div className="flex justify-end gap-0.5">
+    <div className="absolute inset-y-0 right-0 flex items-center justify-end gap-0.5 px-2 group-focus-within:bg-inherit group-hover:bg-inherit @max-5xl:pointer-events-none @max-5xl:group-focus-within:pointer-events-auto @max-5xl:group-hover:pointer-events-auto">
       {member.email && (
         <Button asChild variant="ghost" size="icon-sm" className={iconClass}>
           <a href={`mailto:${member.email}`} aria-label={m.groups_member_email_aria({ name })}>

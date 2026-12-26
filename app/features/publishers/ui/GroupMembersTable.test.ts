@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
+import { EmergencySummary } from './GroupMemberActions'
 import { type GroupMemberRow, GroupMembersTable } from './GroupMembersTable'
 
 // The layout itself is CSS container queries, which markup cannot show. What it can pin is the
@@ -37,6 +38,7 @@ function render(members: GroupMemberRow[], props: Partial<Parameters<typeof Grou
         canRecordVisits: false,
         canEditPublishers: false,
         canViewPublishers: true,
+        showVisits: false,
         selected: null,
         onOpenReport: () => {},
         onOpenEmergency: () => {},
@@ -51,26 +53,35 @@ function render(members: GroupMemberRow[], props: Partial<Parameters<typeof Grou
 const bodyRows = (html: string) => html.split('<tbody')[1]?.split('<tr').length - 1
 
 describe('GroupMembersTable', () => {
-  it('gives a member with no signal a single row', () => {
-    expect(bodyRows(render([member()]))).toBe(1)
+  it('gives every member one row, whatever there is to say about them', () => {
+    const html = render(
+      [
+        member(),
+        member({ id: 2, signals: [{ kind: 'new-arrival' }, { kind: 'last-visit', on: { month: 8, year: 2026 } }] }),
+        member({ id: 3, emergencyGaps: ['contact'] }),
+      ],
+      { showVisits: true },
+    )
+
+    expect(bodyRows(html)).toBe(3)
+    expect(html).not.toContain('colSpan')
   })
 
-  it('gives a labelled member a row of their own for the labels', () => {
-    const html = render([member({ signals: [{ kind: 'new-arrival' }] })])
+  it('gives the last visit a column, with a dash for a member without one', () => {
+    const visited = member({ signals: [{ kind: 'last-visit', on: { month: 8, year: 2026 } }] })
+    const html = render([visited, member({ id: 2 })], { showVisits: true })
 
-    expect(bodyRows(html)).toBe(2)
+    expect(html).toContain('Dernière visite')
+    expect(html).toContain('sept. 2026')
+    expect(html).toContain('—')
+    expect(render([member()])).not.toContain('Dernière visite')
   })
 
-  it('does not add a row for missing emergency information alone', () => {
-    // It shows as an icon after the name, so most rows would otherwise double in height.
-    expect(bodyRows(render([member({ emergencyGaps: ['contact'] })]))).toBe(1)
-  })
+  it('says that the month has no report, beside the button to enter it', () => {
+    const html = render([member({ reports: [{ month: 9, year: 2026, status: 'not-filed', id: null }] })])
 
-  it('spans the name and report columns, or just the name without reports', () => {
-    const labelled = member({ signals: [{ kind: 'new-arrival' }] })
-
-    expect(render([labelled])).toContain('colSpan="3"')
-    expect(render([labelled], { canManageActivity: false })).toContain('colSpan="1"')
+    expect(html).toContain('>Sans rapport<')
+    expect(html).toContain('>Saisir<')
   })
 
   it('opens the emergency panel from a button naming who and what is missing, not a page of its own', () => {
@@ -92,5 +103,20 @@ describe('GroupMembersTable', () => {
 
     expect(html).not.toContain(`href="/publishers/${MEMBER_ID}/view"`)
     expect(html).toContain('Ana')
+  })
+})
+
+describe('EmergencySummary', () => {
+  const summary = (members: GroupMemberRow[]) => renderToStaticMarkup(createElement(EmergencySummary, { members }))
+
+  it('counts the members whose emergency information is incomplete', () => {
+    const missing = member({ emergencyGaps: ['card', 'contact'] })
+
+    expect(summary([missing, member({ id: 2 })])).toContain('1 fiche d’urgence incomplète')
+    expect(summary([missing, member({ id: 2, emergencyGaps: ['card'] })])).toContain('2 fiches d’urgence incomplètes')
+  })
+
+  it('says nothing when none is, or when the reader may not see them', () => {
+    expect(summary([member()])).toBe('')
   })
 })
