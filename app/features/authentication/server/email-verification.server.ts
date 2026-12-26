@@ -44,28 +44,23 @@ export async function verifyEmailVerificationToken(token: string) {
  * can be told the address is confirmed; changing the address deletes it (`updateAccount`).
  */
 export function consumeEmailVerificationToken(token: string): Promise<boolean> {
-  const where = {
-    token: hashToken(token),
-    expiresAt: { gt: new Date() },
-    user: { active: true, emailVerifiedAt: null },
-  }
+  const tokenHash = hashToken(token)
 
   return db.$transaction(async tx => {
-    const verificationToken = await tx.emailVerificationToken.findFirst({ where, select: { id: true, userId: true } })
-    if (verificationToken == null) return false
+    const link = await tx.emailVerificationToken.findUnique({ where: { token: tokenHash }, select: { userId: true } })
+    if (link == null) return false
 
-    // The account's row decides the race: a second transaction waits on it, then finds the address verified. The
-    // token is looked for again in the same statement: revoking the sessions may have deleted it meanwhile.
-    const { count } = await tx.userAccount.updateMany({
-      where: {
-        id: verificationToken.userId,
-        active: true,
-        emailVerifiedAt: null,
-        emailVerificationTokens: { some: { id: verificationToken.id } },
-      },
-      data: { emailVerifiedAt: new Date() },
+    // The account's row decides every race, so it is locked before the link is read again: revoking the sessions and
+    // changing the address lock it too, then delete the link. A read made before the lock could still see that link.
+    await tx.$queryRaw`SELECT "id" FROM "UserAccount" WHERE "id" = ${link.userId} FOR UPDATE`
+    const usable = await tx.emailVerificationToken.findFirst({
+      where: { token: tokenHash, expiresAt: { gt: new Date() }, user: { active: true, emailVerifiedAt: null } },
+      select: { userId: true },
     })
-    return count === 1
+    if (usable == null) return false
+
+    await tx.userAccount.update({ where: { id: usable.userId }, data: { emailVerifiedAt: new Date() } })
+    return true
   })
 }
 

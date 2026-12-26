@@ -12,8 +12,9 @@ vi.mock('~/shared/infra/db.server', () => ({
       deleteMany: vi.fn(),
       delete: vi.fn(),
     },
-    userAccount: { updateMany: vi.fn(), findUnique: vi.fn() },
+    userAccount: { update: vi.fn(), findUnique: vi.fn() },
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
   },
 }))
 
@@ -122,20 +123,34 @@ describe('verifyEmailVerificationToken', () => {
 
 describe('consumeEmailVerificationToken', () => {
   it('marks the address as verified, and keeps the token until it expires', async () => {
-    vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue({ id: 1, userId: 42 } as never)
-    vi.mocked(db.userAccount.updateMany).mockResolvedValue({ count: 1 } as never)
+    vi.mocked(db.emailVerificationToken.findUnique).mockResolvedValue({ userId: 42 } as never)
+    vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue({ userId: 42 } as never)
 
     expect(await consumeEmailVerificationToken('valid-token')).toBe(true)
 
-    expect(db.userAccount.updateMany).toHaveBeenCalledWith({
-      where: { id: 42, active: true, emailVerifiedAt: null, emailVerificationTokens: { some: { id: 1 } } },
+    expect(db.userAccount.update).toHaveBeenCalledWith({
+      where: { id: 42 },
       data: { emailVerifiedAt: expect.any(Date) },
     })
     expect(db.emailVerificationToken.deleteMany).not.toHaveBeenCalled()
   })
 
+  // Read before the lock, the link could be one a revocation is deleting (the integration test holds one open).
+  it('reads the link again once the account is locked', async () => {
+    vi.mocked(db.emailVerificationToken.findUnique).mockResolvedValue({ userId: 42 } as never)
+    vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue(null as never)
+
+    expect(await consumeEmailVerificationToken('valid-token')).toBe(false)
+
+    const [locked] = vi.mocked(db.$queryRaw).mock.invocationCallOrder
+    const [read] = vi.mocked(db.emailVerificationToken.findFirst).mock.invocationCallOrder
+    expect(locked).toBeLessThan(read as number)
+    expect(db.userAccount.update).not.toHaveBeenCalled()
+  })
+
   it('only accepts an unexpired token of an active, unverified account', async () => {
     vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue(null as never)
+    vi.mocked(db.emailVerificationToken.findUnique).mockResolvedValue({ userId: 42 } as never)
 
     expect(await consumeEmailVerificationToken('refused-token')).toBe(false)
 
@@ -148,14 +163,7 @@ describe('consumeEmailVerificationToken', () => {
         },
       }),
     )
-    expect(db.userAccount.updateMany).not.toHaveBeenCalled()
-  })
-
-  it('answers false when another press verified the address first', async () => {
-    vi.mocked(db.emailVerificationToken.findFirst).mockResolvedValue({ id: 1, userId: 42 } as never)
-    vi.mocked(db.userAccount.updateMany).mockResolvedValue({ count: 0 } as never)
-
-    expect(await consumeEmailVerificationToken('valid-token')).toBe(false)
+    expect(db.userAccount.update).not.toHaveBeenCalled()
   })
 })
 

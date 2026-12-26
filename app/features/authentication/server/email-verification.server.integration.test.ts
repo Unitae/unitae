@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hashToken } from '~/shared/auth/crypto.server'
 import { unscopedDb } from '~/shared/infra/db.server'
 import {
@@ -36,6 +36,27 @@ afterAll(async () => {
   await unscopedDb.$disconnect()
 })
 
+/** A promise the test settles itself. */
+function signal() {
+  let resolve: () => void = () => undefined
+  const promise = new Promise<void>(settle => {
+    resolve = settle
+  })
+  return { promise, resolve }
+}
+
+/** Until PostgreSQL has a query of this database waiting on another transaction's lock. */
+async function waitForBlockedQuery() {
+  await vi.waitFor(
+    async () => {
+      const waiting = await unscopedDb.$queryRaw<unknown[]>`
+        SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`
+      expect(waiting.length).toBeGreaterThan(0)
+    },
+    { timeout: 3000, interval: 20 },
+  )
+}
+
 describe('consumeEmailVerificationToken against PostgreSQL', () => {
   it('lets only one of several simultaneous presses through', async () => {
     const token = await createEmailVerificationToken(userId)
@@ -71,6 +92,28 @@ describe('consumeEmailVerificationToken against PostgreSQL', () => {
     await revokeAccountSessions(userId)
 
     expect(await consumeEmailVerificationToken(token)).toBe(false)
+  })
+
+  it('refuses a link pressed while its revocation is still under way', async () => {
+    const token = await createEmailVerificationToken(userId)
+    const accountUpdated = signal()
+    const finishRevoking = signal()
+
+    // revokeAccountSessions, held between its two steps.
+    const revoking = unscopedDb.$transaction(async tx => {
+      await tx.userAccount.update({ where: { id: userId }, data: { sessionEpoch: { increment: 1 } } })
+      accountUpdated.resolve()
+      await finishRevoking.promise
+      await tx.emailVerificationToken.deleteMany({ where: { userId } })
+    })
+    await accountUpdated.promise
+    const pressed = consumeEmailVerificationToken(token)
+    await waitForBlockedQuery()
+    finishRevoking.resolve()
+
+    await revoking
+    expect(await pressed).toBe(false)
+    expect(await isEmailVerified(userId)).toBe(false)
   })
 
   it('refuses a token once a password reset verified the address', async () => {
