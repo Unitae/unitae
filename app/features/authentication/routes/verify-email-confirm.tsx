@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react'
+import { CircleCheck, Clock } from 'lucide-react'
 import { Form, Link, redirect } from 'react-router'
 import {
   consumeEmailVerificationToken,
@@ -28,12 +28,12 @@ export const meta: Route.MetaFunction = () => {
 }
 
 /**
- * The account the link confirms, or null when the link can't be used here: unknown or expired token,
- * deactivated account, address already verified, or a host that belongs to another congregation.
+ * The account the link belongs to, or null when the link can't be used here: unknown or expired token,
+ * deactivated account, or a host that belongs to another congregation. Its address may already be verified.
  */
-async function resolveConfirmableAccount(request: Request, token: string) {
+async function resolveLinkAccount(request: Request, token: string) {
   const user = await verifyEmailVerificationToken(token)
-  if (user == null || !user.active || user.emailVerifiedAt != null) return null
+  if (user == null || !user.active) return null
 
   const urlCongregation = await resolveCongregationFromRequest(request)
   if (urlCongregation != null && urlCongregation.id !== user.congregationId) return null
@@ -44,9 +44,13 @@ async function resolveConfirmableAccount(request: Request, token: string) {
 // The GET only checks the token: it never spends a valid one, so link-prefetchers can't burn it (an expired one
 // is deleted). The link is spent in the POST action, when the person presses the confirm button.
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await resolveConfirmableAccount(request, params.token ?? '')
+  const user = await resolveLinkAccount(request, params.token ?? '')
+  const congregation = await getCongregationBrand(request)
 
-  return { valid: user != null, email: user?.email ?? null, congregation: await getCongregationBrand(request) }
+  // The link was pressed before, or a password reset verified the address: nothing is wrong, and nothing is left to do.
+  if (user?.emailVerifiedAt != null) return { valid: false, confirmed: true, email: null, congregation }
+
+  return { valid: user != null, confirmed: false, email: user?.email ?? null, congregation }
 }
 
 // Confirming also signs the person in: holding the link proves they hold the mailbox, the proof a reset link
@@ -54,17 +58,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 // the mailbox is only one step. An owner already signed in just goes home.
 export async function action({ request, params }: Route.ActionArgs) {
   const token = params.token ?? ''
-  const user = await resolveConfirmableAccount(request, token)
+  const user = await resolveLinkAccount(request, token)
   if (user == null) return { valid: false }
 
   const session = await getSession(request.headers.get('Cookie'))
   const ownerSignedIn = Number(session.get('userId')) === user.id
 
   if (!(await consumeEmailVerificationToken(token))) {
-    // Usable a moment ago, spent now: most often a second press of the same button (a double click before
-    // the page is interactive, another tab). The first press verified the address, so this one must not
-    // say the link expired.
-    logger.info('Verification link spent by another request', { userId: user.id })
+    // Spent already: most often a second press of the same button (a double click before the page is
+    // interactive, another tab). The first press verified the address, so this one must not say the link
+    // expired, nor sign anyone in.
+    logger.info('Verification link already spent', { userId: user.id })
     if (!(await isEmailVerified(user.id))) return { valid: false }
     if (ownerSignedIn) throw redirect('/')
     throw await redirectToSignIn(request)
@@ -82,7 +86,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 }
 
-type ConfirmableAccount = NonNullable<Awaited<ReturnType<typeof resolveConfirmableAccount>>>
+type ConfirmableAccount = NonNullable<Awaited<ReturnType<typeof resolveLinkAccount>>>
 
 async function signIn(session: Awaited<ReturnType<typeof getSession>>, user: ConfirmableAccount): Promise<never> {
   if (await isTwoFactorEnabled(user.id)) {
@@ -126,7 +130,23 @@ export function isConfirmable(loaderData: { valid: boolean }, actionData?: { val
 }
 
 export default function VerifyEmailConfirmPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { email, congregation } = loaderData
+  const { confirmed, email, congregation } = loaderData
+
+  if (confirmed) {
+    return (
+      <AuthShell
+        congregation={congregation}
+        icon={CircleCheck}
+        title={m.verify_email_already_confirmed_title()}
+        description={m.verify_email_already_confirmed()}
+      >
+        {/* Home, not the sign-in page: someone signed in already goes straight to the app. */}
+        <Button asChild className={AUTH_SUBMIT}>
+          <Link to="/">{m.verify_email_open_app()}</Link>
+        </Button>
+      </AuthShell>
+    )
+  }
 
   if (!isConfirmable(loaderData, actionData)) {
     return (
