@@ -40,12 +40,12 @@ export function PageTopbar({ trail, trailEnd, actions, help, children, className
       <div className="max-md:contents md:absolute md:inset-x-0 md:top-0 md:flex md:h-12 md:items-center md:gap-2 md:border-b md:px-6">
         <CollapsedSidebarControls />
         {trailEnd ? (
-          <div className="flex min-w-0 items-center gap-2 max-md:order-1 md:flex-1">
+          <div className="flex min-w-0 items-center gap-2 max-md:order-1 md:@container md:flex-1">
             <PageBreadcrumb items={trail} />
             <div className="flex shrink-0 items-center">{trailEnd}</div>
           </div>
         ) : (
-          <PageBreadcrumb items={trail} className="max-md:order-1 md:flex-1" />
+          <PageBreadcrumb items={trail} className="max-md:order-1 md:@container md:flex-1" />
         )}
         {actions && (
           <div className="flex flex-wrap items-center gap-2 max-md:order-3 max-sm:w-full md:shrink-0">{actions}</div>

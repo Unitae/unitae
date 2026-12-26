@@ -89,14 +89,15 @@ export default function BuildingPage({ loaderData }: Route.ComponentProps) {
               {roles.canManageTerritories && <ArchiveBuildingToggleButton building={building} labelled />}
               <Button variant="outline" size="sm" asChild>
                 <Link to="../edit-prospection" relative="path">
-                  <ClipboardList aria-hidden="true" />
+                  {/* Between the phone and the wide bar, the labels alone: with the icons the bar runs past the window. */}
+                  <ClipboardList className="md:max-lg:hidden" aria-hidden="true" />
                   {m.prospection_action_survey()}
                 </Link>
               </Button>
               {roles.canManageTerritories && (
                 <Button variant="outline" size="sm" asChild>
                   <Link to="../edit" relative="path">
-                    <Pencil aria-hidden="true" />
+                    <Pencil className="md:max-lg:hidden" aria-hidden="true" />
                     {m.prospection_action_edit_address()}
                   </Link>
                 </Button>
