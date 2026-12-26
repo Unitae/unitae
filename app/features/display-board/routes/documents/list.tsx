@@ -121,10 +121,11 @@ export default function ManageBoardPage({ loaderData }: Route.ComponentProps) {
         breadcrumbs={[{ label: m.board_page_title(), to: '/board' }, { label: m.sidebar_board_manage() }]}
         actions={
           <>
+            {/* Between the phone and the wide bar, the labels alone: with the icons the bar runs past the window. */}
             {rights.canConfigureSections && (
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/board/sections/new">
-                  <Plus className="size-4" aria-hidden="true" />
+                  <Plus className="size-4 md:max-lg:hidden" aria-hidden="true" />
                   {m.board_manage_add_section()}
                 </Link>
               </Button>
@@ -132,7 +133,7 @@ export default function ManageBoardPage({ loaderData }: Route.ComponentProps) {
             {rights.canManageDynamic && (
               <Button variant="outline" size="sm" asChild>
                 <Link to="/board/documents/new-dynamic">
-                  <Plus className="size-4" aria-hidden="true" />
+                  <Plus className="size-4 md:max-lg:hidden" aria-hidden="true" />
                   {m.board_manage_add_dynamic()}
                 </Link>
               </Button>
@@ -140,7 +141,7 @@ export default function ManageBoardPage({ loaderData }: Route.ComponentProps) {
             {rights.canUpload && (
               <Button size="sm" asChild>
                 <Link to="/board/documents/new">
-                  <Plus className="size-4" aria-hidden="true" />
+                  <Plus className="size-4 md:max-lg:hidden" aria-hidden="true" />
                   {m.board_manage_upload()}
                 </Link>
               </Button>
