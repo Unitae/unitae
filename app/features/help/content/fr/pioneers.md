@@ -25,7 +25,7 @@ Avec le droit de modifier les proclamateurs :
 
 **Pionnier auxiliaire sans interruption** ne s’affiche que si l’assemblée le propose, dans **Réglages › Proclamateurs**.
 
-Pour finir un service, cliquez sur **Arrêter le service** et choisissez son dernier mois : ses mois de service restent dans son historique. Une inscription faite par erreur se retire par **Supprimer l’inscription…**, comme si elle n’avait jamais existé.
+Pour finir un service, cliquez sur **Arrêter le service** et choisissez son dernier mois : ses mois de service restent dans son historique. Une inscription faite par erreur se retire par **Supprimer l’inscription…**, comme si elle n’avait jamais existé. Sur une fiche ancienne sans date de baptême, **Supprimer** remplace **Corriger**.
 
 ## Suivre les heures
 

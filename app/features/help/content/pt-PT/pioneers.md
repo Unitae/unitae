@@ -25,7 +25,7 @@ Com o direito de editar os publicadores:
 
 **Pioneiro auxiliar contínuo** só aparece se a congregação o oferecer, em **Definições › Publicadores**.
 
-Para terminar um serviço, clique em **Terminar o serviço** e escolha o último mês: os meses de serviço ficam no histórico. Um registo feito por engano remove-se com **Eliminar registo…**, como se nunca tivesse existido.
+Para terminar um serviço, clique em **Terminar o serviço** e escolha o último mês: os meses de serviço ficam no histórico. Um registo feito por engano remove-se com **Eliminar registo…**, como se nunca tivesse existido. Num registo antigo sem data de batismo, **Eliminar** substitui **Corrigir**.
 
 ## Acompanhar as horas
 

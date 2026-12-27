@@ -73,6 +73,7 @@ export function RecordPioneerService({
         onCorrect={(enrolment, trigger) => onEdit(trigger, enrolment)}
         onStop={setStopping}
         onDelete={setDeleting}
+        deletePending={deleter.state !== 'idle'}
       />
       {deleteErrors.length > 0 && (
         <p role="alert" className="border-border border-t px-4.5 py-2 text-destructive text-sm">
@@ -144,9 +145,14 @@ interface EnrolmentListProps {
   onCorrect: (enrolment: RecordEnrolment, trigger: HTMLElement) => void
   onStop: (enrolment: RecordEnrolment) => void
   onDelete: (enrolment: RecordEnrolment) => void
+  /** A deletion is under way: a second one of the same row would be answered as an unknown enrolment. */
+  deletePending: boolean
 }
 
-/** Every enrolment, the latest first, the current one marked; a manager corrects any and stops the ongoing one. */
+/**
+ * Every enrolment, the latest first, the current one marked. A manager corrects any (or only deletes it, when
+ * `canCorrect` is false) and stops the ongoing one.
+ */
 function EnrolmentList({
   enrolments,
   canManage,
@@ -155,6 +161,7 @@ function EnrolmentList({
   onCorrect,
   onStop,
   onDelete,
+  deletePending,
 }: EnrolmentListProps) {
   if (enrolments.length === 0) return null
   const latestFirst = [...enrolments].sort(
@@ -203,6 +210,7 @@ function EnrolmentList({
                     period: periodLabel(enrolment),
                   })}
                   className="text-destructive"
+                  disabled={deletePending}
                   onClick={() => onDelete(enrolment)}
                 >
                   {m.common_delete()}
