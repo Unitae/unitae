@@ -62,3 +62,39 @@ describe('a notice to one recipient', () => {
     expect(sendEmail).not.toHaveBeenCalled()
   })
 })
+
+// A job may run again without knowing whether its e-mail left: the mailer sends one per key.
+describe('the key of a notice’s e-mail', () => {
+  const keyOf = async (source: string, userId = 7, congregation: object = {}) => {
+    vi.mocked(sendEmail).mockClear()
+    const to = { ...RECIPIENT, userId }
+    const from = { ...(CONGREGATION as object), ...congregation } as never
+    await deliverNotice('territory.sync.completed', ['{}'], to, from, { source, mail: true, push: false })
+    return vi.mocked(sendEmail).mock.calls[0]?.[1]?.idempotencyKey
+  }
+
+  it('is the same each time one delivery runs', async () => {
+    const first = await keyOf('event:12,13')
+
+    expect(first).toBeTruthy()
+    expect(await keyOf('event:12,13')).toBe(first)
+  })
+
+  it('differs for another notice, another recipient, another congregation and another instance', async () => {
+    const keys = [
+      await keyOf('event:12,13'),
+      await keyOf('event:12'),
+      await keyOf('event:12,13', 8),
+      await keyOf('event:12,13', 7, { id: 2 }),
+      await keyOf('event:12,13', 7, { baseUrl: 'https://other.test' }),
+    ]
+
+    expect(new Set(keys).size).toBe(5)
+  })
+
+  it('stays within the 256 characters the mailer takes, however many notices are told together', async () => {
+    const ids = Array.from({ length: 400 }, (_, i) => 100_000 + i)
+
+    expect((await keyOf(`event:${ids.join(',')}`))?.length).toBeLessThanOrEqual(256)
+  })
+})

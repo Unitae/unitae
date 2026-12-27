@@ -85,7 +85,31 @@ describe('sendEmail with a time limit', () => {
 
     await sendEmail(PAYLOAD as never)
 
-    expect(sendMock).toHaveBeenCalledWith(expect.anything())
+    expect(sendMock.mock.calls[0][1].signal).toBeUndefined()
+  })
+})
+
+describe('sendEmail with a key', () => {
+  it('hands the key to Resend, which sends one message for it', async () => {
+    sendMock.mockResolvedValue({ data: { id: 'msg_4' }, error: null })
+
+    await expect(sendEmail(PAYLOAD as never, { idempotencyKey: 'notice/1' })).resolves.toEqual({ id: 'msg_4' })
+    expect(sendMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ idempotencyKey: 'notice/1' }))
+  })
+
+  it('does not fail when a first message went out under the key with other words', async () => {
+    sendMock.mockResolvedValue({ data: null, error: { name: 'invalid_idempotent_request', message: 'Modified' } })
+
+    await expect(sendEmail(PAYLOAD as never, { idempotencyKey: 'notice/1' })).resolves.toBeNull()
+  })
+
+  it('still fails while the first one is under way, so that the caller tries again', async () => {
+    sendMock.mockResolvedValue({
+      data: null,
+      error: { name: 'concurrent_idempotent_requests', message: 'In progress' },
+    })
+
+    await expect(sendEmail(PAYLOAD as never, { idempotencyKey: 'notice/1' })).rejects.toThrow('In progress')
   })
 })
 
@@ -104,7 +128,7 @@ describe('sendEmail to the demo’s invented addresses', () => {
 
     await sendEmail({ ...PAYLOAD, to: ['marc.dupont@demo.unitae.app', 'real@test.org'], cc: 'x@example.com' } as never)
 
-    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ to: ['real@test.org'], cc: [] }))
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ to: ['real@test.org'], cc: [] }), expect.anything())
   })
 
   it('sends to a real copy when only the main recipient is invented', async () => {
@@ -112,7 +136,10 @@ describe('sendEmail to the demo’s invented addresses', () => {
 
     await sendEmail({ ...PAYLOAD, to: 'paul.orateur@example.org', cc: ['coordinator@test.org'] } as never)
 
-    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ to: ['coordinator@test.org'], cc: [] }))
+    expect(sendMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: ['coordinator@test.org'], cc: [] }),
+      expect.anything(),
+    )
   })
 
   it('reads an address written with a name', async () => {

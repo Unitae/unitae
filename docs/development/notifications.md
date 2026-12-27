@@ -90,6 +90,9 @@ Failure handling (worker side, `handle-notification-email.server.ts`; the worker
   retry would mail the batches that went out again. The closing `updateMany` that marks them is logged, never thrown.
 - Instant, role-routed fan-out: each recipient is caught and logged, so one failing recipient does not stop the others,
   and the job completes.
+- No second copy: each email carries a key made of its `source` and its recipient (`emailKey`, `deliver-notice.server.ts`).
+  Resend sends one message per key for 24 hours, so a job run again after a lost answer, or after the worker stopped
+  halfway, mails nobody twice. A digest without event ids has a random source, so a new key each time.
 - A job that exhausts its attempts by throwing is kept as failed by BullMQ (`removeOnFail`, the last 20). Nothing else
   keeps it: the rows of a digest are marked `failed` by the paths above, not by BullMQ.
 ```

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { CongregationInfo } from '~/shared/domain/congregation.server'
 import { unscopedDb } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -97,8 +98,23 @@ async function renderAndSend(
   // single-recipient instant path re-throws to trigger a BullMQ retry with
   // backoff; the multi-recipient digest and role-fan-out paths catch here
   // to avoid re-mailing recipients that already succeeded on retry.
-  await sendEmail({ to: recipient.email, from: congregation.emailFrom, subject, react })
+  // The job may run again after a send whose answer was lost, or when the worker stopped halfway: the key keeps a second
+  // copy from leaving.
+  await sendEmail(
+    { to: recipient.email, from: congregation.emailFrom, subject, react },
+    { idempotencyKey: emailKey(delivery.source, recipient.userId, congregation) },
+  )
   delivery.onMailed?.()
 
   return 'delivered'
+}
+
+/**
+ * The same for each run of one delivery to one recipient, and for nothing else. The address of the instance is part of
+ * it: two instances may share a Resend account, and number their notices alike. Hashed, since a batch's source lists
+ * every one of its notices.
+ */
+function emailKey(source: string, userId: number, congregation: Pick<CongregationInfo, 'id' | 'baseUrl'>): string {
+  const delivery = JSON.stringify([congregation.baseUrl, congregation.id, userId, source])
+  return `notice/${createHash('sha256').update(delivery).digest('hex')}`
 }

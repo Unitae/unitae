@@ -1,5 +1,8 @@
 import type { CreateEmailOptions, CreateEmailResponseSuccess } from 'resend'
 import { Resend } from 'resend'
+import { createLogger } from './logger.server'
+
+const logger = createLogger('mailer')
 
 // Lazy so `new Resend(undefined)` — which throws — doesn't run at module
 // load time in tests that pull this in transitively before mocks are set up.
@@ -37,10 +40,14 @@ export function isEmailConfigured(): boolean {
  *
  * `timeoutMs` is for a page that waits for the answer: past it the send is given up and throws. The message may still
  * have left, so a caller that retries by itself must not set it.
+ *
+ * `idempotencyKey` (256 characters at most) names the message for a caller that may send it again without knowing
+ * whether it left: Resend sends one message per key and, for 24 hours, answers a repeat without sending. A repeat whose
+ * content changed in between is refused by Resend: the first one stands, and this returns `null`.
  */
 export async function sendEmail(
   options: CreateEmailOptions,
-  { timeoutMs }: { timeoutMs?: number } = {},
+  { timeoutMs, idempotencyKey }: SendOptions = {},
 ): Promise<CreateEmailResponseSuccess | null> {
   const cc = options.cc === undefined ? [] : deliverable(options.cc)
   const bcc = options.bcc === undefined ? [] : deliverable(options.bcc)
@@ -51,25 +58,38 @@ export async function sendEmail(
   const to = promoted ? cc : listed
   // Nobody real left (the demo's people and speakers): nothing to send.
   if (to.length === 0) return null
-  const signal = timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
   const payload = {
     ...options,
     to,
     ...(options.cc === undefined ? {} : { cc: promoted ? [] : cc }),
     ...(options.bcc === undefined ? {} : { bcc }),
   } as CreateEmailOptions
-  const { data, error } = await (signal ? mailer.emails.send(payload, { signal }) : mailer.emails.send(payload))
+  return post(payload, { timeoutMs, idempotencyKey })
+}
 
-  if (error) {
-    // The SDK reports an aborted request as any other failed one: say what happened.
-    if (signal?.aborted) throw new Error(`The mail provider did not answer within ${timeoutMs} ms`)
-    // ErrorResponse carries `message` in practice, but it is typed loosely
-    // enough that a bare `name` can arrive — fall back so the throw is never
-    // an empty string.
-    throw new Error(error.message ?? error.name ?? 'Resend rejected the send')
+interface SendOptions {
+  timeoutMs?: number
+  idempotencyKey?: string
+}
+
+async function post(
+  payload: CreateEmailOptions,
+  { timeoutMs, idempotencyKey }: SendOptions,
+): Promise<CreateEmailResponseSuccess | null> {
+  const signal = timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
+  const { data, error } = await mailer.emails.send(payload, { signal, idempotencyKey })
+  if (!error) return data
+
+  if (idempotencyKey && error.name === 'invalid_idempotent_request') {
+    logger.warn('E-mail not sent again: one went out under the same key, with other content', { idempotencyKey })
+    return null
   }
-
-  return data
+  // The SDK reports an aborted request as any other failed one: say what happened.
+  if (signal?.aborted) throw new Error(`The mail provider did not answer within ${timeoutMs} ms`)
+  // ErrorResponse carries `message` in practice, but it is typed loosely
+  // enough that a bare `name` can arrive — fall back so the throw is never
+  // an empty string.
+  throw new Error(error.message ?? error.name ?? 'Resend rejected the send')
 }
 
 // The demo congregation's people live at demo.unitae.app and its visiting speakers at example.org: invented

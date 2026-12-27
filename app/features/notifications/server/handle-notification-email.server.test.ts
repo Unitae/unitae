@@ -350,9 +350,9 @@ describe('handleInstantEmail — transient mailer failures', () => {
     // guards against a regression that re-closes-over `recipient` and mails
     // the same person N times.
     expect(sendEmail).toHaveBeenCalledTimes(3)
-    expect(sendEmail).toHaveBeenNthCalledWith(1, expect.objectContaining({ to: 'a@test.org' }))
-    expect(sendEmail).toHaveBeenNthCalledWith(2, expect.objectContaining({ to: 'b@test.org' }))
-    expect(sendEmail).toHaveBeenNthCalledWith(3, expect.objectContaining({ to: 'c@test.org' }))
+    expect(sendEmail).toHaveBeenNthCalledWith(1, expect.objectContaining({ to: 'a@test.org' }), expect.anything())
+    expect(sendEmail).toHaveBeenNthCalledWith(2, expect.objectContaining({ to: 'b@test.org' }), expect.anything())
+    expect(sendEmail).toHaveBeenNthCalledWith(3, expect.objectContaining({ to: 'c@test.org' }), expect.anything())
   })
 })
 
