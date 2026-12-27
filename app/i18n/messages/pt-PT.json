@@ -264,6 +264,7 @@
     "auth_register_slug_invalid_error": "Este nome não pode ser usado num endereço: acrescente algumas letras.",
     "auth_register_locale_label": "Idioma",
     "auth_register_locale_help": "O idioma da aplicação para toda a congregação; cada pessoa pode escolher o seu.",
+    "auth_register_rate_limit_error": "Demasiados registos a partir desta ligação. Tente novamente amanhã.",
     "auth_register_generic_error": "Ocorreu um erro.",
     "auth_setup_page_title": "Configuração inicial",
     "auth_setup_title": "Bem-vindo ao Unitae",

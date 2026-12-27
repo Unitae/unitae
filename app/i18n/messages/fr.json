@@ -266,6 +266,7 @@
     "auth_register_slug_invalid_error": "Ce nom ne donne pas d’adresse : ajoutez quelques lettres.",
     "auth_register_locale_label": "Langue",
     "auth_register_locale_help": "Celle de l’application pour toute l’assemblée ; chacun pourra choisir la sienne.",
+    "auth_register_rate_limit_error": "Trop d’inscriptions depuis cette connexion. Réessayez demain.",
     "auth_register_generic_error": "Une erreur est survenue.",
     "auth_setup_page_title": "Première installation",
     "auth_setup_title": "Bienvenue sur Unitae",

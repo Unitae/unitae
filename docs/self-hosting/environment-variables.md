@@ -66,6 +66,7 @@ Authentication rate limiting is backed by Redis (via a fail-fast `redisRateLimit
 | `LOGIN_RATE_LIMIT_GLOBAL_MAX`    | `100`   | Max failed login attempts instance-wide per 15-minute window                                                                                                         |
 | `TWO_FACTOR_RATE_LIMIT_MAX`      | `5`     | Max failed two-factor attempts per account per 15-minute window: at sign-in, and the proof of the current code before enrolling again or turning the second step off |
 | `PASSWORD_CHANGE_RATE_LIMIT_MAX` | `5`     | Max failed current-password checks per account per 15-minute window when changing the password                                                                       |
+| `REGISTER_RATE_LIMIT_IP_MAX`     | `10`    | Max registrations on `/register` per client IP per day (multi-congregation mode)                                                                                     |
 
 ## Email
 

@@ -20,6 +20,7 @@ const {
   guardTwoFactorAttempt,
   releaseTwoFactorAttempts,
   guardPasswordResetRequest,
+  guardRegistration,
   guardPasswordChangeAttempt,
   releasePasswordChangeAttempts,
 } = await import('./rate-limit.server')
@@ -269,6 +270,27 @@ describe('limits set in the environment', () => {
       expect(await allowedTwoFactorAttempts(value, 8)).toBe(5)
     },
   )
+})
+
+describe('guardRegistration', () => {
+  beforeEach(() => installCounters(redis))
+
+  it('allows ten registrations a day from one client, then refuses until the next day', async () => {
+    const limited: boolean[] = []
+    for (let i = 0; i < 11; i++) limited.push((await guardRegistration('203.0.113.7')).limited)
+
+    expect(limited).toEqual([...Array(10).fill(false), true])
+    expect(await guardRegistration('198.51.100.9')).toEqual({ limited: false })
+
+    advanceMinutes(24 * 60)
+    expect(await guardRegistration('203.0.113.7')).toEqual({ limited: false })
+  })
+
+  it('fails closed and says the service is unavailable when Redis is down', async () => {
+    vi.mocked(redis.eval).mockRejectedValueOnce(new Error('redis down'))
+
+    expect(await guardRegistration('203.0.113.7')).toEqual({ limited: true, reason: 'unavailable' })
+  })
 })
 
 describe('guardPasswordResetRequest', () => {

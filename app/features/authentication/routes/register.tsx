@@ -2,8 +2,11 @@ import { getFormProps, getInputProps, useForm } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data, Form, Link, redirect } from 'react-router'
 import { registerSchema } from '~/features/authentication/schemas/login.schema'
+import { needSetupProcess } from '~/features/authentication/server/need-setup-process.server'
 import { checkNewPasswordPolicy } from '~/features/authentication/server/password-policy.server'
+import { guardRegistration } from '~/features/authentication/server/rate-limit.server'
 import { registerCongregation } from '~/features/authentication/server/register-congregation.server'
+import { sendVerificationLink } from '~/features/authentication/server/send-verification-link.server'
 import {
   commitSession,
   establishAuthenticatedSession,
@@ -12,11 +15,14 @@ import {
 import { LocaleField } from '~/features/authentication/ui/LocaleField'
 import * as m from '~/i18n/paraglide/messages'
 import type { locales } from '~/i18n/paraglide/runtime'
+import logger from '~/shared/infra/logger.server'
+import { isEmailConfigured } from '~/shared/infra/mailer.server'
 import { AuthShell } from '~/shared/ui/AuthShell'
 import { AUTH_SUBMIT, AuthField, AuthMessage } from '~/shared/ui/auth-parts'
 import { Input } from '~/shared/ui/input'
 import { PasswordInput } from '~/shared/ui/PasswordInput'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
+import { getClientIp } from '~/shared/utils/get-client-ip'
 import { slugify } from '~/shared/utils/slugify'
 import { cn } from '~/shared/utils/utils'
 import type { Route } from './+types/register'
@@ -121,7 +127,20 @@ export async function action({ request }: Route.ActionArgs) {
     return data(submission.reply({ fieldErrors }), { status: 400 })
   }
 
-  const result = await registerCongregation(congregationName, slug, email, password, locale)
+  // Counted once the form is right, so a typo costs nothing.
+  const gate = await guardRegistration(getClientIp(request))
+  if (gate.limited) {
+    const [error, status] =
+      gate.reason === 'rate-limited'
+        ? [m.auth_register_rate_limit_error(), 429]
+        : [m.auth_service_unavailable_error(), 503]
+    return data(submission.reply({ formErrors: [error] }), { status })
+  }
+
+  // The admin confirms the address before using the congregation, except where that could lock out everyone: an
+  // instance that sends no e-mail, and the first account of a new one, trusted as on the setup page.
+  const emailConfirmed = !isEmailConfigured() || (await needSetupProcess())
+  const result = await registerCongregation(congregationName, slug, email, password, locale, { emailConfirmed })
 
   if ('error' in result) {
     const reply =
@@ -136,7 +155,19 @@ export async function action({ request }: Route.ActionArgs) {
 
   await establishAuthenticatedSession(session, result.userId)
 
-  return redirect('/', {
+  if (!emailConfirmed && !(await sendConfirmation(result.userId))) session.flash('error', m.auth_email_send_error())
+
+  return redirect(emailConfirmed ? '/' : '/verify-email', {
     headers: { 'Set-Cookie': await commitSession(session) },
   })
+}
+
+// The congregation exists by now: whatever goes wrong here, the next page says so and offers another link.
+async function sendConfirmation(userId: number): Promise<boolean> {
+  try {
+    return await sendVerificationLink(userId)
+  } catch (error) {
+    logger.error('Congregation registered, but its confirmation link failed', { userId, error })
+    return false
+  }
 }

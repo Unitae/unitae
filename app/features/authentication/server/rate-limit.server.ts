@@ -38,6 +38,9 @@ const LOGIN_GLOBAL_MAX = limitFromEnv(process.env.LOGIN_RATE_LIMIT_GLOBAL_MAX, 1
 // already compromised if someone is at this step).
 const TWO_FACTOR_MAX = limitFromEnv(process.env.TWO_FACTOR_RATE_LIMIT_MAX, 5)
 
+// Registrations each create a whole congregation, so they are counted per client over a day.
+const REGISTER_IP_DAY_MAX = limitFromEnv(process.env.REGISTER_RATE_LIMIT_IP_MAX, 10)
+
 const LOGIN_GLOBAL_KEY = 'login_fail:global'
 const loginIpKey = (ip: string | undefined) => `login_fail:ip:${ip ?? 'unknown'}`
 const twoFactorKey = (userId: number) => `two_factor_fail:user:${userId}`
@@ -174,6 +177,27 @@ export async function releaseTwoFactorAttempts(userId: number): Promise<void> {
     await redis.del(twoFactorKey(userId))
   } catch (error) {
     logger.warn('Failed to release two-factor rate limit counter', { error })
+  }
+}
+
+/**
+ * Gate a registration BEFORE the address is looked up, so the limit also bounds how many addresses one client can test
+ * for an account. Counted per client and per day. Fails CLOSED like `guardLoginAttempt`.
+ */
+export async function guardRegistration(ip: string | undefined): Promise<RateLimitGate> {
+  if (ip == null) {
+    // Every such request shares one per-client bucket, so the proxy setup needs attention.
+    logger.error('Registration without a resolved client address; counted under "unknown"')
+  }
+  try {
+    if ((await incrementAndCount(`register:day:ip:${ip ?? 'unknown'}`, DAY_SECONDS)) > REGISTER_IP_DAY_MAX) {
+      logger.warn('Registration blocked: per-client daily limit exceeded', { ip })
+      return { limited: true, reason: 'rate-limited' }
+    }
+    return { limited: false }
+  } catch (error) {
+    logger.error('Registration rate limit check failed, denying request (fail-closed)', { ip, error })
+    return { limited: true, reason: 'unavailable' }
   }
 }
 

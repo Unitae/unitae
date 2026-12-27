@@ -2,27 +2,44 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // In-memory congregation "database": registration adds to it, so tests assert on whether a
 // congregation was created rather than on spy call counts.
-const { congregations, takenEmails, provisioning } = vi.hoisted(() => ({
-  congregations: [] as { name: string }[],
+const { congregations, takenEmails, provisioning, instance, flash } = vi.hoisted(() => ({
+  congregations: [] as { name: string; emailConfirmed: boolean }[],
   takenEmails: new Set<string>(),
   provisioning: { fails: false },
+  // The instance around the form: whether it sends e-mail, has an account yet, and has room for a registration.
+  instance: { emails: true, empty: false, gate: { limited: false } as object, sending: async () => true },
+  flash: vi.fn(),
 }))
 
 vi.mock('~/features/authentication/server/register-congregation.server', () => ({
-  registerCongregation: vi.fn((name: string, _slug: string, email: string) => {
-    if (takenEmails.has(email)) return Promise.resolve({ error: 'email_taken' })
-    if (provisioning.fails) return Promise.resolve({ error: 'provision_failed' })
-    congregations.push({ name })
-    return Promise.resolve({ userId: congregations.length })
-  }),
+  registerCongregation: vi.fn(
+    (name: string, _slug: string, email: string, _p: string, _l: string, { emailConfirmed }) => {
+      if (takenEmails.has(email)) return Promise.resolve({ error: 'email_taken' })
+      if (provisioning.fails) return Promise.resolve({ error: 'provision_failed' })
+      congregations.push({ name, emailConfirmed })
+      return Promise.resolve({ userId: congregations.length })
+    },
+  ),
 }))
+
+vi.mock('~/features/authentication/server/rate-limit.server', () => ({
+  guardRegistration: vi.fn(async () => instance.gate),
+}))
+vi.mock('~/features/authentication/server/need-setup-process.server', () => ({
+  needSetupProcess: vi.fn(async () => instance.empty),
+}))
+vi.mock('~/features/authentication/server/send-verification-link.server', () => ({
+  sendVerificationLink: vi.fn(() => instance.sending()),
+}))
+vi.mock('~/shared/infra/mailer.server', () => ({ isEmailConfigured: () => instance.emails }))
+vi.mock('~/shared/infra/logger.server', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
 vi.mock('~/features/authentication/server/password-policy.server', () => ({
   checkNewPasswordPolicy: vi.fn(async () => null),
 }))
 
 vi.mock('~/features/authentication/server/session.server', () => ({
-  getSession: vi.fn(async () => ({ get: vi.fn(), flash: vi.fn() })),
+  getSession: vi.fn(async () => ({ get: vi.fn(), flash })),
   commitSession: vi.fn(async () => '__session=committed'),
   establishAuthenticatedSession: vi.fn(async () => undefined),
 }))
@@ -57,6 +74,8 @@ beforeEach(() => {
   congregations.length = 0
   takenEmails.clear()
   provisioning.fails = false
+  Object.assign(instance, { emails: true, empty: false, gate: { limited: false }, sending: async () => true })
+  flash.mockClear()
 })
 
 type Refusal = {
@@ -80,8 +99,52 @@ describe('register action', () => {
 
     const response = await respond(registerRequest())
 
+    // The address is confirmed from the link before the congregation can be used.
+    expect(response.headers.get('Location')).toBe('/verify-email')
+    expect(congregations).toEqual([{ name: 'Intruder Congregation', emailConfirmed: false }])
+    expect(flash).not.toHaveBeenCalled()
+  })
+
+  // Waiting for a link there could lock out everyone.
+  it.each([
+    ['an instance that sends no e-mail', { emails: false }],
+    ['the first account of a new instance', { empty: true }],
+  ])('confirms the address at once for %s', async (_case, state) => {
+    vi.stubEnv('UNITAE_MULTI_TENANT', 'true')
+    Object.assign(instance, state)
+
+    const response = await respond(registerRequest())
+
     expect(response.headers.get('Location')).toBe('/')
-    expect(congregations).toEqual([{ name: 'Intruder Congregation' }])
+    expect(congregations).toEqual([{ name: 'Intruder Congregation', emailConfirmed: true }])
+  })
+
+  it.each([
+    ['is refused', async () => false],
+    ['breaks', () => Promise.reject(new Error('boom'))],
+  ])('says so on the next page when the e-mail %s, the congregation being created', async (_case, sending) => {
+    vi.stubEnv('UNITAE_MULTI_TENANT', 'true')
+    Object.assign(instance, { sending })
+
+    const response = await respond(registerRequest())
+
+    expect(response.headers.get('Location')).toBe('/verify-email')
+    expect(flash).toHaveBeenCalledWith('error', m.auth_email_send_error())
+  })
+
+  it.each([
+    ['rate-limited', 429, m.auth_register_rate_limit_error()],
+    ['unavailable', 503, m.auth_service_unavailable_error()],
+  ])('creates nothing when the limit answers %s, and keeps what was typed', async (reason, status, message) => {
+    vi.stubEnv('UNITAE_MULTI_TENANT', 'true')
+    instance.gate = { limited: true, reason }
+
+    const result = await refusal()
+
+    expect(result.init.status).toBe(status)
+    expect(result.data.error['']).toEqual([message])
+    expect(result.data.initialValue.email).toBe('intruder@example.com')
+    expect(congregations).toEqual([])
   })
 
   it('keeps what was typed and says under the email field that it is taken, creating nothing', async () => {

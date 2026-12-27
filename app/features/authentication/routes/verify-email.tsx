@@ -1,20 +1,15 @@
 import { MailCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { data, Form, redirect } from 'react-router'
-import VerifyEmailTemplate from '~/features/authentication/emails/verify-email'
-import {
-  createEmailVerificationToken,
-  getLatestVerificationToken,
-} from '~/features/authentication/server/email-verification.server'
-import { sendVerificationEmail } from '~/features/authentication/server/send-verification-email.server'
+import { getLatestVerificationToken } from '~/features/authentication/server/email-verification.server'
+import { sendVerificationLink } from '~/features/authentication/server/send-verification-link.server'
 import { commitSession, destroySession, getSession } from '~/features/authentication/server/session.server'
 import * as m from '~/i18n/paraglide/messages'
-import { getCongregationBrand, resolveCongregation } from '~/shared/domain/congregation.server'
+import { getCongregationBrand } from '~/shared/domain/congregation.server'
 import { unscopedDb as db } from '~/shared/infra/db.server'
 import { AuthShell } from '~/shared/ui/AuthShell'
 import { AUTH_SUBMIT, AuthMessage, AuthSignOut } from '~/shared/ui/auth-parts'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
-import { displayFirstname } from '~/shared/utils/display-name'
 
 import type { Route } from './+types/verify-email'
 
@@ -119,10 +114,7 @@ export async function action({ request }: Route.ActionArgs) {
     throw redirect('/login')
   }
 
-  const user = await db.userAccount.findUnique({
-    where: { id: userId },
-    include: { member: { select: { firstname: true } } },
-  })
+  const user = await db.userAccount.findUnique({ where: { id: userId }, select: { id: true } })
   if (user == null) {
     throw redirect('/login')
   }
@@ -136,19 +128,7 @@ export async function action({ request }: Route.ActionArgs) {
     })
   }
 
-  const token = await createEmailVerificationToken(userId)
-  const congregation = await resolveCongregation(user.congregationId)
-
-  const sent = await sendVerificationEmail(
-    userId,
-    VerifyEmailTemplate({
-      email: user.email,
-      firstname: displayFirstname(user) ?? undefined,
-      token,
-      baseUrl: congregation.baseUrl,
-      platformName: congregation.displayName,
-    }),
-  )
+  const sent = await sendVerificationLink(userId)
 
   if (sent) session.flash('success', m.verify_email_resent())
   else session.flash('error', m.auth_email_send_error())

@@ -53,7 +53,7 @@ Same as the [self-hosted PM2 setup](getting-started.md#pm2-direct-nodejs) with t
 
 ### First Congregation
 
-Visit your root domain (e.g., `https://unitae.example.com`). The setup wizard creates the first congregation and its admin user.
+Visit your root domain (e.g., `https://unitae.example.com`). The registration page creates the first congregation and its admin user, whose address counts as confirmed at once.
 
 ### Additional Congregations
 
@@ -64,7 +64,11 @@ The registration form asks for:
 - **Admin email** — The email address for the first admin user
 - **Password** — The admin user's password
 
-A slug is automatically generated from the congregation name (e.g., "Lyon Centre" becomes `lyon-centre`). The new congregation will be accessible at `lyon-centre.your-domain.com`.
+A slug is automatically generated from the congregation name (e.g., "Lyon Centre" becomes `lyon-centre-` followed by 8 random characters). The new congregation will be accessible at that name under your domain.
+
+Anyone who can open the page can create a congregation, so two checks apply:
+- **A daily limit** — 10 registrations a day from one IP address (`REGISTER_RATE_LIMIT_IP_MAX`). Your reverse proxy must pass the client's address on, otherwise all visitors share one limit.
+- **A confirmed address** — The admin receives a link, valid for 24 hours, and cannot use the congregation before opening it. Without `RESEND_API_KEY` the instance cannot send that link, so the address counts as confirmed at once.
 
 ## Reverse Proxy
 

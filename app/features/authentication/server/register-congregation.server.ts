@@ -34,6 +34,8 @@ export async function registerCongregation(
   adminEmail: string,
   adminPassword: string,
   locale: Locale,
+  // Whether the address counts as confirmed at once; otherwise the account waits for its confirmation link.
+  { emailConfirmed }: { emailConfirmed: boolean },
 ) {
   const existingUser = await db.userAccount.findUnique({ where: { email: adminEmail.toLowerCase() } })
   if (existingUser) {
@@ -66,7 +68,7 @@ export async function registerCongregation(
     data: {
       email: adminEmail.toLowerCase(),
       password: hashedPassword,
-      emailVerifiedAt: new Date(),
+      emailVerifiedAt: emailConfirmed ? new Date() : null,
       congregationId: congregation.id,
     },
   })

@@ -264,6 +264,7 @@
     "auth_register_slug_invalid_error": "This name does not make an address: add a few letters.",
     "auth_register_locale_label": "Language",
     "auth_register_locale_help": "The app’s language for the whole congregation; everyone can choose their own.",
+    "auth_register_rate_limit_error": "Too many registrations from this connection. Please try again tomorrow.",
     "auth_register_generic_error": "An error occurred.",
     "auth_setup_page_title": "First setup",
     "auth_setup_title": "Welcome to Unitae",
