@@ -64,7 +64,7 @@ export async function sendEmail(
     ...(options.cc === undefined ? {} : { cc: promoted ? [] : cc }),
     ...(options.bcc === undefined ? {} : { bcc }),
   } as CreateEmailOptions
-  return post(payload, { timeoutMs, idempotencyKey })
+  return await post(payload, { timeoutMs, idempotencyKey })
 }
 
 interface SendOptions {
