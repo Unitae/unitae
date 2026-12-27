@@ -54,6 +54,41 @@ describe('sendEmail', () => {
   })
 })
 
+describe('sendEmail with a time limit', () => {
+  // As the SDK does: an aborted request resolves with a general error, like any network failure.
+  function answerOnlyWhenAborted() {
+    sendMock.mockImplementation(
+      (_payload: unknown, { signal }: { signal: AbortSignal }) =>
+        new Promise(resolve => {
+          signal.addEventListener('abort', () =>
+            resolve({ data: null, error: { name: 'application_error', message: 'Unable to fetch data.' } }),
+          )
+        }),
+    )
+  }
+
+  it('gives up on a provider that does not answer, and says so', async () => {
+    answerOnlyWhenAborted()
+
+    await expect(sendEmail(PAYLOAD as never, { timeoutMs: 20 })).rejects.toThrow('did not answer within 20 ms')
+  })
+
+  it('keeps the provider’s own refusal when it comes in time', async () => {
+    sendMock.mockResolvedValue({ data: null, error: { message: 'Domain not verified' } })
+
+    await expect(sendEmail(PAYLOAD as never, { timeoutMs: 5000 })).rejects.toThrow('Domain not verified')
+  })
+
+  // The worker retries a send that throws: a limit there could send the same message twice.
+  it('sets no limit unless asked', async () => {
+    sendMock.mockResolvedValue({ data: { id: 'msg_3' }, error: null })
+
+    await sendEmail(PAYLOAD as never)
+
+    expect(sendMock).toHaveBeenCalledWith(expect.anything())
+  })
+})
+
 describe('sendEmail to the demo’s invented addresses', () => {
   // The demo's people live at demo.unitae.app and its visiting speakers at example.org: invented addresses, which
   // would bounce and still cost sending quota. Nothing leaves for them, whoever triggers the e-mail.

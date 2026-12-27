@@ -74,6 +74,17 @@ describe('setupSchema', () => {
     expect(result.success).toBe(true)
   })
 
+  it('takes a congregation name of 100 characters, and refuses a longer one with the reason', () => {
+    const parse = (name: string) =>
+      setupSchema.safeParse({ ...base, 'congregation-name': name, password: 'a-strong-setup-pw' })
+
+    expect(parse('a'.repeat(100)).success).toBe(true)
+    expect(parse(` ${'a'.repeat(100)} `).success).toBe(true)
+    const issue = parse('a'.repeat(101)).error?.issues[0]
+    expect(issue?.path).toEqual(['congregation-name'])
+    expect(issue?.message).toBe(m.congregation_name_error_long())
+  })
+
   it('wants the congregation’s name', () => {
     const result = setupSchema.safeParse({ ...base, 'congregation-name': ' ', password: 'a-strong-setup-pw' })
 

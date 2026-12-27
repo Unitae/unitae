@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import * as m from '~/i18n/paraglide/messages'
+import { CONGREGATION_NAME_MAX_LENGTH } from '~/shared/domain/congregation-name'
 
 // Password length policy, shared across every set-password flow. The lower bound
 // is the unified minimum. The upper bound caps input before it reaches the
@@ -31,6 +32,7 @@ const congregationName = () =>
     .string({ error: required })
     .trim()
     .min(2, { error: () => m.auth_error_name_short() })
+    .max(CONGREGATION_NAME_MAX_LENGTH, { error: () => m.congregation_name_error_long() })
 
 export const loginSchema = z.object({
   email: email(),

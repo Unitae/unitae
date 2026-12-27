@@ -234,6 +234,7 @@
     "auth_error_password_long": "128 characters at most.",
     "auth_error_password_mismatch": "The two passwords are not the same.",
     "auth_error_name_short": "At least 2 characters.",
+    "congregation_name_error_long": "100 characters at most.",
     "auth_error_code": "Six digits, no letters.",
     "form_password_show": "Show password",
     "auth_login_email": "Email",

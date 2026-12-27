@@ -34,8 +34,14 @@ export function isEmailConfigured(): boolean {
  * read every rejection as a success. Always send through this wrapper so a
  * refusal reaches the caller's catch block — the notification worker relies on
  * a thrown error to mark the event `failed` and to trigger the BullMQ retry.
+ *
+ * `timeoutMs` is for a page that waits for the answer: past it the send is given up and throws. The message may still
+ * have left, so a caller that retries by itself must not set it.
  */
-export async function sendEmail(options: CreateEmailOptions): Promise<CreateEmailResponseSuccess | null> {
+export async function sendEmail(
+  options: CreateEmailOptions,
+  { timeoutMs }: { timeoutMs?: number } = {},
+): Promise<CreateEmailResponseSuccess | null> {
   const cc = options.cc === undefined ? [] : deliverable(options.cc)
   const bcc = options.bcc === undefined ? [] : deliverable(options.bcc)
   // The main recipient invented but a copy real (a coordinator in copy of a placeholder address): the copy becomes
@@ -45,14 +51,18 @@ export async function sendEmail(options: CreateEmailOptions): Promise<CreateEmai
   const to = promoted ? cc : listed
   // Nobody real left (the demo's people and speakers): nothing to send.
   if (to.length === 0) return null
-  const { data, error } = await mailer.emails.send({
+  const signal = timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
+  const payload = {
     ...options,
     to,
     ...(options.cc === undefined ? {} : { cc: promoted ? [] : cc }),
     ...(options.bcc === undefined ? {} : { bcc }),
-  } as CreateEmailOptions)
+  } as CreateEmailOptions
+  const { data, error } = await (signal ? mailer.emails.send(payload, { signal }) : mailer.emails.send(payload))
 
   if (error) {
+    // The SDK reports an aborted request as any other failed one: say what happened.
+    if (signal?.aborted) throw new Error(`The mail provider did not answer within ${timeoutMs} ms`)
     // ErrorResponse carries `message` in practice, but it is typed loosely
     // enough that a bare `name` can arrive — fall back so the throw is never
     // an empty string.
