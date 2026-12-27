@@ -31,10 +31,9 @@ interface ScheduleSectionHeadingInput {
 
 /**
  * The heading of one schedule section on an event: its title, its status and « Publier », its S-89 slips,
- * « Modifier le planning »,
- * its responsible, and the conflicts it holds. « Modifier le planning » (adding, editing, deleting and reordering its
- * parts or duties) is « Gérer »'s or its template's responsible's (mayChange), never the event's right nor assigning
- * alone.
+ * « Modifier le planning », its responsible, and the conflicts it holds. « Modifier le planning » (adding, editing,
+ * deleting and reordering its parts or duties) is « Gérer »'s or its template's responsible's (mayChange), never the
+ * event's right nor assigning alone.
  */
 export function scheduleSectionHeading({
   eventId,
@@ -89,7 +88,8 @@ export function scheduleSectionHeading({
       </>
     ),
     intro: <ScheduleConflictNotice schedule={schedule} items={items} />,
-    // On a phone, « Publier » and « Modifier le planning » below the rows, which stay unfolded (the user's choice).
+    // On a phone, the section's buttons (publish, S-89 slips, edit) below the rows, which stay unfolded (the user's
+    // choice).
     // Only when there is a button to put there: a reader who can act on nothing gets no empty strip.
     foot: (schedulePublishAction(schedule) != null || schedule.mayChange || slipsHref) && (
       <>

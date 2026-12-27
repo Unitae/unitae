@@ -81,9 +81,9 @@ Para retomar um planeamento, clique em **Voltar ao rascunho** no seu bloco: sai 
 
 ## Imprimir as designações (S-89)
 
-Depois de publicado o planeamento espiritual de uma reunião de semana, **Designações S-89**, na sua página, transfere as designações de todas as partes de estudante num só PDF: quatro por folha A4, no tamanho do formulário, com linhas para cortar. O ícone na linha de uma parte transfere só a designação dessa parte.
+Depois de publicado o planeamento espiritual de uma reunião de semana e de atribuída uma parte de estudante, o botão **Designações S-89**, na página da reunião, transfere as designações de todas as partes de estudante num só PDF: quatro por folha A4, no tamanho do formulário, com linhas de corte. O ícone na linha de uma parte transfere só a designação dessa parte. Ambos aparecem se puder atribuir as partes.
 
-Para várias semanas, marque as reuniões na lista de eventos, num computador, e clique em **Designações S-89** na barra em baixo. O PDF segue a ordem das reuniões; as que não pode preencher ficam de fora.
+Para várias semanas, marque as reuniões na lista de eventos, num computador, e clique em **Designações S-89** na barra em baixo. O PDF segue a ordem das reuniões; as que ainda têm o planeamento espiritual em rascunho, as que não têm nenhuma parte de estudante atribuída e as que não pode preencher ficam de fora.
 
 ## Adicionar um planeamento
 

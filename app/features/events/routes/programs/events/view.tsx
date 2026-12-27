@@ -2,10 +2,11 @@ import { redirect } from 'react-router'
 import { eventHasAttendance } from '~/features/attendance/index.server'
 import { resolveProgrammeLink } from '~/features/display-board/index.server'
 import { isAwaitingProgramme, programmeAwaits, programmeTemplate } from '~/features/events/model/empty-meetings'
+import { roomKey } from '~/features/events/model/part-room-view'
 import { maySeeSchedule } from '~/features/events/model/programme-access'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
 import { responsibleForPage } from '~/features/events/model/schedule-responsible'
-import { isStudentSlipPart } from '~/features/events/model/student-slip'
+import { slipsOf } from '~/features/events/model/student-slip'
 import { buildAssignmentCandidates } from '~/features/events/server/assignment-candidates.server'
 import { buildRoomShareTexts, buildShareTextsForEvent } from '~/features/events/server/build-share-message.server'
 import { dutyGroupsFor } from '~/features/events/server/duty-holder-kinds.server'
@@ -249,9 +250,11 @@ export function loader({ params, context }: Route.LoaderArgs) {
         congregationId,
       ),
       shareTexts,
-      // The parts whose S-89 slip the reader may print (part-slip route): the same reader who shares them.
-      slipPartIds: canAssign
-        ? shown.eventParts.filter(part => isStudentSlipPart(part, event)).map(part => part.id)
+      // The S-89 slips the reader may print (part-slip route), by part and room: the same reader who shares them.
+      slipKeys: canAssign
+        ? slipsOf({ ...event, eventParts: shown.eventParts }, partRooms).map(({ part, roomId }) =>
+            roomKey({ itemId: part.id, roomId }),
+          )
         : [],
       partRooms,
       roomShareTexts,

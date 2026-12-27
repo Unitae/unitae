@@ -6,9 +6,10 @@ import { Button } from '~/shared/ui/button'
 import { filenameFromDisposition, saveBlob } from '~/shared/ui/download-file'
 
 /** Why a selection gave no file, by the route's status; anything else is a failure worth trying again. */
-function refusal(response: Response): string | null {
+export function slipsRefusal(response: Pick<Response, 'redirected' | 'status' | 'ok'>): string | null {
   // fetch follows redirects: a right taken away or an expired session comes back as a page. Never save that as a file.
   if (response.redirected) return m.slips_refused()
+  if (response.status === 400) return m.programs_bulk_invalid_payload()
   if (response.status === 404) return m.slips_none()
   if (response.status === 422) return m.slips_too_many()
   return response.ok ? null : m.slips_failed()
@@ -22,7 +23,7 @@ export function StudentSlipsButton({ eventIds }: { eventIds: readonly number[] }
     setBusy(true)
     try {
       const response = await fetch(`/programs/slips?events=${eventIds.join(',')}`)
-      const refused = refusal(response)
+      const refused = slipsRefusal(response)
       if (refused != null) {
         toast.error(refused)
         return

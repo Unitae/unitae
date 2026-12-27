@@ -81,9 +81,9 @@ To take a schedule back, click **Move back to draft** in its block: it leaves th
 
 ## Print the assignment slips (S-89)
 
-Once a midweek meeting’s program is published, **S-89 slips**, on its page, downloads the slips of all its student parts in one PDF: four to an A4 sheet, at the form’s size, with lines to cut along. The icon on a part’s row downloads that part’s slip alone.
+Once a midweek meeting’s spiritual schedule is published and a student part is assigned, **S-89 slips**, on the meeting’s page, downloads the slips of all its student parts in one PDF: four to an A4 sheet, at the form’s size, with lines to cut along. The icon on a part’s row downloads that part’s slip alone. Both show if you can assign its parts.
 
-For several weeks, tick the meetings in the events list on a computer, then click **S-89 slips** in the bar at the bottom. The PDF follows the order of the meetings; those you can’t fill are left out.
+For several weeks, tick the meetings in the events list on a computer, then click **S-89 slips** in the bar at the bottom. The PDF follows the order of the meetings; those whose spiritual schedule is still a draft, that have no student part assigned yet, or that you can’t fill are left out.
 
 ## Add a schedule
 

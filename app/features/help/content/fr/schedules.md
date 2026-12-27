@@ -81,9 +81,9 @@ Pour reprendre un planning, cliquez sur **Repasser en brouillon** dans son bloc 
 
 ## Imprimer les fiches de devoir (S-89)
 
-Une fois le planning spirituel d’une réunion de semaine publié, **Fiches S-89**, sur sa page, télécharge les fiches de tous ses devoirs d’élève dans un seul PDF : quatre par feuille A4, à la taille du formulaire, avec des lignes de découpe. L’icône sur la ligne d’une partie télécharge la fiche de cette seule partie.
+Une fois le planning spirituel d’une réunion de semaine publié et un devoir d’élève attribué, **Fiches S-89**, sur la page de la réunion, télécharge les fiches de tous ses devoirs d’élève dans un seul PDF : quatre par feuille A4, à la taille du formulaire, avec des lignes de découpe. L’icône sur la ligne d’une partie télécharge la fiche de cette seule partie. Les deux apparaissent si vous pouvez attribuer les parties.
 
-Pour plusieurs semaines, cochez les réunions dans la liste des évènements, sur un ordinateur, puis cliquez sur **Fiches S-89** dans la barre du bas. Le PDF suit l’ordre des réunions ; celles que vous ne pouvez pas remplir n’y sont pas.
+Pour plusieurs semaines, cochez les réunions dans la liste des évènements, sur un ordinateur, puis cliquez sur **Fiches S-89** dans la barre du bas. Le PDF suit l’ordre des réunions ; celles dont le planning spirituel est encore en brouillon, qui n’ont aucun devoir d’élève attribué ou que vous ne pouvez pas remplir n’y sont pas.
 
 ## Ajouter un planning
 

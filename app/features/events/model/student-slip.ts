@@ -59,35 +59,43 @@ type SlipRoom = Pick<
 export function slipPartInRoom<T extends SlipPart>(part: T, room: Omit<SlipRoom, 'itemId' | 'roomId'>): T {
   return {
     ...part,
+    assigneeId: room.assignee?.id ?? null,
     assignee: room.assignee,
+    externalSpeaker: room.externalSpeaker,
     assistant: room.assistant,
     track: room.room,
     trackOrder: room.order + 1,
   }
 }
 
+/** A slip to print: the part as its room holds it, and that room (null when the part is its only room's, or a copy). */
+export interface HeldSlip<T extends SlipPart = SlipPart> {
+  part: T
+  roomId: number | null
+}
+
 /**
- * Every slip of a meeting, in the programme's order: the ones its page offers one by one. A part held in several rooms
- * prints one per room somebody of the congregation holds; its copies (`joined`) are not parts of their own.
+ * Every slip of a meeting, in the programme's order: the page's icons, and the PDF of them all. A part held in several
+ * rooms prints one per room a member holds, whoever holds the main one; its copies (`joined`) are not parts of their own.
  */
-export function slipPartsOf<T extends SlipPart>(
+export function slipsOf<T extends SlipPart>(
   event: Omit<SlipEvent, 'eventParts'> & { eventParts: readonly T[] },
   { rooms, joined }: { rooms: Record<number, SlipRoom[]>; joined: EventPartRooms['joined'] },
-): T[] {
+): HeldSlip<T>[] {
   const parts = event.eventParts
   return parts
     .filter(part => !joined.includes(part.id))
-    .flatMap(part => {
+    .flatMap((part): HeldSlip<T>[] => {
       const inRooms = rooms[part.id]
-      if (inRooms == null) return isStudentSlipPart(part, event) ? [part] : []
+      if (inRooms == null) return [{ part, roomId: null }]
       return inRooms.flatMap(room => {
         const item = parts.find(each => each.id === room.itemId)
-        if (item == null || !isStudentSlipPart(item, event)) return []
-        if (room.assignee == null || room.externalSpeaker != null) return []
+        if (item == null) return []
         // A copy read before rooms stands for its room itself.
-        return [room.roomId == null ? item : slipPartInRoom(item, room)]
+        return [{ part: room.roomId == null ? item : slipPartInRoom(item, room), roomId: room.roomId }]
       })
     })
+    .filter(({ part }) => isStudentSlipPart(part, event))
 }
 
 const numberingKey = (part: SlipPart) => JSON.stringify([part.section, part.order, part.name])

@@ -88,10 +88,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     if (!programme || !maySeeSchedule(programme, rights) || !canAssign) throw redirect(backTo)
 
     const item = event.eventParts.find(each => each.id === partId)
-    if (!item || !isStudentSlipPart(item, event)) throw redirect(backTo)
+    if (!item) throw redirect(backTo)
     // A room of a part held in several: that room's people, and its box on the form.
     const part = await slipPart(db, request, eventId, item, congregationId)
-    if (part == null) throw redirect(backTo)
+    if (part == null || !isStudentSlipPart(part, event)) throw redirect(backTo)
 
     return { event, part }
   })

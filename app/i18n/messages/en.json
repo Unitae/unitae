@@ -4720,7 +4720,7 @@
     "slips_button": "S-89 slips",
     "slips_none": "No S-89 slip to print in this selection: slips are for the student parts already assigned on published midweek programs.",
     "slips_too_many": "Too many meetings at once: select 60 at most.",
-    "slips_refused": "You can no longer open these programs. Reload the page.",
+    "slips_refused": "You no longer have access to these programs, or your session has expired. Reload the page.",
     "slips_failed": "The S-89 slips could not be downloaded. Try again.",
     "programs_share_failed": "Sharing failed.",
     "programs_edit_preset_implies_title": "Set by this type",

@@ -26,14 +26,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   if (!eventIds.success) return Response.json({ error: 'invalid' }, { status: 400 })
 
   // Read in the scope; laid out and rendered after it closes.
-  const meetings = await withScopeFromContext(context, async db =>
-    listStudentSlips(db, {
-      can: permission => permissions.has(permission),
-      userId,
-      congregationId,
-      viewer: await eventViewerOf(context, db),
-      eventIds: eventIds.data,
-    }),
+  const meetings = await withScopeFromContext(
+    context,
+    async db =>
+      listStudentSlips(db, {
+        can: permission => permissions.has(permission),
+        userId,
+        congregationId,
+        viewer: await eventViewerOf(context, db),
+        eventIds: eventIds.data,
+      }),
+    // A year of meetings, one after the other: more than a transaction's usual five seconds may hold.
+    { timeout: 30_000 },
   )
   if (meetings === 'too-many') return Response.json({ error: 'too-many' }, { status: 422 })
   if (meetings.length === 0) return Response.json({ error: 'none' }, { status: 404 })

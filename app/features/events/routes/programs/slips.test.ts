@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { StudentSlip } from '~/features/events/model/student-slip'
 
 const currentAccountContext = Symbol('currentAccountContext')
 const permissionsContext = Symbol('permissionsContext')
@@ -27,7 +28,8 @@ const { loader: ofMeeting } = await import('./events/slips')
 const student = { ...{ id: 4, name: 'Lecture', section: 'Joyaux', order: 1, track: '', trackOrder: null } }
 const meeting = (day: string) => ({
   startDate: new Date(`${day}T18:00:00Z`),
-  eventParts: [student],
+  // The slip is numbered among every part, not among the slips.
+  eventParts: [{ ...student, id: 3, order: 0 }, student],
   slips: [{ ...student, assignee: { firstname: 'Marc', lastname: 'Dupont' }, assistant: null }],
 })
 
@@ -46,7 +48,14 @@ const select = async (events: string, permissions?: Set<never>) =>
 const open = async () => ofMeeting({ params: { eventId: '12' }, context: context() } as never)
 const printed = () => {
   const [document, filename] = renderPdfResponse.mock.calls[0] ?? []
-  return { names: document.props.slips.map((slip: { name: string }) => slip.name), filename }
+  const slips = document.props.slips.map((slip: StudentSlip) => [slip.name, slip.partNumber, slip.date.includes('24')])
+  return { slips, filename }
+}
+
+/** What the service was asked, and with which rights: the reader's own, no more. */
+const asked = () => {
+  const { can, viewer: _viewer, ...rest } = listStudentSlips.mock.calls[0]?.[1] ?? {}
+  return { ...rest, rights: [Permission.CanViewPrograms, Permission.CanAssignProgramParts].map(can) }
 }
 
 beforeEach(() => {
@@ -59,10 +68,13 @@ describe('the S-89 slips of a selection', () => {
     listStudentSlips.mockResolvedValue([meeting('2026-11-03'), meeting('2026-11-24')])
 
     expect((await select('12,15')).status).toBe(200)
-    expect(listStudentSlips).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ eventIds: [12, 15] }))
+    expect(asked()).toEqual({ userId: 1, congregationId: 10, eventIds: [12, 15], rights: [true, false] })
     expect(renderPdfResponse).toHaveBeenCalledTimes(1)
     expect(printed()).toEqual({
-      names: ['Marc Dupont', 'Marc Dupont'],
+      slips: [
+        ['Marc Dupont', 2, false],
+        ['Marc Dupont', 2, true],
+      ],
       filename: `${m.slip_pdf_filename()}-2026-11-03_2026-11-24.pdf`,
     })
   })
@@ -86,7 +98,7 @@ describe('the S-89 slips of one meeting', () => {
   it('prints them, named after its day', async () => {
     listStudentSlips.mockResolvedValue([meeting('2026-11-03')])
     await open()
-    expect(listStudentSlips).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ eventIds: [12] }))
+    expect(asked()).toEqual({ userId: 1, congregationId: 10, eventIds: [12], rights: [true, false] })
     expect(printed().filename).toBe(`${m.slip_pdf_filename()}-2026-11-03.pdf`)
   })
 

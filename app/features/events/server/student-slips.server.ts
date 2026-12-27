@@ -1,6 +1,6 @@
 import { AttendanceKind } from '~/features/events/model/attendance-kind.type'
 import { ScheduleKind, ScheduleStatus } from '~/features/events/model/schedule.type'
-import { type SlipPart, slipPartsOf } from '~/features/events/model/student-slip'
+import { type SlipPart, slipsOf } from '~/features/events/model/student-slip'
 import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
 import { getEventProgramme } from '~/features/events/server/event-programme.queries'
 import { type EventViewer, seenBy } from '~/features/events/server/event-visibility.server'
@@ -14,7 +14,7 @@ export const SLIP_MEETINGS_MAX = 60
 /** A meeting with slips to print: what a slip reads of it, and its slips in the programme's order. */
 export interface MeetingSlips {
   startDate: Date
-  /** Every part, which the slips are numbered among. */
+  /** Every part, which the slips are numbered among: a slip's id is one of theirs. */
   eventParts: SlipPart[]
   slips: SlipPart[]
 }
@@ -60,7 +60,7 @@ export async function listStudentSlips(
   for (const { id } of fillable) {
     const event = await getEventProgramme(db, id, congregationId)
     if (event == null) continue
-    const slips = slipPartsOf<SlipPart>(event, await listEventPartRooms(db, id, congregationId))
+    const slips = slipsOf<SlipPart>(event, await listEventPartRooms(db, id, congregationId)).map(({ part }) => part)
     if (slips.length > 0) meetings.push({ startDate: event.startDate, eventParts: event.eventParts, slips })
   }
   return meetings

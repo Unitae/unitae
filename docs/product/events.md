@@ -173,6 +173,9 @@ many were left alone.
   of the reasons above is skipped, and the preview names it before anything is sent.
 - **Withdraw…** sends the published schedules of the selection back to draft. Only those who prepare them see them, and
   nobody is told.
+- **S-89 slips** downloads the student assignment slips of the selected midweek meetings in one PDF (see
+  [Student assignment slip](#student-assignment-slip-s-89)). Whoever may fill the parts of a published midweek program can
+  select its row for it, even without the right to publish.
 - **Delete…** deletes the selected events with their schedules and assignments. An event with attendance recorded keeps its
   meeting and its attendance, and loses its programme.
 
@@ -372,14 +375,12 @@ file is named after the form (S-89_E).
 
 **S-89 slips** prints several at once, in one PDF: four slips to an A4 sheet at the form's own size, with lines to cut
 along, in the order of the meetings and of their programs. It holds the same slips as the one-by-one download, one per
-room for a part held in several rooms.
+room a person holds for a part held in several rooms. Its name adds the day of the meeting, or the first and last days.
 
 - On a meeting's page, for that meeting; the button shows once it has a slip.
 - In the events list, for the events selected (on a computer). Events that are not published midweek meetings, and those
-  whose parts the reader can't fill, are left out. A selection without a slip says so instead of giving an empty file, and
+  whose parts the reader can't fill, are left out, and so is a meeting with no student part assigned yet. A selection without a slip says so instead of giving an empty file, and
   60 meetings is the most one PDF takes.
-
-Whoever may fill the parts of a published midweek program can select its row, even without the right to publish it.
 
 ### Conflict detection
 

@@ -6,8 +6,8 @@ import {
   type SlipEvent,
   type SlipPart,
   slipPartNumber,
-  slipPartsOf,
   slipRoomIndex,
+  slipsOf,
 } from './student-slip'
 
 const member = { firstname: 'Marc', lastname: 'Dupont' }
@@ -42,7 +42,7 @@ function event(overrides: Partial<SlipEvent> = {}): SlipEvent {
 const kind = (key: string, printsStudentSlip: boolean) => ({ key, printsStudentSlip })
 const demonstration = kind(PartPresetKey.SchoolDemonstration, true)
 
-describe('slipPartsOf', () => {
+describe('slipsOf', () => {
   const people = { assistant: null, externalSpeaker: null }
   const jean = { id: 8, firstname: 'Jean', lastname: 'Martin' }
   const marc = { id: 7, ...member }
@@ -50,11 +50,12 @@ describe('slipPartsOf', () => {
     ...{ itemId, roomId, order, assignee, room: `Salle ${order}` },
     ...people,
   })
-  const names = (parts: SlipPart[]) => parts.map(each => [each.id, each.assignee?.lastname, slipRoomIndex(each)])
+  const names = (slips: { part: SlipPart }[]) =>
+    slips.map(({ part: each }) => [each.id, each.assignee?.lastname, slipRoomIndex(each)])
 
   it('keeps the programme’s order, and only the parts that have a slip', () => {
     const parts = [part({ id: 1, preset: demonstration }), part({ id: 2 }), part({ id: 3, preset: demonstration })]
-    expect(names(slipPartsOf(event({ eventParts: parts }), { rooms: {}, joined: [] }))).toEqual([
+    expect(names(slipsOf(event({ eventParts: parts }), { rooms: {}, joined: [] }))).toEqual([
       [1, 'Dupont', 0],
       [3, 'Dupont', 0],
     ])
@@ -64,16 +65,28 @@ describe('slipPartsOf', () => {
     const parts = [part({ id: 2, preset: demonstration })]
     const speaker = { ...inRoom(43, 3, null), externalSpeaker: { id: 4 } as never }
     const rooms = { 2: [inRoom(40, 0, marc), inRoom(41, 1, jean), inRoom(42, 2, null), speaker] }
-    expect(names(slipPartsOf(event({ eventParts: parts }), { rooms, joined: [] }))).toEqual([
+    expect(names(slipsOf(event({ eventParts: parts }), { rooms, joined: [] }))).toEqual([
       [2, 'Dupont', 0],
       [2, 'Martin', 1],
     ])
   })
 
+  it('prints the other rooms’ slips when no member holds the main one', () => {
+    const open = { assigneeId: null, assignee: null }
+    const visiting = { ...open, externalSpeaker: { id: 4 } }
+    for (const main of [open, visiting]) {
+      const parts = [part({ id: 2, preset: demonstration, ...main })]
+      const first = { ...inRoom(40, 0, null), externalSpeaker: parts[0]?.externalSpeaker as never }
+      const slips = slipsOf(event({ eventParts: parts }), { rooms: { 2: [first, inRoom(41, 1, jean)] }, joined: [] })
+      expect(names(slips)).toEqual([[2, 'Martin', 1]])
+      expect(slips[0]?.roomId).toBe(41)
+    }
+  })
+
   it('counts a room’s copy once: as that room, never as a part of its own', () => {
     const parts = [part({ id: 2, preset: demonstration }), part({ id: 9, order: 2, preset: demonstration })]
     const rooms = { 2: [inRoom(40, 0, marc), inRoom(41, 1, jean, 9)] }
-    expect(names(slipPartsOf(event({ eventParts: parts }), { rooms, joined: [9] }))).toEqual([
+    expect(names(slipsOf(event({ eventParts: parts }), { rooms, joined: [9] }))).toEqual([
       [2, 'Dupont', 0],
       [9, 'Martin', 1],
     ])
@@ -84,7 +97,7 @@ describe('slipPartsOf', () => {
       schedules: [{ kind: 'programme', status: 'draft' }],
       eventParts: [part({ id: 1, preset: demonstration })],
     })
-    expect(slipPartsOf(draft, { rooms: {}, joined: [] })).toEqual([])
+    expect(slipsOf(draft, { rooms: {}, joined: [] })).toEqual([])
   })
 })
 

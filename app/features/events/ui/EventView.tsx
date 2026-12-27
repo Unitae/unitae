@@ -69,7 +69,7 @@ interface EventViewProps {
   externalSpeakers: ExternalSpeakerOption[]
   shareTexts: Record<number, string>
   /** The parts whose S-89 slip the reader may print. */
-  slipPartIds: number[]
+  slipKeys: string[]
   /** The parts held in several rooms, a line per room; none on a page that has no programme. */
   partRooms?: EventPartRooms
   roomShareTexts?: Record<string, string>
@@ -105,7 +105,7 @@ export function EventView({
   dutyGroups,
   externalSpeakers,
   shareTexts,
-  slipPartIds,
+  slipKeys,
   partRooms,
   roomShareTexts,
   timezone,
@@ -276,7 +276,7 @@ export function EventView({
               canViewPublishers={canViewPublishers}
               shareTexts={shareTexts}
               eventId={event.id}
-              slipPartIds={slipPartIds}
+              slipKeys={slipKeys}
               selectedId={target?.kind === 'part' ? target.id : null}
               onAssign={(item, trigger, inRoom) =>
                 panel.request({ kind: 'part', id: item.id, sub: inRoom?.roomId ?? null, trigger })
@@ -287,7 +287,7 @@ export function EventView({
                 programmeSchedule,
                 m.programs_view_parts_assigned({ count: assignedParts, total: event.eventParts.length }),
                 programmeAssignments,
-                slipPartIds.length > 0 ? `/programs/events/${event.id}/slips` : undefined,
+                slipKeys.length > 0 ? `/programs/events/${event.id}/slips` : undefined,
               )}
             />
           )}
