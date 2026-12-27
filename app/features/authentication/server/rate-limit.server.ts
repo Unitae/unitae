@@ -1,3 +1,4 @@
+import { isIPv6 } from 'node:net'
 import logger from '~/shared/infra/logger.server'
 import { redisRateLimit as redis } from '~/shared/infra/redis.server'
 
@@ -37,6 +38,12 @@ const LOGIN_GLOBAL_MAX = limitFromEnv(process.env.LOGIN_RATE_LIMIT_GLOBAL_MAX, 1
 // without the victim-lockout problem the login limiter avoids (the account is
 // already compromised if someone is at this step).
 const TWO_FACTOR_MAX = limitFromEnv(process.env.TWO_FACTOR_RATE_LIMIT_MAX, 5)
+
+// Each registration can create a whole congregation, so attempts are counted per client over a day.
+const REGISTER_IP_DAY_MAX = limitFromEnv(process.env.REGISTER_RATE_LIMIT_IP_MAX, 10)
+
+// A new account chooses the address its confirmation links go to, so what one inbox can receive is capped.
+const VERIFICATION_EMAIL_DAY_MAX = 20
 
 const LOGIN_GLOBAL_KEY = 'login_fail:global'
 const loginIpKey = (ip: string | undefined) => `login_fail:ip:${ip ?? 'unknown'}`
@@ -174,6 +181,58 @@ export async function releaseTwoFactorAttempts(userId: number): Promise<void> {
     await redis.del(twoFactorKey(userId))
   } catch (error) {
     logger.warn('Failed to release two-factor rate limit counter', { error })
+  }
+}
+
+/** An IPv6 client holds a whole /64 and can change address within it at will: it is counted by that network. */
+function clientNetwork(ip: string): string {
+  if (!isIPv6(ip) || ip.includes('.')) return ip
+  const [head = '', tail] = ip.toLowerCase().split('::')
+  const start = head.split(':').filter(Boolean)
+  const end = tail?.split(':').filter(Boolean) ?? []
+  const groups = [...start, ...Array(8 - start.length - end.length).fill('0'), ...end]
+  return `${groups
+    .slice(0, 4)
+    .map(group => Number.parseInt(group, 16).toString(16))
+    .join(':')}::/64`
+}
+
+/**
+ * Gate a registration BEFORE the address is looked up, so the limit also bounds how many addresses one client can test
+ * for an account. Counted per client and per day. Fails CLOSED like `guardLoginAttempt`.
+ */
+export async function guardRegistration(ip: string | undefined): Promise<RateLimitGate> {
+  if (ip == null) {
+    // Every such request shares one per-client bucket, so the proxy setup needs attention.
+    logger.error('Registration without a resolved client address; counted under "unknown"')
+  }
+  try {
+    if (
+      (await incrementAndCount(`register:day:ip:${ip == null ? 'unknown' : clientNetwork(ip)}`, DAY_SECONDS)) >
+      REGISTER_IP_DAY_MAX
+    ) {
+      logger.warn('Registration blocked: per-client daily limit exceeded', { ip })
+      return { limited: true, reason: 'rate-limited' }
+    }
+    return { limited: false }
+  } catch (error) {
+    logger.error('Registration rate limit check failed, denying request (fail-closed)', { ip, error })
+    return { limited: true, reason: 'unavailable' }
+  }
+}
+
+/** Gate another confirmation link BEFORE it is sent. Counted per address and per day. Fails CLOSED like the others. */
+export async function guardVerificationEmail(email: string): Promise<RateLimitGate> {
+  try {
+    const count = await incrementAndCount(`verification_email:day:email:${email.toLowerCase()}`, DAY_SECONDS)
+    if (count > VERIFICATION_EMAIL_DAY_MAX) {
+      logger.warn('Confirmation link blocked: per-address daily limit exceeded')
+      return { limited: true, reason: 'rate-limited' }
+    }
+    return { limited: false }
+  } catch (error) {
+    logger.error('Confirmation link rate limit check failed, denying request (fail-closed)', { error })
+    return { limited: true, reason: 'unavailable' }
   }
 }
 

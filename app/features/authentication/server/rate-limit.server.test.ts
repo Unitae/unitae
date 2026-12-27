@@ -20,6 +20,8 @@ const {
   guardTwoFactorAttempt,
   releaseTwoFactorAttempts,
   guardPasswordResetRequest,
+  guardRegistration,
+  guardVerificationEmail,
   guardPasswordChangeAttempt,
   releasePasswordChangeAttempts,
 } = await import('./rate-limit.server')
@@ -269,6 +271,68 @@ describe('limits set in the environment', () => {
       expect(await allowedTwoFactorAttempts(value, 8)).toBe(5)
     },
   )
+})
+
+describe('guardRegistration', () => {
+  beforeEach(() => installCounters(redis))
+
+  it('allows ten registrations a day from one client, then refuses until the next day', async () => {
+    const limited: boolean[] = []
+    for (let i = 0; i < 11; i++) limited.push((await guardRegistration('203.0.113.7')).limited)
+
+    expect(limited).toEqual([...Array(10).fill(false), true])
+    expect(await guardRegistration('198.51.100.9')).toEqual({ limited: false })
+
+    advanceMinutes(24 * 60 - 1)
+    expect((await guardRegistration('203.0.113.7')).limited).toBe(true)
+    advanceMinutes(1)
+    expect(await guardRegistration('203.0.113.7')).toEqual({ limited: false })
+  })
+
+  it('counts an IPv6 client by its /64, however the address is written', async () => {
+    for (let i = 0; i < 10; i++) await guardRegistration(`2001:db8:0:7::${i + 1}`)
+
+    expect((await guardRegistration('2001:0DB8:0000:0007:a:b:c:d')).limited).toBe(true)
+    expect(await guardRegistration('2001:db8:0:8::1')).toEqual({ limited: false })
+  })
+
+  it('fails closed and says the service is unavailable when Redis is down', async () => {
+    vi.mocked(redis.eval).mockRejectedValueOnce(new Error('redis down'))
+
+    expect(await guardRegistration('203.0.113.7')).toEqual({ limited: true, reason: 'unavailable' })
+  })
+
+  it('takes its limit from the environment', async () => {
+    vi.stubEnv('REGISTER_RATE_LIMIT_IP_MAX', '2')
+    vi.resetModules()
+    const limiter = await import('./rate-limit.server')
+    const { redisRateLimit: client } = await import('~/shared/infra/redis.server')
+    installCounters(client)
+
+    const limited: boolean[] = []
+    for (let i = 0; i < 3; i++) limited.push((await limiter.guardRegistration('203.0.113.7')).limited)
+    vi.unstubAllEnvs()
+    vi.resetModules()
+
+    expect(limited).toEqual([false, false, true])
+  })
+})
+
+describe('guardVerificationEmail', () => {
+  beforeEach(() => installCounters(redis))
+
+  it('allows twenty links a day to one address, whatever its case', async () => {
+    for (let i = 0; i < 20; i++) expect(await guardVerificationEmail('admin@example.com')).toEqual({ limited: false })
+
+    expect(await guardVerificationEmail('Admin@Example.com')).toEqual({ limited: true, reason: 'rate-limited' })
+    expect(await guardVerificationEmail('other@example.com')).toEqual({ limited: false })
+  })
+
+  it('fails closed and says the service is unavailable when Redis is down', async () => {
+    vi.mocked(redis.eval).mockRejectedValueOnce(new Error('redis down'))
+
+    expect(await guardVerificationEmail('admin@example.com')).toEqual({ limited: true, reason: 'unavailable' })
+  })
 })
 
 describe('guardPasswordResetRequest', () => {

@@ -16,7 +16,7 @@ Users can optionally enable time-based one-time password (TOTP) two-step verific
 
 ### Rate limiting
 
-Login attempts are rate-limited to prevent brute-force attacks. The limit is keyed on the **client's IP address** (and a separate instance-wide cap), **never on the target email address** — so no one can lock a specific user out by hammering their email. Password reset requests are limited separately, per email address. Two-factor code checks are also rate-limited per account.
+Login attempts are rate-limited to prevent brute-force attacks. The limit is keyed on the **client's IP address** (and a separate instance-wide cap), **never on the target email address** — so no one can lock a specific user out by hammering their email. Password reset requests are limited separately, per email address. Two-factor code checks are also rate-limited per account. On an instance open to several congregations, registrations are limited per IP address and per day.
 
 ### Password security
 

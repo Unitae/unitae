@@ -21,8 +21,8 @@ const scopedDb = {
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
-    congregation: { findUnique: vi.fn(), create: vi.fn() },
-    userAccount: { findUnique: vi.fn(), create: vi.fn() },
+    congregation: { findUnique: vi.fn(), create: vi.fn(), delete: vi.fn() },
+    userAccount: { findUnique: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
     permission: { findUnique: vi.fn(), upsert: vi.fn() },
     consentRecord: { create: vi.fn() },
   },
@@ -63,6 +63,8 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 // Base slug 'test-congre' followed by the mandatory 8-char hex random suffix.
 const SUFFIXED_SLUG = /^test-congre-[0-9a-f]{8}$/
 
+const CONFIRMED = { emailConfirmed: true }
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.congregation.findUnique).mockResolvedValue(null as never)
@@ -88,7 +90,14 @@ beforeEach(() => {
 
 describe('registerCongregation', () => {
   it('retourne le userId et un slug suffixé aléatoirement en cas de succès', async () => {
-    const result = await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr')
+    const result = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'admin@test.com',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
 
     expect(result).toHaveProperty('userId', 10)
     // The subdomain must never be derivable from the name: a random suffix is mandatory.
@@ -96,16 +105,35 @@ describe('registerCongregation', () => {
     expect('congregationSlug' in result && result.congregationSlug).not.toBe('test-congre')
   })
 
+  it.each([
+    [true, expect.any(Date)],
+    [false, null],
+  ])('creates the admin with an address confirmed: %s', async (emailConfirmed, emailVerifiedAt) => {
+    await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr', {
+      emailConfirmed,
+    })
+
+    expect(db.userAccount.create).toHaveBeenCalledWith({ data: expect.objectContaining({ emailVerifiedAt }) })
+  })
+
+  it('still signs up when the first consent cannot be recorded: the app asks again', async () => {
+    vi.mocked(db.consentRecord.create).mockRejectedValueOnce(new Error('boom'))
+
+    expect(
+      await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr', CONFIRMED),
+    ).toHaveProperty('userId', 10)
+  })
+
   it('still signs up when the first meetings cannot be created: the daily job catches up', async () => {
     extendRecurringEvents.mockRejectedValueOnce(new Error('boom'))
 
     await expect(
-      registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr'),
+      registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr', CONFIRMED),
     ).resolves.toBeDefined()
   })
 
   it('creates the first two months of recurring meetings for the new congregation', async () => {
-    await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr')
+    await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr', CONFIRMED)
 
     expect(extendRecurringEvents).toHaveBeenCalledWith(
       expect.anything(),
@@ -114,7 +142,7 @@ describe('registerCongregation', () => {
   })
 
   it('donne les droits admin au premier compte via un rôle, pas un octroi direct', async () => {
-    await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr')
+    await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr', CONFIRMED)
 
     // Depuis #149 l'arête directe utilisateur->permission n'existe plus : le
     // compte créé à l'inscription ne peut devenir admin qu'en passant par un rôle.
@@ -127,8 +155,22 @@ describe('registerCongregation', () => {
   })
 
   it('génère des slugs différents pour deux inscriptions du même nom', async () => {
-    const first = await registerCongregation('Ma Congrégation', 'test-congre', 'a@test.com', 'motdepasse', 'fr')
-    const second = await registerCongregation('Ma Congrégation', 'test-congre', 'b@test.com', 'motdepasse', 'fr')
+    const first = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'a@test.com',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
+    const second = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'b@test.com',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
 
     const firstSlug = 'congregationSlug' in first && first.congregationSlug
     const secondSlug = 'congregationSlug' in second && second.congregationSlug
@@ -140,7 +182,14 @@ describe('registerCongregation', () => {
       .mockResolvedValueOnce({ id: 99, slug: 'test-congre-deadbeef' } as never)
       .mockResolvedValue(null as never)
 
-    const result = await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr')
+    const result = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'admin@test.com',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
 
     expect(result).toHaveProperty('userId', 10)
     expect('congregationSlug' in result && result.congregationSlug).toMatch(SUFFIXED_SLUG)
@@ -151,7 +200,14 @@ describe('registerCongregation', () => {
     // through the return-based error contract, not escape as a thrown 500.
     vi.mocked(db.congregation.findUnique).mockResolvedValue({ id: 99, slug: 'taken' } as never)
 
-    const result = await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr')
+    const result = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'admin@test.com',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
 
     expect(result).toHaveProperty('error', 'provision_failed')
     expect(result).not.toHaveProperty('congregationSlug')
@@ -160,7 +216,14 @@ describe('registerCongregation', () => {
   it("retourne une erreur si l'email existe déjà", async () => {
     vi.mocked(db.userAccount.findUnique).mockResolvedValue({ id: 1, email: 'admin@test.com' } as never)
 
-    const result = await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr')
+    const result = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'admin@test.com',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
 
     // A code, not a sentence: the page puts its own message under the email field.
     expect(result).toHaveProperty('error', 'email_taken')
@@ -172,7 +235,14 @@ describe('registerCongregation', () => {
     // Simule un utilisateur existant avec l'email en minuscules
     vi.mocked(db.userAccount.findUnique).mockResolvedValue({ id: 1, email: 'admin@test.com' } as never)
 
-    const result = await registerCongregation('Ma Congrégation', 'test-congre', 'ADMIN@TEST.COM', 'motdepasse', 'fr')
+    const result = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'ADMIN@TEST.COM',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
 
     expect(result).toHaveProperty('error')
   })
@@ -180,7 +250,14 @@ describe('registerCongregation', () => {
   it("fonctionne même si le rôle admin n'existe pas", async () => {
     vi.mocked(db.permission.findUnique).mockResolvedValue(null as never)
 
-    const result = await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr')
+    const result = await registerCongregation(
+      'Ma Congrégation',
+      'test-congre',
+      'admin@test.com',
+      'motdepasse',
+      'fr',
+      CONFIRMED,
+    )
 
     // Ne doit pas planter, juste ne pas assigner de rôle
     expect(result).toHaveProperty('userId', 10)

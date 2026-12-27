@@ -19,6 +19,11 @@ export async function createEmailVerificationToken(userId: number): Promise<stri
   return token
 }
 
+/** Forgets a link that never reached the person, so that the wait before another one does not run from it. */
+export async function discardEmailVerificationToken(token: string): Promise<void> {
+  await db.emailVerificationToken.deleteMany({ where: { token: hashToken(token) } })
+}
+
 export async function verifyEmailVerificationToken(token: string) {
   const verificationToken = await db.emailVerificationToken.findUnique({
     where: { token: hashToken(token) },
