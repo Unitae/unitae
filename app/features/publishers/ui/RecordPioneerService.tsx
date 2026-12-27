@@ -15,6 +15,7 @@ import { formErrorsOf } from './enrolment-form-errors'
 import { goalLabel, monthLabel, periodLabel, serviceLabel } from './enrolment-labels'
 import { type MonthRef, MonthYearField } from './MonthYearField'
 import { PioneerActivitySection } from './PioneerActivitySection'
+import { ConfirmDialog } from './RecordDialogs'
 
 interface RecordPioneerServiceProps {
   publisherId: number
@@ -25,7 +26,10 @@ interface RecordPioneerServiceProps {
   enrolments: RecordEnrolment[]
   options: EnrolmentOptions
   canManage: boolean
-  /** Whether this person may be enrolled: only a baptized publisher serves as a pioneer. */
+  /**
+   * Whether this person may be enrolled, or an enrolment of theirs corrected: only a baptized publisher serves as a
+   * pioneer. On an older record without a baptism date, an enrolment is stopped or deleted instead.
+   */
   canEnrol: boolean
   /** The enrolment open in the side panel: `new` while enrolling, its id while correcting it. */
   editing: number | 'new' | null
@@ -51,19 +55,31 @@ export function RecordPioneerService({
   onEdit,
 }: RecordPioneerServiceProps) {
   const [stopping, setStopping] = useState<RecordEnrolment | null>(null)
+  const [deleting, setDeleting] = useState<RecordEnrolment | null>(null)
+  const deleter = useFetcher()
+  const deleteErrors = deleter.state === 'idle' ? formErrorsOf(deleter.data) : []
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (editing != null) ref.current?.scrollIntoView({ block: 'nearest' })
   }, [editing])
   const current = enrolments.find(enrolment => enrolment.current)
   const list = (
-    <EnrolmentList
-      enrolments={enrolments}
-      canManage={canManage}
-      editing={editing}
-      onCorrect={(enrolment, trigger) => onEdit(trigger, enrolment)}
-      onStop={setStopping}
-    />
+    <>
+      <EnrolmentList
+        enrolments={enrolments}
+        canManage={canManage}
+        canCorrect={canEnrol}
+        editing={editing}
+        onCorrect={(enrolment, trigger) => onEdit(trigger, enrolment)}
+        onStop={setStopping}
+        onDelete={setDeleting}
+      />
+      {deleteErrors.length > 0 && (
+        <p role="alert" className="border-border border-t px-4.5 py-2 text-destructive text-sm">
+          {deleteErrors.join(' ')}
+        </p>
+      )}
+    </>
   )
   const enrol = canEnrol && current == null && (
     <Button variant="outline" size="sm" onClick={event => onEdit(event.currentTarget)}>
@@ -98,6 +114,23 @@ export function RecordPioneerService({
         enrolment={stopping}
         options={options}
       />
+      <ConfirmDialog
+        open={deleting != null}
+        onClose={() => setDeleting(null)}
+        title={m.publishers_enrolment_remove_confirm_title()}
+        description={m.publishers_enrolment_remove_confirm_description()}
+        confirm={m.publishers_enrolment_remove()}
+        destructive
+        onConfirm={() => {
+          if (deleting) {
+            deleter.submit(
+              { intent: 'remove', enrolmentId: String(deleting.id) },
+              { method: 'post', action: `/publishers/${publisherId}/enrolments` },
+            )
+          }
+          setDeleting(null)
+        }}
+      />
     </div>
   )
 }
@@ -105,13 +138,24 @@ export function RecordPioneerService({
 interface EnrolmentListProps {
   enrolments: RecordEnrolment[]
   canManage: boolean
+  /** Otherwise a correction would only be refused: the row deletes in its place. */
+  canCorrect: boolean
   editing: number | 'new' | null
   onCorrect: (enrolment: RecordEnrolment, trigger: HTMLElement) => void
   onStop: (enrolment: RecordEnrolment) => void
+  onDelete: (enrolment: RecordEnrolment) => void
 }
 
 /** Every enrolment, the latest first, the current one marked; a manager corrects any and stops the ongoing one. */
-function EnrolmentList({ enrolments, canManage, editing, onCorrect, onStop }: EnrolmentListProps) {
+function EnrolmentList({
+  enrolments,
+  canManage,
+  canCorrect,
+  editing,
+  onCorrect,
+  onStop,
+  onDelete,
+}: EnrolmentListProps) {
   if (enrolments.length === 0) return null
   const latestFirst = [...enrolments].sort(
     (a, b) => b.startYear * 12 + b.startMonth - (a.startYear * 12 + a.startMonth),
@@ -138,17 +182,32 @@ function EnrolmentList({ enrolments, canManage, editing, onCorrect, onStop }: En
           {enrolment.current && <Tag>{m.publishers_record_enrolment_current()}</Tag>}
           {canManage && (
             <span className="flex gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={m.publishers_record_enrolment_correct_aria({
-                  service: serviceLabel(enrolment.mode),
-                  period: periodLabel(enrolment),
-                })}
-                onClick={event => onCorrect(enrolment, event.currentTarget)}
-              >
-                {m.publishers_record_enrolment_correct()}
-              </Button>
+              {canCorrect ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={m.publishers_record_enrolment_correct_aria({
+                    service: serviceLabel(enrolment.mode),
+                    period: periodLabel(enrolment),
+                  })}
+                  onClick={event => onCorrect(enrolment, event.currentTarget)}
+                >
+                  {m.publishers_record_enrolment_correct()}
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={m.publishers_record_enrolment_delete_aria({
+                    service: serviceLabel(enrolment.mode),
+                    period: periodLabel(enrolment),
+                  })}
+                  className="text-destructive"
+                  onClick={() => onDelete(enrolment)}
+                >
+                  {m.common_delete()}
+                </Button>
+              )}
               {enrolment.endMonth == null && (
                 <Button variant="outline" size="sm" onClick={() => onStop(enrolment)}>
                   {m.publishers_record_enrolment_stop()}

@@ -62,7 +62,7 @@ The publisher profile displays the list of territories currently assigned to the
 
 ## Pioneer service
 
-Only a **baptized publisher** serves as a pioneer: nobody else can be enrolled, from their record or from a monthly report. On an older record without a baptism date, an enrolment can still be stopped or removed.
+Only a **baptized publisher** serves as a pioneer: nobody else can be enrolled, from their record or from a monthly report. On an older record without a baptism date, an enrolment can still be stopped or deleted, not corrected: **Delete** stands in place of **Correct**.
 
 Pioneers are managed from the **Pioneer service** section of the publisher's record, not from a type dropdown, so a publisher's type and their real appointments always stay in sync. There are two ways a publisher serves as a pioneer.
 

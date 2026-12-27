@@ -4995,6 +4995,7 @@
     "publishers_record_enrolment_goal_congregation": "objectif de l’assemblée",
     "publishers_record_enrolment_correct": "Corriger",
     "publishers_record_enrolment_correct_aria": "Corriger l’inscription : {service}, {period}",
+    "publishers_record_enrolment_delete_aria": "Supprimer l’inscription : {service}, {period}",
     "publishers_record_enrolment_stop": "Arrêter le service",
     "publishers_record_enrolment_ongoing": "En cours",
     "publishers_record_enrolment_year": "Année · {label}",
