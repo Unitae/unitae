@@ -30,7 +30,7 @@ import type { Route } from './+types/enrolments'
 
 // The pioneer-enrolment dialogs of the publisher record post here: enrol, correct a stint, stop the ongoing one, or
 // remove one recorded in error. The dialogs show only to publisher managers, so anyone else is turned away outright;
-// a refused or invalid change answers with the form's errors, never a redirect, so the dialog stays open on them.
+// a refused or invalid change answers with the form's errors, never a redirect: the dialog, the panel or the list it came from shows them.
 
 interface Actor {
   memberId: number

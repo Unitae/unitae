@@ -4995,6 +4995,7 @@
     "publishers_record_enrolment_goal_congregation": "objetivo da congregação",
     "publishers_record_enrolment_correct": "Corrigir",
     "publishers_record_enrolment_correct_aria": "Corrigir a modalidade: {service}, {period}",
+    "publishers_record_enrolment_delete_aria": "Eliminar a modalidade: {service}, {period}",
     "publishers_record_enrolment_stop": "Terminar o serviço",
     "publishers_record_enrolment_ongoing": "Em curso",
     "publishers_record_enrolment_year": "Ano · {label}",

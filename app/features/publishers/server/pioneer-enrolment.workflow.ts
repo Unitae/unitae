@@ -75,10 +75,8 @@ export async function endPioneerEnrolment(
   return enrolment
 }
 
-// Edit a stint's period (and optionally its type). No route posts to this yet — the edit UI is a
-// follow-up; it is here because the role re-sync is what makes such a route safe to add. A period
-// edit is what makes that load-bearing: adding an end date to the member's only ongoing stint has to
-// drop their standing status, and clearing one has to restore it.
+// Correct a stint: its period, type and goal. The role re-sync is load-bearing: adding an end date to the member's only
+// ongoing stint has to drop their standing status, and clearing one has to restore it.
 export async function updatePioneerEnrolment(
   db: TransactionClient,
   enrolmentId: number,

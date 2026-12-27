@@ -4995,6 +4995,7 @@
     "publishers_record_enrolment_goal_congregation": "congregation goal",
     "publishers_record_enrolment_correct": "Correct",
     "publishers_record_enrolment_correct_aria": "Correct the enrollment: {service}, {period}",
+    "publishers_record_enrolment_delete_aria": "Delete the enrollment: {service}, {period}",
     "publishers_record_enrolment_stop": "Stop the service",
     "publishers_record_enrolment_ongoing": "Ongoing",
     "publishers_record_enrolment_year": "Year · {label}",
