@@ -14,7 +14,7 @@ function refusal(response: Response): string | null {
   return response.ok ? null : m.slips_failed()
 }
 
-/** « Fiches S-89 » on the events list's selection: the slips of every meeting ticked, in one PDF. */
+/** "S-89 slips" on the events list's selection: the slips of every meeting ticked, in one PDF. */
 export function StudentSlipsButton({ eventIds }: { eventIds: readonly number[] }) {
   const [busy, setBusy] = useState(false)
 

@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { renderPdfBuffer } from '~/shared/infra/pdf.server'
 import { readPdf } from '~/tests/helpers/pdf-text'
-import { StudentSlipDocument } from './StudentSlipDocument'
+import { SLIP_HEIGHT, SLIP_WIDTH, StudentSlipDocument } from './StudentSlipDocument'
 import { StudentSlipsDocument } from './StudentSlipsDocument'
 
 const NAMES = ['Aline', 'Bruno', 'Carla', 'David', 'Elsa']
@@ -30,8 +30,10 @@ describe('StudentSlipsDocument', () => {
 })
 
 describe('StudentSlipDocument', () => {
-  it('stays on one page', async () => {
+  it('stays on one page, of the form’s size', async () => {
     const pages = await pagesOf(createElement(StudentSlipDocument, { slip: slip('Aline') }))
     expect(pages).toHaveLength(1)
+    expect(pages[0]?.width).toBeCloseTo(SLIP_WIDTH, 1)
+    expect(pages[0]?.height).toBeCloseTo(SLIP_HEIGHT, 1)
   })
 })
