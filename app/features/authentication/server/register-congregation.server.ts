@@ -34,7 +34,7 @@ export async function registerCongregation(
   adminEmail: string,
   adminPassword: string,
   locale: Locale,
-  // Whether the address counts as confirmed at once; otherwise the account waits for its confirmation link.
+  // Whether the address counts as confirmed at once. Otherwise the account waits for a link, which the caller sends.
   { emailConfirmed }: { emailConfirmed: boolean },
 ) {
   const existingUser = await db.userAccount.findUnique({ where: { email: adminEmail.toLowerCase() } })
@@ -64,31 +64,22 @@ export async function registerCongregation(
     return { error: 'provision_failed' as const }
   }
 
-  const user = await db.userAccount.create({
-    data: {
-      email: adminEmail.toLowerCase(),
-      password: hashedPassword,
-      emailVerifiedAt: emailConfirmed ? new Date() : null,
-      congregationId: congregation.id,
-    },
-  })
-
-  // Create default programme templates (including the system freeform
-  // template) inside a scoped transaction so PostgreSQL RLS allows
-  // the inserts. The admin role belongs here too: Role, RolePermission and
-  // UserRoleAssignment are all RLS-scoped, unlike the direct grant this replaced.
-  await withScope(congregation.id, async scopedDb => {
-    await seedCongregationDefaults(scopedDb, congregation.id, locale, seedDefaultTemplates, seedBuiltInTerritoryKinds)
-
-    const adminRoleId = await ensureAdminRole(scopedDb, congregation.id)
-    if (adminRoleId != null) {
-      await scopedDb.userRoleAssignment.create({
-        data: { userId: user.id, roleId: adminRoleId, congregationId: congregation.id },
-      })
-    }
-
-    await syncBuiltInRoleAssignments(scopedDb, user.id, congregation.id, user.id)
-  })
+  let user: Awaited<ReturnType<typeof db.userAccount.create>>
+  try {
+    user = await db.userAccount.create({
+      data: {
+        email: adminEmail.toLowerCase(),
+        password: hashedPassword,
+        emailVerifiedAt: emailConfirmed ? new Date() : null,
+        congregationId: congregation.id,
+      },
+    })
+    await provisionDefaults(congregation.id, user.id, locale)
+  } catch (error) {
+    logger.error('Failed to provision congregation, removing it', { congregationId: congregation.id, error })
+    await removeUnfinished(congregation.id)
+    return { error: 'provision_failed' as const }
+  }
 
   // The first two months of meetings, as the daily job will keep them. In a transaction of their own, after the
   // congregation is provisioned: if this fails, sign-up still succeeds and the daily job catches up.
@@ -104,8 +95,44 @@ export async function registerCongregation(
     logger.error('Could not create the first recurring meetings', { congregationId: congregation.id, error })
   }
 
-  // Enregistrer le consentement RGPD initial
-  await recordConsentUnscoped(user.id, congregation.id, ConsentPurpose.DataProcessing)
+  // The first consent to the processing of data. Without it the app asks again at the first visit.
+  try {
+    await recordConsentUnscoped(user.id, congregation.id, ConsentPurpose.DataProcessing)
+  } catch (error) {
+    logger.error('Could not record the first consent', { congregationId: congregation.id, userId: user.id, error })
+  }
 
   return { congregationSlug: congregation.slug, userId: user.id }
+}
+
+async function provisionDefaults(congregationId: number, userId: number, locale: Locale) {
+  // Create default programme templates (including the system freeform
+  // template) inside a scoped transaction so PostgreSQL RLS allows
+  // the inserts. The admin role belongs here too: Role, RolePermission and
+  // UserRoleAssignment are all RLS-scoped, unlike the direct grant this replaced.
+  await withScope(congregationId, async scopedDb => {
+    await seedCongregationDefaults(scopedDb, congregationId, locale, seedDefaultTemplates, seedBuiltInTerritoryKinds)
+
+    const adminRoleId = await ensureAdminRole(scopedDb, congregationId)
+    if (adminRoleId != null) {
+      await scopedDb.userRoleAssignment.create({
+        data: { userId: userId, roleId: adminRoleId, congregationId: congregationId },
+      })
+    }
+
+    await syncBuiltInRoleAssignments(scopedDb, userId, congregationId, userId)
+  })
+}
+
+/**
+ * Removes a congregation whose creation stopped halfway: left behind, it would keep the address taken, for an admin
+ * without any right. Its defaults are gone already, with the transaction that failed.
+ */
+async function removeUnfinished(congregationId: number) {
+  try {
+    await db.userAccount.deleteMany({ where: { congregationId } })
+    await db.congregation.delete({ where: { id: congregationId } })
+  } catch (error) {
+    logger.error('Could not remove an unfinished congregation', { congregationId, error })
+  }
 }

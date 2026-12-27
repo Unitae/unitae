@@ -53,7 +53,7 @@ describe('sendVerificationEmail', () => {
   it('sends the email to the user with the congregation-configured from-address', async () => {
     mockFindFirst.mockResolvedValue({ id: 1, email: 'user@example.com', congregationId: 42 })
     mockResolveCongregation.mockResolvedValue({ emailFrom: 'noreply@congregation.example' })
-    mockSend.mockResolvedValue(undefined)
+    mockSend.mockResolvedValue({ id: 'sent' })
 
     const result = await sendVerificationEmail(1, emailNode)
 
@@ -70,11 +70,19 @@ describe('sendVerificationEmail', () => {
   it('resolves the congregation for the user before sending', async () => {
     mockFindFirst.mockResolvedValue({ id: 1, email: 'user@example.com', congregationId: 42 })
     mockResolveCongregation.mockResolvedValue({ emailFrom: 'x@x' })
-    mockSend.mockResolvedValue(undefined)
+    mockSend.mockResolvedValue({ id: 'sent' })
 
     await sendVerificationEmail(1, emailNode)
 
     expect(mockResolveCongregation).toHaveBeenCalledWith(42)
+  })
+
+  it('returns false when the mailer dropped a placeholder address', async () => {
+    mockFindFirst.mockResolvedValue({ id: 1, email: 'user@example.com', congregationId: 42 })
+    mockResolveCongregation.mockResolvedValue({ emailFrom: 'x@x' })
+    mockSend.mockResolvedValue(null)
+
+    expect(await sendVerificationEmail(1, emailNode)).toBe(false)
   })
 
   it('returns false and logs when the mailer rejects', async () => {

@@ -4,7 +4,7 @@ import { EmailLayout, EmailLink, EmailText } from '~/shared/emails/EmailLayout'
 export default function VerifyEmail({
   email = 'test@email.com',
   token = 'e5e560cea5052445767419081f902c1b',
-  firstname = 'Jean',
+  firstname,
   baseUrl = 'https://unitae.example.com',
   platformName = 'Unitae',
 }: {

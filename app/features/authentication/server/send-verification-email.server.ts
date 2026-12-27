@@ -17,13 +17,15 @@ export async function sendVerificationEmail(userId: number, email: ReactNode): P
   // renders `email` inside sendEmail, so the body follows too.
   return runWithLocale(accountLocale(user, congregation.locale), async () => {
     try {
-      await sendEmail({
+      const sent = await sendEmail({
         to: user.email,
         from: congregation.emailFrom,
         subject: m.email_verify_subject(),
         react: email,
       })
-      return true
+      // Nothing leaves for an invented address (example.com…): the person must not be told to look for it.
+      if (sent == null) logger.warn('Verification email not sent: the address is a placeholder', { userId })
+      return sent != null
     } catch (error) {
       logger.error('Failed to send verification email', { userId, error })
       return false

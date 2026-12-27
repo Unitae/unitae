@@ -2,6 +2,7 @@ import { MailCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { data, Form, redirect } from 'react-router'
 import { getLatestVerificationToken } from '~/features/authentication/server/email-verification.server'
+import { guardVerificationEmail } from '~/features/authentication/server/rate-limit.server'
 import { sendVerificationLink } from '~/features/authentication/server/send-verification-link.server'
 import { commitSession, destroySession, getSession } from '~/features/authentication/server/session.server'
 import * as m from '~/i18n/paraglide/messages'
@@ -54,6 +55,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       email: user.email,
       success: session.get('success'),
       error: session.get('error'),
+      linkSent: latest != null,
       resendIn: secondsUntilResend(latest?.createdAt),
       congregation: await getCongregationBrand(request),
     },
@@ -83,7 +85,7 @@ function clock(seconds: number): string {
 }
 
 export default function VerifyEmailPage({ loaderData }: Route.ComponentProps) {
-  const { email, success, error, resendIn, congregation } = loaderData
+  const { email, success, error, linkSent, resendIn, congregation } = loaderData
   const wait = useCountdown(resendIn)
 
   return (
@@ -91,13 +93,14 @@ export default function VerifyEmailPage({ loaderData }: Route.ComponentProps) {
       congregation={congregation}
       icon={MailCheck}
       title={m.verify_email_title()}
-      description={m.verify_email_message({ email })}
+      description={linkSent ? m.verify_email_message({ email }) : m.verify_email_message_no_link({ email })}
     >
       {error && <AuthMessage tone="error">{error}</AuthMessage>}
       {success && <AuthMessage tone="success">{success}</AuthMessage>}
       <Form method="post">
         <SubmitButton variant="outline" className={AUTH_SUBMIT} disabled={wait > 0}>
-          {wait > 0 ? m.verify_email_resend_wait({ time: clock(wait) }) : m.verify_email_resend()}
+          {wait > 0 && m.verify_email_resend_wait({ time: clock(wait) })}
+          {wait === 0 && (linkSent ? m.verify_email_resend() : m.verify_email_send())}
         </SubmitButton>
       </Form>
       <AuthSignOut>{m.verify_email_logout()}</AuthSignOut>
@@ -114,10 +117,15 @@ export async function action({ request }: Route.ActionArgs) {
     throw redirect('/login')
   }
 
-  const user = await db.userAccount.findUnique({ where: { id: userId }, select: { id: true } })
-  if (user == null) {
+  const user = await db.userAccount.findUnique({
+    where: { id: userId },
+    select: { email: true, active: true, emailVerifiedAt: true, sessionEpoch: true },
+  })
+  // The checks of any signed-in page, which this one is not: a session ended elsewhere sends no more links.
+  if (user == null || !user.active || Number(session.get('sessionEpoch') ?? 0) !== user.sessionEpoch) {
     throw redirect('/login')
   }
+  if (user.emailVerifiedAt != null) throw redirect('/')
 
   // One link a minute: a second press, from another tab, is told to wait rather than sent another.
   const existingToken = await getLatestVerificationToken(userId)
@@ -126,6 +134,15 @@ export async function action({ request }: Route.ActionArgs) {
     return redirect('/verify-email', {
       headers: { 'Set-Cookie': await commitSession(session) },
     })
+  }
+
+  const gate = await guardVerificationEmail(user.email)
+  if (gate.limited) {
+    session.flash(
+      'error',
+      gate.reason === 'rate-limited' ? m.auth_day_limit_error() : m.auth_service_unavailable_error(),
+    )
+    return redirect('/verify-email', { headers: { 'Set-Cookie': await commitSession(session) } })
   }
 
   const sent = await sendVerificationLink(userId)

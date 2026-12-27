@@ -15,7 +15,6 @@ import {
 import { LocaleField } from '~/features/authentication/ui/LocaleField'
 import * as m from '~/i18n/paraglide/messages'
 import type { locales } from '~/i18n/paraglide/runtime'
-import logger from '~/shared/infra/logger.server'
 import { isEmailConfigured } from '~/shared/infra/mailer.server'
 import { AuthShell } from '~/shared/ui/AuthShell'
 import { AUTH_SUBMIT, AuthField, AuthMessage } from '~/shared/ui/auth-parts'
@@ -127,13 +126,11 @@ export async function action({ request }: Route.ActionArgs) {
     return data(submission.reply({ fieldErrors }), { status: 400 })
   }
 
-  // Counted once the form is right, so a typo costs nothing.
+  // Counted once the form is valid, so a mistake it catches costs nothing.
   const gate = await guardRegistration(getClientIp(request))
   if (gate.limited) {
     const [error, status] =
-      gate.reason === 'rate-limited'
-        ? [m.auth_register_rate_limit_error(), 429]
-        : [m.auth_service_unavailable_error(), 503]
+      gate.reason === 'rate-limited' ? [m.auth_day_limit_error(), 429] : [m.auth_service_unavailable_error(), 503]
     return data(submission.reply({ formErrors: [error] }), { status })
   }
 
@@ -151,23 +148,15 @@ export async function action({ request }: Route.ActionArgs) {
     return data(reply, { status: result.error === 'email_taken' ? 409 : 400 })
   }
 
+  // The congregation exists by now: if no link leaves, the next page says so and offers another.
+  const linkMissing = !emailConfirmed && !(await sendVerificationLink(result.userId))
+
   const session = await getSession(request.headers.get('Cookie'))
+  if (linkMissing) session.flash('error', m.auth_email_send_error())
 
   await establishAuthenticatedSession(session, result.userId)
-
-  if (!emailConfirmed && !(await sendConfirmation(result.userId))) session.flash('error', m.auth_email_send_error())
 
   return redirect(emailConfirmed ? '/' : '/verify-email', {
     headers: { 'Set-Cookie': await commitSession(session) },
   })
-}
-
-// The congregation exists by now: whatever goes wrong here, the next page says so and offers another link.
-async function sendConfirmation(userId: number): Promise<boolean> {
-  try {
-    return await sendVerificationLink(userId)
-  } catch (error) {
-    logger.error('Congregation registered, but its confirmation link failed', { userId, error })
-    return false
-  }
 }

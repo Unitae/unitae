@@ -21,8 +21,8 @@ const scopedDb = {
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
-    congregation: { findUnique: vi.fn(), create: vi.fn() },
-    userAccount: { findUnique: vi.fn(), create: vi.fn() },
+    congregation: { findUnique: vi.fn(), create: vi.fn(), delete: vi.fn() },
+    userAccount: { findUnique: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
     permission: { findUnique: vi.fn(), upsert: vi.fn() },
     consentRecord: { create: vi.fn() },
   },
@@ -114,6 +114,14 @@ describe('registerCongregation', () => {
     })
 
     expect(db.userAccount.create).toHaveBeenCalledWith({ data: expect.objectContaining({ emailVerifiedAt }) })
+  })
+
+  it('still signs up when the first consent cannot be recorded: the app asks again', async () => {
+    vi.mocked(db.consentRecord.create).mockRejectedValueOnce(new Error('boom'))
+
+    expect(
+      await registerCongregation('Ma Congrégation', 'test-congre', 'admin@test.com', 'motdepasse', 'fr', CONFIRMED),
+    ).toHaveProperty('userId', 10)
   })
 
   it('still signs up when the first meetings cannot be created: the daily job catches up', async () => {
