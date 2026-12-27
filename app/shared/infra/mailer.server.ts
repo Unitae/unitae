@@ -39,15 +39,16 @@ export function isEmailConfigured(): boolean {
  * a thrown error to mark the event `failed` and to trigger the BullMQ retry.
  *
  * `timeoutMs` is for a page that waits for the answer: past it the send is given up and throws. The message may still
- * have left, so a caller that retries by itself must not set it.
+ * have left, so a caller that retries by itself must not set it without an `idempotencyKey`.
  *
  * `idempotencyKey` (256 characters at most) names the message for a caller that may send it again without knowing
  * whether it left: Resend sends one message per key and, for 24 hours, answers a repeat without sending. A repeat whose
- * content changed in between is refused by Resend: the first one stands, and this returns `null`.
+ * content changed in between is refused by Resend: this returns `null`, and logs it with `about`, which says whose
+ * message it was (the key alone names nobody).
  */
 export async function sendEmail(
   options: CreateEmailOptions,
-  { timeoutMs, idempotencyKey }: SendOptions = {},
+  send: SendOptions = {},
 ): Promise<CreateEmailResponseSuccess | null> {
   const cc = options.cc === undefined ? [] : deliverable(options.cc)
   const bcc = options.bcc === undefined ? [] : deliverable(options.bcc)
@@ -64,24 +65,31 @@ export async function sendEmail(
     ...(options.cc === undefined ? {} : { cc: promoted ? [] : cc }),
     ...(options.bcc === undefined ? {} : { bcc }),
   } as CreateEmailOptions
-  return await post(payload, { timeoutMs, idempotencyKey })
+  return await post(payload, send)
 }
 
 interface SendOptions {
   timeoutMs?: number
   idempotencyKey?: string
+  about?: Record<string, unknown>
 }
 
 async function post(
   payload: CreateEmailOptions,
-  { timeoutMs, idempotencyKey }: SendOptions,
+  { timeoutMs, idempotencyKey, about }: SendOptions,
 ): Promise<CreateEmailResponseSuccess | null> {
   const signal = timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
   const { data, error } = await mailer.emails.send(payload, { signal, idempotencyKey })
   if (!error) return data
 
   if (idempotencyKey && error.name === 'invalid_idempotent_request') {
-    logger.warn('E-mail not sent again: one went out under the same key, with other content', { idempotencyKey })
+    // The first one most likely went out. Resend does not say what it does with a key whose first request failed, so
+    // the message may also be lost: an error, for someone to look.
+    logger.error('E-mail not sent: its key was already used for other content', {
+      ...about,
+      idempotencyKey,
+      reason: error.message,
+    })
     return null
   }
   // The SDK reports an aborted request as any other failed one: say what happened.

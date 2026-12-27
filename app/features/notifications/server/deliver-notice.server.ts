@@ -35,9 +35,8 @@ export interface Delivery {
 //   (render vs. delivery) but both need the row flipped and are logged with
 //   distinct messages, so tracking one shared value keeps the return type
 //   narrow. Transient mailer failures propagate out of deliverNotice
-//   as thrown errors; each caller decides whether to re-throw (single-
-//   recipient path, safe to retry) or catch-and-log (multi-recipient path,
-//   avoid re-mailing successes).
+//   as thrown errors; each caller decides whether to rethrow (the job
+//   retries) or to log and go on with the other recipients.
 export type EventSendResult = 'delivered' | 'permanent-failure'
 
 /**
@@ -94,15 +93,22 @@ async function renderAndSend(
     return 'permanent-failure'
   }
 
-  // Transient mailer failures propagate; callers decide how to react. The
-  // single-recipient instant path re-throws to trigger a BullMQ retry with
-  // backoff; the multi-recipient digest and role-fan-out paths catch here
-  // to avoid re-mailing recipients that already succeeded on retry.
-  // The job may run again after a send whose answer was lost, or when the worker stopped halfway: the key keeps a second
-  // copy from leaving.
+  // Transient mailer failures propagate; callers decide how to react. A single-recipient instant job, and a digest that
+  // has mailed nothing yet, rethrow so BullMQ retries; an instant role fan-out, and a digest that has mailed someone,
+  // log the failure and go on.
+  // A job may still run again after a send whose answer was lost, or when the worker stopped halfway: for 24 hours the
+  // key keeps a second copy from leaving.
   await sendEmail(
     { to: recipient.email, from: congregation.emailFrom, subject, react },
-    { idempotencyKey: emailKey(delivery.source, recipient.userId, congregation) },
+    {
+      idempotencyKey: emailKey(delivery.source, recipient.userId, congregation),
+      about: {
+        notificationType,
+        congregationId: congregation.id,
+        userId: recipient.userId,
+        source: delivery.source,
+      },
+    },
   )
   delivery.onMailed?.()
 
@@ -110,9 +116,9 @@ async function renderAndSend(
 }
 
 /**
- * The same for each run of one delivery to one recipient, and for nothing else. The address of the instance is part of
- * it: two instances may share a Resend account, and number their notices alike. Hashed, since a batch's source lists
- * every one of its notices.
+ * The same for each run of one delivery to one recipient, and for nothing else (a digest without event ids has a random
+ * source, so a new key each run). The congregation's address is part of it: two instances may share a Resend account,
+ * and number their congregations and notices alike. Hashed, since a batch's source lists every one of its notices.
  */
 function emailKey(source: string, userId: number, congregation: Pick<CongregationInfo, 'id' | 'baseUrl'>): string {
   const delivery = JSON.stringify([congregation.baseUrl, congregation.id, userId, source])

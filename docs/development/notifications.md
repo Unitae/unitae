@@ -86,13 +86,15 @@ Failure handling (worker side, `handle-notification-email.server.ts`; the worker
     On the final attempt the failing batch is marked `failed` instead.
   - Digest, a throw outside the batches (the congregation lookup, the expiry cancel) before any send: rethrows. On the
     final attempt the notices still `sent` in the job are marked `failed` (best effort, logged), then the error is rethrown.
-- Digest, a throw once an e-mail has left the run: the failing batch is marked `failed` and the job completes, since a
-  retry would mail the batches that went out again. The closing `updateMany` that marks them is logged, never thrown.
+- Digest, a throw once an e-mail has left the run: the failing batch is marked `failed` and the job completes, without a
+  retry. The closing `updateMany` that marks them is logged, never thrown.
 - Instant, role-routed fan-out: each recipient is caught and logged, so one failing recipient does not stop the others,
   and the job completes.
-- No second copy: each email carries a key made of its `source` and its recipient (`emailKey`, `deliver-notice.server.ts`).
-  Resend sends one message per key for 24 hours, so a job run again after a lost answer, or after the worker stopped
-  halfway, mails nobody twice. A digest without event ids has a random source, so a new key each time.
+- No second copy: each email carries a key made of its `source`, its recipient, and the congregation's id and address
+  (`emailKey`, `deliver-notice.server.ts`). Resend sends one message per key for 24 hours, so a job run again within
+  that time, after a lost answer or after the worker stopped halfway, mails nobody twice. The exception is a digest
+  without event ids: its source is random, so each run has a new key. When a repeat's content has changed, Resend
+  refuses it: the notice counts as delivered, and an error is logged with its recipient and `source`.
 - A job that exhausts its attempts by throwing is kept as failed by BullMQ (`removeOnFail`, the last 20). Nothing else
   keeps it: the rows of a digest are marked `failed` by the paths above, not by BullMQ.
 ```
@@ -262,11 +264,11 @@ never appears.
 - **Checked first.** A notice the bell cannot word (its type unregistered, a payload its definition no longer reads) is
   drift: no row, no email, and the delivery reports a permanent failure.
 - **Once per delivery.** The row's `source` is unique per account: a delivery run again writes it once.
-  - A digest's is its event ids (`event:12,13`). A digest run again (a retry, or after the closing `updateMany` failed)
+  - A digest's is its event ids (`event:12,13`). A digest run again (a retry, or a job the worker left halfway)
     writes no second row. A digest without event ids (queued before they were carried) gets a random source.
   - An instant notice's is the `deliveryId` `notify()` gives its job (`job:<uuid>`), the same on each BullMQ retry and
-    unique across Redis resets; a job queued before it carries its queue id instead. The single-recipient instant path
-    is the one that retries after a failed email.
+    unique across Redis resets; a job queued before it carries its queue id instead. A single-recipient instant
+    job retries after a failed email; so does a digest that has mailed nothing yet.
 - **A failed write.** When an email goes too, it is logged and the email still goes. When the bell is the only channel
   (email turned off, a demo copy), it fails the delivery: the instant job retries, and a digest is retried or marks its
   event `failed` as in the failure handling above.

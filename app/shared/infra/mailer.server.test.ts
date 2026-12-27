@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // swallowed. These tests pin `sendEmail` as the single place that converts an
 // `error` payload into a thrown error.
 const sendMock = vi.hoisted(() => vi.fn())
+const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
 
+vi.mock('./logger.server', () => ({ createLogger: () => logger }))
 vi.mock('resend', () => ({
   // Must be constructible — `getMailer` calls `new Resend(...)`.
   Resend: class {
@@ -86,6 +88,7 @@ describe('sendEmail with a time limit', () => {
     await sendEmail(PAYLOAD as never)
 
     expect(sendMock.mock.calls[0][1].signal).toBeUndefined()
+    expect(sendMock.mock.calls[0][1].idempotencyKey).toBeUndefined()
   })
 })
 
@@ -100,7 +103,13 @@ describe('sendEmail with a key', () => {
   it('does not fail when a first message went out under the key with other words', async () => {
     sendMock.mockResolvedValue({ data: null, error: { name: 'invalid_idempotent_request', message: 'Modified' } })
 
-    await expect(sendEmail(PAYLOAD as never, { idempotencyKey: 'notice/1' })).resolves.toBeNull()
+    const send = { idempotencyKey: 'notice/1', about: { userId: 7 } }
+    await expect(sendEmail(PAYLOAD as never, send)).resolves.toBeNull()
+    // The key is a hash: the log says whose message it was.
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ userId: 7, idempotencyKey: 'notice/1', reason: 'Modified' }),
+    )
   })
 
   it('still fails while the first one is under way, so that the caller tries again', async () => {
