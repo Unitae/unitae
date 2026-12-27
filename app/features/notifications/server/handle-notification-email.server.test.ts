@@ -308,7 +308,7 @@ describe('handleInstantEmail — transient mailer failures', () => {
     } as never)
     vi.mocked(sendEmail).mockRejectedValue(new Error('Resend 429: rate limited'))
 
-    // Single recipient per job → retry cannot double-send. Let BullMQ redrive.
+    // Single recipient: BullMQ retries, and the e-mail's key keeps a second copy from leaving.
     await expect(
       handleInstantEmail({
         type: 'notification-instant',
@@ -333,8 +333,7 @@ describe('handleInstantEmail — transient mailer failures', () => {
       .mockRejectedValueOnce(new Error('Resend 500: upstream'))
       .mockResolvedValueOnce({} as never)
 
-    // If we let Bob's throw propagate, BullMQ retries the whole job and
-    // re-mails Alice. The fan-out MUST swallow per-recipient failures.
+    // If Bob's throw propagated, Carol would wait for a retry. The fan-out MUST swallow per-recipient failures.
     await expect(
       handleInstantEmail({
         type: 'notification-instant',
@@ -350,9 +349,9 @@ describe('handleInstantEmail — transient mailer failures', () => {
     // guards against a regression that re-closes-over `recipient` and mails
     // the same person N times.
     expect(sendEmail).toHaveBeenCalledTimes(3)
-    expect(sendEmail).toHaveBeenNthCalledWith(1, expect.objectContaining({ to: 'a@test.org' }))
-    expect(sendEmail).toHaveBeenNthCalledWith(2, expect.objectContaining({ to: 'b@test.org' }))
-    expect(sendEmail).toHaveBeenNthCalledWith(3, expect.objectContaining({ to: 'c@test.org' }))
+    expect(sendEmail).toHaveBeenNthCalledWith(1, expect.objectContaining({ to: 'a@test.org' }), expect.anything())
+    expect(sendEmail).toHaveBeenNthCalledWith(2, expect.objectContaining({ to: 'b@test.org' }), expect.anything())
+    expect(sendEmail).toHaveBeenNthCalledWith(3, expect.objectContaining({ to: 'c@test.org' }), expect.anything())
   })
 })
 
@@ -442,7 +441,7 @@ describe('handleDigestEmail — transient mailer failures partition per event', 
     // All three send attempts happened — event 2's failure did not abort.
     expect(sendEmail).toHaveBeenCalledTimes(3)
     // Only event 22 is flipped to failed; events 11 and 33 stay `sent` from
-    // flush-settled. If we retried, events 11 and 33 would be re-mailed.
+    // flush-settled.
     expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledTimes(1)
     expect(unscopedDb.notificationEvent.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1119,6 +1118,9 @@ describe('the bell gets every notice, whatever the reader chose for e-mail', () 
       .mock.calls.map(([args]) => (args as { data: { source: string }[] }).data[0]?.source)
     // The same source both times: the unique key keeps one row.
     expect(sources).toEqual(['job:88', 'job:88'])
+    // And the same key for the e-mail: Resend sends it once.
+    const keys = vi.mocked(sendEmail).mock.calls.map(([, options]) => options?.idempotencyKey)
+    expect(keys).toEqual([expect.stringContaining('notice/'), keys[0]])
   })
 
   it('still mails when the bell cannot be written', async () => {

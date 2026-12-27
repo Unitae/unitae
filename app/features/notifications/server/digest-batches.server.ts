@@ -37,8 +37,9 @@ export function batchesOf(data: {
 }
 
 /**
- * The bell row's source for a batch: its NotificationEvent ids, so a digest run again writes the row once. With no ids
- * (a digest queued before they were carried), a random one: no deduplication.
+ * What names a batch's delivery, for its bell row and its e-mail's key: its NotificationEvent ids, so a digest run again
+ * writes the row once and mails once. With no ids (a digest queued before they were carried), a random one: no
+ * deduplication of either.
  */
 export function digestSource(ids: number[], event: DigestEvent): string {
   if (ids.length > 0) return `event:${ids.join(',')}`

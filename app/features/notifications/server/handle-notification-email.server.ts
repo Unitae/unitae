@@ -23,10 +23,11 @@ const channels = (sent: boolean, off: { mailOff: boolean; pushOff: boolean }) =>
 })
 
 // Delivery semantics: a digest's events are pre-marked `sent` by flush-settled; a successful send needs no DB write. A
-// failing batch is marked `failed` (kept in ops until cleanup; resend is manual). Before any e-mail has left the run, a
-// failure rethrows so BullMQ retries the job (nothing was mailed, so nothing can be mailed twice); on the final attempt
-// the batch is marked instead. Once an e-mail has left, a retry would mail it again: the batch is marked and the job
-// goes on. The closing updateMany is logged, never thrown.
+// failing batch is marked `failed` (kept in ops until cleanup; resend is manual). Until a send has succeeded in the run,
+// a failure rethrows so BullMQ retries the job; on the final attempt the batch is marked instead. Once one has, the
+// batch is marked and the job goes on, without a retry. A job that does run again mails nobody twice for 24 hours: each
+// e-mail has its key (emailKey, deliver-notice.server.ts), except in a digest without event ids. The closing
+// updateMany is logged, never thrown.
 // A visitor's demo copy holds whatever addresses they typed: it never mails
 // anyone. Judged on the copy itself, not on the demo mode's flag, so no setting can turn it into a relay.
 function isDemoCopy(congregation: Pick<CongregationInfo, 'demoExpiresAt'>, congregationId: number): boolean {
@@ -81,12 +82,12 @@ async function deliverDigest(
   }
 
   const failedEventIds: number[] = []
-  // Shared by every batch of this run: whether an e-mail has left (from then on a retry would mail it again).
+  // Shared by every batch of this run: whether an e-mail has left (from then on a failure is marked, not retried).
   const run: DigestRun = { finalAttempt, mailed: false }
   // A demo copy's visitor finds their notices behind the bell; nothing is mailed or pushed.
   const sent = !isDemoCopy(congregation, data.congregationId)
   const { live, expiredIds } = dropExpired(data, new Date())
-  // Before any send: a throw here retries a job that sent nothing yet, never one that mailed the others already.
+  // Before any send: a throw here retries a job that has sent nothing yet.
   if (expiredIds.length > 0) {
     await unscopedDb.notificationEvent.updateMany({
       where: { id: { in: expiredIds } },
@@ -101,7 +102,7 @@ async function deliverDigest(
       try {
         result = await sendEventsEmail(batch, data.recipientId, congregation, data.congregationId, sent, run)
       } catch (error) {
-        // Before any e-mail left, a retry is safe; after, it would re-mail, so these events are marked `failed`.
+        // Until an e-mail has left, the job is retried; after, these events are marked `failed` and the job goes on.
         if (!run.mailed && !run.finalAttempt) throw error
         logger.error('Digest event failed — marking failed', {
           notificationType: event.type,
@@ -129,7 +130,7 @@ async function deliverDigest(
         data: { status: 'failed', processedAt: new Date() },
       })
     } catch (error) {
-      // Logged, never thrown: the job would run again and mail the batches that went out.
+      // Logged, never thrown: the e-mails are out, and a retry only for this mark would run the whole digest again.
       logger.error('Could not mark digest notices failed', {
         eventIds: failedEventIds,
         recipientId: data.recipientId,
@@ -171,10 +172,9 @@ export async function handleInstantEmail(
   })
 }
 
-// Role fan-out: per-recipient try/catch so one transient mailer failure does
-// not abort the fan-out and trigger a BullMQ retry that re-mails the earlier
-// (successful) recipients. Instant notifications leave no NotificationEvent
-// row, so the per-recipient error log is the only trace.
+// Role fan-out: per-recipient try/catch, so one transient mailer failure does not keep the notice from the recipients
+// after it. The failed one is not retried: instant notifications leave no NotificationEvent row, so the per-recipient
+// error log is the only trace.
 async function sendInstantToRole(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
   recipientRole: string,
@@ -200,9 +200,8 @@ async function sendInstantToRole(
   }
 }
 
-// Single-recipient path: lets transient mailer failures propagate so the
-// BullMQ job-level retry (with backoff) re-attempts delivery. No duplicate
-// risk because there is exactly one recipient per job attempt.
+// Single-recipient path: lets transient mailer failures propagate so the BullMQ job-level retry (with backoff)
+// re-attempts delivery. The e-mail's key keeps a retry from sending a second copy when the first one did leave.
 async function sendInstantToUser(
   data: Extract<EmailJobData, { type: 'notification-instant' }>,
   recipientId: number,
@@ -304,7 +303,7 @@ async function sendToRole(
       })
       if (status === 'permanent-failure') result = 'permanent-failure'
     } catch (error) {
-      // Before any e-mail has left, rethrow so the job retries. Afterwards, the fan-out goes on: a retry would re-mail.
+      // Until an e-mail has left, rethrow so the job retries. Afterwards the fan-out goes on, and the notice is marked failed.
       if (!run.mailed && !run.finalAttempt) throw error
       logger.error('Digest role-fanout: mailer failed for recipient', {
         notificationType: event.type,
