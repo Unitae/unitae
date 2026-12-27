@@ -5,7 +5,7 @@ title: How do I prepare and publish a meeting’s schedules?
 summary: Publish each schedule at its own pace, add one, rename it, delete it, change the meeting’s kind.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: schedule, schedules, events list, calendar, week, upcoming, to prepare, past, types, filters, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text
+keywords: schedule, schedules, events list, calendar, week, upcoming, to prepare, past, types, filters, spiritual, services, program, duties, publish, publish all, draft, add a schedule, empty schedule, rename, delete, edit the schedule, change the kind, person in charge, length, several days, whole days, group, free text, S-89, slip, print, student, cut
 related: my-parts, absences, external-speakers, workbook
 order: 2
 ---
@@ -78,6 +78,12 @@ A schedule cannot be published:
 An event left without a program while its kind has one offers **Create the program**: with no schedule, it has nothing to publish.
 
 To take a schedule back, click **Move back to draft** in its block: it leaves the board. The other schedules stay published.
+
+## Print the assignment slips (S-89)
+
+Once a midweek meeting’s spiritual schedule is published and a student part is assigned, **S-89 slips**, on the meeting’s page, downloads the slips of all its student parts in one PDF: four to an A4 sheet, at the form’s size, with lines to cut along. The icon on a part’s row downloads that part’s slip alone. Both show if you can assign its parts.
+
+For several weeks, tick the meetings in the events list on a computer, then click **S-89 slips** in the bar at the bottom. The PDF follows the order of the meetings; those whose spiritual schedule is still a draft, that have no student part assigned yet, or that you can’t fill are left out.
 
 ## Add a schedule
 

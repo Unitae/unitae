@@ -106,16 +106,18 @@ beforeEach(() => {
           roomId: 78,
           room: 'Salle principale',
           order: 0,
-          assignee: { firstname: 'Marc', lastname: 'Dupont' },
+          assignee: { id: 9, firstname: 'Marc', lastname: 'Dupont' },
           assistant: null,
+          externalSpeaker: null,
         },
         {
           itemId: PART_ID,
           roomId: 79,
           room: 'Salle B',
           order: 1,
-          assignee: { firstname: 'Jean', lastname: 'Martin' },
+          assignee: { id: 8, firstname: 'Jean', lastname: 'Martin' },
           assistant: null,
+          externalSpeaker: null,
         },
       ],
     },
@@ -148,6 +150,18 @@ describe('the S-89 slip loader', () => {
       `attachment; filename="${m.slip_pdf_filename()}-Jean Martin.pdf"`,
     )
     await expect(async () => download(programme(), PART_ID, undefined, 99)).rejects.toMatchObject({ status: 302 })
+  })
+
+  it('judges a room by its own people: the main one may be open, an open or a visitor’s room has no slip', async () => {
+    const open = programme({ eventParts: [part({ assigneeId: null, assignee: null })] })
+    expect((await download(open, PART_ID, undefined, 79)).status).toBe(200)
+
+    const room = { itemId: PART_ID, roomId: 79, room: 'Salle B', order: 1, assignee: null, assistant: null }
+    for (const externalSpeaker of [null, { id: 3 }]) {
+      listEventPartRooms.mockResolvedValue({ rooms: { [PART_ID]: [{ ...room, externalSpeaker }] }, joined: [] })
+      await expect(async () => download(programme(), PART_ID, undefined, 79)).rejects.toMatchObject({ status: 302 })
+    }
+    expect(renderPdfResponse).toHaveBeenCalledTimes(1)
   })
 
   it('refuses a reader who may not see the programme', async () => {

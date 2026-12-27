@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
 
-import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
+import { isSelectableRow, type ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { Checkbox } from '~/shared/ui/checkbox'
@@ -45,9 +45,7 @@ export function ProgrammeWeekTable({
 }: ProgrammeWeekTableProps) {
   const [folded, setFolded] = useState<Record<string, boolean>>({})
   const shown = weeks.filter(week => week.items.length > 0 || showEmptyWeeks)
-  const selectable = shown
-    .flatMap(week => week.items.map(row => row.item))
-    .filter(row => row.canEdit || row.canRelease || row.canUnrelease)
+  const selectable = shown.flatMap(week => week.items.map(row => row.item)).filter(isSelectableRow)
   const selectionColumn = selectable.length > 0
   const allSelected = selectionColumn && selectable.every(row => selected.has(row.id))
   const someSelected = !allSelected && selectable.some(row => selected.has(row.id))

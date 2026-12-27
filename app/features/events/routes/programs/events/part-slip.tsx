@@ -1,7 +1,12 @@
 import { redirect } from 'react-router'
 import { maySeeSchedule } from '~/features/events/model/programme-access'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
-import { buildStudentSlip, isStudentSlipPart } from '~/features/events/model/student-slip'
+import {
+  buildStudentSlip,
+  isStudentSlipPart,
+  type SlipPart,
+  slipPartInRoom,
+} from '~/features/events/model/student-slip'
 import { getEventProgramme } from '~/features/events/server/event-part-assignments.server'
 import { listEventPartRooms } from '~/features/events/server/event-part-rooms.queries'
 import {
@@ -32,7 +37,7 @@ import type { Route } from './+types/part-slip'
  * The part a slip prints: the item, or (`?room=`, a part held in several rooms) that room's people and its box on the
  * form. Null for a room that is not the part's.
  */
-async function slipPart<T extends { id: number }>(
+async function slipPart<T extends SlipPart>(
   db: TransactionClient,
   request: Request,
   eventId: number,
@@ -46,7 +51,7 @@ async function slipPart<T extends { id: number }>(
     .flat()
     .find(line => line.itemId === item.id && line.roomId === roomId)
   if (room == null) return null
-  return { ...item, assignee: room.assignee, assistant: room.assistant, track: room.room, trackOrder: room.order + 1 }
+  return slipPartInRoom(item, room)
 }
 
 // The S-89 of one student part, downloaded from its row on the event page. Its guards are the page's own: the reader may
@@ -83,10 +88,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     if (!programme || !maySeeSchedule(programme, rights) || !canAssign) throw redirect(backTo)
 
     const item = event.eventParts.find(each => each.id === partId)
-    if (!item || !isStudentSlipPart(item, event)) throw redirect(backTo)
+    if (!item) throw redirect(backTo)
     // A room of a part held in several: that room's people, and its box on the form.
     const part = await slipPart(db, request, eventId, item, congregationId)
-    if (part == null) throw redirect(backTo)
+    if (part == null || !isStudentSlipPart(part, event)) throw redirect(backTo)
 
     return { event, part }
   })

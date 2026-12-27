@@ -1,7 +1,7 @@
 import { Panel } from '@unitae/ui'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
-import type { EventPartRooms, PartRoomView } from '~/features/events/model/part-room-view'
+import { type EventPartRooms, type PartRoomView, roomKey } from '~/features/events/model/part-room-view'
 import { groupProgrammeParts, summarizeDurations } from '~/features/events/model/programme-grouping'
 import * as m from '~/i18n/paraglide/messages'
 import type { ExternalSpeakerLabelSource } from '~/shared/utils/external-speaker-label'
@@ -46,7 +46,7 @@ interface EventAssignmentsPanelProps {
   /** The event, for the links to its parts' S-89 slips. */
   eventId: number
   /** The parts whose S-89 slip the reader may print. */
-  slipPartIds: readonly number[]
+  slipKeys: readonly string[]
   /** The part open in the assignment editor, highlighted. */
   selectedId: number | null
   onAssign: (part: AssignedPart, trigger: HTMLElement, room?: PartRoomView) => void
@@ -79,7 +79,7 @@ export function EventAssignmentsPanel({
   shareTexts,
   roomShareTexts = {},
   eventId,
-  slipPartIds,
+  slipKeys,
   selectedId,
   onAssign,
   onUnassign,
@@ -95,7 +95,7 @@ export function EventAssignmentsPanel({
   const rowProps = { canAssign, canViewPublishers, onUnassign }
   // A room's slip prints that room's people and its box (`room`); a part for everyone needs none.
   const slipOf = (id: number, roomId?: number | null) =>
-    slipPartIds.includes(id)
+    slipKeys.includes(roomKey({ itemId: id, roomId: roomId ?? null }))
       ? `/programs/events/${eventId}/parts/${id}/slip${roomId != null ? `?room=${roomId}` : ''}`
       : undefined
 

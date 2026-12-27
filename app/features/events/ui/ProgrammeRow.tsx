@@ -2,7 +2,7 @@ import { Plus, Repeat } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { formatDays } from '~/features/events/model/event-days'
-import type { ProgrammeRowData } from '~/features/events/model/programme-list.type'
+import { isSelectableRow, type ProgrammeRowData } from '~/features/events/model/programme-list.type'
 import { WORKBOOK_PROPOSAL_PARAM } from '~/features/workbook'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -41,7 +41,7 @@ function when(programme: ProgrammeRowData, timeZone: string): string {
  */
 export function ProgrammeRow({ programme, selectionColumn, selected, onToggle, timeZone }: ProgrammeRowProps) {
   const date = when(programme, timeZone)
-  const selectable = programme.canEdit || programme.canRelease || programme.canUnrelease
+  const selectable = isSelectableRow(programme)
   // The kind is said only where the name does not already say it (« Repas de fin d’année », Autre évènement).
   const kindName = programme.kind != null && programme.kind.name !== programme.name ? programme.kind.name : null
 

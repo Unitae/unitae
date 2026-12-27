@@ -8,6 +8,7 @@ describe('publishActionShown, whether the header has a publishing control to dra
     publishAll: null,
     canRelease: false,
     canUnrelease: false,
+    printsSlips: false,
   }
 
   it.each([

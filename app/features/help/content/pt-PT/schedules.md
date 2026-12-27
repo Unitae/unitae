@@ -5,7 +5,7 @@ title: Como preparar e publicar os planeamentos de uma reunião?
 summary: Publicar cada planeamento ao seu ritmo, adicionar um, renomeá-lo, eliminá-lo, alterar o tipo da reunião.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planeamento, planeamentos, lista de eventos, calendário, semana, próximos, por preparar, passados, tipos, filtros, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre
+keywords: planeamento, planeamentos, lista de eventos, calendário, semana, próximos, por preparar, passados, tipos, filtros, espiritual, serviços, programa, tarefas, publicar, publicar tudo, rascunho, adicionar um planeamento, planeamento vazio, renomear, eliminar, editar o planeamento, alterar o tipo, responsável, duração, vários dias, dias inteiros, grupo, texto livre, S-89, designação, imprimir, estudante, cortar
 related: my-parts, absences, external-speakers, workbook
 order: 2
 ---
@@ -78,6 +78,12 @@ Um planeamento não é publicado:
 Um evento que ficou sem programa embora o seu tipo tenha um propõe **Criar o programa**: sem planeamento, não tem nada para publicar.
 
 Para retomar um planeamento, clique em **Voltar ao rascunho** no seu bloco: sai do quadro. Os outros planeamentos continuam publicados.
+
+## Imprimir as designações (S-89)
+
+Depois de publicado o planeamento espiritual de uma reunião de semana e de atribuída uma parte de estudante, o botão **Designações S-89**, na página da reunião, transfere as designações de todas as partes de estudante num só PDF: quatro por folha A4, no tamanho do formulário, com linhas de corte. O ícone na linha de uma parte transfere só a designação dessa parte. Ambos aparecem se puder atribuir as partes.
+
+Para várias semanas, marque as reuniões na lista de eventos, num computador, e clique em **Designações S-89** na barra em baixo. O PDF segue a ordem das reuniões; as que ainda têm o planeamento espiritual em rascunho, as que não têm nenhuma parte de estudante atribuída e as que não pode preencher ficam de fora.
 
 ## Adicionar um planeamento
 

@@ -48,6 +48,8 @@ export interface ProgrammeRowData {
    * proposes the workbook. Null when no link is offered.
    */
   workbook: { scheduleId: number; state: 'fill' | 'validate' } | null
+  /** A published midweek programme whose parts the reader may fill: its S-89 slips are theirs to print, if it has any. */
+  printsSlips: boolean
   /** Change it (date, hours, kind) and open its editor. */
   canEdit: boolean
   /** Delete it: « Gérer », or its kind's own responsible. */
@@ -56,4 +58,9 @@ export interface ProgrammeRowData {
   canRelease: boolean
   /** « Tout retirer »: a schedule of the reader's is published, or the bare event is. */
   canUnrelease: boolean
+}
+
+/** Whether a row can be ticked: the selection offers the reader something to do with it. */
+export function isSelectableRow(row: ProgrammeRowData): boolean {
+  return row.canEdit || row.canRelease || row.canUnrelease || row.printsSlips
 }

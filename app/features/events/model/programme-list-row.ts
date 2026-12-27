@@ -138,6 +138,7 @@ export function listRow({
     toPrepare,
     over,
     awaitingProgramme: event.awaitingProgramme,
+    printsSlips: event.midweek && rights.canAssignParts && programme?.status === ScheduleStatus.Published,
     canEdit: rights.canEdit,
     canDelete: rights.canDelete,
     canRelease: actions.canRelease,

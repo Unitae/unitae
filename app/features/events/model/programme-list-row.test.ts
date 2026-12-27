@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { isSelectableRow } from './programme-list.type'
 import { type ListedEvent, type ListedSchedule, type ListRights, listRow } from './programme-list-row'
 
 const NOW = new Date('2027-03-10T12:00:00Z')
@@ -256,6 +257,20 @@ describe('an events list row', () => {
       canDelete: true,
       canRelease: false,
       canUnrelease: false,
+      printsSlips: false,
     })
+  })
+
+  // What the list's « S-89 slips » acts on, and what makes a row selectable for whoever only assigns.
+  it('offers the slips of a published midweek programme to whoever fills its parts', () => {
+    const slips = (rights: ListRights, midweek: boolean, status: string) => {
+      const built = row(rights, [schedule(PROGRAMME, { status })], { listed: event({ midweek }) })
+      return [built.printsSlips, isSelectableRow(built)]
+    }
+
+    expect(slips(ASSIGNER, true, 'published')).toEqual([true, true])
+    expect(slips(ASSIGNER, true, 'draft')).toEqual([false, false])
+    expect(slips(ASSIGNER, false, 'published')).toEqual([false, false])
+    expect(slips(CLEANING_RESPONSIBLE, true, 'published')).toEqual([false, false])
   })
 })

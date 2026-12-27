@@ -7,9 +7,12 @@ import { sanitizeText } from '~/shared/utils/sanitize-text'
 
 registerPdfFonts()
 
-// The S-89 is printed on a card of this size, not on A4.
-const PAGE_WIDTH = 240.9
-const PAGE_HEIGHT = 320.3
+// The S-89 form's own size, in points: the page of a slip alone, and one place on the A4 sheet (StudentSlipsDocument).
+export const SLIP_WIDTH = 240.9
+export const SLIP_HEIGHT = 320.3
+
+/** The size of what the form's fields hold. */
+const VALUE_SIZE = 10
 
 const wholeWords = (word: string) => [word]
 
@@ -17,57 +20,74 @@ interface StudentSlipDocumentProps {
   slip: StudentSlip
 }
 
-/** The S-89 assignment slip: the form's fields filled in, its boxes ticked, its printed texts in the reader's language. */
+/** One S-89 slip on a page of the card's own size. */
 export function StudentSlipDocument({ slip }: StudentSlipDocumentProps) {
-  const rooms = [m.slip_room_main(), m.slip_room_second(), m.slip_room_third()]
-
   return (
     <Document>
-      <Page size={[PAGE_WIDTH, PAGE_HEIGHT]} style={styles.page}>
-        <Text style={styles.title} hyphenationCallback={wholeWords}>
-          {m.slip_title_line_1()}
-        </Text>
-        <Text style={styles.title} hyphenationCallback={wholeWords}>
-          {m.slip_title_line_2()}
-        </Text>
-
-        <Field label={m.slip_name_label()} value={slip.name} />
-        <Field label={m.slip_assistant_label()} value={slip.assistant} />
-        <Field label={m.slip_date_label()} value={slip.date} />
-        <Field label={m.slip_part_label()} value={slip.partNumber == null ? null : String(slip.partNumber)} />
-
-        <Text style={styles.roomsLabel} hyphenationCallback={wholeWords}>
-          {m.slip_rooms_label()}
-        </Text>
-        {rooms.map((label, index) => (
-          <View key={label} style={styles.roomRow}>
-            <View style={styles.box}>{slip.room === index && <View style={styles.tick} />}</View>
-            <Text style={styles.roomText} hyphenationCallback={wholeWords}>
-              {label}
-            </Text>
-          </View>
-        ))}
-
-        <Text style={styles.note} hyphenationCallback={wholeWords}>
-          <Text style={styles.bold}>{sanitizeText(m.slip_note_label())} </Text>
-          {emphasised(m.slip_note_body())}
-        </Text>
-
-        <Text style={styles.code}>{m.slip_form_code()}</Text>
+      <Page size={[SLIP_WIDTH, SLIP_HEIGHT]}>
+        <StudentSlipCard slip={slip} />
         <PdfDemoMark />
       </Page>
     </Document>
   )
 }
 
-function Field({ label, value }: { label: string; value: string | null }) {
+/** The S-89 assignment slip: the form's fields filled in, its boxes ticked, its printed texts in the reader's language. */
+export function StudentSlipCard({ slip }: StudentSlipDocumentProps) {
+  const rooms = [m.slip_room_main(), m.slip_room_second(), m.slip_room_third()]
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title} hyphenationCallback={wholeWords}>
+        {m.slip_title_line_1()}
+      </Text>
+      <Text style={styles.title} hyphenationCallback={wholeWords}>
+        {m.slip_title_line_2()}
+      </Text>
+
+      <Field label={m.slip_name_label()} value={slip.name} size={nameSize(slip.name)} />
+      <Field label={m.slip_assistant_label()} value={slip.assistant} size={nameSize(slip.assistant)} />
+      <Field label={m.slip_date_label()} value={slip.date} />
+      <Field label={m.slip_part_label()} value={slip.partNumber == null ? null : String(slip.partNumber)} />
+
+      <Text style={styles.roomsLabel} hyphenationCallback={wholeWords}>
+        {m.slip_rooms_label()}
+      </Text>
+      {rooms.map((label, index) => (
+        <View key={label} style={styles.roomRow}>
+          <View style={styles.box}>{slip.room === index && <View style={styles.tick} />}</View>
+          <Text style={styles.roomText} hyphenationCallback={wholeWords}>
+            {label}
+          </Text>
+        </View>
+      ))}
+
+      <Text style={styles.note} hyphenationCallback={wholeWords}>
+        <Text style={styles.bold}>{sanitizeText(m.slip_note_label())} </Text>
+        {emphasised(m.slip_note_body())}
+      </Text>
+
+      <Text style={styles.code}>{m.slip_form_code()}</Text>
+    </View>
+  )
+}
+
+/**
+ * A name past 30 letters is set smaller, to stay on its line: a second one would push the note over the form's code,
+ * the card's height being fixed.
+ */
+function nameSize(name: string | null): number {
+  return Math.max(6.5, Math.min(VALUE_SIZE, (30 * VALUE_SIZE) / (name?.length || 1)))
+}
+
+function Field({ label, value, size = VALUE_SIZE }: { label: string; value: string | null; size?: number }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label} hyphenationCallback={wholeWords}>
         {label}
       </Text>
       <View style={styles.line}>
-        <Text style={styles.value} hyphenationCallback={wholeWords}>
+        <Text style={[styles.value, { fontSize: size }]} hyphenationCallback={wholeWords}>
           {value == null ? '' : sanitizeText(value)}
         </Text>
       </View>
@@ -87,7 +107,9 @@ function emphasised(text: string) {
 }
 
 const styles = StyleSheet.create({
-  page: {
+  card: {
+    width: SLIP_WIDTH,
+    height: SLIP_HEIGHT,
     paddingTop: 16,
     paddingBottom: 16,
     paddingHorizontal: 18,
@@ -124,7 +146,6 @@ const styles = StyleSheet.create({
   },
   value: {
     fontFamily: PDF_SERIF_FAMILY,
-    fontSize: 10,
     width: '100%',
     textAlign: 'left',
   },

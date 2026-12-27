@@ -3,6 +3,7 @@
 
 import { formatEventDate } from '~/shared/utils/event-time'
 import { AttendanceKind } from './attendance-kind.type'
+import type { EventPartRooms, PartRoomView } from './part-room-view'
 import { ScheduleKind, ScheduleStatus } from './schedule.type'
 
 interface SlipPerson {
@@ -38,7 +39,7 @@ export interface SlipEvent {
  * (on for the seeded Bible reading, demonstration and student talk; any kind can be switched in Réglages). The
  * programme's own schedule decides, as it does for the share message; an external speaker has no slip.
  */
-export function isStudentSlipPart(part: SlipPart, event: SlipEvent): boolean {
+export function isStudentSlipPart(part: SlipPart, event: Omit<SlipEvent, 'eventParts'>): boolean {
   if (event.template?.attendanceKind !== AttendanceKind.Midweek) return false
   const programme = event.schedules.find(schedule => schedule.kind === ScheduleKind.Programme)
   if (programme?.status !== ScheduleStatus.Published) return false
@@ -47,6 +48,54 @@ export function isStudentSlipPart(part: SlipPart, event: SlipEvent): boolean {
   if (part.section === '') return false
   // The kind's option alone decides: a part with no kind has no slip, whatever its section or name.
   return part.preset?.printsStudentSlip === true
+}
+
+type SlipRoom = Pick<
+  PartRoomView,
+  'itemId' | 'roomId' | 'room' | 'order' | 'assignee' | 'assistant' | 'externalSpeaker'
+>
+
+/** A part held in several rooms, as one of them prints it: that room's people, and its box on the form. */
+export function slipPartInRoom<T extends SlipPart>(part: T, room: Omit<SlipRoom, 'itemId' | 'roomId'>): T {
+  return {
+    ...part,
+    assigneeId: room.assignee?.id ?? null,
+    assignee: room.assignee,
+    externalSpeaker: room.externalSpeaker,
+    assistant: room.assistant,
+    track: room.room,
+    trackOrder: room.order + 1,
+  }
+}
+
+/** A slip to print: the part as its room holds it, and that room (null when the part is its only room's, or a copy). */
+export interface HeldSlip<T extends SlipPart = SlipPart> {
+  part: T
+  roomId: number | null
+}
+
+/**
+ * Every slip of a meeting, in the programme's order: the page's icons, and the PDF of them all. A part held in several
+ * rooms prints one per room a member holds, whoever holds the main one; its copies (`joined`) are not parts of their own.
+ */
+export function slipsOf<T extends SlipPart>(
+  event: Omit<SlipEvent, 'eventParts'> & { eventParts: readonly T[] },
+  { rooms, joined }: { rooms: Record<number, SlipRoom[]>; joined: EventPartRooms['joined'] },
+): HeldSlip<T>[] {
+  const parts = event.eventParts
+  return parts
+    .filter(part => !joined.includes(part.id))
+    .flatMap((part): HeldSlip<T>[] => {
+      const inRooms = rooms[part.id]
+      if (inRooms == null) return [{ part, roomId: null }]
+      return inRooms.flatMap(room => {
+        const item = parts.find(each => each.id === room.itemId)
+        if (item == null) return []
+        // A copy read before rooms stands for its room itself.
+        return [{ part: room.roomId == null ? item : slipPartInRoom(item, room), roomId: room.roomId }]
+      })
+    })
+    .filter(({ part }) => isStudentSlipPart(part, event))
 }
 
 const numberingKey = (part: SlipPart) => JSON.stringify([part.section, part.order, part.name])
@@ -96,7 +145,7 @@ function fullName(person: SlipPerson | null): string | null {
 }
 
 export function buildStudentSlip(args: {
-  event: SlipEvent
+  event: Pick<SlipEvent, 'startDate'>
   part: SlipPart
   parts: readonly SlipPart[]
   timezone: string

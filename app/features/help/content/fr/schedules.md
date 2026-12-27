@@ -5,7 +5,7 @@ title: Comment préparer et publier les plannings d’une réunion ?
 summary: Publier chaque planning à son rythme, en ajouter un, le renommer, le supprimer, changer le type de la réunion.
 module: programs
 permission: CanManagePrograms, CanPublishPrograms, CanAssignProgramParts, ScheduleResponsible
-keywords: planning, plannings, liste des évènements, calendrier, semaine, à venir, à préparer, passés, types, filtres, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre
+keywords: planning, plannings, liste des évènements, calendrier, semaine, à venir, à préparer, passés, types, filtres, spirituel, services, programme, devoirs, publier, tout publier, brouillon, ajouter un planning, planning vide, renommer, supprimer, modifier le planning, changer le type, responsable, durée, plusieurs jours, jours entiers, groupe, texte libre, S-89, fiche, imprimer, élève, découper
 related: my-parts, absences, external-speakers, workbook
 order: 2
 ---
@@ -78,6 +78,12 @@ Un planning ne se publie pas :
 Un évènement resté sans programme alors que son type en a un propose **Créer le programme** : sans planning, il n’a rien à publier.
 
 Pour reprendre un planning, cliquez sur **Repasser en brouillon** dans son bloc : il disparaît du tableau. Les autres plannings restent publiés.
+
+## Imprimer les fiches de devoir (S-89)
+
+Une fois le planning spirituel d’une réunion de semaine publié et un devoir d’élève attribué, **Fiches S-89**, sur la page de la réunion, télécharge les fiches de tous ses devoirs d’élève dans un seul PDF : quatre par feuille A4, à la taille du formulaire, avec des lignes de découpe. L’icône sur la ligne d’une partie télécharge la fiche de cette seule partie. Les deux apparaissent si vous pouvez attribuer les parties.
+
+Pour plusieurs semaines, cochez les réunions dans la liste des évènements, sur un ordinateur, puis cliquez sur **Fiches S-89** dans la barre du bas. Le PDF suit l’ordre des réunions ; celles dont le planning spirituel est encore en brouillon, qui n’ont aucun devoir d’élève attribué ou que vous ne pouvez pas remplir n’y sont pas.
 
 ## Ajouter un planning
 
