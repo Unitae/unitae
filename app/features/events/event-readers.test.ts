@@ -135,6 +135,7 @@ const WITH: Record<string, number> = {
   'app/features/events/server/audience-feed.queries.ts': 1,
   'app/features/absences/server/days-off.queries.ts': 2,
   'app/features/events/server/event-visibility.server.ts': 2,
+  'app/features/events/server/student-slips.server.ts': 1,
   'app/features/speakers/server/external-speakers.queries.ts': 2,
   'app/features/events/server/list-external-speaker-cadence.server.ts': 3,
   'app/features/events/server/list-user-cadence.server.ts': 3,

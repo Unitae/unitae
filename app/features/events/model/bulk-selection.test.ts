@@ -32,6 +32,7 @@ const row = (id: number, schedules: ScheduleChip[], overrides: Partial<Programme
   canDelete: false,
   canRelease: false,
   canUnrelease: false,
+  printsSlips: false,
   workbook: null,
   ...overrides,
 })

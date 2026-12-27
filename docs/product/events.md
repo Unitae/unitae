@@ -370,6 +370,17 @@ by a person (not a publisher group, a free text or a visiting speaker), and numb
 student's name, the assistant, the date, the part's number, the room it is given in, and the note to the student. The
 file is named after the form (S-89_E).
 
+**S-89 slips** prints several at once, in one PDF: four slips to an A4 sheet at the form's own size, with lines to cut
+along, in the order of the meetings and of their programs. It holds the same slips as the one-by-one download, one per
+room for a part held in several rooms.
+
+- On a meeting's page, for that meeting; the button shows once it has a slip.
+- In the events list, for the events selected (on a computer). Events that are not published midweek meetings, and those
+  whose parts the reader can't fill, are left out. A selection without a slip says so instead of giving an empty file, and
+  60 meetings is the most one PDF takes.
+
+Whoever may fill the parts of a published midweek program can select its row, even without the right to publish it.
+
 ### Conflict detection
 
 - **On assignment**: if the publisher has an absence overlapping the event, the assignment is **blocked** with an error

@@ -24,6 +24,7 @@ import { Button } from '~/shared/ui/button'
 import { formatEventDate } from '~/shared/utils/event-time'
 import { BulkPublishDialog } from './BulkPublishDialog'
 import { BulkWithdrawDialog } from './BulkWithdrawDialog'
+import { StudentSlipsButton } from './StudentSlipsButton'
 
 type BulkResult = { ok: boolean; error?: 'invalid_payload' }
 type PreviewResult = { ok: true; preview: BulkPublishPreview } | { ok: false; error: 'invalid_payload' }
@@ -48,7 +49,8 @@ function useBulkFetcher(onDone: () => void) {
 
 /**
  * The actions on the selection, each shown only when the selection holds a programme it applies to and the reader may
- * do it: publish the drafts, put the published ones back to draft, delete — after a list of what goes.
+ * do it: publish the drafts, put the published ones back to draft, print the S-89 slips, delete — after a list of what
+ * goes.
  */
 export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeBulkActionsProps) {
   const statusFetcher = useBulkFetcher(onClear)
@@ -69,6 +71,7 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
   const selection = bulkSelection(selected)
   const [withdrawing, setWithdrawing] = useState(false)
   const toDelete = selected.filter(row => row.canDelete)
+  const withSlips = selected.filter(row => row.printsSlips).map(row => row.id)
   const busy = statusFetcher.state !== 'idle' || deleteFetcher.state !== 'idle' || previewFetcher.state !== 'idle'
   const submit = (fetcher: typeof statusFetcher, rows: ProgrammeRowData[], action: string) =>
     fetcher.submit({ ids: rows.map(row => row.id) }, { method: 'POST', action, encType: 'application/json' })
@@ -115,6 +118,7 @@ export function ProgrammeBulkActions({ selected, onClear, timeZone }: ProgrammeB
             {m.programs_bulk_withdraw_button()}
           </Button>
         )}
+        {withSlips.length > 0 && <StudentSlipsButton eventIds={withSlips} />}
         {toDelete.length > 0 && (
           <Button
             variant="ghost"

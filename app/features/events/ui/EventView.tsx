@@ -192,7 +192,7 @@ export function EventView({
   // « Modifier le planning » (adding, editing, deleting and reordering its parts or duties) is « Gérer »'s or its
   // template's responsible's (mayChange), never the event's right nor assigning alone. Changing the event is
   // its kind's responsible's.
-  const headingOf = (schedule: EventScheduleView | undefined, fill: string, assignments: number) =>
+  const headingOf = (schedule: EventScheduleView | undefined, fill: string, assignments: number, slipsHref?: string) =>
     schedule &&
     scheduleSectionHeading({
       eventId: event.id,
@@ -201,6 +201,7 @@ export function EventView({
       assignments,
       unfilled: unfilledOf(schedule),
       items: itemsOf(schedule),
+      slipsHref,
     })
   const bySchedule = event.schedules.length > 0
   const assignedParts = event.eventParts.filter(item => item.assigneeId ?? item.externalSpeakerId).length
@@ -286,6 +287,7 @@ export function EventView({
                 programmeSchedule,
                 m.programs_view_parts_assigned({ count: assignedParts, total: event.eventParts.length }),
                 programmeAssignments,
+                slipPartIds.length > 0 ? `/programs/events/${event.id}/slips` : undefined,
               )}
             />
           )}

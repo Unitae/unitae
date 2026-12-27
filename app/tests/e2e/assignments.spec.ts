@@ -17,6 +17,7 @@ import {
 
 const DOCUMENT_TITLE = 'Programme des réunions (E2E)'
 
+const SLIPS_FILE = /^S-89_F-\d{4}-\d{2}-\d{2}\.pdf$/
 // A schedule's section status once published: « Publié · 1 partie sur 15 attribuée ».
 const PUBLISHED_STATUS = /^Publié ·/
 
@@ -42,6 +43,11 @@ test.describe('Assignments', () => {
     await expect(page.getByRole('button', { name: 'Repasser en brouillon' })).toHaveCount(2)
     // Each status is drawn twice, one per breakpoint (under the title on a phone): count the one on screen.
     await expect(page.getByText(PUBLISHED_STATUS).filter({ visible: true })).toHaveCount(2)
+
+    // The meeting's S-89 slips, now that a student part is given and published.
+    const slips = page.getByRole('link', { name: 'Fiches S-89' }).filter({ visible: true })
+    const [download] = await Promise.all([page.waitForEvent('download'), slips.click()])
+    expect(download.suggestedFilename()).toMatch(SLIPS_FILE)
 
     // The board opened on this meeting, as a notice's link opens it.
     const viewer = `${await programmeDocument(page, DOCUMENT_TITLE)}?eventId=${eventId}`
