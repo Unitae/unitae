@@ -234,6 +234,7 @@
     "auth_error_password_long": "No máximo 128 caracteres.",
     "auth_error_password_mismatch": "As duas palavras-passe não são iguais.",
     "auth_error_name_short": "Pelo menos 2 caracteres.",
+    "congregation_name_error_long": "No máximo 100 caracteres.",
     "auth_error_code": "Seis algarismos, sem letras.",
     "form_password_show": "Mostrar palavra-passe",
     "auth_login_email": "E-mail",

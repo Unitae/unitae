@@ -63,6 +63,8 @@ describe('sendVerificationEmail', () => {
         from: 'noreply@congregation.example',
         react: emailNode,
       }),
+      // The person waits for the answer: a provider that hangs must not hold the page.
+      { timeoutMs: 10_000 },
     )
     expect(result).toBe(true)
   })

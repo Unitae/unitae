@@ -37,7 +37,7 @@ The following vulnerabilities are in scope:
 
 - Passwords hashed with **scrypt** (16-byte salt, 64-byte derived key)
 - HTTP-only session cookies with limited lifetime (1h in production)
-- Login rate limiting: 5 attempts per 15 minutes per email (via Redis)
+- Sign-in rate limiting (via Redis): by default 10 failed attempts per 15 minutes per IP address and 100 for the whole instance, never counted per email address, so nobody can lock someone else out
 - Data isolation per congregation via Prisma extension (automatic `congregationId` injection)
 
 See [Security](docs/product/security.md) for a detailed overview of the security model.
