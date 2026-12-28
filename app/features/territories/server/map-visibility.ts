@@ -90,15 +90,24 @@ export function availableForCreateWhere(
   kind: TerritoryKindKey,
   ctx: MapVisibilityContext,
 ): Prisma.BuildingEntranceWhereInput {
-  const notInSameKindTerritory: Prisma.BuildingEntranceWhereInput = {
-    territories: { none: { type: kind } },
-  }
+  return { AND: [{ territories: { none: { type: kind } } }, ...fitsKindClauses(kind, ctx)] }
+}
+
+/**
+ * What an entrance needs to belong to a territory of a kind, on one already or not: conditions 2 and 3 of
+ * `availableForCreateWhere`. The caller also filters on the entrance's own kind (`entranceKindForTerritoryType`). A zone
+ * takes every entrance inside it that passes both.
+ */
+export function fitsKindClauses(
+  kind: TerritoryKindKey,
+  ctx: MapVisibilityContext,
+): Prisma.BuildingEntranceWhereInput[] {
   const prospectedAndActive: Prisma.BuildingEntranceWhereInput = {
     buildings: { some: { active: true, prospectionDate: { not: null } } },
   }
   const access = accessClauseForCreate(kind, ctx)
 
-  return { AND: [notInSameKindTerritory, prospectedAndActive, ...(access != null ? [access] : [])] }
+  return [prospectedAndActive, ...(access != null ? [access] : [])]
 }
 
 function accessClauseForCreate(
