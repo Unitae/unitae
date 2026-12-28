@@ -139,7 +139,7 @@ describe('saveTerritoryZone', () => {
     await own.save(west.id, WEST)
 
     const zone = await withScope(own.congregationId, async tx => {
-      const target = { territoryId: next.id, zone: WEST, congregationId: own.congregationId, actorId: 1 }
+      const target = { territoryId: next.id, zone: WEST, congregationId: own.congregationId }
       await expect(saveTerritoryZone(tx, target, PHONE_OFF)).rejects.toBeInstanceOf(ZoneOverlapError)
       return (await tx.territory.findUniqueOrThrow({ where: { id: next.id } })).zone
     })
@@ -147,29 +147,22 @@ describe('saveTerritoryZone', () => {
     expect(zone).toBeNull()
   })
 
-  it('records who drew the zone, what entered and where it came from', async () => {
+  it('says what entered, where it came from and what left', async () => {
     const [drawn, listed] = [await own.territoryOf(), await own.territoryOf()]
     await own.entranceAt(50, 50, { territoryIds: [listed.id] })
     await own.entranceAt(60, 60)
+    const saveZone = (zone: typeof WEST) =>
+      withScope(own.congregationId, tx =>
+        saveTerritoryZone(tx, { territoryId: drawn.id, zone, congregationId: own.congregationId }, PHONE_OFF),
+      )
 
-    await own.save(drawn.id, WEST)
-
-    expect(await own.lastAudit(drawn.id)).toEqual({
-      action: 'territory.updated',
-      actorId: 1,
-      metadata: { zone: 'drawn', entered: 2, left: 0, takenFromTerritoryIds: [listed.id] },
+    expect((await saveZone(WEST)).summary).toEqual({
+      zone: 'drawn',
+      entered: 2,
+      left: 0,
+      takenFromTerritoryIds: [listed.id],
     })
-  })
-
-  it('records a zone drawn again, and what left it', async () => {
-    const territory = await own.territoryOf()
-    await own.entranceAt(20, 20)
-    await own.entranceAt(80, 80)
-    await own.save(territory.id, WEST)
-
-    await own.save(territory.id, rectangle(0, 0, 50, 50))
-
-    expect((await own.lastAudit(territory.id)).metadata).toEqual({
+    expect((await saveZone(rectangle(0, 0, 55, 55))).summary).toEqual({
       zone: 'redrawn',
       entered: 0,
       left: 1,
@@ -228,11 +221,7 @@ describe('saveTerritoryZone', () => {
     let second: Promise<unknown> = Promise.resolve()
 
     await withScope(own.congregationId, async tx => {
-      await saveTerritoryZone(
-        tx,
-        { territoryId: one.id, zone: WEST, congregationId: own.congregationId, actorId: 1 },
-        PHONE_OFF,
-      )
+      await saveTerritoryZone(tx, { territoryId: one.id, zone: WEST, congregationId: own.congregationId }, PHONE_OFF)
       second = own.save(two.id, WEST).catch(error => error)
       await own.someoneWaits()
     })

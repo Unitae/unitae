@@ -13,10 +13,13 @@ import { EditorChanges, EditorEntranceList } from './EditorEntranceList'
 import { EditorLegend } from './EditorLegend'
 import { EditorMap } from './EditorMap'
 import { EditorSearch } from './EditorSearch'
+import { entrancesCount, streetsCount } from './editor-labels'
 import {
   bboxUrl,
+  contentLabel,
   EditorSaveBar,
   emptyText,
+  PHONE_MAP,
   RefusalBanner,
   SelectedCard,
   SubmissionInputs,
@@ -29,6 +32,8 @@ export interface EditorActionData {
   numberError?: string
   formError?: string
   taken?: { id: number; address: string; territoryNumber: string }[]
+  /** The zone overlaps another, perhaps drawn since the page was opened: the neighbours are to be read again. */
+  overlap?: boolean
 }
 
 interface TerritoryEditorProps {
@@ -37,6 +42,9 @@ interface TerritoryEditorProps {
   saved: EditorEntrance[]
   /** The types a new territory can take. */
   kinds: TerritoryKindKey[]
+  /** Those of them made by zone: choosing one leaves this editor for the zone's, with the number if one was typed. */
+  kindsByZone?: TerritoryKindKey[]
+  onKindByZone?: (kind: TerritoryKindKey, number: string) => void
   /** The instance's base map; without one, entrances are found by their address instead. */
   map: BaseMap | null
   center: { lat: number; lng: number } | null
@@ -47,9 +55,6 @@ interface TerritoryEditorProps {
   /** The page's « ? »: the top bar shows it from md, the column's title row on a phone. */
   help?: ReactNode
 }
-
-/** On a phone the map fills what is left above the save bar. */
-const PHONE_MAP = 'h-[calc(100dvh-var(--map-top,16rem)-4.5rem-env(safe-area-inset-bottom))] min-h-72'
 
 /**
  * The territory editor, for creation and edition alike: the map on the left, the territory's column on the right,
@@ -151,12 +156,15 @@ export function TerritoryEditor(props: TerritoryEditorProps) {
             numberError={result?.numberError ?? null}
             kind={kind}
             kinds={kinds}
-            onKind={editor.changeKind}
+            kindsByZone={props.kindsByZone}
+            onKind={next => {
+              if (props.kindsByZone?.includes(next)) props.onKindByZone?.(next, editor.numberFor(next))
+              else editor.changeKind(next)
+            }}
             notes={editor.notes}
             onNotes={editor.setNotes}
             content={editor.content}
-            entrances={editor.kept.length}
-            streets={editor.streets}
+            extent={[entrancesCount(editor.kept.length), ...(editor.streets > 0 ? [streetsCount(editor.streets)] : [])]}
             help={props.help}
           />
           <RefusalBanner message={result?.formError} taken={editor.taken} onDrop={editor.undo} />
@@ -192,8 +200,7 @@ export function TerritoryEditor(props: TerritoryEditorProps) {
         mode={mode}
         formId={formId}
         changes={editor.changes}
-        kind={kind}
-        kept={editor.kept}
+        summary={contentLabel(kind, editor.kept)}
         cancelTo={cancelTo}
       />
     </div>

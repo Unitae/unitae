@@ -275,6 +275,7 @@ describe('getEntrancesInBbox (integration)', () => {
     const result = await withScope(primaryCongId, tx =>
       getEntrancesInBbox(tx, primaryCongId, primaryTerritoryId, TerritoryKindKey.Classical, wideBbox, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
 
@@ -294,6 +295,7 @@ describe('getEntrancesInBbox (integration)', () => {
     const result = await withScope(primaryCongId, tx =>
       getEntrancesInBbox(tx, primaryCongId, primaryTerritoryId, TerritoryKindKey.Classical, wideBbox, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
     expect(result.entrances.find(e => e.id === entranceWrongKindId)).toBeUndefined()
@@ -304,6 +306,7 @@ describe('getEntrancesInBbox (integration)', () => {
     const result = await withScope(primaryCongId, tx =>
       getEntrancesInBbox(tx, primaryCongId, primaryTerritoryId, TerritoryKindKey.Classical, tightBbox, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
     expect(result.entrances.map(e => e.id)).toEqual([entranceInPrimaryId])
@@ -313,6 +316,7 @@ describe('getEntrancesInBbox (integration)', () => {
     const result = await withScope(primaryCongId, tx =>
       getEntrancesInBbox(tx, primaryCongId, primaryTerritoryId, TerritoryKindKey.Classical, wideBbox, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
     expect(result.entrances.find(e => e.id === entranceCrossCongId)).toBeUndefined()
@@ -328,6 +332,7 @@ describe('getEntrancesInBbox (integration)', () => {
         wideBbox,
         {
           phoneTypeActive: true,
+          byZone: false,
         },
         1,
       ),
@@ -341,6 +346,7 @@ describe('getEntrancesInBbox (integration)', () => {
     const result = await withScope(primaryCongId, tx =>
       getEntrancesInBbox(tx, primaryCongId, primaryTerritoryId, TerritoryKindKey.Classical, wideBbox, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
     expect(result.truncated).toBe(false)
@@ -352,6 +358,7 @@ describe('getEntrancesInBbox (integration)', () => {
     const result = await withScope(primaryCongId, tx =>
       getEntrancesInBbox(tx, primaryCongId, primaryTerritoryId, TerritoryKindKey.Classical, emptyBbox, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
     expect(result.entrances).toEqual([])

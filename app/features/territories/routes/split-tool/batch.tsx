@@ -1,9 +1,10 @@
 import { parseWithZod } from '@conform-to/zod/v4'
+import { Callout } from '@unitae/ui'
 import { useCallback, useState } from 'react'
-import { data, useSearchParams } from 'react-router'
+import { data, Link, useSearchParams } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import { getPhoneTerritoryActive } from '~/features/settings/index.server'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindsMadeInBulk } from '~/features/territories/model/batch-kinds'
 import { parseFilters } from '~/features/territories/routes/api/entrances-in-bbox-params'
 import { createTerritorySchema } from '~/features/territories/schemas/territory.schema'
 import { getBaseMap } from '~/features/territories/server/base-map.server'
@@ -13,6 +14,7 @@ import { createTerritory } from '~/features/territories/server/create-territory.
 import { listFreeEntrancesWithoutPosition } from '~/features/territories/server/free-entrances.queries'
 import { getEditorCenter } from '~/features/territories/server/territory-editor.queries'
 import { editorRefusal } from '~/features/territories/server/territory-editor-refusal.server'
+import { listKindsMadeByZone } from '~/features/territories/server/zone-membership.server'
 import type { CreatedTerritory } from '~/features/territories/ui/editor/batch-parts'
 import { type BatchActionData, TerritoryBatchCreator } from '~/features/territories/ui/editor/TerritoryBatchCreator'
 import * as m from '~/i18n/paraglide/messages'
@@ -27,19 +29,11 @@ import {
 import { LimitService } from '~/shared/domain/limits.server'
 import { AppError } from '~/shared/errors/app-error.server'
 import { Permission } from '~/shared/types/permission'
+import { Button } from '~/shared/ui/button'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
 import { appErrorToClientMessage } from '~/shared/utils/handle-app-error.server'
 
 import type { Route } from './+types/batch'
-
-// In the order the type list shows them; « Téléphones » only where the congregation uses phone territories.
-const KINDS = [
-  TerritoryKindKey.Classical,
-  TerritoryKindKey.Commerces,
-  TerritoryKindKey.Phone,
-  TerritoryKindKey.Univ,
-  TerritoryKindKey.Hotel,
-]
 
 export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
 
@@ -57,8 +51,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async (db, congregationId) => {
     const params = new URL(request.url).searchParams
     const phoneTypeActive = await getPhoneTerritoryActive(db, congregationId)
-    const kinds = KINDS.filter(kind => phoneTypeActive || kind !== TerritoryKindKey.Phone)
-    const kind = kinds.find(candidate => candidate === params.get('type')) ?? TerritoryKindKey.Classical
+    const kinds = kindsMadeInBulk(await listKindsMadeByZone(db, congregationId), phoneTypeActive)
+    const kind = kinds.find(candidate => candidate === params.get('type')) ?? kinds[0] ?? null
+    if (kind == null) return { kind: null, canDraw: permissions.has(Permission.CanManageTerritories) }
     const filters = parseFilters(params)
     const ctx = { phoneTypeActive }
 
@@ -114,6 +109,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (refusal?.kind === 'entrance-taken') {
       return data<BatchActionData>({ formError: refusal.message, taken: refusal.entrances }, { status: 409 })
     }
+    if (refusal?.kind === 'zone') return data<BatchActionData>({ formError: refusal.message }, { status: 409 })
     if (error instanceof AppError) {
       return data<BatchActionData>({ formError: appErrorToClientMessage(error) }, { status: error.statusCode })
     }
@@ -139,21 +135,41 @@ export default function SplitToolPage({ loaderData }: Route.ComponentProps) {
         help={<HelpEntryButton slug="batch-territories" />}
         trail={[{ label: m.sidebar_territories(), to: '/territories' }, { label: m.split_tool_heading() }]}
       />
-      <TerritoryBatchCreator
-        help={<HelpEntryButton slug="batch-territories" />}
-        key={loaderData.kind}
-        kind={loaderData.kind}
-        kinds={loaderData.kinds}
-        free={loaderData.free}
-        withoutPosition={loaderData.withoutPosition}
-        suggestedNumber={loaderData.suggestedNumber}
-        zips={loaderData.zips}
-        filters={filters}
-        map={loaderData.map}
-        center={loaderData.center}
-        created={created}
-        onCreated={onCreated}
-      />
+      {loaderData.kind == null ? (
+        <NothingInBulk canDraw={loaderData.canDraw} />
+      ) : (
+        <TerritoryBatchCreator
+          help={<HelpEntryButton slug="batch-territories" />}
+          key={loaderData.kind}
+          kind={loaderData.kind}
+          kinds={loaderData.kinds}
+          free={loaderData.free}
+          withoutPosition={loaderData.withoutPosition}
+          suggestedNumber={loaderData.suggestedNumber}
+          zips={loaderData.zips}
+          filters={filters}
+          map={loaderData.map}
+          center={loaderData.center}
+          created={created}
+          onCreated={onCreated}
+        />
+      )}
     </div>
+  )
+}
+
+/** Every type is made by zone: there is nothing to make here. */
+function NothingInBulk({ canDraw }: { canDraw: boolean }) {
+  return (
+    <Callout tone="neutral">
+      <span className="flex flex-col items-start gap-2">
+        {m.territory_zone_batch_none()}
+        {canDraw && (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/territories/territory/new">{m.territory_editor_new_heading()}</Link>
+          </Button>
+        )}
+      </span>
+    </Callout>
   )
 }

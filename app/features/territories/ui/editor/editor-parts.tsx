@@ -36,10 +36,12 @@ export function SelectedCard({
       change={draft.get(entrance.id) ?? null}
       pin={pinState(entrance.id, entrance.standing, draft)}
       kind={kind}
-      onAdd={() => change({ kind: 'add', entrance })}
-      onRemove={() => change({ kind: 'remove', entrance })}
-      onTake={() => other != null && change({ kind: 'take', entrance, from: other })}
-      onUndo={() => undo(entrance.id)}
+      actions={{
+        onAdd: () => change({ kind: 'add', entrance }),
+        onRemove: () => change({ kind: 'remove', entrance }),
+        onTake: () => other != null && change({ kind: 'take', entrance, from: other }),
+        onUndo: () => undo(entrance.id),
+      }}
       onClose={close}
     />
   )
@@ -102,8 +104,10 @@ interface EditorSaveBarProps {
   mode: 'new' | 'edit'
   formId: string
   changes: number
-  kind: TerritoryKindKey
-  kept: EditorEntrance[]
+  /** Creating: what the territory will hold. */
+  summary: string
+  /** Nothing can be saved yet: a zone is being drawn, or a new territory holds nothing. */
+  blocked?: boolean
   cancelTo: string
 }
 
@@ -111,13 +115,14 @@ interface EditorSaveBarProps {
  * The save bar: at the bottom of the column on a wide screen, above the tab bar on a phone (so that it stays while
  * the map takes the screen). Editing, it counts the changes; creating, it says what the territory will hold.
  */
-export function EditorSaveBar({ beside, mode, formId, changes, kind, kept, cancelTo }: EditorSaveBarProps) {
+export function EditorSaveBar(props: EditorSaveBarProps) {
+  const { beside, mode, formId, changes, summary, blocked = false, cancelTo } = props
   const editing = mode === 'edit'
   return (
     <SaveBar
       aria-label={m.territory_editor_save_bar()}
       dirty={editing && changes > 0}
-      label={editing ? changesLabel(changes) : contentLabel(kind, kept)}
+      label={editing ? changesLabel(changes) : summary}
       className={cn(
         // At the bottom of the screen: the editor hides the tab bar on a phone.
         'fixed z-30 max-md:inset-x-0 max-md:bottom-0 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:bottom-0',
@@ -129,7 +134,7 @@ export function EditorSaveBar({ beside, mode, formId, changes, kind, kept, cance
       <Button asChild variant="ghost">
         <Link to={cancelTo}>{m.common_cancel()}</Link>
       </Button>
-      <SubmitButton form={formId} disabled={editing && changes === 0}>
+      <SubmitButton form={formId} disabled={blocked || (editing && changes === 0)}>
         {editing ? m.common_save() : m.territories_form_create_submit()}
       </SubmitButton>
     </SaveBar>
@@ -141,7 +146,7 @@ function changesLabel(changes: number): string | undefined {
   return m.territory_editor_changes_count({ count: changes })
 }
 
-function contentLabel(kind: TerritoryKindKey, kept: EditorEntrance[]): string {
+export function contentLabel(kind: TerritoryKindKey, kept: EditorEntrance[]): string {
   if (kept.length === 0) return m.territory_editor_no_entrance()
   return m.territory_editor_new_summary({
     entrances: entrancesCount(kept.length),
@@ -154,7 +159,10 @@ export function emptyText(mode: 'new' | 'edit', hadEntrances: boolean, hasMap: b
   return hasMap ? m.territory_editor_empty_new() : m.territory_editor_empty_search()
 }
 
-/** The zone API's address: the territory's view of the map when editing, its type's when creating. */
+/** On a phone the map fills what is left above the save bar. */
+export const PHONE_MAP = 'h-[calc(100dvh-var(--map-top,16rem)-4.5rem-env(safe-area-inset-bottom))] min-h-72'
+
+/** Where the map asks for the entrances in view: the territory's view of the map when editing, its type's when creating. */
 export function bboxUrl(
   bbox: { swLat: number; swLng: number; neLat: number; neLng: number },
   territoryId: number | null,

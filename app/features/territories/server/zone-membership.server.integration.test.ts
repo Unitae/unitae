@@ -37,7 +37,7 @@ describe('placeEntrancesInZones', () => {
     await withScope(own.congregationId, async tx => {
       await saveTerritoryZone(
         tx,
-        { territoryId: territory.id, zone: WEST, congregationId: own.congregationId, actorId: 1 },
+        { territoryId: territory.id, zone: WEST, congregationId: own.congregationId },
         PHONE_OFF,
       )
       placed = withScope(own.congregationId, async other => {

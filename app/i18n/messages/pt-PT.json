@@ -9067,5 +9067,160 @@
     "territory_campaign_returned_texts": "{territories} · Devolvidos automaticamente: não tem nada a devolver.",
     "email_territory_campaign_returned_preview": "A campanha «{campaign}» terminou…",
     "email_territory_campaign_returned_heading": "A campanha terminou.",
-    "email_territory_campaign_returned_body": "A campanha «{campaign}» terminou. Estes territórios, atribuídos para a campanha, foram devolvidos automaticamente: não tem nada a devolver."
+    "email_territory_campaign_returned_body": "A campanha «{campaign}» terminou. Estes territórios, atribuídos para a campanha, foram devolvidos automaticamente: não tem nada a devolver.",
+    "territory_zone_refused": "Nada foi guardado. {reason}",
+    "territory_zone_overlaps": "A zona sobrepõe-se a {list}. Altere a forma para os separar.",
+    "territory_zone_mode_changed": "A definição deste tipo de território acabou de mudar. Recarregue a página para continuar.",
+    "territory_zone_missing": "Desenhe primeiro a zona do território.",
+    "territory_zone_problem_crosses": "Os limites da zona cruzam-se. Mova um ponto para os separar.",
+    "territory_zone_problem_few_points": "São precisos pelo menos três pontos para formar uma zona.",
+    "territory_zone_problem_many_points": "Uma zona não pode ter mais de {max} pontos.",
+    "territory_zone_problem_no_area": "A zona é demasiado pequena.",
+    "territory_zone_problem_off_map": "Um ponto da zona está fora do mapa.",
+    "territory_zone_heading": "Zona",
+    "territory_zone_to_draw": "por desenhar",
+    "territory_zone_points_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} ponto colocado",
+                "countPlural=*": "{count} pontos colocados"
+            }
+        }
+    ],
+    "territory_zone_intro_list": "Este tipo de território desenha-se agora por zona. Enquanto a zona de {number} não for desenhada, a sua lista de entradas não muda.",
+    "territory_zone_intro_new": "Desenhe a zona no mapa: os edifícios analisados que nela se encontram farão parte do território.",
+    "territory_zone_from_entrances": "Delimitar as suas entradas",
+    "territory_zone_draw": "Desenhar",
+    "territory_zone_reshape": "Alterar a forma",
+    "territory_zone_redraw": "Redesenhar",
+    "territory_zone_finish": "Concluir",
+    "territory_zone_close": "Fechar a zona",
+    "territory_zone_abandon": "Desistir",
+    "territory_zone_undo_point": "Anular o último ponto",
+    "territory_zone_remove_point": "Retirar este ponto",
+    "territory_zone_hint_draw": "Clique no mapa para colocar os pontos. Para fechar a zona, clique no primeiro ou prima Enter. Esc para desistir.",
+    "territory_zone_hint_shape": "Arraste um ponto para o mover, ou um ponto pequeno para acrescentar outro. Clique com o botão direito para o retirar. Perto de uma zona vizinha, cola-se ao limite.",
+    "territory_zone_hint_draw_touch": "Toque no mapa para colocar um ponto.",
+    "territory_zone_hint_shape_touch": "Arraste um ponto para o mover, ou um ponto pequeno para acrescentar outro.",
+    "territory_zone_inside": "Na zona",
+    "territory_zone_inside_empty": "Esta zona ainda não tem edifícios analisados para este tipo de território. Os próximos serão adicionados automaticamente.",
+    "territory_zone_surveyed_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} edifício analisado",
+                "countPlural=*": "{count} edifícios analisados"
+            }
+        }
+    ],
+    "territory_zone_tag_enters": "Adicionada",
+    "territory_zone_legend_in": "Em {number}",
+    "territory_zone_legend_leaves": "Retirada",
+    "territory_zone_legend_none": "Em nenhum território deste tipo",
+    "territory_zone_legend_own": "A sua zona",
+    "territory_zone_legend_neighbour": "Zona vizinha",
+    "territory_zone_no_overlap": "A zona não se sobrepõe a nenhuma outra.",
+    "territory_zone_entering": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Este território ganha uma entrada: {list}.",
+                "countPlural=*": "Este território ganha {count} entradas: {list}."
+            }
+        }
+    ],
+    "territory_zone_taken": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Uma entrada de {from} passa para este território: {list}.",
+                "countPlural=*": "{count} entradas de {from} passam para este território: {list}."
+            }
+        }
+    ],
+    "territory_zone_from_undrawn": "{territory} ainda não tem zona.",
+    "territory_zone_holder_due": "{name} deve devolver {territory} até {date}.",
+    "territory_zone_holder_late": "{name} devia ter devolvido {territory} até {date}.",
+    "territory_zone_holder_unknown": "Não foi possível verificar quem tem {territory}.",
+    "territory_zone_preview_loading": "A procurar as entradas da zona…",
+    "territory_zone_leaving": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Uma entrada não ficará em nenhum território deste tipo: {list}.",
+                "countPlural=*": "{count} entradas não ficarão em nenhum território deste tipo: {list}."
+            }
+        }
+    ],
+    "territory_zone_passes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Uma entrada passa para {territory}: {list}.",
+                "countPlural=*": "{count} entradas passam para {territory}: {list}."
+            }
+        }
+    ],
+    "territory_zone_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{list} e mais {count}",
+                "countPlural=*": "{list} e mais {count}"
+            }
+        }
+    ],
+    "territory_zone_preview_failed": "Não foi possível verificar que entradas mudam.",
+    "territory_zone_drawn": "Zona desenhada",
+    "territory_zone_not_drawn": "Zona por desenhar",
+    "territory_zone_state_enters": "Será adicionada ao território quando guardar",
+    "territory_zone_state_leaves": "Será retirada do território quando guardar",
+    "territory_zone_no_map_new": "É preciso um mapa para desenhar uma zona, e aqui não está disponível.",
+    "territory_zone_no_map_edit": "O mapa não está disponível, por isso a zona não pode ser alterada. Estes são os edifícios do território.",
+    "territory_zone_kind_by_zone": "{kind} · por zona",
+    "territory_zone_map_label": "Mapa do território {number}: a sua zona, as suas entradas e as zonas vizinhas",
+    "territory_zone_map_label_new": "Mapa: a zona do novo território e as zonas vizinhas",
+    "territory_zone_batch_none": "Não há nada para criar em lote: todos os seus territórios se desenham no mapa, um a um.",
+    "territory_zone_unfit": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Uma entrada da zona não pode ficar neste território: {list}. O edifício ainda não foi analisado, ou o acesso não é adequado a este tipo de território.",
+                "countPlural=*": "{count} entradas da zona não podem ficar neste território: {list}. Os edifícios ainda não foram analisados, ou os acessos não são adequados a este tipo de território."
+            }
+        }
+    ]
 }

@@ -9067,5 +9067,160 @@
     "territory_campaign_returned_texts": "{territories} · Returned automatically: you have nothing to hand back.",
     "email_territory_campaign_returned_preview": "The “{campaign}” campaign is over…",
     "email_territory_campaign_returned_heading": "The campaign is over.",
-    "email_territory_campaign_returned_body": "The “{campaign}” campaign is over. These territories, out for it, were returned automatically: you have nothing to hand back."
+    "email_territory_campaign_returned_body": "The “{campaign}” campaign is over. These territories, out for it, were returned automatically: you have nothing to hand back.",
+    "territory_zone_refused": "Nothing was saved. {reason}",
+    "territory_zone_overlaps": "The zone overlaps {list}. Change its shape to separate them.",
+    "territory_zone_mode_changed": "The setting for this type of territory has just changed. Reload the page to continue.",
+    "territory_zone_missing": "Draw the territory’s zone first.",
+    "territory_zone_problem_crosses": "The edges of the zone cross each other. Move a point to untangle them.",
+    "territory_zone_problem_few_points": "It takes at least three points to make a zone.",
+    "territory_zone_problem_many_points": "A zone can’t have more than {max} points.",
+    "territory_zone_problem_no_area": "The zone is too small.",
+    "territory_zone_problem_off_map": "A point of the zone is outside the map.",
+    "territory_zone_heading": "Zone",
+    "territory_zone_to_draw": "to draw",
+    "territory_zone_points_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} point placed",
+                "countPlural=*": "{count} points placed"
+            }
+        }
+    ],
+    "territory_zone_intro_list": "This type of territory is now drawn as a zone. Until you draw the zone of {number}, its list of entrances stays the same.",
+    "territory_zone_intro_new": "Draw the zone on the map: the surveyed buildings inside it will be part of the territory.",
+    "territory_zone_from_entrances": "Draw around its entrances",
+    "territory_zone_draw": "Draw",
+    "territory_zone_reshape": "Edit shape",
+    "territory_zone_redraw": "Redraw",
+    "territory_zone_finish": "Done",
+    "territory_zone_close": "Close the zone",
+    "territory_zone_abandon": "Give up",
+    "territory_zone_undo_point": "Undo the last point",
+    "territory_zone_remove_point": "Remove this point",
+    "territory_zone_hint_draw": "Click the map to place the points. To close the zone, click the first one or press Enter. Esc to give up.",
+    "territory_zone_hint_shape": "Drag a point to move it, or a small point to add one. Right-click to remove it. Near a neighbouring zone, it sticks to the edge.",
+    "territory_zone_hint_draw_touch": "Tap the map to place a point.",
+    "territory_zone_hint_shape_touch": "Drag a point to move it, or a small point to add one.",
+    "territory_zone_inside": "In the zone",
+    "territory_zone_inside_empty": "This zone has no surveyed buildings for this type of territory yet. The next ones will be added automatically.",
+    "territory_zone_surveyed_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} surveyed building",
+                "countPlural=*": "{count} surveyed buildings"
+            }
+        }
+    ],
+    "territory_zone_tag_enters": "Added",
+    "territory_zone_legend_in": "In {number}",
+    "territory_zone_legend_leaves": "Removed",
+    "territory_zone_legend_none": "In no territory of this type",
+    "territory_zone_legend_own": "Its zone",
+    "territory_zone_legend_neighbour": "Neighbouring zone",
+    "territory_zone_no_overlap": "The zone doesn’t overlap any other.",
+    "territory_zone_entering": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "This territory gains one entrance: {list}.",
+                "countPlural=*": "This territory gains {count} entrances: {list}."
+            }
+        }
+    ],
+    "territory_zone_taken": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One entrance of {from} moves to this territory: {list}.",
+                "countPlural=*": "{count} entrances of {from} move to this territory: {list}."
+            }
+        }
+    ],
+    "territory_zone_from_undrawn": "{territory} has no zone yet.",
+    "territory_zone_holder_due": "{name} is due to return {territory} on {date}.",
+    "territory_zone_holder_late": "{name} was due to return {territory} on {date}.",
+    "territory_zone_holder_unknown": "Couldn’t check who has {territory}.",
+    "territory_zone_preview_loading": "Looking for the entrances in the zone…",
+    "territory_zone_leaving": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One entrance will no longer be in any territory of this type: {list}.",
+                "countPlural=*": "{count} entrances will no longer be in any territory of this type: {list}."
+            }
+        }
+    ],
+    "territory_zone_passes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One entrance moves to {territory}: {list}.",
+                "countPlural=*": "{count} entrances move to {territory}: {list}."
+            }
+        }
+    ],
+    "territory_zone_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{list} and {count} more",
+                "countPlural=*": "{list} and {count} more"
+            }
+        }
+    ],
+    "territory_zone_preview_failed": "Couldn’t check which entrances change.",
+    "territory_zone_drawn": "Zone drawn",
+    "territory_zone_not_drawn": "Zone to draw",
+    "territory_zone_state_enters": "Will be added to the territory when you save",
+    "territory_zone_state_leaves": "Will be removed from the territory when you save",
+    "territory_zone_no_map_new": "You need a map to draw a zone, and it isn’t available here.",
+    "territory_zone_no_map_edit": "The map isn’t available, so the zone can’t be changed. These are the territory’s buildings.",
+    "territory_zone_kind_by_zone": "{kind} · by zone",
+    "territory_zone_map_label": "Map of territory {number}: its zone, its entrances and the neighbouring zones",
+    "territory_zone_map_label_new": "Map: the new territory’s zone and the neighbouring zones",
+    "territory_zone_batch_none": "There is nothing to create in bulk: all your territories are drawn on the map, one by one.",
+    "territory_zone_unfit": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One entrance in the zone can’t stay in this territory: {list}. Its building hasn’t been surveyed yet, or its access doesn’t suit this type of territory.",
+                "countPlural=*": "{count} entrances in the zone can’t stay in this territory: {list}. Their building hasn’t been surveyed yet, or their access doesn’t suit this type of territory."
+            }
+        }
+    ]
 }

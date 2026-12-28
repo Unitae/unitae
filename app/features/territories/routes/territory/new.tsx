@@ -10,7 +10,9 @@ import { computeNextTerritoryNumber } from '~/features/territories/server/comput
 import { createTerritory } from '~/features/territories/server/create-territory.server'
 import { getEditorCenter } from '~/features/territories/server/territory-editor.queries'
 import { editorRefusal } from '~/features/territories/server/territory-editor-refusal.server'
-import { type EditorActionData, TerritoryEditor } from '~/features/territories/ui/editor/TerritoryEditor'
+import { getZoning } from '~/features/territories/server/territory-zoning.queries'
+import type { EditorActionData } from '~/features/territories/ui/editor/TerritoryEditor'
+import { NewTerritoryEditor } from '~/features/territories/ui/zone-editor/NewTerritoryEditor'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -52,7 +54,8 @@ export function loader({ context }: Route.LoaderArgs) {
     const numbers: string[] = []
     for (const kind of kinds) numbers.push(await computeNextTerritoryNumber(db, congregationId, kind))
     const suggestions = Object.fromEntries(kinds.map((kind, index) => [kind, numbers[index]]))
-    return { kinds, map, center, suggestions }
+    const zoning = await getZoning(db, congregationId, kinds, null)
+    return { kinds, map, center, suggestions, zoning }
   })
 }
 
@@ -65,21 +68,13 @@ export default function NewTerritoryPage({ loaderData, actionData }: Route.Compo
         help={<HelpEntryButton slug="create-territory" />}
         trail={[{ label: m.sidebar_territories(), to: '/territories' }, { label: m.territory_editor_new_heading() }]}
       />
-      <TerritoryEditor
+      <NewTerritoryEditor
         help={<HelpEntryButton slug="create-territory" />}
-        mode="new"
-        territory={{
-          id: null,
-          number: loaderData.suggestions[TerritoryKindKey.Classical] ?? '',
-          type: TerritoryKindKey.Classical,
-          notes: '',
-        }}
-        suggestions={loaderData.suggestions}
-        saved={[]}
         kinds={loaderData.kinds}
+        suggestions={loaderData.suggestions}
+        zoning={loaderData.zoning}
         map={loaderData.map}
         center={loaderData.center}
-        cancelTo="/territories"
         result={actionData}
       />
     </div>
@@ -95,7 +90,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data<EditorActionData>({ numberError: submission.error?.number?.[0] }, { status: 400 })
   }
 
-  const { number, type, entrances, reassignments } = submission.value
+  const { number, type, entrances, reassignments, zone } = submission.value
   const congregation = context.get(congregationContext)
   const { id: actorId } = context.get(currentAccountContext)
   const session = await getSession(request.headers.get('Cookie'))
@@ -108,8 +103,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       return createTerritory(db, {
         number,
         type,
-        entranceIds: entrances,
-        reassignments,
+        ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
         congregationId: congregation.id,
         actorId,
       })
@@ -121,6 +115,9 @@ export async function action({ request, context }: Route.ActionArgs) {
       return data<EditorActionData>({ numberError: refusal.message }, { status: 409 })
     if (refusal?.kind === 'entrance-taken') {
       return data<EditorActionData>({ formError: refusal.message, taken: refusal.entrances }, { status: 409 })
+    }
+    if (refusal?.kind === 'zone') {
+      return data<EditorActionData>({ formError: refusal.message, overlap: refusal.overlap }, { status: 409 })
     }
     return handleAppError(error, session, '/territories/territory/new')
   }

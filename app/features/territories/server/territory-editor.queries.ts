@@ -61,6 +61,9 @@ export function editorEntrance(row: EntranceRow): EditorEntrance | null {
     liberals: row.liberals ?? 0,
     shopKind: row.shopKind,
     buildingId: first.id,
+    surveyedBuildingIds: row.buildings
+      .filter(building => building.prospectionDate != null)
+      .map(building => building.id),
     prospectionDate: first.prospectionDate?.toISOString() ?? null,
     access: row.access,
     accesses: row.accesses,

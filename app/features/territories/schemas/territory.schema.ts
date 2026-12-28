@@ -1,6 +1,18 @@
 import { z } from 'zod'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { ZonePoint } from '~/features/territories/model/territory-zone'
+import { ZONE_UNCHANGED } from '~/features/territories/model/zone-drawing'
 import * as m from '~/i18n/paraglide/messages'
+
+const zoneSchema = z.array(z.object({ lat: z.number(), lng: z.number() }))
+
+function parseZone(value: string): ZonePoint[] {
+  try {
+    return zoneSchema.safeParse(JSON.parse(value)).data ?? []
+  } catch {
+    return []
+  }
+}
 
 const numberField = z
   .string({ error: () => m.territory_editor_number_required() })
@@ -30,11 +42,21 @@ const reassignmentsField = z
   .optional()
   .default([])
 
+/**
+ * The corners of a drawn zone, as JSON, or `ZONE_UNCHANGED` (`null`). The field is there only where the type is made by
+ * zone. What can't be read is no zone at all, and is refused as such (`zoneProblem`).
+ */
+const zoneField = z
+  .string()
+  .transform((value): ZonePoint[] | null => (value === ZONE_UNCHANGED ? null : parseZone(value)))
+  .optional()
+
 export const createTerritorySchema = z.object({
   number: numberField,
   type: z.enum(TerritoryKindKey),
   entrances: entrancesField,
   reassignments: reassignmentsField,
+  zone: zoneField,
 })
 
 export const updateTerritorySchema = z.object({
@@ -42,6 +64,7 @@ export const updateTerritorySchema = z.object({
   number: numberField.optional(),
   entrances: entrancesField,
   reassignments: reassignmentsField,
+  zone: zoneField,
   notes: z.string().optional().default(''),
 })
 

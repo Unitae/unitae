@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { formatLocalDate } from '~/shared/utils/date.server'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -29,6 +30,8 @@ let commerceTerritoryId: number
 let otherCongTerritoryId: number
 
 const { getTerritoryContent } = await import('./territory-content.queries')
+
+const DUE = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
 beforeAll(async () => {
   const cong = await testDb.congregation.create({
@@ -90,7 +93,7 @@ beforeAll(async () => {
       data: {
         publisherId: holder.id,
         territoryId: classicalTerritoryId,
-        lateDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        lateDate: DUE,
         congregationId: congId,
       },
     })
@@ -195,7 +198,12 @@ describe('getTerritoryContent', () => {
     const result = await withScope(congId, tx =>
       getTerritoryContent(tx as never, classicalTerritoryId, congId, { withHolder: true }),
     )
-    expect(result?.holder).toEqual({ firstname: 'Pascal', lastname: 'Durand', anonymized: false })
+    expect(result?.holder).toEqual({
+      firstname: 'Pascal',
+      lastname: 'Durand',
+      anonymized: false,
+      due: formatLocalDate(DUE),
+    })
   })
 
   it('leaves the holder out unless asked: it is attribution data', async () => {

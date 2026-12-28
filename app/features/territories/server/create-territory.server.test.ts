@@ -4,6 +4,8 @@ import { ConflictError } from '~/shared/errors/app-error.server'
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
+    $executeRaw: vi.fn(),
+    territoryKind: { findMany: vi.fn() },
     territory: { create: vi.fn(), update: vi.fn(), findFirst: vi.fn() },
     buildingEntrance: { findMany: vi.fn() },
   },
@@ -17,6 +19,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.territory.findFirst).mockResolvedValue(null)
   vi.mocked(db.buildingEntrance.findMany).mockResolvedValue([])
+  vi.mocked(db.territoryKind.findMany).mockResolvedValue([])
 })
 
 describe('createTerritory', () => {

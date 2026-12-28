@@ -13,6 +13,8 @@ export interface EditorEntrance {
   /** The first building: where « Bâtiment » leads. */
   buildingId: number
   prospectionDate: string | null
+  /** Its active buildings that were surveyed, to count them; two entrances can share one. */
+  surveyedBuildingIds?: number[]
   /** How to get in, for the entrance card: the main way in, the others, and what they allow. */
   access?: number | null
   accesses?: { type: number }[]
