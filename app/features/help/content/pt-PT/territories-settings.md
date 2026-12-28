@@ -28,5 +28,6 @@ Para cada tipo, escolha as funções que o podem receber. Se não escolher nenhu
 
 ## Apresentação
 
-- **Mapa em Os meus territórios**: os publicadores veem as entradas do seu território num mapa. A instância precisa de ter um mapa-base.
+- **Mostrar o mapa em Os meus territórios para os territórios baseados em endereços**: os publicadores veem num mapa as entradas do seu território. É necessário que a instância tenha um mapa-base. Um território baseado numa zona mostra sempre o seu mapa.
+- **Mostrar a lista de endereços em Os meus territórios para os territórios baseados em zonas**: além do mapa, os publicadores podem consultar a lista de endereços da sua zona. Se o mapa não estiver disponível, a lista é sempre apresentada.
 - **Acessibilidade (mobilidade reduzida)**: nas listas e na página de um território de casa em casa, identifica as entradas acessíveis a pessoas com mobilidade reduzida.

@@ -14,6 +14,7 @@ export interface TerritorySettingsUpdate {
   prospectionValidity: number
   phoneActive: boolean
   mapTabActive: boolean
+  zoneListActive: boolean
   pmrActive: boolean
   /** In days, per kind of attribution. */
   durations: { default: number; commerce: number; phone: number }
@@ -41,6 +42,7 @@ export async function updateTerritorySettings(
   await set(TerritorySettingKey.TerritoryTypePhoneActive, String(input.phoneActive))
   if (input.phoneActive !== phoneWasActive) await followPhoneTypeSwitch(db, { congregationId, actorId })
   await set(TerritorySettingKey.MapTabActive, String(input.mapTabActive))
+  await set(TerritorySettingKey.ZoneListActive, String(input.zoneListActive))
   await set(TerritorySettingKey.PmrActive, String(input.pmrActive))
   await set(TerritorySettingKey.AttributionDefaultDurationDays, String(input.durations.default))
   await set(TerritorySettingKey.AttributionCommerceDurationDays, String(input.durations.commerce))
@@ -61,6 +63,7 @@ export async function updateTerritorySettings(
       durations: input.durations,
       phoneActive: input.phoneActive,
       mapTabActive: input.mapTabActive,
+      zoneListActive: input.zoneListActive,
       pmrActive: input.pmrActive,
     },
   })

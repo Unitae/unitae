@@ -25,6 +25,8 @@ interface HolderTerritoryBodyProps {
   /** Below xl one of them at a time, as the page's « Liste / Carte » switch says. */
   view: HolderView
   onViewChange: (view: HolderView) => void
+  /** False leaves the map alone on the page, at any width; without a map the list shows whatever this says. */
+  listShown?: boolean
   /** In place of the entrances when there are none: a zone with nothing surveyed in it yet. */
   whenEmpty?: string
   /** Above the entrances, in the list's column: the territory's page puts its attribution there. */
@@ -46,6 +48,7 @@ export function HolderTerritoryBody({
   map,
   view,
   onViewChange,
+  listShown = true,
   whenEmpty,
   before,
   after,
@@ -115,9 +118,12 @@ export function HolderTerritoryBody({
   }
 
   return (
-    <div data-sticky-content="" className="grid items-start gap-6 xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
-      {column != null && <div className={cn(view === 'map' && 'max-xl:hidden')}>{column}</div>}
-      <div className={cn('xl:sticky xl:top-6', view === 'list' && 'max-xl:hidden')}>
+    <div
+      data-sticky-content=""
+      className={cn('grid items-start gap-6', listShown && 'xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]')}
+    >
+      {listShown && column != null && <div className={cn(view === 'map' && 'max-xl:hidden')}>{column}</div>}
+      <div className={cn('xl:sticky xl:top-6', listShown && view === 'list' && 'max-xl:hidden')}>
         <HolderTerritoryMap
           tiles={map.tiles}
           area={map.area}
@@ -131,7 +137,7 @@ export function HolderTerritoryBody({
           onHover={setHoveredId}
           onSelect={setSelectedId}
           onClose={close}
-          onShowInList={showInList}
+          onShowInList={listShown ? showInList : undefined}
           fillScreen={sideBySide === false && view === 'map'}
         />
       </div>

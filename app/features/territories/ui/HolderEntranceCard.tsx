@@ -11,7 +11,8 @@ interface HolderEntranceCardProps {
   territoryType: string
   showPhone: boolean
   onClose: () => void
-  onShowInList: () => void
+  /** Leads to the entrance's row; left out where the page has no list. */
+  onShowInList?: () => void
 }
 
 /**
@@ -40,9 +41,16 @@ export function HolderEntranceCard({
     >
       {lead !== '' && <span>{lead}</span>}
       {entrance.notes !== '' && <EntranceNote notes={entrance.notes} />}
-      <Button variant="outline" size="sm" className="self-start max-xl:h-11 max-xl:self-stretch" onClick={onShowInList}>
-        {m.my_territories_show_in_list()}
-      </Button>
+      {onShowInList != null && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start max-xl:h-11 max-xl:self-stretch"
+          onClick={onShowInList}
+        >
+          {m.my_territories_show_in_list()}
+        </Button>
+      )}
     </MapCard>
   )
 }

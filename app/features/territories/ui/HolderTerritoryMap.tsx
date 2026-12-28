@@ -39,12 +39,13 @@ interface HolderTerritoryMapProps {
   onHover: (id: number | null) => void
   onSelect: (id: number) => void
   onClose: () => void
-  onShowInList: (id: number) => void
+  /** Leads to an entrance's row; left out where the page has no list. */
+  onShowInList?: (id: number) => void
   /** The map alone on a phone's screen: as tall as what is left, moved with one finger. */
   fillScreen: boolean
 }
 
-/** The territory's buildings on a map, each pin carrying the number the list shows, linked to the list. */
+/** The territory's buildings on a map, each pin carrying its number, linked to the list when the page has one. */
 export function HolderTerritoryMap({
   tiles,
   area,
@@ -111,7 +112,7 @@ export function HolderTerritoryMap({
         </Suspense>
       )}
 
-      {pins.length > 0 && <MapCaption>{m.my_territories_map_caption()}</MapCaption>}
+      {pins.length > 0 && onShowInList != null && <MapCaption>{m.my_territories_map_caption()}</MapCaption>}
       {state === 'loading' && <MapStatus tone="loading">{m.my_territories_map_loading()}</MapStatus>}
       {state === 'failed' && (
         <MapStatus
@@ -140,7 +141,7 @@ export function HolderTerritoryMap({
             territoryType={territoryType}
             showPhone={showPhone}
             onClose={onClose}
-            onShowInList={() => onShowInList(selected.id)}
+            onShowInList={onShowInList == null ? undefined : () => onShowInList(selected.id)}
           />
         )}
       </div>

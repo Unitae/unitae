@@ -28,5 +28,6 @@ For each kind, the roles that may receive it. With no role chosen, any publisher
 
 ## Display
 
-- **Map in My territories**: publishers see the entrances of their territory on a map. This needs a base map on the instance.
+- **Show the map in My territories for territories based on addresses**: publishers see the entrances of their territory on a map. This needs a base map on the instance. A territory based on a zone always shows its map.
+- **Show the list of addresses in My territories for territories based on zones**: besides the map, publishers can read the list of addresses in their zone. If the map isn’t available, the list is always shown.
 - **Accessibility (reduced mobility)**: shows, in lists and on the page of a house-to-house territory, the entrances accessible to people with reduced mobility.

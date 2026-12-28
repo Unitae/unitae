@@ -28,5 +28,6 @@ Pour chaque type, les rôles qui peuvent le recevoir. Sans rôle choisi, tout pr
 
 ## Affichage
 
-- **Carte dans Mes territoires** : le proclamateur voit les entrées de son territoire sur une carte. Cela demande un fond de carte sur l’instance.
+- **Afficher la carte dans Mes territoires pour les territoires basés sur les adresses** : le proclamateur voit sur une carte les entrées de son territoire. Il faut un fond de carte sur l’instance. Un territoire basé sur une zone montre toujours sa carte.
+- **Afficher la liste des adresses dans Mes territoires pour les territoires basés sur les zones** : en plus de la carte, le proclamateur peut consulter la liste des adresses de sa zone. Si la carte n’est pas disponible, la liste s’affiche toujours.
 - **Accessibilité (PMR)** : montre, dans les listes et sur la page d’un territoire porte-à-porte, les entrées accessibles aux personnes à mobilité réduite.
