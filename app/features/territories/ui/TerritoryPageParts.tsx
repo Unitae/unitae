@@ -6,12 +6,13 @@ import type { AttributionState } from '~/features/territories/model/attribution-
 import type { PmrStatus } from '~/features/territories/model/pmr-status'
 import type { Availability } from '~/features/territories/model/territory-availability'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import type { TerritoryHistoryEntry } from '~/features/territories/server/territory-page.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 
 import { availabilityLabel, dueText, holderName, STATE_TONE } from './attribution-labels'
-import { territoryKindLabel, territoryQuantityLabel } from './my-territory-labels'
+import { territoryExtentLabel, territoryKindLabel, territoryQuantityLabel } from './my-territory-labels'
 
 /** « En retard depuis le 13 sept. · chez Valérie RICHARD », or whether it can go out. */
 export function TerritoryStandingStatus({
@@ -40,7 +41,7 @@ export function TerritoryFacts({
   attributed,
 }: {
   type: TerritoryKindKey
-  totals: { homes: number; phones: number; entrances: number; streets: number }
+  totals: TerritoryQuantity & { streets: number }
   pmr: PmrStatus | null
   /** How many times it was attributed; 0 says nothing. */
   attributed: number
@@ -48,7 +49,9 @@ export function TerritoryFacts({
   const facts = [
     territoryKindLabel(type),
     territoryQuantityLabel(type, totals),
-    `${m.territory_page_count_entrances({ count: totals.entrances })} · ${m.territory_page_count_streets({ count: totals.streets })}`,
+    totals.buildings != null
+      ? territoryExtentLabel(totals)
+      : `${m.territory_page_count_entrances({ count: totals.entrances })} · ${m.territory_page_count_streets({ count: totals.streets })}`,
     pmr === 'full' ? m.attributions_assign_pmr() : pmr === 'partial' ? m.attributions_assign_pmr_partial() : null,
     attributed > 0 ? m.territory_page_attributed_times({ count: attributed }) : null,
   ].filter((fact): fact is string => fact != null)
@@ -59,6 +62,11 @@ export function TerritoryFacts({
       ))}
     </span>
   )
+}
+
+/** In place of the map of a territory made by zone, when the instance has no base map any more. */
+export function ZoneMapMissing() {
+  return <p className="mb-4 text-muted-foreground text-sm">{m.territory_zone_no_map_view()}</p>
 }
 
 /** The previous or next territory of the same kind, in the top bar. */

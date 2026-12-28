@@ -5,11 +5,19 @@ import { redirect } from 'react-router'
 
 import { groupByStreet, toHolderEntrance } from '~/features/territories/model/holder-territory'
 import { loanStatus } from '~/features/territories/model/loan-status'
+import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { getBaseMap } from '~/features/territories/server/base-map.server'
 import { getUserTerritoryDetail } from '~/features/territories/server/my-territories.server'
+import { readZoneState } from '~/features/territories/server/zones-in-use.queries'
 import { HolderTerritoryFacts, LoanStatus } from '~/features/territories/ui/HolderLoan'
 import { HolderTerritoryBody, type HolderView } from '~/features/territories/ui/HolderTerritoryBody'
+import {
+  territoryExtentLabel,
+  territoryKindLabel,
+  territoryQuantityLabel,
+} from '~/features/territories/ui/my-territory-labels'
+import { ZoneMapMissing } from '~/features/territories/ui/TerritoryPageParts'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { congregationContext, currentAccountContext, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -34,7 +42,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
   const territoryId = requireParamId(params.territoryId, '/me/territories')
   const memberId = currentUser.member?.id ?? null
 
-  return withScopeFromContext(context, async db => {
+  return withScopeFromContext(context, async (db, congregationId) => {
     const attribution = memberId == null ? null : await getUserTerritoryDetail(db, memberId, territoryId)
     if (attribution == null) throw redirect('/me/territories')
 
@@ -46,10 +54,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
       currentUser.congregationId,
     )
     const mapTabActive = await getBoolSetting(db, TerritorySettingKey.MapTabActive, currentUser.congregationId)
-    // The map needs the congregation's choice, a base map on the instance and one building placed on it: without
-    // them there is nothing to show, and the list keeps the whole width.
+    const made = await readZoneState(db, congregationId, attribution.territory)
+    const zone = made.by === 'zone' ? made.zone : null
+    // A territory made by zone is its map: it shows whenever the instance has a base map. For a list, the map also
+    // needs the congregation's choice and one building placed on it; without them the list keeps the whole width.
     const placed = entrances.some(entrance => entrance.points.length > 0)
-    const holderMap = mapTabActive && placed ? await getBaseMap(db, currentUser.congregationId) : null
+    const holderMap = zone != null || (mapTabActive && placed) ? await getBaseMap(db, currentUser.congregationId) : null
 
     return {
       territory: {
@@ -60,6 +70,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       streets: groupByStreet(entrances, locale),
       totals: {
         entrances: entrances.length,
+        buildings: zone != null ? countSurveyedBuildings(attribution.territory.entrances) : null,
         // An entrance without a household count still has its phone numbers to call.
         homes: entrances.reduce((sum, entrance) => sum + (entrance.homes || entrance.phones), 0),
         phones: entrances.reduce((sum, entrance) => sum + entrance.phones, 0),
@@ -74,35 +85,54 @@ export function loader({ params, context }: Route.LoaderArgs) {
       },
       showPhone: phoneTypeActive ?? false,
       map: holderMap,
+      zone,
       timeZone: timezone,
     }
   })
 }
 
 export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
-  const { territory, streets, totals, attribution, showPhone, map, timeZone } = loaderData
-  const [view, setView] = useState<HolderView>('list')
+  const { territory, streets, totals, attribution, showPhone, map, zone, timeZone } = loaderData
+  // By zone, the territory is its map: on a phone the page opens on it, the list one tap away.
+  const [view, setView] = useState<HolderView>(zone != null && map != null ? 'map' : 'list')
+  const views = [
+    { value: 'list' as const, label: m.my_territories_view_list() },
+    { value: 'map' as const, label: m.my_territories_tab_map() },
+  ]
 
   return (
     <div className={cn('flex flex-col', map != null ? 'max-w-6xl' : 'max-w-4xl')}>
       <PageHeader
         // On a phone the map gets the screen: no icon tile above it.
-        icon={view === 'map' ? undefined : MapPin}
+        icon={MapPin}
+        iconClassName={view === 'map' ? 'max-xl:hidden' : undefined}
         // « Territoire T01 », as on the manager's page; the printed document keeps its « nº ».
         title={m.territories_view_title({ number: territory.number })}
         titleBadge={<LoanStatus loan={attribution} timeZone={timeZone} form="long" relative="inline" />}
         meta={
-          // The map alone on a phone leaves the header to the title and the due date.
-          <div className={cn('contents', view === 'map' && 'max-xl:hidden')}>
-            <HolderTerritoryFacts
-              type={territory.type}
-              totals={totals}
-              loan={attribution}
-              campaignName={attribution.campaignName}
-              byPhone={attribution.byPhone}
-              timeZone={timeZone}
-            />
-          </div>
+          // The map alone on a phone leaves the header to the title and the due date; by zone, where the page opens
+          // on the map, one line says what is in it.
+          <>
+            {zone != null && view === 'map' && (
+              <span className="tabular-nums xl:hidden">
+                {[
+                  territoryKindLabel(territory.type),
+                  territoryQuantityLabel(territory.type, totals),
+                  territoryExtentLabel(totals),
+                ].join(' · ')}
+              </span>
+            )}
+            <div className={cn('contents', view === 'map' && 'max-xl:hidden')}>
+              <HolderTerritoryFacts
+                type={territory.type}
+                totals={totals}
+                loan={attribution}
+                campaignName={attribution.campaignName}
+                byPhone={attribution.byPhone}
+                timeZone={timeZone}
+              />
+            </div>
+          </>
         }
         breadcrumbs={[{ label: m.sidebar_my_territories(), to: '/me/territories' }, { label: territory.number }]}
         // The PDF: a labelled button from the tablet up, an icon on the trail's row on a phone.
@@ -127,10 +157,7 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
             <div className="max-md:w-full xl:hidden">
               <SegmentedControl
                 className="max-md:w-full"
-                options={[
-                  { value: 'list' as const, label: m.my_territories_view_list() },
-                  { value: 'map' as const, label: m.my_territories_tab_map() },
-                ]}
+                options={zone != null ? [...views].reverse() : views}
                 value={view}
                 onValueChange={setView}
                 aria-label={m.my_territories_view_label()}
@@ -140,13 +167,15 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
         }
       />
 
+      {zone != null && map == null && <ZoneMapMissing />}
       <HolderTerritoryBody
         streets={streets}
         territoryType={territory.type}
         showPhone={showPhone}
-        map={map == null ? null : { ...map, number: territory.number }}
+        map={map == null ? null : { ...map, number: territory.number, zone }}
         view={view}
         onViewChange={setView}
+        whenEmpty={zone != null ? m.territory_zone_inside_empty() : undefined}
       />
     </div>
   )

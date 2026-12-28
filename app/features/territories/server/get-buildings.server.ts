@@ -2,7 +2,9 @@ import type { Prisma } from '~/database/generated/client'
 
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-const include = { entrances: { include: { buildings: true, territories: true } } } satisfies Prisma.BuildingInclude
+const include = {
+  entrances: { include: { buildings: true, territories: { omit: { zone: true } } } },
+} satisfies Prisma.BuildingInclude
 
 /** The active buildings of a street, with their entrances and the territories those belong to. */
 export async function getBuildings(

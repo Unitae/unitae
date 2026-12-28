@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router'
 
 import { pmrStatusLabels } from '~/features/territories/model/pmr-status'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import type { TerritorySort, TerritoryView } from '~/features/territories/model/territory-list'
+import { type TerritorySort, type TerritoryView, ZONE_TO_DRAW } from '~/features/territories/model/territory-list'
 import * as m from '~/i18n/paraglide/messages'
 import { FilterChipBar } from '~/shared/ui/filters/FilterChipBar'
 import { FiltersPopover } from '~/shared/ui/filters/FiltersPopover'
@@ -20,13 +20,15 @@ interface TerritoryToolbarProps {
   sort: TerritorySort
   proximity: boolean
   pmrActive: boolean
+  /** A type is made by zone: the list can keep the territories whose zone is still to draw. */
+  byZone: boolean
   /** The views and the « Dernière attribution » order read the attributions: a right of its own. */
   canViewAttributions: boolean
 }
 
 /** Search, the quick views, « Filtres » (kind, PMR access) and the order on one row; the active filters below. */
 export function TerritoryToolbar(props: TerritoryToolbarProps) {
-  const { view, counts, onView, sort, proximity, pmrActive, canViewAttributions } = props
+  const { view, counts, onView, sort, proximity, pmrActive, byZone, canViewAttributions } = props
   const [params] = useSearchParams()
   const fields: FilterField[] = [
     {
@@ -47,6 +49,16 @@ export function TerritoryToolbar(props: TerritoryToolbarProps) {
               { value: 'partial', label: m.attributions_assign_pmr_partial() },
               { value: 'not', label: pmrStatusLabels().not },
             ],
+          },
+        ]
+      : []),
+    ...(byZone
+      ? [
+          {
+            param: 'zone',
+            label: m.territory_zone_heading(),
+            allLabel: m.territories_filter_zone_all(),
+            options: [{ value: ZONE_TO_DRAW, label: m.territories_filter_zone_to_draw() }],
           },
         ]
       : []),

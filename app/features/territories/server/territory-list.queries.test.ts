@@ -59,7 +59,7 @@ describe('listTerritoryRows', () => {
       id: 1,
       number: 'T01',
       type: 'Classical',
-      quantity: { homes: 150, phones: 4, entrances: 2 },
+      quantity: { homes: 150, phones: 4, entrances: 2, buildings: null },
       pmr: 'partial',
       hasHistory: true,
       holder: {

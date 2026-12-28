@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closeZone, zoneContains, zoneProblem, zonesOverlap } from './territory-zone'
+import { closeZone, distanceToZone, zoneContains, zoneProblem, zonesOverlap } from './territory-zone'
 
 // Metres east and north of a point of Lyon, so that the shapes read as sizes on the ground.
 const at = (east: number, north: number) => ({ lat: 45.76 + north / 111_320, lng: 4.84 + east / 77_660 })
@@ -12,6 +12,15 @@ const startingAnywhere = (...corners: [number, number][]) =>
   corners.map((_, start) => shape(...corners.slice(start), ...corners.slice(0, start)))
 
 const square = rectangle(0, 0, 100, 100)
+
+describe('distanceToZone', () => {
+  it('is nothing inside or on the edge, else the way to the nearest side', () => {
+    expect(distanceToZone(square, at(50, 50))).toBe(0)
+    expect(distanceToZone(square, at(100, 50))).toBe(0)
+    expect(distanceToZone(square, at(130, 50))).toBeCloseTo(30, 1)
+    expect(distanceToZone(square, at(130, 140))).toBeCloseTo(50, 1)
+  })
+})
 
 describe('closeZone', () => {
   it('repeats the first point at the end', () => {

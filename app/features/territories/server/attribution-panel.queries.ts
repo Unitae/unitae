@@ -1,7 +1,10 @@
+import type { Prisma } from '~/database/generated/client'
 import { type AttributionState, attributionState } from '~/features/territories/model/attribution-list'
 import { restDaysAfter } from '~/features/territories/model/resting-periods'
+import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 
@@ -9,6 +12,7 @@ import { findAttributablePublishers } from './attributable-publishers.queries'
 import { resolveDurationDays } from './attribution-duration.queries'
 import { campaignOf, holderOf } from './attribution-list.queries'
 import { getActiveCampaign } from './campaign.queries'
+import { readZoneState } from './zones-in-use.queries'
 
 // The side panel of the attributions page: one attribution to change, or a territory to attribute. Days travel as
 // `YYYY-MM-DD` in the convention they were saved with (server-local, see `parseLocalDate`).
@@ -26,22 +30,29 @@ export interface PanelTerritory {
   id: number
   number: string
   type: TerritoryKindKey
-  quantity: { homes: number; phones: number; entrances: number }
+  quantity: TerritoryQuantity
 }
 
 const territorySelect = {
   id: true,
   number: true,
   type: true,
-  entrances: { select: { homes: true, phones: true } },
+  zone: true,
+  entrances: {
+    select: {
+      homes: true,
+      phones: true,
+      buildings: { where: { active: true }, select: { id: true, prospectionDate: true } },
+    },
+  },
 } as const
 
-function panelTerritory(territory: {
-  id: number
-  number: string
-  type: string
-  entrances: { homes: number | null; phones: number | null }[]
-}): PanelTerritory {
+async function panelTerritory(
+  db: TransactionClient,
+  congregationId: number,
+  territory: Prisma.TerritoryGetPayload<{ select: typeof territorySelect }>,
+): Promise<PanelTerritory> {
+  const made = territory.zone == null ? null : await readZoneState(db, congregationId, territory)
   return {
     id: territory.id,
     number: territory.number,
@@ -50,6 +61,7 @@ function panelTerritory(territory: {
       homes: territory.entrances.reduce((sum, entrance) => sum + (entrance.homes ?? 0), 0),
       phones: territory.entrances.reduce((sum, entrance) => sum + (entrance.phones ?? 0), 0),
       entrances: territory.entrances.length,
+      buildings: made?.by === 'zone' ? countSurveyedBuildings(territory.entrances) : null,
     },
   }
 }
@@ -172,7 +184,7 @@ export async function getAttributionPanel(
         campaignRestDays: row.campaign?.restPeriodDays ?? null,
       }),
     },
-    territory: panelTerritory(row.territory),
+    territory: await panelTerritory(db, congregationId, row.territory),
     publisher,
     people,
   }
@@ -224,7 +236,7 @@ export async function getAssignPanel(
   const anonymized = last?.publisher.anonymizedAt != null
 
   return {
-    territory: panelTerritory(territory),
+    territory: await panelTerritory(db, congregationId, territory),
     last:
       last == null
         ? null

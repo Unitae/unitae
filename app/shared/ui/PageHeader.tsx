@@ -17,6 +17,8 @@ interface PageHeaderProps {
   backTo?: string
   /** What the page is about, drawn in a quiet tile before the title (a building, a group…). */
   icon?: LucideIcon
+  /** On the icon's tile, e.g. to hide it where a map needs the room. */
+  iconClassName?: string
   /** In place of the icon's tile, before the title: the day of a meeting as a date chip. */
   leading?: React.ReactNode
   /** A line of facts under the subtitle, e.g. « Territoire 14 · 14 foyers · 3 entrées ». */
@@ -35,6 +37,7 @@ export function PageHeader({
   subtitle,
   breadcrumbs,
   icon: Icon,
+  iconClassName,
   leading,
   meta,
   controls,
@@ -49,7 +52,12 @@ export function PageHeader({
     >
       {leading}
       {Icon && leading == null && (
-        <span className="grid size-11 shrink-0 place-content-center rounded-lg border border-border bg-sidebar">
+        <span
+          className={cn(
+            'grid size-11 shrink-0 place-content-center rounded-lg border border-border bg-sidebar',
+            iconClassName,
+          )}
+        >
           <Icon className="size-5 text-faint" aria-hidden="true" />
         </span>
       )}

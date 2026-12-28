@@ -9222,5 +9222,35 @@
                 "countPlural=*": "{count} entrées de la zone ne peuvent pas rester sur ce territoire : {list}. Leur bâtiment n’est pas encore prospecté, ou leur accès ne convient pas à ce type de territoire."
             }
         }
-    ]
+    ],
+    "territories_zones_to_draw": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "La zone d’un territoire reste à dessiner. En attendant, il garde sa liste d’entrées.",
+                "countPlural=*": "Les zones de {count} territoires restent à dessiner. En attendant, ils gardent leur liste d’entrées."
+            }
+        }
+    ],
+    "territories_zones_to_draw_see": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Voir ce territoire",
+                "countPlural=*": "Voir ces territoires"
+            }
+        }
+    ],
+    "territories_filter_zone_all": "Tous les territoires",
+    "territories_filter_zone_to_draw": "À dessiner",
+    "territory_zone_draw_it": "Dessiner sa zone",
+    "territory_zone_no_map_view": "La carte n’est pas disponible pour le moment. Voici les bâtiments de la zone."
 }

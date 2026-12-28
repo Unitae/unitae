@@ -13,6 +13,7 @@ export async function getTerritoriesExportData(db: TransactionClient, congregati
 
   return await db.territory.findMany({
     where: { congregationId },
+    omit: { zone: true },
     include: {
       attributions: {
         orderBy: { startDate: 'desc' },

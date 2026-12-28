@@ -93,6 +93,13 @@ export function zoneContains(zone: ZonePoint[], point: ZonePoint): boolean {
   return cutsAt(here[1], segments).filter(x => x > here[0]).length % 2 === 1
 }
 
+/** How far a place lies from a zone, in metres: 0 inside. */
+export function distanceToZone(zone: ZonePoint[], place: ZonePoint): number {
+  if (zoneContains(zone, place)) return 0
+  const project = plan(place)
+  return distanceToEdge(project(place), sides(zone, project))
+}
+
 const turn = ([ax, ay]: Point, [bx, by]: Point, [cx, cy]: Point) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
 
 function crossing([a, b]: Segment, [c, d]: Segment): Point | null {

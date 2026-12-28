@@ -16,6 +16,7 @@ import { listOpenAttributions } from '~/features/territories/server/attribution-
 import { listCampaigns } from '~/features/territories/server/campaign.queries'
 import { resolveSearchPlace } from '~/features/territories/server/search-place.server'
 import { getCurrentTheocraticYear } from '~/features/territories/server/theocratic-year.server'
+import { listZonesInUse, territoriesAround } from '~/features/territories/server/zones-in-use.queries'
 import {
   type DialogAttribution,
   PANEL_ROUTE,
@@ -68,10 +69,12 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const phoneTypeActive = await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId)
     const groups = await getGroups(db, congregationId)
     const campaigns = await listCampaigns(db, congregationId)
+    const zones = await listZonesInUse(db, congregationId)
     const rows = await listOpenAttributions(db, congregationId, {
-      where: computeFilters(url.searchParams),
+      where: computeFilters(url.searchParams, { around: territoriesAround(zones, place.origin) }),
       today,
       origin: place.origin ?? undefined,
+      zones,
     })
 
     return {

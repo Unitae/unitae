@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
 import type { HolderEntrance, StreetGroup } from '~/features/territories/model/holder-territory'
+import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { entranceRowId, HolderEntranceList } from '~/features/territories/ui/HolderEntranceList'
 import { HolderTerritoryMap } from '~/features/territories/ui/HolderTerritoryMap'
 import { useMediaQuery } from '~/shared/ui/hooks/use-media-query'
@@ -16,11 +17,16 @@ interface HolderTerritoryBodyProps {
   streets: StreetGroup[]
   territoryType: string
   showPhone: boolean
-  /** The base map's tiles and area, and the territory's number; null when there is no map to show. */
-  map: { tiles: string; area: Bbox; number: string } | null
+  /**
+   * The base map's tiles and area, the territory's number, and its zone when it is made by zone; null when there is no
+   * map to show.
+   */
+  map: { tiles: string; area: Bbox; number: string; zone: ZonePoint[] | null } | null
   /** Below xl one of them at a time, as the page's « Liste / Carte » switch says. */
   view: HolderView
   onViewChange: (view: HolderView) => void
+  /** In place of the entrances when there are none: a zone with nothing surveyed in it yet. */
+  whenEmpty?: string
   /** Above the entrances, in the list's column: the territory's page puts its attribution there. */
   before?: ReactNode
   /** Under the entrances, in the list's column: the history and the notes on the territory's page. */
@@ -40,6 +46,7 @@ export function HolderTerritoryBody({
   map,
   view,
   onViewChange,
+  whenEmpty,
   before,
   after,
   entranceAction,
@@ -85,6 +92,8 @@ export function HolderTerritoryBody({
         focus={map == null ? undefined : { hoveredId, selectedId, onHover: setHoveredId, onSelect: selectFromList }}
         entranceAction={entranceAction}
       />
+    ) : whenEmpty != null ? (
+      <p className="rounded-lg border border-border bg-card px-4 py-5 text-muted-foreground text-sm">{whenEmpty}</p>
     ) : null
   const column =
     before != null || after != null ? (
@@ -113,6 +122,7 @@ export function HolderTerritoryBody({
           tiles={map.tiles}
           area={map.area}
           number={map.number}
+          zone={map.zone}
           entrances={entrances}
           territoryType={territoryType}
           showPhone={showPhone}

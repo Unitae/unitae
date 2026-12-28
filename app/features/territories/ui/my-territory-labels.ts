@@ -1,6 +1,7 @@
 import type { StatusTone } from '@unitae/ui'
 import type { TerritoryStatus } from '~/features/territories/model/loan-status'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { formatEventDate } from '~/shared/utils/event-time'
@@ -59,6 +60,19 @@ export function territoryEntrancesLabel(type: string, entrances: number): string
   if (type !== TerritoryKindKey.Classical && type !== TerritoryKindKey.Univ) return null
   if (entrances === 0) return null
   return m.territories_content_entrances({ count: entrances })
+}
+
+/** What its size is measured in beside what there is to visit: its surveyed buildings by zone, else its entrances. */
+export function territoryExtentLabel({ buildings, entrances }: TerritoryQuantity): string {
+  return buildings != null
+    ? m.territory_zone_surveyed_count({ count: buildings })
+    : m.territories_content_entrances({ count: entrances })
+}
+
+/** On one line of a list: « 139 foyers · 9 bâtiments », the buildings only for a territory made by zone. */
+export function territoryContentLine(type: string, quantity: TerritoryQuantity): string {
+  const visits = territoryQuantityLabel(type, quantity)
+  return quantity.buildings == null ? visits : `${visits} · ${m.prospection_count({ count: quantity.buildings })}`
 }
 
 export function territoryCountLabel(count: number): string {

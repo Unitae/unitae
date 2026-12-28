@@ -66,7 +66,7 @@ export function loader({ context }: Route.LoaderArgs) {
     const kinds = await listTerritoryKindsWithRoles(db, currentUser.congregationId)
     const roles = await listRoles(db, currentUser.congregationId)
     // Only an instance without a base map offers the area to cut one to.
-    const mapArea = hasMapTiles ? null : await getMapArea(db)
+    const mapArea = hasMapTiles ? null : await getMapArea(db, currentUser.congregationId)
 
     // Attribution default duration — fall back to legacy months×30 for pre-v2 congregations
     let attributionDefaultDuration: number

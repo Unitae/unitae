@@ -17,7 +17,7 @@ const warmed = new Set<string>()
 export async function getBaseMap(db: TransactionClient, congregationId: number): Promise<BaseMap | null> {
   const store = getMapTiles()
   if (store == null) return null
-  const mapArea = await getMapArea(db)
+  const mapArea = await getMapArea(db, congregationId)
   if (mapArea == null) return null
   try {
     const edition = await store.edition()

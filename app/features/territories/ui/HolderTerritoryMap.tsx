@@ -3,6 +3,7 @@ import { type CSSProperties, lazy, Suspense, useEffect, useLayoutEffect, useMemo
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
 import type { HolderEntrance } from '~/features/territories/model/holder-territory'
+import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { HolderEntranceCard } from '~/features/territories/ui/HolderEntranceCard'
 import { loadHolderMapCanvas, MAPLIBRE_WORKER_URL } from '~/features/territories/ui/holder-map-chunk'
 import { type MapState, mapStateAfter } from '~/features/territories/ui/map/map-state'
@@ -28,6 +29,8 @@ interface HolderTerritoryMapProps {
   /** The congregation's area: the map stays within it. */
   area: Bbox
   number: string
+  /** Its zone, when it is made by zone: drawn under the pins, and shown even without any. */
+  zone: ZonePoint[] | null
   entrances: HolderEntrance[]
   territoryType: string
   showPhone: boolean
@@ -46,6 +49,7 @@ export function HolderTerritoryMap({
   tiles,
   area,
   number,
+  zone,
   entrances,
   territoryType,
   showPhone,
@@ -76,7 +80,7 @@ export function HolderTerritoryMap({
     [entrances],
   )
 
-  if (pins.length === 0) return null
+  if (pins.length === 0 && zone == null) return null
   const selected = entrances.find(entrance => entrance.id === selectedId) ?? null
 
   return (
@@ -95,6 +99,7 @@ export function HolderTerritoryMap({
             tiles={tiles}
             area={area}
             pins={pins}
+            zone={zone}
             hoveredId={hoveredId}
             selectedId={selectedId}
             selectedPoint={selected?.points[0] ?? null}
@@ -106,7 +111,7 @@ export function HolderTerritoryMap({
         </Suspense>
       )}
 
-      <MapCaption>{m.my_territories_map_caption()}</MapCaption>
+      {pins.length > 0 && <MapCaption>{m.my_territories_map_caption()}</MapCaption>}
       {state === 'loading' && <MapStatus tone="loading">{m.my_territories_map_loading()}</MapStatus>}
       {state === 'failed' && (
         <MapStatus

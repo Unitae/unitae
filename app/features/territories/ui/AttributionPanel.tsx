@@ -20,7 +20,7 @@ import {
 } from './AttributionDialogs'
 import { AttributionAssignForm, AttributionEditForm } from './AttributionPanelForm'
 import { holderName } from './attribution-labels'
-import { territoryKindLabel, territoryQuantityLabel } from './my-territory-labels'
+import { territoryContentLine, territoryKindLabel } from './my-territory-labels'
 
 const FORM_ID = 'attribution-form'
 
@@ -181,7 +181,7 @@ function PanelDescription({ data }: { data: Loaded }) {
   const { territory } = data
   return (
     <span className="tabular-nums">
-      {territoryKindLabel(territory.type)} · {territoryQuantityLabel(territory.type, territory.quantity)} ·{' '}
+      {territoryKindLabel(territory.type)} · {territoryContentLine(territory.type, territory.quantity)} ·{' '}
       <Link
         to={`/territories/territory/${territory.id}/view`}
         className="text-brand-text underline-offset-4 hover:underline"

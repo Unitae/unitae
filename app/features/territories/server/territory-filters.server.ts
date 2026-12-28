@@ -8,17 +8,18 @@ import { addressRegex, proximityPrefix } from './address-regex'
 /**
  * `searchHolders`: the search also finds a territory by the name of who holds it. Leave it off for readers without
  * the attributions right, or a typed name would tell them which territory that person holds.
+ * `around`: the territories whose zone holds the address searched, found even when nobody surveyed it.
  */
 export function computeFilters(
   params: URLSearchParams,
-  { searchHolders = true }: { searchHolders?: boolean } = {},
+  { searchHolders = true, around = [] }: { searchHolders?: boolean; around?: number[] } = {},
 ): Prisma.TerritoryWhereInput {
   let filters: Prisma.TerritoryWhereInput = {}
 
   filters = applyZipFilter(filters, params)
   filters = applyTypeFilter(filters, params)
   filters = applyAccessFilter(filters, params)
-  filters = applySearchFilter(filters, params, searchHolders)
+  filters = applySearchFilter(filters, params, { searchHolders, around })
   filters = applyPmrFilter(filters, params)
 
   return filters
@@ -110,7 +111,7 @@ function applyPmrFilter(filters: Prisma.TerritoryWhereInput, params: URLSearchPa
 function applySearchFilter(
   filters: Prisma.TerritoryWhereInput,
   params: URLSearchParams,
-  searchHolders: boolean,
+  { searchHolders, around }: { searchHolders: boolean; around: number[] },
 ): Prisma.TerritoryWhereInput {
   const raw = params.get('search')
   // Strip a leading `@` proximity marker so the text branch still runs even
@@ -131,6 +132,7 @@ function applySearchFilter(
       ...(filters.OR ?? []),
       // Territory number — case-insensitive direct match
       { number: { contains: trimmed, mode: 'insensitive' } },
+      ...(around.length > 0 ? [{ id: { in: around } }] : []),
       // Building street / number — match via nested entrances → buildings
       {
         entrances: {
