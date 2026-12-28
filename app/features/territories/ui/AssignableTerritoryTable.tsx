@@ -9,7 +9,7 @@ import { shortDay } from '~/shared/utils/format-day'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 import { cn } from '~/shared/utils/utils'
 import { availabilityLabel } from './attribution-labels'
-import { territoryKindLabel, territoryQuantityLabel } from './my-territory-labels'
+import { territoryContentLine, territoryKindLabel } from './my-territory-labels'
 
 const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
 const CELL = 'h-10 whitespace-nowrap border-border border-b px-3.5 group-last:border-b-0'
@@ -80,7 +80,7 @@ export function AssignableTerritoryTable({
                   </span>
                 </td>
                 <td className={cn(CELL, 'tabular-nums max-md:hidden', free && 'text-muted-foreground')}>
-                  {territoryQuantityLabel(row.type, row.quantity)}
+                  {territoryContentLine(row.type, row.quantity)}
                 </td>
                 <td className={cn(CELL, free && 'text-muted-foreground')}>
                   {availabilityLabel(row.availability, today)}

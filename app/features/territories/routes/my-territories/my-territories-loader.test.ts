@@ -15,15 +15,22 @@ const congregationContext = Symbol('congregationContext')
 vi.mock('~/shared/auth/route-context.server', () => ({
   currentAccountContext,
   congregationContext,
-  withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn(fakeDb),
+  withScopeFromContext: (_context: unknown, fn: (db: unknown, congregationId: number) => unknown) => fn(fakeDb, 42),
 }))
 
 // What each test sets up: the instance's base map, the congregation's map setting, the territory's entrances.
 const MAP = { tiles: '/map/tiles/ed/{z}/{x}/{y}', area: { swLat: 45, swLng: 4, neLat: 46, neLng: 5 } }
+const ZONE = [
+  { lat: 45.75, lng: 4.84 },
+  { lat: 45.75, lng: 4.86 },
+  { lat: 45.77, lng: 4.86 },
+]
 const stub = {
   hasMap: false,
   mapTabActive: false,
   entrances: [] as unknown[],
+  byZone: false,
+  zone: null as unknown,
 }
 
 vi.mock('~/features/territories/server/base-map.server', () => ({
@@ -50,10 +57,20 @@ const fakeDb = {
     findFirst: vi.fn(({ where }: { where: { publisherId: number; territoryId: number } }) =>
       Promise.resolve(
         where.publisherId === MEMBER_ID && where.territoryId === TERRITORY_ID
-          ? { ...attributionRow, territory: { ...attributionRow.territory, entrances: stub.entrances } }
+          ? {
+              ...attributionRow,
+              territory: { ...attributionRow.territory, entrances: stub.entrances, zone: stub.zone },
+            }
           : null,
       ),
     ),
+  },
+  territoryKind: {
+    findFirst: vi.fn(async () => ({ mode: stub.byZone ? 'Zone' : 'Entrance' })),
+    findMany: vi.fn(async () => (stub.byZone ? [{ key: 'Classical' }] : [])),
+  },
+  territory: {
+    findMany: vi.fn(async () => (stub.zone == null ? [] : [{ id: TERRITORY_ID, zone: stub.zone }])),
   },
   setting: {
     findFirst: vi.fn(({ where }: { where: { key: string } }) =>
@@ -73,7 +90,15 @@ const entrance = (id: number, latitude: number | null) => ({
   notes: '',
   shopKind: '',
   buildings: [
-    { number: String(id), street: 'Rue Voltaire', zip: '69100', latitude, longitude: latitude == null ? null : 4.85 },
+    {
+      id,
+      number: String(id),
+      street: 'Rue Voltaire',
+      zip: '69100',
+      latitude,
+      longitude: latitude == null ? null : 4.85,
+      prospectionDate: new Date(2026, 1, 1),
+    },
   ],
 })
 
@@ -81,6 +106,8 @@ beforeEach(() => {
   stub.hasMap = false
   stub.mapTabActive = false
   stub.entrances = []
+  stub.byZone = false
+  stub.zone = null
 })
 
 const context = {
@@ -164,5 +191,44 @@ describe('/me/territories/:territoryId loader', () => {
     stub.entrances = [entrance(5, 45.76)]
 
     expect((await loadView()).map).toBeNull()
+  })
+
+  // By zone the territory is its map, so it doesn't wait for the congregation's « Carte dans Mes territoires ».
+  it('shows the map of a territory made by zone, even an empty one and with the map setting off', async () => {
+    stub.hasMap = true
+    stub.byZone = true
+    stub.zone = ZONE
+
+    const result = await loadView()
+
+    expect(result.map).toEqual(MAP)
+    expect(result.zone).toEqual(ZONE)
+    expect(result.totals.buildings).toBe(0)
+  })
+
+  it('counts the surveyed buildings of a zone, and keeps the list when there is no base map', async () => {
+    stub.byZone = true
+    stub.zone = ZONE
+    stub.entrances = [entrance(3, 45.76), entrance(5, 45.76)]
+
+    const result = await loadView()
+
+    expect(result.map).toBeNull()
+    expect(result.totals.buildings).toBe(2)
+    expect(result.streets).toHaveLength(1)
+  })
+
+  it('stays a list while its zone is not drawn, or once its kind is back to entrances', async () => {
+    stub.hasMap = true
+    stub.byZone = true
+    stub.entrances = [entrance(3, 45.76)]
+    const toDraw = await loadView()
+    stub.byZone = false
+    stub.zone = ZONE
+    const back = await loadView()
+
+    for (const result of [toDraw, back]) {
+      expect(result).toMatchObject({ zone: null, map: null, totals: { buildings: null } })
+    }
   })
 })

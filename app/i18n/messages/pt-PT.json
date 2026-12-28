@@ -9222,5 +9222,35 @@
                 "countPlural=*": "{count} entradas da zona não podem ficar neste território: {list}. Os edifícios ainda não foram analisados, ou os acessos não são adequados a este tipo de território."
             }
         }
-    ]
+    ],
+    "territories_zones_to_draw": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "A zona de um território ainda está por desenhar. Entretanto, ele mantém a sua lista de entradas.",
+                "countPlural=*": "As zonas de {count} territórios ainda estão por desenhar. Entretanto, eles mantêm a sua lista de entradas."
+            }
+        }
+    ],
+    "territories_zones_to_draw_see": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Ver este território",
+                "countPlural=*": "Ver estes territórios"
+            }
+        }
+    ],
+    "territories_filter_zone_all": "Todos os territórios",
+    "territories_filter_zone_to_draw": "Por desenhar",
+    "territory_zone_draw_it": "Desenhar a sua zona",
+    "territory_zone_no_map_view": "O mapa não está disponível de momento. Estes são os edifícios da zona."
 }

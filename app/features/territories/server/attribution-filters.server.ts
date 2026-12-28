@@ -11,15 +11,18 @@ function idParam(value: string | null): number | null {
 
 /**
  * The filters of the attributions list that narrow the query: the publisher's group, the method, the campaign and the
- * search. The state (late, paused, without a holder) is the page's quick views, worked out per row.
+ * search, which also finds the territories in `around`: those whose zone holds the address. The state (late, paused, without a holder) is the page's quick views, worked out per row.
  */
-export function computeFilters(params: URLSearchParams): Prisma.AttributionWhereInput {
+export function computeFilters(
+  params: URLSearchParams,
+  { around = [] }: { around?: number[] } = {},
+): Prisma.AttributionWhereInput {
   let filters: Prisma.AttributionWhereInput = {}
 
   filters = applyGroupFilter(filters, params)
   filters = applyTypeFilter(filters, params)
   filters = applyCampaignFilter(filters, params)
-  filters = applySearchFilter(filters, params)
+  filters = applySearchFilter(filters, params, around)
 
   return filters
 }
@@ -56,6 +59,7 @@ function applyCampaignFilter(
 function applySearchFilter(
   filters: Prisma.AttributionWhereInput,
   params: URLSearchParams,
+  around: number[],
 ): Prisma.AttributionWhereInput {
   const raw = params.get('search')
   const trimmed = raw?.replace(proximityPrefix, '').trim() ?? ''
@@ -75,6 +79,7 @@ function applySearchFilter(
           OR: [{ firstnameNormalized: { contains: normalized } }, { lastnameNormalized: { contains: normalized } }],
         },
       },
+      ...(around.length > 0 ? [{ territoryId: { in: around } }] : []),
       { territory: { number: { contains: trimmed, mode: 'insensitive' } } },
       {
         territory: {

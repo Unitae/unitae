@@ -31,7 +31,7 @@ describe('findActiveAttributionsForPublisher', () => {
     expect(result).toEqual(fakeAttributions)
     expect(db.attribution.findMany).toHaveBeenCalledWith({
       where: { publisherId: 42, endDate: null, congregationId: 1 },
-      include: { territory: true },
+      include: { territory: { omit: { zone: true } } },
       orderBy: [{ startDate: 'asc' }],
     })
   })

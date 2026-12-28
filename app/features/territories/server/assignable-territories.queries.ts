@@ -1,20 +1,23 @@
 import type { Prisma } from '~/database/generated/client'
 import type { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { getTerritoryPmrStatus, type PmrStatus } from '~/features/territories/model/pmr-status'
+import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import type { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { type Availability, territoryAvailability } from '~/features/territories/model/territory-availability'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 import type { LatLng } from '~/shared/utils/distance'
 
 import { distanceOf } from './attribution-list.queries'
+import { NO_ZONES, type ZonesInUse } from './zones-in-use.queries'
 
 export interface AssignableTerritory {
   id: number
   number: string
   type: TerritoryKindKey
-  quantity: { homes: number; phones: number; entrances: number }
+  quantity: TerritoryQuantity
   pmr: PmrStatus | null
   /** Its latest attribution; an anonymised publisher keeps no name. */
   last: { firstname: string | null; lastname: string | null; startDay: string; endDay: string | null } | null
@@ -38,7 +41,15 @@ export async function listAssignableTerritories(
     yearStart,
     campaignMode,
     origin,
-  }: { where: Prisma.TerritoryWhereInput; today: string; yearStart: Date; campaignMode: boolean; origin?: LatLng },
+    zones = NO_ZONES,
+  }: {
+    where: Prisma.TerritoryWhereInput
+    today: string
+    yearStart: Date
+    campaignMode: boolean
+    origin?: LatLng
+    zones?: ZonesInUse
+  },
 ): Promise<AssignableTerritory[]> {
   const territories = await db.territory.findMany({
     where: {
@@ -56,13 +67,12 @@ export async function listAssignableTerritories(
           phones: true,
           kind: true,
           isPMR: true,
-          ...(origin != null
-            ? {
-                latitude: true,
-                longitude: true,
-                buildings: { where: { active: true }, select: { latitude: true, longitude: true } },
-              }
-            : {}),
+          latitude: true,
+          longitude: true,
+          buildings: {
+            where: { active: true },
+            select: { id: true, prospectionDate: true, latitude: true, longitude: true },
+          },
         },
       },
       attributions: {
@@ -95,6 +105,7 @@ export async function listAssignableTerritories(
         homes: territory.entrances.reduce((sum, entrance) => sum + (entrance.homes ?? 0), 0),
         phones: territory.entrances.reduce((sum, entrance) => sum + (entrance.phones ?? 0), 0),
         entrances: territory.entrances.length,
+        buildings: zones.has(territory.id) ? countSurveyedBuildings(territory.entrances) : null,
       },
       pmr: getTerritoryPmrStatus(
         territory.type as TerritoryKindKey,
@@ -116,7 +127,7 @@ export async function listAssignableTerritories(
         today,
         campaignMode,
       }),
-      distance: distanceOf(origin, territory.entrances as unknown as Parameters<typeof distanceOf>[1]),
+      distance: distanceOf(origin, territory.entrances, zones.get(territory.id)),
     }
   })
 }

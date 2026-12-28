@@ -5,7 +5,9 @@ vi.mock('~/i18n/paraglide/runtime', async importOriginal => ({
   getLocale: () => 'fr',
 }))
 
-const { dueLabel, loanDay, territoryEntrancesLabel } = await import('./my-territory-labels')
+const { dueLabel, loanDay, territoryContentLine, territoryEntrancesLabel, territoryExtentLabel } = await import(
+  './my-territory-labels'
+)
 
 // Instants are built in UTC and read in the congregation's zone, so the runner's zone never leaks in.
 const PARIS = 'Europe/Paris'
@@ -33,6 +35,21 @@ describe('dueLabel', () => {
 
   it('says since when it is late', () => {
     expect(dueLabel('overdue', new Date(Date.UTC(2026, 8, 3, 10)), PARIS)).toMatch(LATE_SINCE)
+  })
+})
+
+describe('what a territory holds', () => {
+  const list = { homes: 139, phones: 0, entrances: 7, buildings: null }
+
+  it('adds the surveyed buildings of a territory made by zone, none included', () => {
+    expect(territoryContentLine('Classical', { ...list, buildings: 9 })).toBe('139 foyers · 9 bâtiments')
+    expect(territoryContentLine('Commerces', { ...list, entrances: 0, buildings: 0 })).toBe('0 commerce · 0 bâtiment')
+    expect(territoryExtentLabel({ ...list, buildings: 1 })).toBe('1 bâtiment prospecté')
+  })
+
+  it('keeps to its entrances for a list', () => {
+    expect(territoryContentLine('Classical', list)).toBe('139 foyers')
+    expect(territoryExtentLabel(list)).toBe('7 entrées')
   })
 })
 

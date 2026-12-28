@@ -5,6 +5,9 @@ import type { Availability } from './territory-availability'
 export const TERRITORY_VIEWS = ['all', 'free', 'out', 'late'] as const
 export type TerritoryView = (typeof TERRITORY_VIEWS)[number]
 
+/** `?zone=` keeps the territories whose zone is still to draw. */
+export const ZONE_TO_DRAW = 'to-draw'
+
 export type TerritorySort = 'number' | 'last' | 'proximity'
 
 interface Viewable {

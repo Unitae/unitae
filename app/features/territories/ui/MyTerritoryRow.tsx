@@ -4,9 +4,9 @@ import { Link } from 'react-router'
 
 import { type HolderLoan, LoanBar, LoanStatus } from '~/features/territories/ui/HolderLoan'
 import {
+  territoryContentLine,
   territoryEntrancesLabel,
   territoryKindLabel,
-  territoryQuantityLabel,
 } from '~/features/territories/ui/my-territory-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -19,6 +19,8 @@ export interface MyTerritoryRowData extends HolderLoan {
   homes: number
   phones: number
   entrances: number
+  /** The surveyed buildings in its zone; null for a territory made of a list. */
+  buildings: number | null
   /** The streets naming it, the busiest first, and how many more it covers. */
   streets: string[]
   moreStreets: number
@@ -59,8 +61,8 @@ export function MyTerritoryRow({ territory, timeZone }: { territory: MyTerritory
             <span className="tabular-nums">
               {[
                 territoryKindLabel(territory.type),
-                territoryQuantityLabel(territory.type, territory),
-                territoryEntrancesLabel(territory.type, territory.entrances),
+                territoryContentLine(territory.type, territory),
+                territory.buildings == null ? territoryEntrancesLabel(territory.type, territory.entrances) : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}

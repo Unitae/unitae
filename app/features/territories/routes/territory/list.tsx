@@ -9,15 +9,18 @@ import {
   sortTerritories,
   type TerritoryView,
   territoryViewCounts,
+  ZONE_TO_DRAW,
 } from '~/features/territories/model/territory-list'
 import { getActiveCampaign } from '~/features/territories/server/campaign.queries'
 import { resolveSearchPlace } from '~/features/territories/server/search-place.server'
 import { computeFilters } from '~/features/territories/server/territory-filters.server'
 import { listTerritoryRows } from '~/features/territories/server/territory-list.queries'
+import { listZonesInUse, territoriesAround, zoneToDrawWhere } from '~/features/territories/server/zones-in-use.queries'
 import GeocodeNotice from '~/features/territories/ui/GeocodeNotice'
 import { DeleteTerritoryDialog, type TerritoryTarget } from '~/features/territories/ui/TerritoryActions'
 import { TerritoryTable } from '~/features/territories/ui/TerritoryTable'
 import { TerritoryToolbar } from '~/features/territories/ui/TerritoryToolbar'
+import { ZonesToDrawNotice } from '~/features/territories/ui/ZonesToDrawNotice'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { permissionsContext, requirePermission, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -51,11 +54,19 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const near = place.origin != null
     const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
     const campaign = await getActiveCampaign(db, congregationId)
+    const zones = await listZonesInUse(db, congregationId)
+    const toDraw = await zoneToDrawWhere(db, congregationId)
+    const filters = computeFilters(url.searchParams, {
+      searchHolders: canViewAttributions,
+      around: territoriesAround(zones, place.origin),
+    })
+    const onlyToDraw = url.searchParams.get('zone') === ZONE_TO_DRAW
     const rows = await listTerritoryRows(db, congregationId, {
-      where: computeFilters(url.searchParams, { searchHolders: canViewAttributions }),
+      where: onlyToDraw && toDraw != null ? { AND: [filters, toDraw] } : filters,
       today,
       campaignMode: campaign != null,
       origin: place.origin ?? undefined,
+      zones,
     })
     // « Dernière attribution » reads the attributions: without their right, the list keeps its number order.
     const asked = parseTerritorySort(url.searchParams, near)
@@ -80,7 +91,10 @@ export function loader({ request, context }: Route.LoaderArgs) {
       proximity: near,
       geocodeNotice: place.notice,
       pmrActive: pmrActive ?? false,
-      filtered: ['search', 'type', 'pmr'].some(key => url.searchParams.has(key)),
+      filtered: ['search', 'type', 'pmr', 'zone'].some(key => url.searchParams.has(key)),
+      zonesToDraw: toDraw == null ? 0 : await db.territory.count({ where: { ...toDraw, congregationId } }),
+      byZone: toDraw != null,
+      onlyToDraw,
       households: rows.reduce((sum, row) => sum + row.quantity.homes, 0),
       canViewAttributions,
       canManage,
@@ -144,6 +158,7 @@ export default function TerritoryList({ loaderData }: Route.ComponentProps) {
         help={<HelpEntryButton slug="create-territory" />}
       />
       <GeocodeNotice notice={loaderData.geocodeNotice} />
+      {canManage && !loaderData.onlyToDraw && <ZonesToDrawNotice count={loaderData.zonesToDraw} />}
 
       {rows.length === 0 && !loaderData.filtered ? (
         <EmptyState
@@ -161,6 +176,7 @@ export default function TerritoryList({ loaderData }: Route.ComponentProps) {
             sort={loaderData.sort}
             proximity={loaderData.proximity}
             pmrActive={loaderData.pmrActive}
+            byZone={loaderData.byZone}
             canViewAttributions={canViewAttributions}
           />
           {visible.length === 0 ? (

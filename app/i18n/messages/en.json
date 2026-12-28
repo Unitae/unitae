@@ -9222,5 +9222,35 @@
                 "countPlural=*": "{count} entrances in the zone can’t stay in this territory: {list}. Their building hasn’t been surveyed yet, or their access doesn’t suit this type of territory."
             }
         }
-    ]
+    ],
+    "territories_zones_to_draw": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One territory’s zone is still to be drawn. Until then, it keeps its list of entrances.",
+                "countPlural=*": "The zones of {count} territories are still to be drawn. Until then, they keep their lists of entrances."
+            }
+        }
+    ],
+    "territories_zones_to_draw_see": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "See this territory",
+                "countPlural=*": "See these territories"
+            }
+        }
+    ],
+    "territories_filter_zone_all": "All territories",
+    "territories_filter_zone_to_draw": "To draw",
+    "territory_zone_draw_it": "Draw its zone",
+    "territory_zone_no_map_view": "The map isn’t available at the moment. These are the buildings in the zone."
 }

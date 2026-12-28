@@ -3,7 +3,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 export function findActiveAttributionsForPublisher(db: TransactionClient, publisherId: number, congregationId: number) {
   return db.attribution.findMany({
     where: { publisherId, endDate: null, congregationId },
-    include: { territory: true },
+    include: { territory: { omit: { zone: true } } },
     orderBy: [{ startDate: 'asc' }],
   })
 }

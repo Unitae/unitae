@@ -40,7 +40,9 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     // Maps never ask past the deepest zoom the archive holds (they enlarge its tiles): nothing to read there.
     if (z > (await store.maxZoom())) return empty(204, KEEP)
     const { congregationId } = context.get(currentAccountContext)
-    const mapArea = await areas.get(congregationId, () => withScopeFromContext(context, db => getMapArea(db)))
+    const mapArea = await areas.get(congregationId, () =>
+      withScopeFromContext(context, db => getMapArea(db, congregationId)),
+    )
     const drawing = context.get(permissionsContext).has(Permission.CanConfigureTerritorySettings)
     const bounds = mapArea == null ? null : drawing ? reachAround(mapArea.area) : mapArea.area
     // Outside the area: nothing to draw. A short cache, so a newly drawn perimeter shows within minutes.

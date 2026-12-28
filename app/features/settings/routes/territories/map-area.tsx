@@ -16,7 +16,7 @@ const UNSAFE_FILENAME = /[/\\?%*:|"<>]/g
 
 export async function loader({ context }: Route.LoaderArgs) {
   if (!context.get(permissionsContext).has(Permission.CanConfigureTerritorySettings)) throw redirect('/')
-  const mapArea = await withScopeFromContext(context, db => getMapArea(db))
+  const mapArea = await withScopeFromContext(context, (db, congregationId) => getMapArea(db, congregationId))
   if (mapArea == null) throw redirect('/settings/territories')
 
   const filename =

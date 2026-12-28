@@ -2,12 +2,14 @@ import type { AttributionListRow } from '~/features/territories/model/attributio
 import type { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import type { HolderEntranceSource } from '~/features/territories/model/holder-territory'
 import { restDaysAfter } from '~/features/territories/model/resting-periods'
+import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import type { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 
 import { campaignOf, holderOf } from './attribution-list.queries'
+import { readZoneState, type TerritoryZoneState } from './zones-in-use.queries'
 
 /** One attribution of a territory's history, as days. */
 export interface TerritoryHistoryEntry {
@@ -29,6 +31,9 @@ export interface TerritoryHistoryEntry {
 
 export interface TerritoryPage {
   territory: { id: number; number: string; type: TerritoryKindKey; notes: string }
+  made: TerritoryZoneState
+  /** The surveyed buildings its entrances lead to. */
+  surveyedBuildings: number
   /** Its entrances as its holder reads them, with their kind and PMR access; `buildingOf` gives their building. */
   entrances: (HolderEntranceSource & { kind: EntranceKind; isPMR: boolean | null })[]
   buildingOf: Record<number, number>
@@ -52,6 +57,7 @@ export async function getTerritoryPage(
       number: true,
       type: true,
       notes: true,
+      zone: true,
       entrances: {
         select: {
           id: true,
@@ -67,7 +73,15 @@ export async function getTerritoryPage(
           accesses: { orderBy: { position: 'asc' }, select: { type: true } },
           buildings: {
             where: { active: true },
-            select: { id: true, number: true, street: true, zip: true, latitude: true, longitude: true },
+            select: {
+              id: true,
+              number: true,
+              street: true,
+              zip: true,
+              latitude: true,
+              longitude: true,
+              prospectionDate: true,
+            },
           },
         },
       },
@@ -111,6 +125,8 @@ export async function getTerritoryPage(
       type: territory.type as TerritoryKindKey,
       notes: territory.notes,
     },
+    made: await readZoneState(db, congregationId, territory),
+    surveyedBuildings: countSurveyedBuildings(territory.entrances),
     entrances: territory.entrances as unknown as TerritoryPage['entrances'],
     buildingOf,
     history: territory.attributions.map(attribution => ({

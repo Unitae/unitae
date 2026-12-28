@@ -3,11 +3,13 @@ import { type AttributionListRow, attributionState } from '~/features/territorie
 import { restDaysAfter } from '~/features/territories/model/resting-periods'
 import type { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { distanceToZone, type ZonePoint } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 import { haversineMeters, type LatLng } from '~/shared/utils/distance'
 
 import { closestTerritoryPoint } from './proximity-sort.server'
+import { NO_ZONES, type ZonesInUse } from './zones-in-use.queries'
 
 // Days travel as `YYYY-MM-DD` in the convention they were saved with (server-local, see `parseLocalDate`): shown as
 // calendar days, they read the same for everyone.
@@ -27,7 +29,12 @@ const placeSelect = {
 export async function listOpenAttributions(
   db: TransactionClient,
   congregationId: number,
-  { where, today, origin }: { where: Prisma.AttributionWhereInput; today: string; origin?: LatLng },
+  {
+    where,
+    today,
+    origin,
+    zones = NO_ZONES,
+  }: { where: Prisma.AttributionWhereInput; today: string; origin?: LatLng; zones?: ZonesInUse },
 ): Promise<AttributionListRow[]> {
   const rows = await db.attribution.findMany({
     where: { ...where, congregationId, endDate: null },
@@ -68,7 +75,7 @@ export async function listOpenAttributions(
         campaignId: row.campaign?.id ?? null,
         campaignRestDays: row.campaign?.restPeriodDays ?? null,
       }),
-      distance: distanceOf(origin, row.territory.entrances),
+      distance: distanceOf(origin, row.territory.entrances, zones.get(row.territory.id)),
     }
   })
 }
@@ -98,11 +105,14 @@ export function campaignOf(
 }
 
 /** Metres from `origin` to the nearest placed point of a territory; null without an origin or a placed point. */
+/** From the zone when the territory has one, even with nothing surveyed in it; otherwise from its nearest entrance. */
 export function distanceOf(
   origin: LatLng | undefined,
   entrances: Parameters<typeof closestTerritoryPoint>[1],
+  zone?: ZonePoint[],
 ): number | null {
   if (origin == null) return null
+  if (zone != null) return distanceToZone(zone, origin)
   const point = closestTerritoryPoint(origin, entrances)
   return point == null ? null : haversineMeters(origin, point)
 }

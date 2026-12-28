@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mockDb = { territory: { findFirst: vi.fn(), findMany: vi.fn() } }
+const mockDb = { territory: { findFirst: vi.fn(), findMany: vi.fn() }, territoryKind: { findFirst: vi.fn() } }
 
 const { findAdjacentTerritories, getTerritoryPage } = await import('./territory-page.queries')
 

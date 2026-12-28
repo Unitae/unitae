@@ -4,9 +4,11 @@ import { useEffect, useId } from 'react'
 
 import { HelpEntryButton } from '~/features/help'
 import { mainStreets } from '~/features/territories/model/holder-territory'
+import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { getActiveCampaign } from '~/features/territories/server/campaign.queries'
 import { getUserTerritoriesWithDetails } from '~/features/territories/server/my-territories.server'
+import { listZonesInUse } from '~/features/territories/server/zones-in-use.queries'
 import { CampaignModeBanner } from '~/features/territories/ui/CampaignModeBanner'
 import { prefetchHolderMapCanvas } from '~/features/territories/ui/holder-map-chunk'
 import { MyTerritoryRow, type MyTerritoryRowData } from '~/features/territories/ui/MyTerritoryRow'
@@ -46,10 +48,12 @@ export function loader({ context }: Route.LoaderArgs) {
         : await getUserTerritoriesWithDetails(db, memberId, { includePaused: true, timeZone: timezone })
     const locale = getLocale()
 
+    const zones = await listZonesInUse(db, congregationId)
+
     const rows = attributions.map((a): MyTerritoryRowData => {
       const { entrances } = a.territory
       const streets = mainStreets(
-        entrances.flatMap(e => e.buildings.map(b => b.street)),
+        entrances.flatMap(e => e.buildings.slice(0, 1).map(b => b.street)),
         locale,
       )
       return {
@@ -60,6 +64,7 @@ export function loader({ context }: Route.LoaderArgs) {
         homes: entrances.reduce((sum, e) => sum + ((e.homes ?? 0) || (e.phones ?? 0)), 0),
         phones: entrances.reduce((sum, e) => sum + (e.phones ?? 0), 0),
         entrances: entrances.length,
+        buildings: zones.has(a.territory.id) ? countSurveyedBuildings(entrances) : null,
         streets: streets.slice(0, NAMED_STREETS),
         moreStreets: Math.max(0, streets.length - NAMED_STREETS),
         startDate: a.startDate,
@@ -76,7 +81,8 @@ export function loader({ context }: Route.LoaderArgs) {
     const mapOn =
       rows.length > 0 &&
       getMapTiles() != null &&
-      ((await getBoolSetting(db, TerritorySettingKey.MapTabActive, congregationId)) ?? false)
+      (rows.some(row => row.buildings != null) ||
+        ((await getBoolSetting(db, TerritorySettingKey.MapTabActive, congregationId)) ?? false))
     const bannerCampaign =
       activeCampaign == null
         ? null

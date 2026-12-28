@@ -1,10 +1,12 @@
 import { Status, Tag } from '@unitae/ui'
 
 import type { TerritoryStatus } from '~/features/territories/model/loan-status'
+import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import {
   dueLabel,
   LOAN_STYLE,
   loanDay,
+  territoryExtentLabel,
   territoryKindLabel,
   territoryQuantityLabel,
 } from '~/features/territories/ui/my-territory-labels'
@@ -73,7 +75,7 @@ export function LoanStatus({ loan, timeZone, form = 'short', relative = 'apart' 
 
 interface HolderTerritoryFactsProps {
   type: string
-  totals: { homes: number; phones: number; entrances: number }
+  totals: TerritoryQuantity
   loan: HolderLoan
   campaignName: string | null
   byPhone: boolean
@@ -93,7 +95,7 @@ export function HolderTerritoryFacts({
     <>
       <span>{territoryKindLabel(type)}</span>
       <span className="tabular-nums">{territoryQuantityLabel(type, totals)}</span>
-      <span className="tabular-nums">{m.territories_content_entrances({ count: totals.entrances })}</span>
+      <span className="tabular-nums">{territoryExtentLabel(totals)}</span>
       <span>{m.my_territories_attributed_on({ date: loanDay(loan.startDate, timeZone, 'long') })}</span>
       {campaignName != null && <Tag>{campaignName || m.attributions_type_campaign()}</Tag>}
       {byPhone && <Tag>{m.attributions_type_phone()}</Tag>}

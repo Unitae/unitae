@@ -1,4 +1,4 @@
-import { SegmentedControl } from '@unitae/ui'
+import { SegmentedControl, Status } from '@unitae/ui'
 import { Building2, ChevronLeft, ChevronRight, Download, MapIcon, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, redirect } from 'react-router'
@@ -15,7 +15,12 @@ import { holderName } from '~/features/territories/ui/attribution-labels'
 import { HolderTerritoryBody, type HolderView } from '~/features/territories/ui/HolderTerritoryBody'
 import { DeleteTerritoryDialog, TerritoryMenu, type TerritoryTarget } from '~/features/territories/ui/TerritoryActions'
 import { TerritoryAttribution, TerritoryHistory } from '~/features/territories/ui/TerritoryAttribution'
-import { NeighbourLink, TerritoryFacts, TerritoryStandingStatus } from '~/features/territories/ui/TerritoryPageParts'
+import {
+  NeighbourLink,
+  TerritoryFacts,
+  TerritoryStandingStatus,
+  ZoneMapMissing,
+} from '~/features/territories/ui/TerritoryPageParts'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { permissionsContext, requirePermission, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -53,7 +58,8 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
     const campaign = await getActiveCampaign(db, congregationId)
     const adjacent = await findAdjacentTerritories(db, congregationId, page.territory, locale)
-    const holderMap = placed ? await getBaseMap(db, congregationId) : null
+    const zone = page.made.by === 'zone' ? page.made.zone : null
+    const holderMap = placed || zone != null ? await getBaseMap(db, congregationId) : null
     // Who held it and when is the attributions' business: without their right, none of it leaves the server.
     const history = canViewAttributions ? page.history : []
     const standing = territoryStanding(history, { today, campaignMode: campaign != null })
@@ -69,12 +75,15 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       streets: groupByStreet(entrances, locale),
       totals: {
         entrances: entrances.length,
+        buildings: zone != null ? page.surveyedBuildings : null,
         streets: new Set(entrances.map(entrance => `${entrance.street}|${entrance.zip}`)).size,
         homes: entrances.reduce((sum, entrance) => sum + (entrance.homes || entrance.phones), 0),
         phones: entrances.reduce((sum, entrance) => sum + entrance.phones, 0),
       },
       pmr,
       map: holderMap,
+      zone,
+      zoneToDraw: page.made.by === 'zone' && zone == null,
       showPhone: phoneTypeActive ?? false,
       adjacent,
       from: new URL(request.url).searchParams.get('from') ?? '',
@@ -93,7 +102,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
 }
 
 export default function TerritoryView({ loaderData }: Route.ComponentProps) {
-  const { territory, current, today, adjacent, from, canViewAttributions } = loaderData
+  const { territory, zone, current, today, adjacent, from, canViewAttributions } = loaderData
   const [view, setView] = useState<HolderView>('list')
   const [panel, setPanel] = useState<AttributionTarget | null>(null)
   const [returning, setReturning] = useState(false)
@@ -172,13 +181,28 @@ export default function TerritoryView({ loaderData }: Route.ComponentProps) {
           ) : undefined
         }
       />
+      {zone != null && loaderData.map == null && <ZoneMapMissing />}
+      {loaderData.zoneToDraw && loaderData.canManage && (
+        <p className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+          <Status tone="warning" className="whitespace-normal text-foreground">
+            {m.territory_zone_intro_list({ number: territory.number })}
+          </Status>
+          <Link
+            to={`/territories/territory/${territory.id}/edit`}
+            className="font-medium text-brand-text underline-offset-4 hover:underline"
+          >
+            {m.territory_zone_draw_it()}
+          </Link>
+        </p>
+      )}
       <HolderTerritoryBody
         streets={loaderData.streets}
         territoryType={territory.type}
         showPhone={loaderData.showPhone}
-        map={loaderData.map == null ? null : { ...loaderData.map, number: territory.number }}
+        map={loaderData.map == null ? null : { ...loaderData.map, number: territory.number, zone }}
         view={view}
         onViewChange={setView}
+        whenEmpty={zone != null ? m.territory_zone_inside_empty() : undefined}
         before={
           canViewAttributions && (
             <TerritoryAttribution

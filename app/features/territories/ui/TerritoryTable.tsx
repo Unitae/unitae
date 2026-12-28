@@ -7,7 +7,7 @@ import { openRowOnClick } from '~/shared/ui/row-click'
 import { shortDay } from '~/shared/utils/format-day'
 import { cn } from '~/shared/utils/utils'
 import { availabilityLabel, dueText, holderName, STATE_TONE, stateLabel } from './attribution-labels'
-import { territoryKindLabel, territoryQuantityLabel } from './my-territory-labels'
+import { territoryContentLine, territoryKindLabel } from './my-territory-labels'
 import { TerritoryMenu, type TerritoryTarget } from './TerritoryActions'
 
 const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
@@ -95,9 +95,7 @@ function TerritoryRow({
           <PmrTag pmr={pmrActive ? row.pmr : null} />
         </span>
       </td>
-      <td className={cn(CELL, 'text-muted-foreground tabular-nums')}>
-        {territoryQuantityLabel(row.type, row.quantity)}
-      </td>
+      <td className={cn(CELL, 'text-muted-foreground tabular-nums')}>{territoryContentLine(row.type, row.quantity)}</td>
       {canViewAttributions && (
         <>
           <td className={cn(CELL, 'text-muted-foreground tabular-nums')}>{whereItStands(row, today)}</td>
@@ -145,7 +143,7 @@ function PhoneRows({ rows, today, from, canViewAttributions }: TerritoryTablePro
                 <span className="truncate">{holder ? holderName(holder.publisher) : territoryKindLabel(row.type)}</span>
               </span>
               <span className="text-muted-foreground text-sm tabular-nums">
-                {canViewAttributions ? whereItStands(row, today) : territoryQuantityLabel(row.type, row.quantity)}
+                {canViewAttributions ? whereItStands(row, today) : territoryContentLine(row.type, row.quantity)}
               </span>
             </div>
           </li>

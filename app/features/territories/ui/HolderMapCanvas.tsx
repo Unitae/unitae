@@ -4,8 +4,10 @@ import { Map as MapLibreMap, Marker, useMap } from '@vis.gl/react-maplibre'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
+import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { baseMapFailed } from '~/features/territories/ui/map/map-state'
 import { useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
+import { ZoneLayer } from '~/features/territories/ui/zone-editor/zone-map-layers'
 import * as m from '~/i18n/paraglide/messages'
 
 // The territory's map itself, on MapLibre: loaded only in the browser, as its own chunk. Our pins, our controls, our
@@ -26,9 +28,9 @@ type LngLatBounds = [[number, number], [number, number]]
 const PADDING = 48
 const MAX_FIT_ZOOM = 17
 
-function boundsOf(pins: HolderMapPin[]): LngLatBounds {
-  const lngs = pins.map(pin => pin.lng)
-  const lats = pins.map(pin => pin.lat)
+function boundsOf(points: ZonePoint[]): LngLatBounds {
+  const lngs = points.map(point => point.lng)
+  const lats = points.map(point => point.lat)
   return [
     [Math.min(...lngs), Math.min(...lats)],
     [Math.max(...lngs), Math.max(...lats)],
@@ -39,6 +41,8 @@ interface HolderMapCanvasProps {
   tiles: string
   area: Bbox
   pins: HolderMapPin[]
+  /** The territory's zone, or null when it is a list of entrances. There is always a zone or a pin. */
+  zone: ZonePoint[] | null
   hoveredId: number | null
   selectedId: number | null
   selectedPoint: { lat: number; lng: number } | null
@@ -52,6 +56,7 @@ export default function HolderMapCanvas({
   tiles,
   area,
   pins,
+  zone,
   hoveredId,
   selectedId,
   selectedPoint,
@@ -61,7 +66,7 @@ export default function HolderMapCanvas({
   onFail,
 }: HolderMapCanvasProps) {
   const style = useBaseStyle(tiles)
-  const bounds = useMemo(() => boundsOf(pins), [pins])
+  const bounds = useMemo(() => boundsOf([...(zone ?? []), ...pins]), [zone, pins])
   const ready = useRef(false)
   // The pins arrive with the base map, as the board says, not over an empty frame.
   const [drawn, setDrawn] = useState(false)
@@ -88,6 +93,7 @@ export default function HolderMapCanvas({
           if (baseMapFailed(event.error)) onFail()
         }}
       >
+        {drawn && zone != null && <ZoneLayer zone={zone} />}
         {(drawn ? pins : []).map(pin => {
           const isSelected = pin.entranceId === selectedId
           const isHovered = pin.entranceId === hoveredId

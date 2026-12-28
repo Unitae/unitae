@@ -91,7 +91,7 @@ describe('listAssignableTerritories', () => {
       id: 7,
       number: 'T07',
       type: 'Classical',
-      quantity: { homes: 126, phones: 2, entrances: 2 },
+      quantity: { homes: 126, phones: 2, entrances: 2, buildings: null },
       pmr: 'full',
       last: { firstname: 'Damien', lastname: 'BLANCHARD', startDay: '2025-11-03', endDay: '2026-03-03' },
       yearCount: 0,

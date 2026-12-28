@@ -99,7 +99,12 @@ describe('getAttributionPanel', () => {
         campaign: null,
         restDays: 90,
       },
-      territory: { id: 3, number: 'T03', type: 'Classical', quantity: { homes: 98, phones: 4, entrances: 2 } },
+      territory: {
+        id: 3,
+        number: 'T03',
+        type: 'Classical',
+        quantity: { homes: 98, phones: 4, entrances: 2, buildings: null },
+      },
       publisher: { id: 11, firstname: 'Pascal', lastname: 'DURAND', leftDay: null, anonymized: false },
     })
     expect(panel?.people.map(person => person.id)).toEqual([11, 12])
@@ -132,7 +137,7 @@ describe('getAssignPanel', () => {
     const panel = await getAssignPanel(mockDb as never, 10, 3, today)
 
     expect(panel).toMatchObject({
-      territory: { id: 3, number: 'T03', quantity: { homes: 98, phones: 4, entrances: 2 } },
+      territory: { id: 3, number: 'T03', quantity: { homes: 98, phones: 4, entrances: 2, buildings: null } },
       last: { firstname: 'Damien', lastname: 'BLANCHARD', startDay: '2025-11-03', endDay: '2026-03-03' },
       campaign: null,
       durationDays: { Default: 120, Phone: 14 },

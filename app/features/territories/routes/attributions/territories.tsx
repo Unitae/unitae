@@ -15,6 +15,7 @@ import { getActiveCampaign } from '~/features/territories/server/campaign.querie
 import { resolveSearchPlace } from '~/features/territories/server/search-place.server'
 import { computeFilters } from '~/features/territories/server/territory-filters.server'
 import { getBeginingDateOfTheocraticYear } from '~/features/territories/server/theocratic-year.server'
+import { listZonesInUse, territoriesAround } from '~/features/territories/server/zones-in-use.queries'
 import { AssignableTerritoryTable } from '~/features/territories/ui/AssignableTerritoryTable'
 import { AssignableToolbar } from '~/features/territories/ui/AssignableToolbar'
 import { AttributionPanel } from '~/features/territories/ui/AttributionPanel'
@@ -53,12 +54,14 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
     const campaign = await getActiveCampaign(db, congregationId)
     const zips = await getZips(db, congregationId)
+    const zones = await listZonesInUse(db, congregationId)
     const rows = await listAssignableTerritories(db, congregationId, {
-      where: computeFilters(url.searchParams),
+      where: computeFilters(url.searchParams, { around: territoriesAround(zones, place.origin) }),
       today,
       yearStart: getBeginingDateOfTheocraticYear(),
       campaignMode: campaign != null,
       origin: place.origin ?? undefined,
+      zones,
     })
 
     return {
