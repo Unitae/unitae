@@ -9207,7 +9207,7 @@
     "territory_zone_kind_by_zone": "{kind} · par zone",
     "territory_zone_map_label": "Carte du territoire {number} : sa zone, ses entrées et les zones voisines",
     "territory_zone_map_label_new": "Carte : la zone du nouveau territoire et les zones voisines",
-    "territory_zone_batch_excluded": "{list} : ces territoires se dessinent sur la carte, un par un.",
+    "territory_zone_batch_none": "Il n’y a rien à créer en lot : tous vos territoires se dessinent sur la carte, un par un.",
     "territory_zone_unfit": [
         {
             "declarations": [

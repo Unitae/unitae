@@ -4,8 +4,7 @@ import { useCallback, useState } from 'react'
 import { data, Link, useSearchParams } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import { getPhoneTerritoryActive } from '~/features/settings/index.server'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import { listInWords } from '~/features/territories/model/zone-problem-label'
+import { kindsMadeInBulk } from '~/features/territories/model/batch-kinds'
 import { parseFilters } from '~/features/territories/routes/api/entrances-in-bbox-params'
 import { createTerritorySchema } from '~/features/territories/schemas/territory.schema'
 import { getBaseMap } from '~/features/territories/server/base-map.server'
@@ -18,7 +17,6 @@ import { editorRefusal } from '~/features/territories/server/territory-editor-re
 import { listKindsMadeByZone } from '~/features/territories/server/zone-membership.server'
 import type { CreatedTerritory } from '~/features/territories/ui/editor/batch-parts'
 import { type BatchActionData, TerritoryBatchCreator } from '~/features/territories/ui/editor/TerritoryBatchCreator'
-import { territoryKindLabel } from '~/features/territories/ui/my-territory-labels'
 import * as m from '~/i18n/paraglide/messages'
 import {
   congregationContext,
@@ -37,15 +35,6 @@ import { appErrorToClientMessage } from '~/shared/utils/handle-app-error.server'
 
 import type { Route } from './+types/batch'
 
-// In the order the type list shows them; « Téléphones » only where the congregation uses phone territories.
-const KINDS = [
-  TerritoryKindKey.Classical,
-  TerritoryKindKey.Commerces,
-  TerritoryKindKey.Phone,
-  TerritoryKindKey.Univ,
-  TerritoryKindKey.Hotel,
-]
-
 export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
 
 export const meta: Route.MetaFunction = () => [{ title: m.split_tool_meta_title() }]
@@ -62,13 +51,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async (db, congregationId) => {
     const params = new URL(request.url).searchParams
     const phoneTypeActive = await getPhoneTerritoryActive(db, congregationId)
-    const active = KINDS.filter(kind => phoneTypeActive || kind !== TerritoryKindKey.Phone)
-    // A territory made by zone is drawn, one at a time: this tool picks entrances.
-    const byZone = await listKindsMadeByZone(db, congregationId)
-    const kinds = active.filter(kind => !byZone.includes(kind))
+    const kinds = kindsMadeInBulk(await listKindsMadeByZone(db, congregationId), phoneTypeActive)
     const kind = kinds.find(candidate => candidate === params.get('type')) ?? kinds[0] ?? null
-    const kindsByZone = active.filter(kind => byZone.includes(kind))
-    if (kind == null) return { kind: null, kindsByZone }
+    if (kind == null) return { kind: null, canDraw: permissions.has(Permission.CanManageTerritories) }
     const filters = parseFilters(params)
     const ctx = { phoneTypeActive }
 
@@ -80,7 +65,6 @@ export function loader({ request, context }: Route.LoaderArgs) {
     const map = await getBaseMap(db, congregationId)
     return {
       kind,
-      kindsByZone,
       kinds: counts.map(count => ({ kind: count.kind, free: count.total })),
       free: current?.total ?? 0,
       withoutPosition: await listFreeEntrancesWithoutPosition(db, congregationId, kind, ctx, filters),
@@ -152,12 +136,11 @@ export default function SplitToolPage({ loaderData }: Route.ComponentProps) {
         trail={[{ label: m.sidebar_territories(), to: '/territories' }, { label: m.split_tool_heading() }]}
       />
       {loaderData.kind == null ? (
-        <KindsByZoneNotice kinds={loaderData.kindsByZone} />
+        <NothingInBulk canDraw={loaderData.canDraw} />
       ) : (
         <TerritoryBatchCreator
           help={<HelpEntryButton slug="batch-territories" />}
           key={loaderData.kind}
-          notice={loaderData.kindsByZone.length > 0 && <KindsByZoneNotice kinds={loaderData.kindsByZone} />}
           kind={loaderData.kind}
           kinds={loaderData.kinds}
           free={loaderData.free}
@@ -175,15 +158,17 @@ export default function SplitToolPage({ loaderData }: Route.ComponentProps) {
   )
 }
 
-/** The types this tool leaves out, and where their territories are made. */
-function KindsByZoneNotice({ kinds }: { kinds: TerritoryKindKey[] }) {
+/** Every type is made by zone: there is nothing to make here. */
+function NothingInBulk({ canDraw }: { canDraw: boolean }) {
   return (
     <Callout tone="neutral">
       <span className="flex flex-col items-start gap-2">
-        {m.territory_zone_batch_excluded({ list: listInWords(kinds.map(territoryKindLabel)) })}
-        <Button asChild variant="outline" size="sm">
-          <Link to="/territories/territory/new">{m.territory_editor_new_heading()}</Link>
-        </Button>
+        {m.territory_zone_batch_none()}
+        {canDraw && (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/territories/territory/new">{m.territory_editor_new_heading()}</Link>
+          </Button>
+        )}
       </span>
     </Callout>
   )

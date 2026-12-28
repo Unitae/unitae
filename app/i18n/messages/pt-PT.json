@@ -9207,7 +9207,7 @@
     "territory_zone_kind_by_zone": "{kind} · por zona",
     "territory_zone_map_label": "Mapa do território {number}: a sua zona, as suas entradas e as zonas vizinhas",
     "territory_zone_map_label_new": "Mapa: a zona do novo território e as zonas vizinhas",
-    "territory_zone_batch_excluded": "{list}: estes territórios desenham-se no mapa, um a um.",
+    "territory_zone_batch_none": "Não há nada para criar em lote: todos os seus territórios desenham-se no mapa, um a um.",
     "territory_zone_unfit": [
         {
             "declarations": [

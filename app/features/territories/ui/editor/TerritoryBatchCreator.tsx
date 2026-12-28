@@ -46,8 +46,6 @@ interface TerritoryBatchCreatorProps {
   center: { lat: number; lng: number } | null
   created: CreatedTerritory[]
   onCreated: (territory: CreatedTerritory) => void
-  /** The types the tool leaves out, if any. */
-  notice?: ReactNode
   /** The page's « ? »: the top bar shows it from md, the column's title row on a phone. */
   help?: ReactNode
 }
@@ -106,7 +104,6 @@ export function TerritoryBatchCreator(props: TerritoryBatchCreatorProps) {
       >
         <div className="min-h-0 flex-1 overflow-y-auto pb-24 md:pb-20">
           <BatchColumnHeader
-            notice={props.notice}
             number={batch.number}
             onNumber={batch.setNumber}
             numberError={refusal?.numberError ?? null}
