@@ -1,4 +1,6 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
@@ -12,8 +14,16 @@ const env: Record<string, string | undefined> = {}
 vi.mock('~/shared/utils/env.server', () => ({ getOptionalEnv: (name: string) => env[name] }))
 vi.mock('~/shared/infra/logger.server', () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
-const { createTileStore, FileArchiveSource, getMapTiles, MAX_INDEX_ENTRIES, openArchive, S3ArchiveSource } =
-  await import('./map-tiles.server')
+const {
+  createTileStore,
+  EndingSource,
+  FileArchiveSource,
+  getMapTiles,
+  MAX_INDEX_ENTRIES,
+  openArchive,
+  READ_LIMIT_MS,
+  S3ArchiveSource,
+} = await import('./map-tiles.server')
 
 const HEADER = {
   tileCompression: 2,
@@ -179,6 +189,66 @@ describe('an archive in a private bucket', () => {
   })
 })
 
+describe('a storage that stops answering', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('fails the maps waiting for it, and answers the next ones', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const path = join(mkdtempSync(join(tmpdir(), 'map-silent-')), 'one.pmtiles')
+    writeFileSync(path, archiveOfSections(1))
+    vi.spyOn(FileArchiveSource.prototype, 'getBytes').mockImplementationOnce(() => new Promise(() => {}))
+    const store = createTileStore(openArchive(path))
+    const waiting = [store.maxZoom(), store.maxZoom()].map(zoom => zoom.catch((error: Error) => error.message))
+    await vi.advanceTimersByTimeAsync(READ_LIMIT_MS)
+    expect(await Promise.all(waiting)).toEqual(Array(2).fill('Map tiles: the archive did not answer in time'))
+
+    expect(await store.maxZoom()).toBe(4)
+  })
+
+  it.each([
+    ['a web address', (url: string) => new FetchSource(`${url}/maps/area.pmtiles`)],
+    [
+      'a bucket',
+      (url: string) =>
+        new S3ArchiveSource('maps', 'area.pmtiles', async () => {
+          const { S3Client } = await import('@aws-sdk/client-s3')
+          const credentials = { accessKeyId: 'test', secretAccessKey: 'test' }
+          return new S3Client({ endpoint: url, region: 'auto', forcePathStyle: true, credentials })
+        }),
+    ],
+  ])('closes the connection it gives up, to %s', async (_, sourceAt) => {
+    let closed = () => {}
+    const closing = new Promise<void>(resolve => {
+      closed = resolve
+    })
+    let asked = () => {}
+    const asking = new Promise<void>(resolve => {
+      asked = resolve
+    })
+    const server = createServer(request => {
+      request.socket.on('close', () => closed())
+      asked()
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      const read = new EndingSource(sourceAt(url)).getBytes(0, 10).catch((error: Error) => error.message)
+      await asking
+      await vi.advanceTimersByTimeAsync(READ_LIMIT_MS)
+
+      expect(await read).toBe('Map tiles: the archive did not answer in time')
+      await closing
+    } finally {
+      server.closeAllConnections()
+      server.close()
+    }
+  })
+})
+
 /** A number as the index writes it: seven bits a byte, the low ones first. */
 function varint(value: number): number[] {
   const bytes: number[] = []
@@ -300,6 +370,8 @@ describe('the archive’s index', () => {
     const archive = openArchive(location)
 
     expect(archive).toMatchObject({ cache: { maxCacheEntries: MAX_INDEX_ENTRIES } })
-    expect((archive as unknown as { source: unknown }).source).toBeInstanceOf(source)
+    const reads = (archive as unknown as { source: unknown }).source
+    expect(reads).toBeInstanceOf(EndingSource)
+    expect((reads as InstanceType<typeof EndingSource>).inner).toBeInstanceOf(source)
   })
 })

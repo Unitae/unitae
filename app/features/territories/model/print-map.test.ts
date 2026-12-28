@@ -29,9 +29,17 @@ describe('printFrame', () => {
       const frame = printFrame(square(half), SIZE, 15)
       expect(frame.zoom).toBeLessThanOrEqual(15)
       expect(frame.tiles.length).toBeGreaterThan(0)
-      expect(frame.tiles.length).toBeLessThanOrEqual(12)
+      expect(frame.tiles.length).toBeLessThanOrEqual(24)
     }
     expect(printFrame(square(0.002), SIZE, 12).zoom).toBe(12)
+  })
+
+  it('takes tiles that name the small streets for a wide zone, unless the base map or their number forbids it', () => {
+    // Some two and three kilometres wide, then a whole region.
+    expect(printFrame(square(0.014), SIZE, 15).zoom).toBe(14)
+    expect(printFrame(square(0.018), SIZE, 15).zoom).toBe(14)
+    expect(printFrame(square(0.018), SIZE, 13).zoom).toBe(13)
+    expect(printFrame(square(0.5), SIZE, 15).zoom).toBeLessThan(10)
   })
 
   it('does not blow a tiny zone up to the whole card', () => {
@@ -47,7 +55,7 @@ describe('printFrame', () => {
 })
 
 describe('printFrame, for its tiles', () => {
-  it('covers the whole paper, and tells the tiles the zone lies on', () => {
+  it('covers the whole paper, and tells the tiles around the zone from those of the margin', () => {
     const zone = square(0.004)
     const { tiles, zoom, toPage } = printFrame(zone, SIZE, 15)
     const side = 2 ** zoom
@@ -140,7 +148,12 @@ describe('placeLabels', () => {
       [125, 60],
       [120, 260],
     ]
-    for (const line of [back, down, [...down].reverse()]) {
+    // The other way round a steep street leans.
+    const up: PagePoint[] = [
+      [125, 260],
+      [120, 60],
+    ]
+    for (const line of [back, down, [...down].reverse(), up, [...up].reverse()]) {
       const [label] = placeLabels([street('Rue A', [line])], SIZE)
       expect(Math.abs(label.angle)).toBeLessThanOrEqual(90)
     }
@@ -193,8 +206,29 @@ describe('placeLabels', () => {
     expect(labelsOf('Rue Henri Gorjus', [60, 100], [90, 100], [90, 130])).toEqual([])
   })
 
+  it('keeps a name on its street when a long one turns little by little', () => {
+    const name = 'Avenue Jean Jaurès'
+    const elbow: PagePoint[] = [
+      [15, 150],
+      [125, 150],
+      [232.6, 172.9],
+    ]
+    // Twelve degrees in all, a little at each point.
+    const arc = Array.from({ length: 24 }, (_, i): PagePoint => [10 + i * 10, 150 + (i * 10) ** 2 / 2200])
+    for (const line of [elbow, arc]) {
+      const [label] = labelsOf(name, ...line)
+      const gaps = line.slice(1).map(([toX, toY], i) => {
+        const [x, y] = line[i]
+        const share = Math.min(1, Math.max(0, (label.x - x) / (toX - x)))
+        return Math.hypot(label.x - x - (toX - x) * share, label.y - y - (toY - y) * share)
+      })
+      expect(Math.min(...gaps)).toBeLessThanOrEqual(2.6)
+    }
+  })
+
   it('centres a name on what shows of a street that leaves the paper', () => {
     expect(labelsOf('Rue Longue', [-600, 100], [240, 100])).toEqual([{ name: 'Rue Longue', x: 120, y: 100, angle: 0 }])
+    expect(labelsOf('Rue Longue', [100, -600], [100, 200])[0]).toMatchObject({ x: 100, y: 100 })
     // Out by the side and back lower down: no name across the blocks in between.
     const back = labelsOf('Rue Longue', [240, 100], [300, 100], [300, 300], [10, 300])
     expect(back).toEqual([{ name: 'Rue Longue', x: 130, y: 300, angle: 0 }])

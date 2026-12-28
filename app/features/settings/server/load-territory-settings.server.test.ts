@@ -20,7 +20,7 @@ describe('loadTerritorySettings', () => {
     expect(call.where.congregationId).toBe(42)
     expect(call.where.key.in).toContain(TerritorySettingKey.BanoUrl)
     expect(call.where.key.in).toContain(TerritorySettingKey.ProspectionValidity)
-    // A switch whose key isn't read shows off, and the next save turns it off for good.
+    // A switch whose key isn't read shows its default, and the next save puts that over the congregation's choice.
     expect(call.where.key.in).toEqual(
       expect.arrayContaining([
         TerritorySettingKey.MapTabActive,

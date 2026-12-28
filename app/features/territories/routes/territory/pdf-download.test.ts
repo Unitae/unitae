@@ -61,7 +61,7 @@ vi.mock('~/features/territories/server/card-overlays.server', () => ({ listCardO
 vi.mock('~/features/territories/server/perimeter.server', () => ({ getPerimeterPaths: () => Promise.resolve([]) }))
 vi.mock('~/features/territories/ui/TerritoryDocument', () => ({
   TerritoryDocument: () => null,
-  ZONE_MAP_SIZE: { width: 250, height: 340 },
+  ZONE_MAP_SIZE: { width: 250, height: 325 },
 }))
 vi.mock('~/features/territories/server/zones-in-use.queries', () => ({
   readZoneState: () => Promise.resolve(zones.made),
@@ -92,6 +92,7 @@ const context = {
 }
 
 const { loader } = await import('./pdf-download')
+const { overwriteGetLocale } = await import('~/i18n/paraglide/runtime')
 const { drawZoneMap } = await import('~/features/territories/server/print-map.server')
 const { renderPdfResponse } = await import('~/shared/infra/pdf.server')
 
@@ -139,8 +140,10 @@ describe('territory PDF download', () => {
     zones.made = { by: 'zone', zone: ZONE }
     zones.map = { width: 250 }
     zones.list = true
+    overwriteGetLocale(() => 'pt-PT')
 
     expect(await printedZone()).toEqual({ map: { width: 250 }, withList: true })
+    expect(drawZoneMap).toHaveBeenCalledWith(ZONE, { width: 250, height: 325 }, 'pt-PT')
     // Tiles may come from afar: no database connection waits for them.
     expect(zones.drawnInScope).toBe(false)
   })

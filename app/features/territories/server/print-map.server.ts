@@ -25,8 +25,8 @@ const POLYGON = 3
 const GREEN =
   /^(park|garden|forest|wood|grass|grassland|cemetery|pitch|playground|golf_course|nature_reserve|national_park)$/
 const NAMED_ROADS: ReadonlySet<PrintShape> = new Set(['minorRoad', 'majorRoad'])
-/** The letters the card's font has; any other prints as a wrong one. */
-const PRINTABLE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Inherited}\p{P}\p{N}\p{Z}]+$/u
+/** The scripts and signs the card's font covers, give or take rare letters; others print as wrong ones. */
+const PRINTABLE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Inherited}\p{P}\p{Z}\d°№+´`ʼ]+$/u
 /** A base map kept far away may never answer: the card doesn't wait longer for its map. */
 const READING_TIME_MS = 8000
 
@@ -34,11 +34,11 @@ function roadShape({ kind, kind_detail: detail, is_tunnel }: VectorTileFeature['
   // People live on these, though the base map files them with the footpaths.
   if (detail === 'living_street' || detail === 'pedestrian') return 'minorRoad'
   if (kind === 'highway' || kind === 'major_road' || kind === 'medium_road') {
-    // A main road's tunnel runs under the houses. A smaller street's is a passage one walks through.
+    // A main road's tunnel runs under the houses, as an underground line does. A smaller street's is a passage one walks through.
     return is_tunnel ? null : 'majorRoad'
   }
   if (kind === 'minor_road') return detail === 'service' ? 'path' : 'minorRoad'
-  if (kind === 'rail') return 'rail'
+  if (kind === 'rail') return is_tunnel ? null : 'rail'
   return kind === 'path' || kind === 'other' ? 'path' : null
 }
 
@@ -134,11 +134,14 @@ export async function drawZoneMap(
     const { frame, tiles } = await inTime(readTiles(store, zone, size))
     const missing = tiles.filter(({ tile, underZone }) => underZone && tile == null)
     if (missing.length > 0) {
-      logger.warn('Map tiles: the base map does not cover the zone of a territory, its card prints its list', {
-        tag: 'map-tiles',
-        zoom: frame.zoom,
-        missing: missing.map(({ at }) => at.join('/')),
-      })
+      logger.warn(
+        'Map tiles: the base map does not cover the whole area of a territory zone, its card prints its list',
+        {
+          tag: 'map-tiles',
+          zoom: frame.zoom,
+          missing: missing.map(({ at }) => at.join('/')),
+        },
+      )
       return null
     }
 

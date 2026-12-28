@@ -16,6 +16,9 @@ const MAP: PrintMap = {
   strokeScale: 1,
 }
 
+/** By its words, not its sentences: the PDF hyphenates them. */
+const SURVEY = /b[âa]timent|prospect/i
+
 const entrance = {
   id: 1,
   homes: 12,
@@ -26,10 +29,20 @@ const entrance = {
   isMailboxOpen: null,
   notes: '',
   shopKind: '',
-  buildings: [{ id: 1, number: '14', street: 'Rue Voltaire', zip: '69100', latitude: 45.7, longitude: 4.8 }],
+  buildings: [
+    {
+      id: 1,
+      number: '14',
+      street: 'Rue Voltaire',
+      zip: '69100',
+      latitude: 45.7,
+      longitude: 4.8,
+      prospectionDate: new Date(2026, 1, 1),
+    },
+  ],
 } as unknown as Entrance
 
-const print = (props: Partial<ComponentProps<typeof TerritoryDocument>>) => {
+const print = (props: Partial<ComponentProps<typeof TerritoryDocument>>, options?: { demo: boolean }) => {
   const document = createElement(TerritoryDocument, {
     name: 'T24',
     type: TerritoryKindKey.Classical,
@@ -38,29 +51,49 @@ const print = (props: Partial<ComponentProps<typeof TerritoryDocument>>) => {
     googleMapKey: undefined,
     ...props,
   })
-  return renderPdfBuffer(document as never)
+  return renderPdfBuffer(document as never, options)
 }
 const render = async (props: Partial<ComponentProps<typeof TerritoryDocument>>) => readPdf(await print(props))
 
-/** On the first page: how many clips each text is under, and the box of each shape. */
-async function drawnOn(buffer: Awaited<ReturnType<typeof print>>) {
+async function firstPageOf(buffer: Awaited<ReturnType<typeof print>>) {
   const { getDocument, OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const pdf = await getDocument({ data: new Uint8Array(buffer), disableFontFace: true }).promise
-  const { fnArray, argsArray } = await (await pdf.getPage(1)).getOperatorList()
+  const page = await pdf.getPage(1)
+  const { fnArray, argsArray } = await page.getOperatorList()
+  return {
+    OPS,
+    items: (await page.getTextContent()).items,
+    steps: fnArray.map((step, i) => ({ step, args: argsArray[i] })),
+  }
+}
+
+/** On the first page: how many clips each text is under, and the box of each shape, in the order they are drawn. */
+async function drawnOn(buffer: Awaited<ReturnType<typeof print>>) {
+  const { OPS, steps } = await firstPageOf(buffer)
   const clips = new Map<string, number>()
   const boxes: string[] = []
   const saved: number[] = []
   let depth = 0
-  for (const [i, operation] of fnArray.entries()) {
-    if (operation === OPS.save) saved.push(depth)
-    if (operation === OPS.restore) depth = saved.pop() ?? 0
-    if (operation === OPS.clip || operation === OPS.eoClip) depth++
-    if (operation === OPS.constructPath && argsArray[i][2] != null) boxes.push([...argsArray[i][2]].join(' '))
-    if (operation === OPS.showText) {
-      clips.set(argsArray[i][0].map((glyph: { unicode?: string }) => glyph?.unicode ?? '').join(''), depth)
+  for (const { step, args } of steps) {
+    if (step === OPS.save) saved.push(depth)
+    if (step === OPS.restore) depth = saved.pop() ?? 0
+    if (step === OPS.clip || step === OPS.eoClip) depth++
+    if (step === OPS.constructPath && args[2] != null) boxes.push([...args[2]].join(' '))
+    if (step === OPS.showText) {
+      clips.set(args[0].map((glyph: { unicode?: string }) => glyph?.unicode ?? '').join(''), depth)
     }
   }
   return { clips, boxes }
+}
+
+/** On the first page: how opaque its see-through fills are, and the texts that are turned. */
+async function lookOf(buffer: Awaited<ReturnType<typeof print>>) {
+  const { OPS, items, steps } = await firstPageOf(buffer)
+  const states = steps.flatMap(({ step, args }) => (step === OPS.setGState ? (args[0] as [string, number][]) : []))
+  return {
+    opacities: states.filter(([key]) => key === 'ca').map(([, value]) => value),
+    turned: items.flatMap(item => ('str' in item && Math.abs(item.transform[1]) > 1 ? [item.str] : [])),
+  }
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -86,6 +119,25 @@ describe('TerritoryDocument, for a territory made by zone', () => {
     expect(clips.get(credits)).toBe(1)
     expect(boxes).toContain('0 9 250 9')
     expect(boxes).toContain('20 20 200 300')
+  })
+
+  it('shows the streets through the zone, and turns their names with them', async () => {
+    const card = await print({ zone: { map: MAP, withList: false } })
+    const { boxes } = await drawnOn(card)
+    const { opacities, turned } = await lookOf(card)
+
+    expect(boxes.indexOf('0 9 250 9')).toBeLessThan(boxes.indexOf('20 20 200 300'))
+    // Between nothing at all, which strokes report for their missing fill, and hiding the streets.
+    expect(opacities.filter(opacity => opacity > 0 && opacity < 0.3)).toHaveLength(1)
+    expect(turned).toContain('Rue Henri Gorjus')
+  })
+
+  it('says on the map what the card went out for, and that a demo is one', async () => {
+    const printed = { zone: { map: MAP, withList: false }, attributionCampaign: true }
+    const [page] = await readPdf(await print(printed, { demo: true }))
+
+    expect(page.text).toContain(m.territory_doc_watermark_campaign())
+    expect(page.text).toContain(m.demo_banner_label())
   })
 
   it.each(Object.values(TerritoryKindKey))(
@@ -138,8 +190,7 @@ describe('TerritoryDocument, for a territory made by zone', () => {
     const [page] = await render({ zone: { map: MAP, withList: false } })
     const [empty] = await render({ entrances: [], zone: { map: null, withList: false } })
 
-    expect(page.text).not.toContain(m.prospection_count({ count: 1 }))
-    expect(empty.text).not.toContain(m.territory_zone_inside_empty())
+    for (const { text } of [page, empty]) expect(text).not.toMatch(SURVEY)
   })
 })
 

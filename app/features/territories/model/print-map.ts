@@ -32,7 +32,7 @@ export interface PrintMap extends PrintSize {
 
 export interface PrintFrame extends PrintSize {
   zoom: number
-  /** The tiles the paper shows, as [x, y]; without one the zone itself lies on, the map would have a hole. */
+  /** The tiles the paper shows, as [x, y]. Without one in the rectangle around the zone, the zone may have a hole. */
   tiles: { at: [number, number]; underZone: boolean }[]
   strokeScale: number
   /** Buildings only where they are big enough to be told apart. */
@@ -50,6 +50,9 @@ const CLOSEST_ZOOM = 18
 const BUILDINGS_ZOOM = 15
 const BUILDINGS_MIN_ENLARGEMENT = 0.6
 const NEIGHBOURHOOD_ZOOM = 15.3
+/** The base map names its small streets from here: a wide zone takes these tiles too, unless they are too many. */
+const STREET_NAMES_ZOOM = 14
+const MOST_TILES = 24
 
 const mercatorX = (lng: number) => (lng + 180) / 360
 const mercatorY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2
@@ -69,13 +72,27 @@ export function printFrame(zone: ZonePoint[], { width, height }: PrintSize, maxZ
     TILE_POINTS * 2 ** CLOSEST_ZOOM,
   )
 
-  const zoom = clamp(Math.round(Math.log2(scale / TILE_POINTS)), 0, maxZoom)
+  /** The first and last tiles between two places, at a zoom. */
+  const tilesBetween = (from: number, to: number, zoom: number) =>
+    [from, to].map(place => clamp(Math.floor(place * 2 ** zoom), 0, 2 ** zoom - 1))
+  const columnsAt = (zoom: number) => tilesBetween(middle[0] - width / 2 / scale, middle[0] + width / 2 / scale, zoom)
+  const rowsAt = (zoom: number) => tilesBetween(middle[1] - height / 2 / scale, middle[1] + height / 2 / scale, zoom)
+  const countAt = (zoom: number) =>
+    [columnsAt(zoom), rowsAt(zoom)].reduce((count, [first, last]) => count * (last - first + 1), 1)
+
+  const fitting = clamp(Math.round(Math.log2(scale / TILE_POINTS)), 0, maxZoom)
+  const naming = Math.min(STREET_NAMES_ZOOM, maxZoom)
+  const zoom = fitting < naming && countAt(naming) <= MOST_TILES ? naming : fitting
   const side = 2 ** zoom
-  const tileAt = (place: number) => clamp(Math.floor(place * side), 0, side - 1)
+
+  const [firstColumn, lastColumn] = columnsAt(zoom)
+  const [firstRow, lastRow] = rowsAt(zoom)
+  const [zoneWest, zoneEast] = tilesBetween(west, east, zoom)
+  const [zoneNorth, zoneSouth] = tilesBetween(north, south, zoom)
   const tiles: PrintFrame['tiles'] = []
-  for (let y = tileAt(middle[1] - height / 2 / scale); y <= tileAt(middle[1] + height / 2 / scale); y++) {
-    for (let x = tileAt(middle[0] - width / 2 / scale); x <= tileAt(middle[0] + width / 2 / scale); x++) {
-      const underZone = x >= tileAt(west) && x <= tileAt(east) && y >= tileAt(north) && y <= tileAt(south)
+  for (let y = firstRow; y <= lastRow; y++) {
+    for (let x = firstColumn; x <= lastColumn; x++) {
+      const underZone = x >= zoneWest && x <= zoneEast && y >= zoneNorth && y <= zoneSouth
       tiles.push({ at: [x, y], underZone })
     }
   }
@@ -132,6 +149,8 @@ const LETTER_WIDTH = 0.56
 const MIN_STRETCH_SHARE = 0.75
 /** How far a stretch may bend, in radians, and still be read as straight. */
 const MAX_BEND = 0.22
+/** How far a street may stray from the line its name is written on: further, the name would leave the street. */
+const MAX_STRAY = 2.5
 const LABEL_MARGIN = 7
 const LABEL_GAP = 7
 const LABEL_STEP = 4
@@ -186,12 +205,27 @@ function piecesOnPage(line: PagePoint[], size: PrintSize): PagePoint[][] {
   return pieces
 }
 
+/** Whether the points between two others of a line stay close to the straight line that joins them. */
+function staysClose(line: PagePoint[], start: number, end: number): boolean {
+  const [[x, y], [toX, toY]] = [line[start], line[end]]
+  const length = Math.hypot(toX - x, toY - y)
+  return line
+    .slice(start + 1, end)
+    .every(([px, py]) => Math.abs((toX - x) * (py - y) - (toY - y) * (px - x)) <= MAX_STRAY * length)
+}
+
 /** From each point of a line, the nearly straight stretch that starts there. */
 function straightStretches(line: PagePoint[]): [PagePoint, PagePoint][] {
   return line.slice(0, -1).map((from, i) => {
     const heading = between(from, line[i + 1])
     let end = i + 1
-    while (end < line.length - 1 && bend(between(line[end], line[end + 1]), heading) <= MAX_BEND) end++
+    while (
+      end < line.length - 1 &&
+      bend(between(line[end], line[end + 1]), heading) <= MAX_BEND &&
+      staysClose(line, i, end + 1)
+    ) {
+      end++
+    }
     return [from, line[end]]
   })
 }

@@ -13,9 +13,18 @@ const OFF = {
 }
 const SWITCH = /<button[^>]*role="switch"[^>]*>/g
 const ID = /\bid="([^"]+)"/
+const CHECKBOX = /<input[^>]*type="checkbox"[^>]*>/g
+const NAME = /\bname="([^"]+)"/
+
+const htmlOf = (props: Partial<typeof OFF>) =>
+  renderToStaticMarkup(createElement(TerritoryDisplaySection, { ...OFF, ...props }))
+
+/** The names the form sends for its switched-on settings. */
+const sent = (props: Partial<typeof OFF>) =>
+  (htmlOf(props).match(CHECKBOX) ?? []).filter(tag => tag.includes(' checked')).map(tag => NAME.exec(tag)?.[1])
 
 const switches = (props: Partial<typeof OFF>) => {
-  const html = renderToStaticMarkup(createElement(TerritoryDisplaySection, { ...OFF, ...props }))
+  const html = htmlOf(props)
   return (html.match(SWITCH) ?? []).map(tag => ({ id: ID.exec(tag)?.[1], on: tag.includes('aria-checked="true"') }))
 }
 
@@ -27,4 +36,5 @@ it.each([
 ])('gives %s its own switch', (prop, id) => {
   expect(switches({ [prop]: true })).toHaveLength(4)
   expect(switches({ [prop]: true }).filter(({ on }) => on)).toEqual([{ id, on: true }])
+  expect(sent({ [prop]: true })).toEqual([id])
 })

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Regression: /me/territories must query attributions by the signed-in
 // account's MEMBER id (Attribution.publisherId is a Member FK), not by the
@@ -145,6 +145,23 @@ describe('/me/territories loader', () => {
 
     expect(result.territories).toHaveLength(1)
     expect(result.territories[0].number).toBe('T01')
+  })
+})
+
+describe('/me/territories loader, for the map its pages will need', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('announces it for a territory made by zone, whatever the map setting says', async () => {
+    const mapOn = async () => {
+      const result = await loader({ context, params: {}, request: new Request('http://test/me/territories') } as never)
+      return result.mapOn
+    }
+    vi.stubEnv('UNITAE_MAP_TILES', '/maps/area.pmtiles')
+    expect(await mapOn()).toBe(false)
+
+    stub.byZone = true
+    stub.zone = ZONE
+    expect(await mapOn()).toBe(true)
   })
 })
 
