@@ -27,6 +27,13 @@ enum TerritoryKindKey {
   Hotel     @map("hotel")
 }
 
+// How the territories of a kind are made: a list of entrances picked one by one, or a zone drawn on the map that
+// holds the entrances inside it.
+enum TerritoryKindMode {
+  Entrance @map("entrance")
+  Zone     @map("zone")
+}
+
 enum EntranceKind {
   Residential @map("residential")
   Commerce    @map("commerce")
@@ -653,6 +660,8 @@ model TerritoryKind {
   name      String?
   isBuiltIn Boolean @default(true)
 
+  mode TerritoryKindMode @default(Entrance)
+
   allowedRoles TerritoryKindAllowedRole[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
@@ -689,6 +698,9 @@ model Territory {
   attributions   Attribution[]       @relation("territory")
   campaignScopes CampaignTerritory[]
   entrances      BuildingEntrance[]
+  // The drawn zone, a closed ring of { lat, lng }. Null until someone draws it. Only read while the kind's mode is
+  // Zone, and kept when the kind goes back to Entrance. `entrances` then follows it (zone-membership.server.ts).
+  zone           Json?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 

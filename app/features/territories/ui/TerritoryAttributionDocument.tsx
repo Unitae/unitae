@@ -8,7 +8,7 @@ import { PDF_FONT_FAMILY, PDF_SERIF_FAMILY, registerPdfFonts } from '~/shared/ui
 
 registerPdfFonts()
 
-type TerritoryRepport = Territory & { attributions: (Attribution & { publisher: Member })[] }
+type TerritoryRepport = Omit<Territory, 'zone'> & { attributions: (Attribution & { publisher: Member })[] }
 
 interface TerritoryAttributionDocumentProps {
   year: number
