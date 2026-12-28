@@ -2,9 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '~/shared/errors/app-error.server'
 
+vi.mock('./follow-zones.server', () => ({
+  followZones: (_db: unknown, _target: unknown, change: () => unknown) => change(),
+}))
+
 vi.mock('~/shared/domain/audit.server', () => ({ AuditAction: {}, audit: vi.fn() }))
 vi.mock('~/shared/infra/db.server', () => ({
-  unscopedDb: { territory: { delete: vi.fn() }, attribution: { count: vi.fn() } },
+  unscopedDb: {
+    territory: { delete: vi.fn() },
+    attribution: { count: vi.fn() },
+    buildingEntrance: { findMany: vi.fn() },
+  },
 }))
 
 const { deleteTerritory } = await import('./delete-territory.server')
@@ -12,6 +20,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(db.buildingEntrance.findMany).mockResolvedValue([])
   vi.mocked(db.attribution.count).mockResolvedValue(0 as never)
 })
 

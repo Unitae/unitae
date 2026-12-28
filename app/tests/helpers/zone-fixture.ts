@@ -128,7 +128,19 @@ export async function zoneFixture(name: string) {
   const setMode = (key: TerritoryKindKey, mode: 'Entrance' | 'Zone') =>
     withScope(congregationId, tx => tx.territoryKind.updateMany({ where: { key, congregationId }, data: { mode } }))
 
-  /** What the last save of a territory's zone recorded. */
+  /** The buildings of an entrance, the oldest first. */
+  async function buildingsOf(entranceId: number) {
+    const rows = await withScope(congregationId, tx =>
+      tx.building.findMany({
+        where: { entrances: { some: { id: entranceId } } },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      }),
+    )
+    return rows.map(row => row.id)
+  }
+
+  /** The last thing recorded on a territory. */
   async function lastAudit(territoryId: number) {
     await flushPendingAuditWrites()
     const { action, actorId, metadata } = await testDb.auditLog.findFirstOrThrow({
@@ -155,6 +167,7 @@ export async function zoneFixture(name: string) {
       await tx.buildingEntrance.deleteMany({ where: { congregationId } })
       await tx.building.deleteMany({ where: { congregationId } })
       await tx.territory.deleteMany({ where: { congregationId } })
+      await tx.setting.deleteMany({ where: { congregationId } })
       await tx.territoryKind.updateMany({ where: { congregationId }, data: { mode: 'Zone' } })
     })
   }
@@ -173,6 +186,7 @@ export async function zoneFixture(name: string) {
     territoryOf,
     save,
     entrancesOf,
+    buildingsOf,
     storedZone,
     setMode,
     lastAudit,

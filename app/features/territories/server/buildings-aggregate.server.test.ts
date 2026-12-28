@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('./follow-zones.server', () => ({
+  followZones: (_db: unknown, _target: unknown, change: () => unknown) => change(),
+}))
+
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     building: { findMany: vi.fn() },

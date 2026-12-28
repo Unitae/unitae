@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq'
 import { backfillCongregationEnrolments } from '~/features/publishers/index.server'
-import { settleEndedCampaignLoans } from '~/features/territories/index.server'
+import { followZonesEverywhere, settleEndedCampaignLoans } from '~/features/territories/index.server'
 import {
   IMPORT_PROGRESS_CAP,
   IMPORT_TOTAL_STEPS,
@@ -241,6 +241,8 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await progress()
 
       await importBuildingEntranceLinks(zip, db, idMap, congregationId)
+      // The zones already drawn here take what the archive brought.
+      await followZonesEverywhere(db, { congregationId, actorId: userId })
       await progress()
 
       const endedCampaigns = await importCampaigns(zip, db, idMap, congregationId)

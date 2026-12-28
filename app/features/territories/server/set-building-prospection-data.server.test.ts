@@ -3,6 +3,10 @@ import type { BuildingProspectionInput } from '~/features/territories/schemas/bu
 
 const SENTINEL_ENTRANCE = { id: 42, kind: 'residential', buildings: [{ id: 1 }] }
 
+vi.mock('./follow-zones.server', () => ({
+  followZones: (_db: unknown, _target: unknown, change: () => unknown) => change(),
+}))
+
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
     building: { update: vi.fn() },

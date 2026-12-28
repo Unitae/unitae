@@ -13,6 +13,7 @@ export {
   updateCardOverlay,
 } from './server/card-overlays.server'
 export { computeEntranceCentroid } from './server/compute-entrance-centroid'
+export { followPhoneTypeSwitch, followZonesEverywhere } from './server/follow-zones.server'
 export { getMapArea, type MapArea } from './server/map-area.queries'
 export { territoryNotifications } from './server/notifications.server'
 export { assertAllowedOpenDataUrl, banoUrlWriteError } from './server/open-data-allowlist.server'

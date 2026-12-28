@@ -1,9 +1,10 @@
 import { TerritoryKindKey } from '~/features/territories'
-import { setKindAllowedRoles } from '~/features/territories/index.server'
+import { followPhoneTypeSwitch, setKindAllowedRoles } from '~/features/territories/index.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { clearSetting, setSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
+import { getPhoneTerritoryActive } from './territory-settings.queries'
 
 export interface TerritorySettingsUpdate {
   zips: string[]
@@ -34,7 +35,9 @@ export async function updateTerritorySettings(
   if (input.banoUrl === '') await clearSetting(db, TerritorySettingKey.BanoUrl, congregationId)
   else await set(TerritorySettingKey.BanoUrl, input.banoUrl)
   await set(TerritorySettingKey.ProspectionValidity, String(input.prospectionValidity))
+  const phoneWasActive = await getPhoneTerritoryActive(db, congregationId)
   await set(TerritorySettingKey.TerritoryTypePhoneActive, String(input.phoneActive))
+  if (input.phoneActive !== phoneWasActive) await followPhoneTypeSwitch(db, { congregationId, actorId })
   await set(TerritorySettingKey.MapTabActive, String(input.mapTabActive))
   await set(TerritorySettingKey.PmrActive, String(input.pmrActive))
   await set(TerritorySettingKey.AttributionDefaultDurationDays, String(input.durations.default))

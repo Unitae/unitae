@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('./follow-zones.server', () => ({
+  followZones: (_db: unknown, _target: unknown, change: () => unknown) => change(),
+}))
+
 vi.mock('~/shared/infra/db.server', () => ({
-  unscopedDb: { building: { delete: vi.fn() } },
+  unscopedDb: { building: { delete: vi.fn() }, buildingEntrance: { findMany: vi.fn(async () => []) } },
 }))
 
 vi.mock('~/shared/domain/audit.server', async importOriginal => ({
@@ -15,6 +19,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(db.buildingEntrance.findMany).mockResolvedValue([])
 })
 
 describe('deleteBuilding', () => {

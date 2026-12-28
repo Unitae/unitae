@@ -1,4 +1,5 @@
 import type JsZip from 'jszip'
+import { Prisma } from '~/database/generated/client'
 import type { TerritoryAttributionKind, TerritoryKindKey } from '~/features/territories'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
@@ -20,7 +21,12 @@ export async function importTerritories(
     if (existing) {
       await db.territory.update({
         where: { id_congregationId: { id: existing.id, congregationId } },
-        data: { type: record.type as TerritoryKindKey, notes: record.notes },
+        data: {
+          type: record.type as TerritoryKindKey,
+          notes: record.notes,
+          // Its zone was only checked against the zones of its former type.
+          ...(existing.type === record.type ? {} : { zone: Prisma.DbNull }),
+        },
       })
       idMap.set('territories', record.id, existing.id)
     } else {

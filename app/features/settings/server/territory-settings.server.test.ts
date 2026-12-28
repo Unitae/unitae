@@ -2,15 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 
-vi.mock('~/shared/domain/settings.server', () => ({ setSetting: vi.fn(), clearSetting: vi.fn() }))
-vi.mock('~/features/territories/index.server', () => ({ setKindAllowedRoles: vi.fn() }))
+vi.mock('~/shared/domain/settings.server', () => ({
+  setSetting: vi.fn(),
+  clearSetting: vi.fn(),
+  getBoolSetting: vi.fn(),
+}))
+vi.mock('~/features/territories/index.server', () => ({
+  setKindAllowedRoles: vi.fn(),
+  followPhoneTypeSwitch: vi.fn(),
+}))
 vi.mock('~/shared/domain/audit.server', () => ({
   AuditAction: { TerritorySettingsUpdated: 'territory.settings.updated' },
   audit: vi.fn(),
 }))
 
-const { setSetting, clearSetting } = await import('~/shared/domain/settings.server')
-const { setKindAllowedRoles } = await import('~/features/territories/index.server')
+const { setSetting, clearSetting, getBoolSetting } = await import('~/shared/domain/settings.server')
+const { setKindAllowedRoles, followPhoneTypeSwitch } = await import('~/features/territories/index.server')
 const { audit } = await import('~/shared/domain/audit.server')
 const { updateTerritorySettings } = await import('./territory-settings.server')
 
@@ -46,6 +53,15 @@ describe('updateTerritorySettings', () => {
       [TerritorySettingKey.AttributionCommerceDurationDays]: '180',
       [TerritorySettingKey.AttributionPhoneDurationDays]: '60',
     })
+  })
+
+  it('makes the zones follow when the telephone type is turned on or off, and only then', async () => {
+    vi.mocked(getBoolSetting).mockResolvedValue(true)
+    await updateTerritorySettings(db, 3, 9, INPUT)
+    expect(followPhoneTypeSwitch).not.toHaveBeenCalled()
+
+    await updateTerritorySettings(db, 3, 9, { ...INPUT, phoneActive: false })
+    expect(followPhoneTypeSwitch).toHaveBeenCalledWith(db, { congregationId: 3, actorId: 9 })
   })
 
   it('stops the address synchronisation when the BANO file is emptied', async () => {
