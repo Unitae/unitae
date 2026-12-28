@@ -91,7 +91,7 @@ async function saveProspection(
   await syncUniqueEntrance(db, buildingId, congregationId, EntranceKind.Campus, Boolean(input.campus))
   await syncUniqueEntrance(db, buildingId, congregationId, EntranceKind.Laundromat, Boolean(input.landromat))
 
-  // The entrances just created have no position yet: the maps and the zones would miss them.
+  // Entrances just created, or saved before without a position: the maps and the zones would miss them.
   const unplaced = await db.buildingEntrance.findMany({
     where: { congregationId, latitude: null, buildings: { some: { id: buildingId } } },
     select: { id: true },

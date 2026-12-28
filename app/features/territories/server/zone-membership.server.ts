@@ -1,5 +1,5 @@
 import { Prisma } from '~/database/generated/client'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { type ZonePoint, zoneBounds, zoneContains } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { entranceKindForTerritoryType } from './buildings.server'
@@ -7,14 +7,29 @@ import { fitsKindClauses, type MapVisibilityContext } from './map-visibility'
 
 // Each kind of advisory lock has its own number: 1_000_009 is the territory reminders.
 const ZONE_LOCK = 1_000_010
+const ZONE_MODE_LOCK = 1_000_011
 
 /**
  * Lets one zone be saved, or entrances be placed, at a time in a congregation, until the transaction ends. Otherwise two
  * people drawing side by side would each miss the other's zone, and a building surveyed during a save could be left
- * out. Whatever changes a kind's mode, or deletes entrances before placing others, takes it first.
+ * out. Whatever writes territories, buildings or entrances before placing entrances takes it before its first write:
+ * holding a row the other needs while waiting here would block both. `lockKindsMadeByZone` does so where needed.
  */
 export async function lockZones(db: TransactionClient, congregationId: number): Promise<void> {
   await db.$executeRaw`SELECT pg_advisory_xact_lock(${ZONE_LOCK}::int, ${congregationId}::int)`
+}
+
+/**
+ * The kinds made by zone. Locks the zones when there is one, so a congregation that has none never waits. No mode
+ * changes until the transaction ends: whatever changes one takes ZONE_MODE_LOCK for itself alone, then the zones.
+ */
+export async function lockKindsMadeByZone(db: TransactionClient, congregationId: number): Promise<TerritoryKindKey[]> {
+  await db.$executeRaw`SELECT pg_advisory_xact_lock_shared(${ZONE_MODE_LOCK}::int, ${congregationId}::int)`
+  const rows = await db.territoryKind.findMany({ where: { congregationId, mode: 'Zone' }, select: { key: true } })
+  const keys = new Set(rows.map(row => row.key))
+  const kinds = Object.values(TerritoryKindKey).filter(kind => keys.has(kind))
+  if (kinds.length > 0) await lockZones(db, congregationId)
+  return kinds
 }
 
 export interface EntranceMove {

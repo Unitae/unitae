@@ -12,12 +12,7 @@ export async function deleteTerritory(db: TransactionClient, id: number, congreg
   const attributions = await db.attribution.count({ where: { territoryId: id, congregationId } })
   if (attributions > 0) throw new ConflictError('territory_has_history')
 
-  // By id: the link that would find them again goes with the territory.
-  const held = await db.buildingEntrance.findMany({
-    where: { congregationId, territories: { some: { id } } },
-    select: { id: true },
-  })
-  const concerned = { id: { in: held.map(entrance => entrance.id) } }
+  const concerned = { territories: { some: { id } } }
   const territory = await followZones(db, { congregationId, actorId, concerned }, () =>
     db.territory.delete({ where: { id_congregationId: { id, congregationId } } }),
   )

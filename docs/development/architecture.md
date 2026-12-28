@@ -259,7 +259,7 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 
 ### Notes
 
-- `BuildingEntrance` carries a stored centroid (`latitude` / `longitude`) recomputed on building add/remove and on a building's coord change. Maintained by `recalculateEntranceCentroid` in `update-buildings-in-entrance.server.ts`, called by `editBuilding`, `updateBuildingsInEntrance` and the survey when a building leaves a shared entrance. `createBuilding` and the address sync (`saveSyncedAddresses`) write a new entrance's position directly, since it holds a single building; an import works it out from the archived buildings (`importBuildingEntrances`).
+- `BuildingEntrance` carries a stored centroid (`latitude` / `longitude`) recomputed on building add/remove and on a building's coord change. Maintained by `recalculateEntranceCentroid` in `update-buildings-in-entrance.server.ts`, called by `editBuilding`, `updateBuildingsInEntrance`, `deleteBuilding` for an entrance the building shared, and the survey for the entrances it creates or a shared one the building leaves. `createBuilding` and the address sync (`saveSyncedAddresses`) write a new entrance's position directly, since it holds a single building; an import works it out from the archived buildings (`importBuildingEntrances`).
 - The editor's reassignment flow validates source territory + entrance link before disconnect/connect, runs everything in a single Prisma transaction, and audits each move as `EntranceReassigned` (see [Audit Logging](#audit-logging)).
 
 ## Territory Search & Geocoding
@@ -420,7 +420,7 @@ The full list lives in the `AuditAction` map in `app/shared/domain/audit.server.
 | Consent | Granted, withdrawn |
 | Passwords | Reset requested, changed |
 | Territories | Created, updated, deleted |
-| Entrances | Reassigned (`EntranceReassigned` — when the map editor moves an entrance from one territory to another) |
+| Entrances | Reassigned (`EntranceReassigned` — when the map editor moves an entrance from one territory to another); placed by the zones (`TerritoryZoneEntrancesChanged`, on the territory: the entrances that came in and those that left) |
 | Attributions | Created, updated, deleted |
 | Publishers | Created, updated, status changed (publisher ↔ ministry-school student), inactivated, reactivated |
 | Member lifecycle | Marked as left, marked as returned |

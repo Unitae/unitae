@@ -839,7 +839,8 @@ model BuildingEntrance {
   phones   Int?
   liberals Int?
 
-  // Centroid of the entrance's buildings; recomputed on building add/remove and on building coord change
+  // Centroid of the entrance's buildings; recomputed on building add/remove, on building coord change, and when a
+  // survey creates the entrance
   latitude  Float?
   longitude Float?
 

@@ -22,7 +22,7 @@ afterAll(async () => {
 describe('the mode of a type', () => {
   it('is by entrance until someone changes it', async () => {
     const kind = await withScope(own.congregationId, tx =>
-      tx.territoryKind.create({ data: { key: TerritoryKindKey.Hotel, congregationId: own.congregationId } }),
+      tx.territoryKind.create({ data: { key: 'Custom', congregationId: own.congregationId } }),
     )
     expect(kind.mode).toBe('Entrance')
   })

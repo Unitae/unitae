@@ -40,7 +40,7 @@ export async function recalculateEntranceCentroid(db: TransactionClient, entranc
  * Sets which buildings share a residential entrance. A building can only have one residential entrance: one that
  * joins leaves its own, taking its figures along; one that leaves gets an entrance of its own, a copy of the shared
  * one (access, notes, territories) holding its figures. Totals and positions follow on every entrance touched.
- * Errors propagate, so the caller's transaction rolls the whole change back.
+ * For a kind made by zone, the zones then decide the territories. Errors propagate, so the caller's transaction rolls the whole change back.
  */
 export async function updateBuildingsInEntrance(
   db: TransactionClient,

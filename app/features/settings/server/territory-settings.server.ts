@@ -1,5 +1,5 @@
 import { TerritoryKindKey } from '~/features/territories'
-import { followPhoneTypeSwitch, setKindAllowedRoles } from '~/features/territories/index.server'
+import { followPhoneTypeSwitch, lockKindsMadeByZone, setKindAllowedRoles } from '~/features/territories/index.server'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { clearSetting, setSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -31,6 +31,8 @@ export async function updateTerritorySettings(
   const set = (key: TerritorySettingKey, value: string) => setSetting(db, key, value, congregationId)
   const zips = input.zips.filter(zip => zip !== '')
 
+  // Before the first write: the zones may follow below.
+  await lockKindsMadeByZone(db, congregationId)
   await set(TerritorySettingKey.TerritoryZipCodes, JSON.stringify(zips))
   if (input.banoUrl === '') await clearSetting(db, TerritorySettingKey.BanoUrl, congregationId)
   else await set(TerritorySettingKey.BanoUrl, input.banoUrl)

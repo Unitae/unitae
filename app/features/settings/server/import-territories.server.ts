@@ -19,6 +19,14 @@ export async function importTerritories(
   for (const record of records) {
     const existing = await db.territory.findFirst({ where: { number: record.number, congregationId } })
     if (existing) {
+      if (existing.type !== record.type && existing.zone != null) {
+        logger.warn('Zone dropped: the archive changes the type of its territory', {
+          congregationId,
+          territoryId: existing.id,
+          from: existing.type,
+          to: record.type,
+        })
+      }
       await db.territory.update({
         where: { id_congregationId: { id: existing.id, congregationId } },
         data: {

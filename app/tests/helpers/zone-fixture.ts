@@ -22,7 +22,7 @@ export function withScope<T>(congregationId: number, fn: (tx: Tx) => Promise<T>)
   })
 }
 
-const { Classical, Phone, Commerces } = TerritoryKindKey
+const { Classical } = TerritoryKindKey
 export const PHONE_OFF = { phoneTypeActive: false }
 export const PHONE_ON = { phoneTypeActive: true }
 
@@ -49,8 +49,8 @@ interface EntranceOptions {
 }
 
 /**
- * A congregation where door to door, phone and business territories are made by zone, with helpers to put entrances and
- * territories on its map. `clear` empties the map and makes every type by zone again.
+ * A congregation where every type of territory is made by zone, with helpers to put entrances and territories on its
+ * map. `clear` empties the map, clears the settings and makes every type by zone again.
  */
 export async function zoneFixture(name: string) {
   const stamp = `${name}-${Date.now()}`
@@ -59,7 +59,7 @@ export async function zoneFixture(name: string) {
   })
   await withScope(congregationId, tx =>
     tx.territoryKind.createMany({
-      data: [Classical, Phone, Commerces].map(key => ({ key, mode: 'Zone' as const, congregationId })),
+      data: Object.values(TerritoryKindKey).map(key => ({ key, mode: 'Zone' as const, congregationId })),
     }),
   )
   let count = 0
@@ -93,6 +93,12 @@ export async function zoneFixture(name: string) {
           ...position,
         },
       })
+      // As a survey leaves it: the building's own figures, that the entrance's totals add up.
+      if (entrance.kind === EntranceKind.Residential) {
+        await tx.buildingResidentialData.create({
+          data: { buildingId: building.id, entranceId: entrance.id, homes: 5, phones: options.phones, congregationId },
+        })
+      }
       return entrance.id
     })
   }
@@ -140,14 +146,20 @@ export async function zoneFixture(name: string) {
     return rows.map(row => row.id)
   }
 
-  /** The last thing recorded on a territory. */
-  async function lastAudit(territoryId: number) {
+  /** What was recorded on a territory, the oldest first. */
+  async function auditsOf(territoryId: number) {
     await flushPendingAuditWrites()
-    const { action, actorId, metadata } = await testDb.auditLog.findFirstOrThrow({
+    const entries = await testDb.auditLog.findMany({
       where: { congregationId, entityType: 'Territory', entityId: territoryId },
-      orderBy: { id: 'desc' },
+      orderBy: { id: 'asc' },
     })
-    return { action, actorId, metadata: JSON.parse(metadata ?? '{}') }
+    return entries.map(({ action, actorId, metadata }) => ({ action, actorId, metadata: JSON.parse(metadata ?? '{}') }))
+  }
+
+  async function lastAudit(territoryId: number) {
+    const entry = (await auditsOf(territoryId)).at(-1)
+    if (entry == null) throw new Error(`nothing was recorded on territory ${territoryId}`)
+    return entry
   }
 
   /** Resolves once a transaction is waiting for this congregation's zones, so that a test never passes by being slow. */
@@ -189,6 +201,7 @@ export async function zoneFixture(name: string) {
     buildingsOf,
     storedZone,
     setMode,
+    auditsOf,
     lastAudit,
     someoneWaits,
     clear,

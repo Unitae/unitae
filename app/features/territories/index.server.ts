@@ -21,3 +21,4 @@ export { clearPerimeter, getPerimeter, setPerimeter } from './server/perimeter.s
 export { getAllowedZips, parseZips, serializeZips } from './server/settings.server'
 export { getKindAllowedRoleIds, listTerritoryKindsWithRoles } from './server/territory-kinds.queries'
 export { seedBuiltInTerritoryKinds, setKindAllowedRoles } from './server/territory-kinds.server'
+export { lockKindsMadeByZone } from './server/zone-membership.server'

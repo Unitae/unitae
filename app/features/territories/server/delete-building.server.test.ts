@@ -5,7 +5,11 @@ vi.mock('./follow-zones.server', () => ({
 }))
 
 vi.mock('~/shared/infra/db.server', () => ({
-  unscopedDb: { building: { delete: vi.fn() }, buildingEntrance: { findMany: vi.fn(async () => []) } },
+  unscopedDb: {
+    building: { delete: vi.fn() },
+    buildingResidentialData: { deleteMany: vi.fn() },
+    buildingEntrance: { findMany: vi.fn() },
+  },
 }))
 
 vi.mock('~/shared/domain/audit.server', async importOriginal => ({

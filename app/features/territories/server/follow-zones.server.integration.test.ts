@@ -14,8 +14,9 @@ import { followPhoneTypeSwitch, followZonesEverywhere } from './follow-zones.ser
 import { saveBuildingProspection } from './save-building-prospection.server'
 import { toggleBuildingActive } from './toggle-building-active.server'
 import { updateBuildingsInEntrance } from './update-buildings-in-entrance.server'
+import { lockZones } from './zone-membership.server'
 
-const { Classical, Phone, Commerces } = TerritoryKindKey
+const { Classical, Phone, Commerces, Hotel, Univ } = TerritoryKindKey
 const ACTOR = 7
 let own: Awaited<ReturnType<typeof zoneFixture>>
 
@@ -41,6 +42,9 @@ async function zoneOf(zone: { lat: number; lng: number }[], type: TerritoryKindK
   await own.save(id, zone)
   return id
 }
+
+const everyTypeByEntrance = () =>
+  Promise.all(Object.values(TerritoryKindKey).map(type => own.setMode(type, 'Entrance')))
 
 beforeAll(async () => {
   own = await zoneFixture('follow')
@@ -68,11 +72,10 @@ describe('a surveyed building', () => {
 
     await survey(building, INTERCOM)
 
-    expect(await own.lastAudit(west)).toEqual({
-      action: 'territory.zone_entrances.changed',
-      actorId: ACTOR,
-      metadata: { entered: [entrance], left: [] },
-    })
+    const zoneEntries = (await own.auditsOf(west)).filter(({ action }) => action === 'territory.zone_entrances.changed')
+    expect(zoneEntries).toEqual([
+      { action: 'territory.zone_entrances.changed', actorId: ACTOR, metadata: { entered: [entrance], left: [] } },
+    ])
   })
 
   it('places its new shops and gives them the position of the building', async () => {
@@ -91,6 +94,42 @@ describe('a surveyed building', () => {
     }
   })
 
+  it('places the homes added to a building that had only a shop', async () => {
+    const west = await zoneOf(WEST)
+    const shop = await own.entranceAt(50, 50, { kind: EntranceKind.Commerce, access: null })
+    const [building] = await own.buildingsOf(shop)
+
+    await survey(building, INTERCOM)
+
+    const [homes] = await own.entrancesOf(west)
+    expect(await own.buildingsOf(homes)).toEqual([building])
+  })
+
+  it.each([
+    [Hotel, 'hotel'],
+    [Univ, 'campus'],
+  ])('joins the %s zone when ticked, and leaves it when unticked', async (type, field) => {
+    const zone = await zoneOf(WEST, type)
+    const [building] = await own.buildingsOf(await own.entranceAt(50, 50))
+
+    await survey(building, { ...INTERCOM, [field]: 'on' })
+    expect(await own.entrancesOf(zone)).toHaveLength(1)
+
+    await survey(building, INTERCOM)
+    expect(await own.entrancesOf(zone)).toEqual([])
+  })
+
+  it('gives its new entrance a position where every type is made by entrance', async () => {
+    await everyTypeByEntrance()
+    const [building] = await own.buildingsOf(await own.entranceAt(50, 50))
+
+    await survey(building, { ...INTERCOM, hotel: 'on' })
+
+    const hotel = await run(tx => tx.buildingEntrance.findFirstOrThrow({ where: { kind: EntranceKind.Hotel } }))
+    expect(hotel.latitude).toBeCloseTo(at(50, 50).lat, 9)
+    expect(hotel.longitude).toBeCloseTo(at(50, 50).lng, 9)
+  })
+
   it('joins a telephone zone once it has numbers', async () => {
     const phones = await zoneOf(WEST, Phone)
     const entrance = await own.entranceAt(50, 50)
@@ -104,14 +143,16 @@ describe('a surveyed building', () => {
   })
 
   it('changes nothing for a type made by entrance', async () => {
-    await own.setMode(Classical, 'Entrance')
+    const drawn = await zoneOf(WEST)
     const listed = await own.territoryOf()
+    await own.setMode(Classical, 'Entrance')
     const entrance = await own.entranceAt(50, 50, { surveyed: false, territoryIds: [listed.id] })
     const [building] = await own.buildingsOf(entrance)
 
     await survey(building, INTERCOM)
 
     expect(await own.entrancesOf(listed.id)).toEqual([entrance])
+    expect(await own.entrancesOf(drawn)).toEqual([])
   })
 })
 
@@ -133,9 +174,38 @@ describe('buildings that share an entrance', () => {
     expect(await own.buildingsOf(apart)).toEqual([second])
   })
 
-  it('moves the entrance when one of its buildings is deleted', async () => {
-    const near = await own.entranceAt(90, 50)
-    const far = await own.entranceAt(190, 50)
+  it('are placed by their own position once apart, not by the territory they shared', async () => {
+    // Together, the entrance lies in the west; the second building is in the east.
+    const near = await own.entranceAt(10, 50)
+    const [[first], [second]] = [await own.buildingsOf(near), await own.buildingsOf(await own.entranceAt(110, 50))]
+    await run((tx, congregationId) => updateBuildingsInEntrance(tx, near, [first, second], congregationId, ACTOR))
+    const [west, east] = [await zoneOf(WEST), await zoneOf(EAST)]
+    expect([await own.entrancesOf(west), await own.entrancesOf(east)]).toEqual([[near], []])
+
+    await run((tx, congregationId) => updateBuildingsInEntrance(tx, near, [first], congregationId, ACTOR))
+
+    expect(await own.entrancesOf(west)).toEqual([near])
+    const [apart] = await own.entrancesOf(east)
+    expect(await own.buildingsOf(apart)).toEqual([second])
+  })
+
+  it('move the entrance they leave to join another', async () => {
+    const left = await own.entranceAt(90, 50)
+    const joined = await own.entranceAt(150, 50)
+    const [[first], [second]] = [await own.buildingsOf(left), await own.buildingsOf(await own.entranceAt(190, 50))]
+    const [third] = await own.buildingsOf(joined)
+    await run((tx, congregationId) => updateBuildingsInEntrance(tx, left, [first, second], congregationId, ACTOR))
+    const [west, east] = [await zoneOf(WEST), await zoneOf(EAST)]
+    expect([await own.entrancesOf(west), await own.entrancesOf(east)]).toEqual([[], [left, joined]])
+
+    await run((tx, congregationId) => updateBuildingsInEntrance(tx, joined, [third, second], congregationId, ACTOR))
+
+    expect([await own.entrancesOf(west), await own.entrancesOf(east)]).toEqual([[left], [joined]])
+  })
+
+  it('leave it their figures and their position when one of them is deleted', async () => {
+    const near = await own.entranceAt(90, 50, { phones: 2 })
+    const far = await own.entranceAt(190, 50, { phones: 3 })
     const [west, east] = [await zoneOf(WEST), await zoneOf(EAST)]
     const [[first], [second]] = [await own.buildingsOf(near), await own.buildingsOf(far)]
     await run((tx, congregationId) => updateBuildingsInEntrance(tx, near, [first, second], congregationId, ACTOR))
@@ -144,6 +214,108 @@ describe('buildings that share an entrance', () => {
     await run((tx, congregationId) => deleteBuilding(tx, second, congregationId, ACTOR))
 
     expect([await own.entrancesOf(west), await own.entrancesOf(east)]).toEqual([[near], []])
+    const { homes, phones } = await run(tx => tx.buildingEntrance.findUniqueOrThrow({ where: { id: near } }))
+    expect({ homes, phones }).toEqual({ homes: 5, phones: 2 })
+  })
+})
+
+describe('a deleted building', () => {
+  it('goes with its survey: its figures, and the entrances only it had', async () => {
+    await everyTypeByEntrance()
+    const listed = await own.territoryOf()
+    const other = await own.entranceAt(20, 20, { territoryIds: [listed.id] })
+    const [building] = await own.buildingsOf(await own.entranceAt(50, 50, { territoryIds: [listed.id] }))
+    await survey(building, { ...INTERCOM, homes: '8', hotel: 'on' })
+
+    await run((tx, congregationId) => deleteBuilding(tx, building, congregationId, ACTOR))
+
+    expect(await own.entrancesOf(listed.id)).toEqual([other])
+    expect(await run(tx => tx.buildingEntrance.count())).toBe(1)
+    expect(await run(tx => tx.buildingResidentialData.count())).toBe(1)
+  })
+
+  it('takes its phones out of an entrance that held its figures without being its own', async () => {
+    const holder = await own.entranceAt(50, 50)
+    const phones = await zoneOf(WEST, Phone)
+    const [building] = await own.buildingsOf(await own.entranceAt(80, 80))
+    await run(async tx => {
+      await tx.buildingResidentialData.updateMany({
+        where: { buildingId: building },
+        data: { entranceId: holder, phones: 4 },
+      })
+      await tx.buildingEntrance.update({
+        where: { id: holder },
+        data: { phones: 4, territories: { connect: { id: phones } } },
+      })
+    })
+
+    await run((tx, congregationId) => deleteBuilding(tx, building, congregationId, ACTOR))
+
+    expect(await own.entrancesOf(phones)).toEqual([])
+  })
+})
+
+describe('two people at once', () => {
+  const deferred = () => {
+    let resolve = () => {}
+    const promise = new Promise<void>(done => {
+      resolve = done
+    })
+    return { promise, resolve }
+  }
+
+  it('waits for the zones before touching a building, so that neither blocks the other', async () => {
+    const entrance = await own.entranceAt(50, 50)
+    const west = await zoneOf(WEST)
+    const [building] = await own.buildingsOf(entrance)
+    const [locked, finish] = [deferred(), deferred()]
+
+    const saving = run(async (tx, congregationId) => {
+      await lockZones(tx, congregationId)
+      locked.resolve()
+      await finish.promise
+      await tx.$queryRaw`SELECT id FROM "Building" WHERE id = ${building} FOR UPDATE NOWAIT`
+    })
+    await locked.promise
+    const deactivating = run((tx, congregationId) => toggleBuildingActive(tx, building, congregationId, false, ACTOR))
+    await own.someoneWaits()
+    finish.resolve()
+
+    await Promise.all([saving, deactivating])
+    expect(await own.entrancesOf(west)).toEqual([])
+  })
+
+  it('does not wait where every type is made by entrance', async () => {
+    await everyTypeByEntrance()
+    const [building] = await own.buildingsOf(await own.entranceAt(50, 50))
+
+    await run(async (tx, congregationId) => {
+      await lockZones(tx, congregationId)
+      // On another connection: it would wait for this transaction until it times out.
+      await run((other, id) => toggleBuildingActive(other, building, id, false, ACTOR))
+    })
+
+    expect(await run(tx => tx.building.count({ where: { active: false } }))).toBe(1)
+  })
+
+  it('leaves to the neighbour an entrance that joined while the territory was being deleted', async () => {
+    const [west, east] = [await zoneOf(WEST), await zoneOf(EAST)]
+    const onTheLine = await own.entranceAt(100, 50, { active: false })
+    const [building] = await own.buildingsOf(onTheLine)
+    const [joined, finish] = [deferred(), deferred()]
+
+    const activating = run(async (tx, congregationId) => {
+      await toggleBuildingActive(tx, building, congregationId, true, ACTOR)
+      joined.resolve()
+      await finish.promise
+    })
+    await joined.promise
+    const deleting = run((tx, congregationId) => deleteTerritory(tx, west, congregationId, ACTOR))
+    await own.someoneWaits()
+    finish.resolve()
+
+    await Promise.all([activating, deleting])
+    expect(await own.entrancesOf(east)).toEqual([onTheLine])
   })
 })
 
@@ -204,7 +376,7 @@ describe('a deleted territory', () => {
 })
 
 describe('the whole congregation', () => {
-  it('hands the locked buildings over when the telephone type is turned on', async () => {
+  it('takes the locked buildings out of door-to-door zones while the telephone type is on', async () => {
     const openEarly = await own.entranceAt(20, 20, { access: TerritoryAccess.Code, isOpenEarly: true })
     const locked = await own.entranceAt(40, 40, { access: TerritoryAccess.Code, isOpenEarly: false })
     const other = await own.entranceAt(60, 60, { access: TerritoryAccess.Code, isOpenEarly: false })
@@ -217,6 +389,12 @@ describe('the whole congregation', () => {
     })
 
     expect(await own.entrancesOf(west)).toEqual([openEarly])
+
+    await run(async (tx, congregationId) => {
+      await setSetting(tx, TerritorySettingKey.TerritoryTypePhoneActive, 'false', congregationId)
+      await followPhoneTypeSwitch(tx, { congregationId, actorId: ACTOR })
+    })
+    expect(await own.entrancesOf(west)).toEqual([openEarly, locked, other])
   })
 
   it('is placed batch after batch', async () => {
@@ -226,6 +404,8 @@ describe('the whole congregation', () => {
     await run((tx, congregationId) => followZonesEverywhere(tx, { congregationId, actorId: ACTOR, batchSize: 2 }))
 
     expect(await own.entrancesOf(west)).toEqual(entrances)
+    const zoneEntries = (await own.auditsOf(west)).filter(({ action }) => action === 'territory.zone_entrances.changed')
+    expect(zoneEntries.map(({ metadata }) => metadata)).toEqual([{ entered: entrances, left: [] }])
   })
 
   it('drops an entrance linked by hand to a zone it does not lie in', async () => {
