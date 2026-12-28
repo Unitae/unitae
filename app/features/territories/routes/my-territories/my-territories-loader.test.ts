@@ -99,13 +99,11 @@ const entrance = (id: number, latitude: number | null) => ({
   shopKind: '',
   buildings: [
     {
-      id,
       number: String(id),
       street: 'Rue Voltaire',
       zip: '69100',
       latitude,
       longitude: latitude == null ? null : 4.85,
-      prospectionDate: new Date(2026, 1, 1),
     },
   ],
 })
@@ -212,10 +210,11 @@ describe('/me/territories/:territoryId loader', () => {
 
     expect(result.map).toEqual(MAP)
     expect(result.zone).toEqual(ZONE)
-    expect(result.totals.buildings).toBe(0)
+    // Nothing to list: the map has the whole page.
+    expect(result.listShown).toBe(false)
   })
 
-  it('counts the surveyed buildings of a zone, and keeps the list when there is no base map', async () => {
+  it('keeps the list of a zone when there is no base map', async () => {
     stub.byZone = true
     stub.zone = ZONE
     stub.entrances = [entrance(3, 45.76), entrance(5, 45.76)]
@@ -223,7 +222,7 @@ describe('/me/territories/:territoryId loader', () => {
     const result = await loadView()
 
     expect(result.map).toBeNull()
-    expect(result.totals.buildings).toBe(2)
+    expect(result.totals).toEqual({ entrances: 2, homes: 24, phones: 0 })
     expect(result.streets).toHaveLength(1)
   })
 
@@ -263,7 +262,7 @@ describe('/me/territories/:territoryId loader', () => {
     const back = await loadView()
 
     for (const result of [toDraw, back]) {
-      expect(result).toMatchObject({ zone: null, map: null, totals: { buildings: null } })
+      expect(result).toMatchObject({ zone: null, map: null, listShown: true })
     }
   })
 })

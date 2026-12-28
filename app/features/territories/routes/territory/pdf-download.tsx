@@ -3,9 +3,12 @@ import { findTerritoryWithHistory } from '~/features/territories/server/attribut
 import { aggregateEntrance } from '~/features/territories/server/buildings.server'
 import { listCardOverlays } from '~/features/territories/server/card-overlays.server'
 import { getPerimeterPaths } from '~/features/territories/server/perimeter.server'
+import { drawZoneMap } from '~/features/territories/server/print-map.server'
 import { showPhoneOnTerritoryCard } from '~/features/territories/server/territory-pdf.server'
-import { TerritoryDocument } from '~/features/territories/ui/TerritoryDocument'
+import { readZoneState } from '~/features/territories/server/zones-in-use.queries'
+import { TerritoryDocument, ZONE_MAP_SIZE } from '~/features/territories/ui/TerritoryDocument'
 import * as m from '~/i18n/paraglide/messages'
+import { getLocale } from '~/i18n/paraglide/runtime'
 import {
   congregationContext,
   currentAccountContext,
@@ -27,7 +30,8 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const currentUser = context.get(currentAccountContext)
   const territoryId = requireParamId(params.territoryId, '/territories')
 
-  // Only the reads run in the scope: the render below takes no connection, so a slow PDF never holds one.
+  // Only the reads run in the scope: the zone's map and the render below take no connection, so a slow PDF never
+  // holds one.
   const data = await withScopeFromContext(context, async db => {
     const territory = await findTerritoryWithHistory(db, territoryId, currentUser.congregationId)
 
@@ -52,10 +56,15 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     )
     const overlays = await listCardOverlays(db)
     const perimeter = await getPerimeterPaths(db)
-    return { territory, phoneTypeActive, overlays, perimeter }
+    const made = await readZoneState(db, currentUser.congregationId, territory)
+    const zone = made.by === 'zone' ? made.zone : null
+    const withList =
+      zone != null && (await getBoolSetting(db, TerritorySettingKey.ZoneCardListActive, currentUser.congregationId))
+    return { territory, phoneTypeActive, overlays, perimeter, zone, withList }
   })
 
-  const { territory, phoneTypeActive, overlays, perimeter } = data
+  const { territory, phoneTypeActive, overlays, perimeter, zone, withList } = data
+  const zoneMap = zone == null ? null : await drawZoneMap(zone, ZONE_MAP_SIZE, getLocale())
   const apiKey = getOptionalEnv('GOOGLE_MAPS_API_KEY')
   const mapId = getOptionalEnv('GOOGLE_MAPS_MAP_ID')
   const entrances = territory.entrances.map(aggregateEntrance)
@@ -71,6 +80,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       name={territory.number}
       type={territory.type}
       entrances={entrances}
+      zone={zone == null ? null : { map: zoneMap, withList: withList === true }}
       googleMapKey={apiKey}
       googleMapId={mapId}
       overlays={overlays}

@@ -18,7 +18,7 @@ import { getOptionalEnv } from '~/shared/utils/env.server'
 // The map's base tiles: one PMTiles archive (Protomaps), named by `UNITAE_MAP_TILES`: a path on the server, an
 // `s3://bucket/key` read with the instance's storage credentials (a private bucket), or a public http(s) URL. The app
 // serves its tiles itself — the browser never reaches the archive — and keeps the recent ones in memory. Without the
-// variable there is no on-screen map.
+// variable there is no map, on screen nor of a zone on its card.
 
 export interface MapTile {
   /** The vector tile, gzipped. */
@@ -271,7 +271,7 @@ export function openArchive(location: string): TileArchive {
 
 let opened: { location: string; store: TileStore } | null = null
 
-/** The instance's map tiles, or null when it names no archive (no on-screen map then). */
+/** The instance's map tiles, or null when it names no archive (no map then, on screen nor on a card). */
 export function getMapTiles(): TileStore | null {
   const location = getOptionalEnv('UNITAE_MAP_TILES')?.trim()
   if (location == null || location === '') return null

@@ -50,6 +50,10 @@ export const territorySettingsSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'on' || v === 'true'),
+  'zone-card-list-active': z
+    .string()
+    .optional()
+    .transform(v => v === 'on' || v === 'true'),
   'pmr-active': z
     .string()
     .optional()

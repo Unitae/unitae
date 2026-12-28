@@ -46,15 +46,18 @@ describe('territorySettingsSchema — per-kind role fields', () => {
   })
 })
 
-describe('territorySettingsSchema — pmr-active', () => {
-  it('reads a ticked checkbox as on', () => {
-    expect(territorySettingsSchema.parse({ ...BASE, 'pmr-active': 'on' })['pmr-active']).toBe(true)
-  })
+describe.each(['pmr-active', 'map-tab-active', 'zone-list-active', 'zone-card-list-active'] as const)(
+  'territorySettingsSchema — %s',
+  field => {
+    it('reads a ticked checkbox as on', () => {
+      expect(territorySettingsSchema.parse({ ...BASE, [field]: 'on' })[field]).toBe(true)
+    })
 
-  it('reads an unticked (absent) checkbox as off', () => {
-    expect(territorySettingsSchema.parse(BASE)['pmr-active']).toBe(false)
-  })
-})
+    it('reads an unticked (absent) checkbox as off', () => {
+      expect(territorySettingsSchema.parse(BASE)[field]).toBe(false)
+    })
+  },
+)
 
 describe('territorySettingsSchema — durations', () => {
   it('refuses a blank validity instead of saving 0 months', () => {

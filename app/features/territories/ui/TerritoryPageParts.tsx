@@ -65,8 +65,13 @@ export function TerritoryFacts({
 }
 
 /** In place of the map of a territory made by zone, when the instance has no base map any more. */
-export function ZoneMapMissing() {
-  return <p className="mb-4 text-muted-foreground text-sm">{m.territory_zone_no_map_view()}</p>
+export function ZoneMapMissing({ withList }: { withList: boolean }) {
+  return (
+    <p className="mb-4 text-muted-foreground text-sm">
+      {m.territory_zone_no_map_view()}
+      {withList && ` ${m.territory_zone_no_map_list()}`}
+    </p>
+  )
 }
 
 /** The previous or next territory of the same kind, in the top bar. */
