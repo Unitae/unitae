@@ -151,6 +151,8 @@ const MIN_STRETCH_SHARE = 0.75
 const MAX_BEND = 0.22
 /** How far a street may stray from the line its name is written on: further, the name would leave the street. */
 const MAX_STRAY = 2.5
+/** A stretch stops there: each point is compared with all those before it, and a real street's has far fewer. */
+const MOST_POINTS = 60
 const LABEL_MARGIN = 7
 const LABEL_GAP = 7
 const LABEL_STEP = 4
@@ -221,6 +223,7 @@ function straightStretches(line: PagePoint[]): [PagePoint, PagePoint][] {
     let end = i + 1
     while (
       end < line.length - 1 &&
+      end - i < MOST_POINTS &&
       bend(between(line[end], line[end + 1]), heading) <= MAX_BEND &&
       staysClose(line, i, end + 1)
     ) {

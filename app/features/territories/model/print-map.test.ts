@@ -226,6 +226,14 @@ describe('placeLabels', () => {
     }
   })
 
+  it('is not held up by a street of thousands of points', () => {
+    const endless = Array.from({ length: 20_000 }, (_, i): PagePoint => [10 + (i * 230) / 20_000, 100])
+    const start = performance.now()
+    labelsOf('Rue A', ...endless)
+    // A fraction of a second in practice, with room for a busy machine.
+    expect(performance.now() - start).toBeLessThan(4000)
+  })
+
   it('centres a name on what shows of a street that leaves the paper', () => {
     expect(labelsOf('Rue Longue', [-600, 100], [240, 100])).toEqual([{ name: 'Rue Longue', x: 120, y: 100, angle: 0 }])
     expect(labelsOf('Rue Longue', [100, -600], [100, 200])[0]).toMatchObject({ x: 100, y: 100 })
