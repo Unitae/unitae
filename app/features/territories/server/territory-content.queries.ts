@@ -13,8 +13,8 @@ export type TerritoryContent = {
   homes: number
   phones: number
   liberals: number
-  /** Who has it out now, for those who may see the attributions; `null` otherwise or when it is in. */
-  holder: { firstname: string | null; lastname: string | null; anonymized: boolean; until: string | null } | null
+  /** Who has it out now, for those who may see the attributions; `null` otherwise or when it is in. `due` may be past. */
+  holder: { firstname: string | null; lastname: string | null; anonymized: boolean; due: string } | null
 }
 
 export async function getTerritoryContent(
@@ -61,7 +61,7 @@ export async function getTerritoryContent(
 
 function holderOf(
   open: {
-    lateDate: Date | null
+    lateDate: Date
     publisher: { firstname: string | null; lastname: string | null; anonymizedAt: Date | null }
   } | null,
 ): TerritoryContent['holder'] {
@@ -71,6 +71,6 @@ function holderOf(
     firstname,
     lastname,
     anonymized: anonymizedAt != null,
-    until: open.lateDate == null ? null : formatLocalDate(open.lateDate),
+    due: formatLocalDate(open.lateDate),
   }
 }

@@ -6,7 +6,8 @@ export interface NeighbourZone {
   zone: ZonePoint[]
 }
 
-/** A territory made by zone, for the editor: its zone, `null` until it is drawn, and the others of its type. */
+/** A territory made by zone, for the editor: its zone, `null` until it is drawn, and those drawn for the others of its
+ * type. */
 export interface Zoning {
   zone: ZonePoint[] | null
   neighbours: NeighbourZone[]

@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { setSetting } from '~/shared/domain/settings.server'
+import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 import { EAST, rectangle, WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { createTerritory } from './create-territory.server'
 import { ZoneOverlapError } from './territory-zone.server'
@@ -83,7 +86,7 @@ describe('a territory created by zone', () => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(1000010::int, ${own.congregationId}::int)`
       second = create('Z-wait', { zone: WEST })
       await own.someoneWaits()
-      // A row written before waiting would hold the congregation, that a territory's foreign key locks.
+      // A row written before waiting would hold the congregation's row, which a territory's foreign key locks.
       await tx.$queryRaw`SELECT id FROM "Congregation" WHERE id = ${own.congregationId} FOR UPDATE NOWAIT`
     })
     await second
@@ -100,6 +103,36 @@ describe('a territory saved by zone', () => {
     expect(await find(territory.id)).toEqual({ number: 'Z-renamed', notes: 'Le samedi' })
     expect(await own.entrancesOf(territory.id)).toEqual([listed])
     expect(await own.storedZone(territory.id)).toBeNull()
+  })
+
+  it('keeps the zone it has when only its notes change', async () => {
+    const territory = await own.territoryOf()
+    const inside = await own.entranceAt(50, 50)
+    await own.save(territory.id, WEST)
+
+    await update(territory.id, { notes: 'Le samedi', zone: null })
+
+    expect(await own.storedZone(territory.id)).toEqual([...WEST, WEST[0]])
+    expect(await own.entrancesOf(territory.id)).toEqual([inside])
+    expect((await own.lastAudit(territory.id)).metadata).not.toHaveProperty('zone')
+  })
+
+  it('leaves the phone territories what is theirs, once the congregation uses them', async () => {
+    await withScope(own.congregationId, tx =>
+      setSetting(tx, TerritorySettingKey.TerritoryTypePhoneActive, 'true', own.congregationId),
+    )
+    const code = (east: number, isOpenEarly: boolean) =>
+      own.entranceAt(east, 50, { access: TerritoryAccess.Code, isOpenEarly })
+    const open = await code(20, true)
+    await code(40, false)
+    const drawn = await own.territoryOf()
+
+    await update(drawn.id, { zone: WEST })
+    expect(await own.entrancesOf(drawn.id)).toEqual([open])
+
+    await update(drawn.id, { zone: EAST })
+    const created = await create('Z-phones', { zone: WEST })
+    expect(await own.entrancesOf(created.id)).toEqual([open])
   })
 
   it('takes its new zone with its new number, in one record', async () => {

@@ -9069,7 +9069,7 @@
     "email_territory_campaign_returned_heading": "A campanha terminou.",
     "email_territory_campaign_returned_body": "A campanha «{campaign}» terminou. Estes territórios, atribuídos para a campanha, foram devolvidos automaticamente: não tem nada a devolver.",
     "territory_zone_refused": "Nada foi guardado. {reason}",
-    "territory_zone_overlaps": "A zona sobrepõe-se à de {list}. Altere a forma para as separar.",
+    "territory_zone_overlaps": "A zona sobrepõe-se a {list}. Altere a forma para os separar.",
     "territory_zone_mode_changed": "A definição deste tipo de território acabou de mudar. Recarregue a página para continuar.",
     "territory_zone_missing": "Desenhe primeiro a zona do território.",
     "territory_zone_problem_crosses": "Os limites da zona cruzam-se. Mova um ponto para os separar.",
@@ -9093,8 +9093,8 @@
         }
     ],
     "territory_zone_intro_list": "Este tipo de território desenha-se agora por zona. Enquanto a zona de {number} não for desenhada, a sua lista de entradas não muda.",
-    "territory_zone_intro_new": "Desenhe a zona no mapa: os edifícios prospetados que nela se encontram farão parte do território.",
-    "territory_zone_from_entrances": "Contornar as suas entradas",
+    "territory_zone_intro_new": "Desenhe a zona no mapa: os edifícios analisados que nela se encontram farão parte do território.",
+    "territory_zone_from_entrances": "Delimitar as suas entradas",
     "territory_zone_draw": "Desenhar",
     "territory_zone_reshape": "Alterar a forma",
     "territory_zone_redraw": "Redesenhar",
@@ -9108,7 +9108,7 @@
     "territory_zone_hint_draw_touch": "Toque no mapa para colocar um ponto.",
     "territory_zone_hint_shape_touch": "Arraste um ponto para o mover, ou um ponto pequeno para acrescentar outro.",
     "territory_zone_inside": "Na zona",
-    "territory_zone_inside_empty": "Ainda não há edifícios prospetados nesta zona. Serão adicionados automaticamente assim que forem prospetados.",
+    "territory_zone_inside_empty": "Esta zona ainda não tem edifícios analisados para este tipo de território. Os próximos serão adicionados automaticamente.",
     "territory_zone_surveyed_count": [
         {
             "declarations": [
@@ -9117,15 +9117,15 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} edifício prospetado",
-                "countPlural=*": "{count} edifícios prospetados"
+                "countPlural=one": "{count} edifício analisado",
+                "countPlural=*": "{count} edifícios analisados"
             }
         }
     ],
     "territory_zone_tag_enters": "Adicionada",
     "territory_zone_legend_in": "Em {number}",
     "territory_zone_legend_leaves": "Retirada",
-    "territory_zone_legend_none": "Em nenhum território",
+    "territory_zone_legend_none": "Em nenhum território deste tipo",
     "territory_zone_legend_own": "A sua zona",
     "territory_zone_legend_neighbour": "Zona vizinha",
     "territory_zone_no_overlap": "A zona não se sobrepõe a nenhuma outra.",
@@ -9156,8 +9156,10 @@
         }
     ],
     "territory_zone_from_undrawn": "{territory} ainda não tem zona.",
-    "territory_zone_holder": "{name} tem {territory} neste momento.",
-    "territory_zone_holder_until": "{name} tem {territory} até {date}.",
+    "territory_zone_holder_due": "{name} deve devolver {territory} até {date}.",
+    "territory_zone_holder_late": "{name} devia ter devolvido {territory} até {date}.",
+    "territory_zone_holder_unknown": "Não foi possível verificar quem tem {territory}.",
+    "territory_zone_preview_loading": "A procurar as entradas da zona…",
     "territory_zone_leaving": [
         {
             "declarations": [
@@ -9166,8 +9168,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Uma entrada deixará de estar em qualquer território: {list}.",
-                "countPlural=*": "{count} entradas deixarão de estar em qualquer território: {list}."
+                "countPlural=one": "Uma entrada não ficará em nenhum território deste tipo: {list}.",
+                "countPlural=*": "{count} entradas não ficarão em nenhum território deste tipo: {list}."
             }
         }
     ],
@@ -9197,7 +9199,7 @@
             }
         }
     ],
-    "territory_zone_preview_failed": "De momento não é possível mostrar as entradas adicionadas e retiradas.",
+    "territory_zone_preview_failed": "Não foi possível verificar que entradas mudam.",
     "territory_zone_drawn": "Zona desenhada",
     "territory_zone_not_drawn": "Zona por desenhar",
     "territory_zone_state_enters": "Será adicionada ao território quando guardar",
@@ -9207,7 +9209,7 @@
     "territory_zone_kind_by_zone": "{kind} · por zona",
     "territory_zone_map_label": "Mapa do território {number}: a sua zona, as suas entradas e as zonas vizinhas",
     "territory_zone_map_label_new": "Mapa: a zona do novo território e as zonas vizinhas",
-    "territory_zone_batch_none": "Não há nada para criar em lote: todos os seus territórios desenham-se no mapa, um a um.",
+    "territory_zone_batch_none": "Não há nada para criar em lote: todos os seus territórios se desenham no mapa, um a um.",
     "territory_zone_unfit": [
         {
             "declarations": [
@@ -9216,8 +9218,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Uma entrada da zona não pode ficar neste território: {list}. O edifício ainda não foi prospetado, ou o acesso não está registado.",
-                "countPlural=*": "{count} entradas da zona não podem ficar neste território: {list}. O edifício ainda não foi prospetado, ou o acesso não está registado."
+                "countPlural=one": "Uma entrada da zona não pode ficar neste território: {list}. O edifício ainda não foi analisado, ou o acesso não é adequado a este tipo de território.",
+                "countPlural=*": "{count} entradas da zona não podem ficar neste território: {list}. Os edifícios ainda não foram analisados, ou os acessos não são adequados a este tipo de território."
             }
         }
     ]

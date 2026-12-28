@@ -20,8 +20,8 @@ interface NewTerritoryEditorProps {
 }
 
 /**
- * Creating a territory: the type chosen decides which editor makes it, by entrance or by zone. The number goes from
- * one to the other; what was chosen or drawn does not, since it belongs to the type left.
+ * Creating a territory: the type chosen decides which editor makes it, by entrance or by zone. A number typed
+ * goes from one to the other; what was chosen or drawn does not, since it belongs to the type left.
  */
 export function NewTerritoryEditor({ suggestions, zoning, result, ...page }: NewTerritoryEditorProps) {
   const [chosen, setChosen] = useState({
@@ -29,7 +29,7 @@ export function NewTerritoryEditor({ suggestions, zoning, result, ...page }: New
     number: suggestions[TerritoryKindKey.Classical] ?? '',
   })
   // A refusal speaks of the territory it refused: it does not follow to another type.
-  const [refusalOf, setRefusalOf] = useState(result)
+  const [refusalOf, setRefusalOf] = useState<EditorActionData | undefined>(undefined)
   const shared = {
     ...page,
     mode: 'new' as const,

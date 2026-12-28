@@ -60,17 +60,10 @@ export function ZoneEditor(props: ZoneEditorProps) {
     [territory.id, kind],
   )
 
-  // The zone in the way may have been drawn since the page was opened: the neighbours are read again to show it. That
-  // clears the action's answer, so what it said is kept here until the next one.
-  const [refusal, setRefusal] = useState(result?.formError)
-  const { revalidate } = useRevalidator()
-  useEffect(() => {
-    if (result == null) return
-    setRefusal(result.formError)
-    if (result.overlap) revalidate()
-  }, [result, revalidate])
+  const refusal = useRefusal(result, editor)
 
-  const buildings = m.territory_zone_surveyed_count({ count: editor.buildings })
+  const buildings = editor.buildings == null ? [] : [m.territory_zone_surveyed_count({ count: editor.buildings })]
+  const listTitle = zone == null || !editor.known ? m.territory_editor_entrances() : m.territory_zone_inside()
   return (
     <div
       data-full-bleed=""
@@ -125,6 +118,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
               revision={editor.revision}
               corner={editor.corner}
               controls={controls}
+              refreshKey={editor.version}
               legend={<ZoneLegend number={mode === 'edit' ? territory.number : null} />}
               bar={<ZoneMapBar editor={editor} onClose={closeZone} onUndoPoint={() => controls.current?.undoPoint()} />}
               card={
@@ -156,7 +150,17 @@ export function ZoneEditor(props: ZoneEditorProps) {
           mapShown && 'max-md:hidden',
         )}
       >
-        <Form method="post" id={formId} className="min-h-0 flex-1 overflow-y-auto pb-24 md:pb-20">
+        <Form
+          method="post"
+          id={formId}
+          // On a phone's map the number is a tab away: the browser can't point at a field that does not show.
+          onInvalidCapture={event => {
+            const field = event.target
+            editor.setView('list')
+            if (field instanceof HTMLElement) requestAnimationFrame(() => field.focus())
+          }}
+          className="min-h-0 flex-1 overflow-y-auto pb-24 md:pb-20"
+        >
           <EditorColumnHeader
             mode={mode}
             number={editor.number}
@@ -169,7 +173,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
             notes={editor.notes}
             onNotes={editor.setNotes}
             content={editor.content}
-            extent={[buildings]}
+            extent={buildings}
             help={props.help}
           />
           <RefusalBanner message={refusal} taken={[]} onDrop={() => undefined} />
@@ -181,12 +185,12 @@ export function ZoneEditor(props: ZoneEditorProps) {
             onClose={closeZone}
           />
           <ZoneEntranceList
-            title={zone == null ? m.territory_editor_entrances() : m.territory_zone_inside()}
+            title={listTitle}
             groups={editor.groups}
             kind={kind}
             selectedId={selected?.id ?? null}
             hotId={editor.hotId}
-            empty={zone == null || editor.status === 'loading' ? null : m.territory_zone_inside_empty()}
+            empty={zone == null || !editor.known ? null : m.territory_zone_inside_empty()}
             onPick={editor.pick}
             onHover={editor.setHotId}
           />
@@ -199,10 +203,32 @@ export function ZoneEditor(props: ZoneEditorProps) {
         mode={mode}
         formId={formId}
         changes={editor.changes}
-        summary={zone == null ? m.territory_zone_not_drawn() : `${m.territory_zone_drawn()} · ${buildings}`}
+        summary={zone == null ? m.territory_zone_not_drawn() : [m.territory_zone_drawn(), ...buildings].join(' · ')}
         blocked={stage === 'drawing' || (mode === 'new' && zone == null)}
         cancelTo={cancelTo}
       />
     </div>
   )
+}
+
+/** What the last save was refused for, until the zone changes. */
+function useRefusal(result: EditorActionData | undefined, editor: ReturnType<typeof useZoneEditor>) {
+  const { zone, refresh, setView } = editor
+  const [refusal, setRefusal] = useState(result?.formError)
+  const { revalidate } = useRevalidator()
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a refusal is about the zone it refused, not the next one
+  useEffect(() => setRefusal(undefined), [zone])
+  // The zone in the way may have been drawn since the page was opened: the neighbours are read again to show it. That
+  // clears the action's answer, so what it said is kept here.
+  useEffect(() => {
+    if (result == null) return
+    setRefusal(result.formError)
+    if (result.overlap) {
+      revalidate()
+      refresh()
+    }
+    // On a phone the map shows an overlap by itself; any other refusal is written in the column, a tab away.
+    else setView('list')
+  }, [result, revalidate, refresh, setView])
+  return refusal
 }

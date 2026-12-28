@@ -5,8 +5,9 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import type { CardOverlayPath } from '~/features/territories/model/card-overlay'
 import { cardOverlayPathToTerraDrawRing, terraDrawRingToCardOverlayPath } from './card-overlay-map-bridge'
 
-// terra-draw on the zones map: one instance drives both drawing a new shape (polygon mode) and reshaping one (select
-// mode, its points draggable, a midpoint adds one, a right click removes one). Part of the map's chunk.
+// terra-draw on the congregation map and in the zone editor: one instance drives both drawing a new shape (polygon mode) and reshaping one (select
+// mode, its points draggable, a midpoint adds one, a right click removes one). Part of their
+// chunks.
 
 // Also enforced by Terra Draw's feature validator: seed coordinates must be rounded to at most this many decimals or
 // addFeatures silently rejects them. Nine decimals is about 0.1 mm at the equator.
@@ -26,13 +27,18 @@ export interface DrawRules {
   snap?: (point: { lat: number; lng: number }) => { lat: number; lng: number } | undefined
   /**
    * The page drives the shape: terra-draw listens to no key, closes it when `closeShape` asks, and keeps it selected
-   * whatever is clicked beside it, so its points stay there to drag.
+   * whatever is clicked beside it, so its points stay there to drag. Its sides may cross while a point is dragged,
+   * since the page says so and refuses to save it: terra-draw would silently hold the point back.
    */
   pageDriven?: boolean
 }
 
 // A key no keyboard sends: it stands for closing the shape, which terra-draw only does from its own key handling.
 const CLOSE_KEY = 'close-shape'
+
+// How near a point or a side a click acts on it, in pixels. terra-draw's own 40 closes a zone drawn at street scale when
+// a point is laid near the last one. A finger needs more room than a mouse.
+const POINTER_REACH = { fine: 12, coarse: 24 }
 
 function roundedPosition({ lat, lng }: { lat: number; lng: number }): [number, number] {
   const scale = 10 ** COORDINATE_PRECISION
@@ -52,8 +58,12 @@ export function startDraw(map: MapLibreMap, look: DrawLook, { snap, pageDriven =
             return point == null ? undefined : roundedPosition(point)
           },
         }
+  const reach = pageDriven
+    ? { pointerDistance: POINTER_REACH[window.matchMedia('(pointer: coarse)').matches ? 'coarse' : 'fine'] }
+    : {}
   const polygon = new TerraDrawPolygonMode({
     editable: true,
+    ...reach,
     ...(snapping != null ? { snapping } : {}),
     ...(pageDriven ? { keyEvents: { cancel: null, finish: CLOSE_KEY } } : {}),
     showCoordinatePoints: true,
@@ -80,10 +90,12 @@ export function startDraw(map: MapLibreMap, look: DrawLook, { snap, pageDriven =
         // saved or cancelled, so the map must not drop it behind its back.
         keyEvents: { deselect: null, delete: null, rotate: null, scale: null },
         allowManualDeselection: !pageDriven,
+        ...reach,
         flags: {
           polygon: {
             feature: {
               draggable: false,
+              ...(pageDriven ? { selfIntersectable: true } : {}),
               coordinates: { midpoints: true, draggable: true, deletable: true, snappable: snapping ?? false },
             },
           },

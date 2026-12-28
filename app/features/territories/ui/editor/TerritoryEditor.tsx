@@ -42,7 +42,7 @@ interface TerritoryEditorProps {
   saved: EditorEntrance[]
   /** The types a new territory can take. */
   kinds: TerritoryKindKey[]
-  /** Those of them made by zone: choosing one leaves this editor for the zone's, with the number typed so far. */
+  /** Those of them made by zone: choosing one leaves this editor for the zone's, with the number if one was typed. */
   kindsByZone?: TerritoryKindKey[]
   onKindByZone?: (kind: TerritoryKindKey, number: string) => void
   /** The instance's base map; without one, entrances are found by their address instead. */

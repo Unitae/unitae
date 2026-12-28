@@ -6,13 +6,14 @@ export interface ZoneChanges {
   /** In no territory of the type until now. */
   entering: string[]
   taken: { from: ZonePreviewTerritory; addresses: string[] }[]
-  /** Out of the zone, to no territory. */
+  /** Out of the zone or without a position, to no territory of the type. */
   leaving: string[]
   /** On the list and inside the zone, yet leaving: not surveyed, or without what the type needs to be worked. */
   unfit: string[]
   passing: { to: ZonePreviewTerritory; addresses: string[] }[]
 }
 
+/** `zone` is the one the preview is about. */
 export function zoneChanges(preview: ZonePreview, zone: ZonePoint[]): ZoneChanges {
   const addressOf = new Map(
     [...preview.entrances, ...preview.leaving.map(({ entrance }) => entrance)].map(({ id, address }) => [

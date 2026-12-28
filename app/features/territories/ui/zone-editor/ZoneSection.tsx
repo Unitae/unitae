@@ -7,6 +7,7 @@ import { holderName } from '~/features/territories/ui/attribution-labels'
 import { useForeignTerritoryContent } from '~/features/territories/ui/use-foreign-territory-content'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
+import { dayOf } from '~/shared/utils/calendar-day'
 import { formatDay } from '~/shared/utils/format-day'
 import type { useZoneEditor } from './use-zone-editor'
 import { zoneChanges } from './zone-changes'
@@ -67,7 +68,7 @@ export function ZoneSection({ editor, mode, number, drawable, onClose }: ZoneSec
   )
 }
 
-/** What fits the stage. On a phone, the same over the map. */
+/** What fits the stage, in the column; on a phone the map's bar has its own while drawing and reshaping. */
 function ZoneButtons({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   if (editor.stage === 'drawing') {
     return (
@@ -190,10 +191,28 @@ export function ZoneMapBar({
   )
 }
 
-/** On the phone's map, only what stops the save: the rest is in the column. */
+/** On the phone's map, only what stops the save or is not known: the rest is in the column. */
 function ZoneBarState({ editor }: { editor: Editor }) {
-  const stopped = editor.stage === 'drawing' ? null : stoppedBy(editor)
-  return stopped == null ? null : <Status tone="danger">{stopped}</Status>
+  if (editor.stage === 'drawing') return null
+  const stopped = stoppedBy(editor)
+  if (stopped != null) return <Status tone="danger">{stopped}</Status>
+  if (editor.status !== 'failed') return null
+  return (
+    <p className="px-0.5 text-muted-foreground">
+      <PreviewFailed onRetry={editor.refresh} />
+    </p>
+  )
+}
+
+function PreviewFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <>
+      {m.territory_zone_preview_failed()}{' '}
+      <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onRetry}>
+        {m.my_territories_map_retry()}
+      </Button>
+    </>
+  )
 }
 
 function stoppedBy({ problem, touched }: Editor): string | null {
@@ -203,9 +222,9 @@ function stoppedBy({ problem, touched }: Editor): string | null {
 }
 
 function ZoneState({ editor }: { editor: Editor }) {
-  const { preview, status, zone } = editor
+  const { answer, status } = editor
   const stopped = stoppedBy(editor)
-  const changes = preview == null || zone == null ? null : zoneChanges(preview, zone)
+  const changes = answer == null ? null : zoneChanges(answer.preview, answer.zone)
   return (
     <ul aria-live="polite" className="flex flex-col gap-1.5 text-sm">
       {stopped != null ? (
@@ -213,7 +232,12 @@ function ZoneState({ editor }: { editor: Editor }) {
       ) : (
         <Line tone="success">{m.territory_zone_no_overlap()}</Line>
       )}
-      {status === 'failed' && <Line tone="warning">{m.territory_zone_preview_failed()}</Line>}
+      {status === 'loading' && answer == null && <Line tone="neutral">{m.territory_zone_preview_loading()}</Line>}
+      {status === 'failed' && (
+        <Line tone="warning">
+          <PreviewFailed onRetry={editor.refresh} />
+        </Line>
+      )}
       {changes != null && (
         <>
           {changes.entering.length > 0 && (
@@ -261,12 +285,18 @@ function Line({ tone, children }: { tone: StatusTone; children: ReactNode }) {
 /** Who has the territory an entrance is taken from: their card changes at once. */
 function Holder({ territory }: { territory: ZonePreviewTerritory }) {
   const foreign = useForeignTerritoryContent(territory.id)
+  if (foreign.status === 'error') return ` ${m.territory_zone_holder_unknown({ territory: territory.number })}`
   const holder = foreign.status === 'ready' ? foreign.content.holder : null
   if (holder == null) return null
   const name = holderName(holder)
-  if (holder.until == null) return ` ${m.territory_zone_holder({ territory: territory.number, name })}`
-  const date = formatDay(holder.until, { day: 'numeric', month: 'long' })
-  return ` ${m.territory_zone_holder_until({ territory: territory.number, name, date })}`
+  const today = dayOf(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const year = holder.due.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric'
+  const said = {
+    territory: territory.number,
+    name,
+    date: formatDay(holder.due, { day: 'numeric', month: 'long', year }),
+  }
+  return ` ${holder.due < today ? m.territory_zone_holder_late(said) : m.territory_zone_holder_due(said)}`
 }
 
 function shortList(addresses: string[]): string {

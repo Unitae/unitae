@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_ZONE_POINTS } from '~/features/territories/model/territory-zone'
 import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
-
 import { editorRefusal } from './territory-editor-refusal.server'
 import { EntranceTakenError } from './territory-entrances.server'
 import { ZoneOverlapError } from './territory-zone.server'
@@ -60,6 +60,23 @@ describe('editorRefusal', () => {
       expect(refusal?.message).not.toContain(problem)
     },
   )
+
+  it('gives each problem its own words', () => {
+    const messages = [
+      'zone-missing',
+      'too-few-points',
+      'too-many-points',
+      'crosses-itself',
+      'no-area',
+      'not-on-the-map',
+    ].map(problem => editorRefusal(new ValidationError('zone', problem), 'T02')?.message)
+    expect(new Set(messages).size).toBe(messages.length)
+    expect(messages[2]).toContain(String(MAX_ZONE_POINTS))
+  })
+
+  it('is not a zone refusal when another field is wrong', () => {
+    expect(editorRefusal(new ValidationError('territoryId', 'too-few-points'), 'T02')).toBeNull()
+  })
 
   it('says when the type is no longer made the way the page shows', () => {
     const [byZone, byEntrance] = ['territory_kind_by_zone', 'territory_kind_not_by_zone'].map(code =>

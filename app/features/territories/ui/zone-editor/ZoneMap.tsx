@@ -14,6 +14,8 @@ const ZoneMapCanvas = lazy(loadCanvas)
 /** What the map draws and reports, beyond the frame's own props. */
 export interface ZoneMapLayerProps
   extends Pick<EditorMapLayerProps, 'bboxUrl' | 'own' | 'draft' | 'center' | 'legend' | 'onSelect' | 'onHover'> {
+  /** Bumped when others may have changed the entrances: they are fetched again. */
+  refreshKey: number
   selectedId: number | null
   hotId: number | null
   focus: EditorMapFocus | null

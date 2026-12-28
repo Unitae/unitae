@@ -102,6 +102,21 @@ describe('previewTerritoryZone', () => {
     expect(left.length).toBeGreaterThan(0)
   })
 
+  it('keeps a shared side for the territory drawn again when it is the older one, as the save does', async () => {
+    const [mine, younger] = [await own.territoryOf(), await own.territoryOf()]
+    const onTheLine = await own.entranceAt(100, 50)
+    await own.save(younger.id, EAST)
+    expect(await own.entrancesOf(younger.id)).toEqual([onTheLine])
+
+    const announced = await preview(mine.id, WEST)
+    await own.save(mine.id, WEST)
+
+    expect(announced.entering.map(({ id, from }) => [id, from.map(territory => territory.id)])).toEqual([
+      [onTheLine, [younger.id]],
+    ])
+    expect(await own.entrancesOf(mine.id)).toEqual([onTheLine])
+  })
+
   it('counts each surveyed building behind an entrance', async () => {
     const mine = await own.territoryOf()
     const entrance = await own.entranceAt(50, 50)

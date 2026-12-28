@@ -245,14 +245,15 @@ When the Google key is not set, the PDF map page is skipped and proximity search
   `editor-base-map.tsx`.
 - **`app/features/territories/ui/zone-editor/`** — the editor of a territory whose type is made by zone. The person only
   draws; the zone decides which entrances the territory holds.
-  - `use-zone-editor.ts` holds the zone, kept apart from the saved one until it is drawn or moved, so opening the shape
-    is not a change. `use-zone-drawing.ts` drives terra-draw (`card-overlay-draw.ts`, shared with *Congregation map*):
+  - `use-zone-editor.ts` holds the zone drawn here, `null` until it is drawn or moved, so opening the shape is not a
+    change. `use-zone-drawing.ts` drives terra-draw (`card-overlay-draw.ts`, shared with *Congregation map*):
     a point near a neighbour goes to its corner, else its side (`model/zone-drawing.ts`), so two zones share an edge.
   - What the zone would change comes from `POST /territories/api/zone-preview`, which writes nothing. It finds the moves
     with `findEntranceMoves`, the function the save applies, so the page announces what the save does.
+    An answer is kept with the zone it is about, and the page claims nothing about a zone it has no answer for.
   - The form posts `zone`: the corners, or `unchanged`. The presence of the field says which editor posted;
     `lockGroundMode` refuses it when the type changed its mode since.
-- **`app/features/territories/ui/map/maplibre-base.ts`** — what both canvases share: MapLibre is told its worker's
+- **`app/features/territories/ui/map/maplibre-base.ts`** — what the territory maps share: MapLibre is told its worker's
   address (`setWorkerUrl`, since bundling moves it away from its module), the base style (`useBaseStyle`, light or dark
   with the page) and what counts as the base map failing (`tileFailed`).
 - `server.js` compresses `/map-fonts/` responses (protobuf is not compressible by default).
@@ -265,7 +266,7 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 
 ### Bbox endpoint
 
-`GET /territories/api/entrances-in-bbox?bbox=swLat,swLng,neLat,neLng&territoryId=:id` returns `{ entrances, truncated, total }`. `entrances` is capped at 1500; `truncated` flags when the cap is hit and `total` carries the unfiltered count for the truncation hint. Source: `app/features/territories/server/buildings.server.ts → getEntrancesInBbox`. Routed via `app/features/territories/routes/api/entrances-in-bbox.tsx`. RLS-scoped via `withScopeFromContext`.
+`GET /territories/api/entrances-in-bbox?bbox=swLat,swLng,neLat,neLng&territoryId=:id` returns `{ entrances, truncated, total }`. `entrances` is capped at 1500; `truncated` flags when the cap is hit and `total` carries the unfiltered count for the truncation hint. For a type made by zone, it returns the territory's own entrances and those a zone would take (`zoneMapWhere`). Source: `app/features/territories/server/buildings.server.ts → getEntrancesInBbox`. Routed via `app/features/territories/routes/api/entrances-in-bbox.tsx`. RLS-scoped via `withScopeFromContext`.
 
 ### Notes
 

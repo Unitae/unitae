@@ -91,7 +91,7 @@ export function EditorBaseMap(props: EditorBaseMapProps) {
   )
 }
 
-/** What the zone shows, then the territory's own entrances, then the changed ones even out of the zone. */
+/** The entrances in view, then the territory's own, then the changed ones even out of view. */
 export function useMapEntrances(
   viewport: UseBboxEntrancesResult['viewportEntrances'],
   own: MapEntrance[],

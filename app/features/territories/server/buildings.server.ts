@@ -148,7 +148,7 @@ export function getEntrancesInBbox(
   territoryId: number | null,
   territoryType: TerritoryKindKey,
   bbox: Bbox,
-  { byZone = false, ...ctx }: MapVisibilityContext & { byZone?: boolean },
+  { byZone, ...ctx }: MapVisibilityContext & { byZone: boolean },
   limit = 1500,
 ): Promise<{ entrances: BboxEntrance[]; truncated: boolean; total: number | null }> {
   const where = {

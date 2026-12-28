@@ -9069,7 +9069,7 @@
     "email_territory_campaign_returned_heading": "The campaign is over.",
     "email_territory_campaign_returned_body": "The “{campaign}” campaign is over. These territories, out for it, were returned automatically: you have nothing to hand back.",
     "territory_zone_refused": "Nothing was saved. {reason}",
-    "territory_zone_overlaps": "The zone overlaps the one of {list}. Change its shape to separate them.",
+    "territory_zone_overlaps": "The zone overlaps {list}. Change its shape to separate them.",
     "territory_zone_mode_changed": "The setting for this type of territory has just changed. Reload the page to continue.",
     "territory_zone_missing": "Draw the territory’s zone first.",
     "territory_zone_problem_crosses": "The edges of the zone cross each other. Move a point to untangle them.",
@@ -9108,7 +9108,7 @@
     "territory_zone_hint_draw_touch": "Tap the map to place a point.",
     "territory_zone_hint_shape_touch": "Drag a point to move it, or a small point to add one.",
     "territory_zone_inside": "In the zone",
-    "territory_zone_inside_empty": "There is no surveyed building in this zone yet. They will be added automatically once they are surveyed.",
+    "territory_zone_inside_empty": "This zone has no surveyed buildings for this type of territory yet. The next ones will be added automatically.",
     "territory_zone_surveyed_count": [
         {
             "declarations": [
@@ -9125,7 +9125,7 @@
     "territory_zone_tag_enters": "Added",
     "territory_zone_legend_in": "In {number}",
     "territory_zone_legend_leaves": "Removed",
-    "territory_zone_legend_none": "In no territory",
+    "territory_zone_legend_none": "In no territory of this type",
     "territory_zone_legend_own": "Its zone",
     "territory_zone_legend_neighbour": "Neighbouring zone",
     "territory_zone_no_overlap": "The zone doesn’t overlap any other.",
@@ -9156,8 +9156,10 @@
         }
     ],
     "territory_zone_from_undrawn": "{territory} has no zone yet.",
-    "territory_zone_holder": "{name} has {territory} at the moment.",
-    "territory_zone_holder_until": "{name} has {territory} until {date}.",
+    "territory_zone_holder_due": "{name} is due to return {territory} on {date}.",
+    "territory_zone_holder_late": "{name} was due to return {territory} on {date}.",
+    "territory_zone_holder_unknown": "Couldn’t check who has {territory}.",
+    "territory_zone_preview_loading": "Looking for the entrances in the zone…",
     "territory_zone_leaving": [
         {
             "declarations": [
@@ -9166,8 +9168,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "One entrance will no longer be in any territory: {list}.",
-                "countPlural=*": "{count} entrances will no longer be in any territory: {list}."
+                "countPlural=one": "One entrance will no longer be in any territory of this type: {list}.",
+                "countPlural=*": "{count} entrances will no longer be in any territory of this type: {list}."
             }
         }
     ],
@@ -9197,7 +9199,7 @@
             }
         }
     ],
-    "territory_zone_preview_failed": "The entrances added and removed can’t be shown right now.",
+    "territory_zone_preview_failed": "Couldn’t check which entrances change.",
     "territory_zone_drawn": "Zone drawn",
     "territory_zone_not_drawn": "Zone to draw",
     "territory_zone_state_enters": "Will be added to the territory when you save",
@@ -9216,8 +9218,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "One entrance in the zone can’t stay in this territory: {list}. Its building hasn’t been surveyed yet, or its access isn’t recorded.",
-                "countPlural=*": "{count} entrances in the zone can’t stay in this territory: {list}. Their building hasn’t been surveyed yet, or their access isn’t recorded."
+                "countPlural=one": "One entrance in the zone can’t stay in this territory: {list}. Its building hasn’t been surveyed yet, or its access doesn’t suit this type of territory.",
+                "countPlural=*": "{count} entrances in the zone can’t stay in this territory: {list}. Their building hasn’t been surveyed yet, or their access doesn’t suit this type of territory."
             }
         }
     ]

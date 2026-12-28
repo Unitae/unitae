@@ -9,7 +9,9 @@ import { saveTerritoryZone, type ZoneSummary } from './territory-zone.server'
 import { lockKindsMadeByZone } from './zone-membership.server'
 
 /** What the editor sends for a territory: its entrances, or its zone, `null` when that did not change. */
-export type TerritoryGround = TerritoryEntrancesInput | { zone: ZonePoint[] | null }
+export type TerritoryGround =
+  | (TerritoryEntrancesInput & { zone?: never })
+  | { zone: ZonePoint[] | null; entranceIds?: never; reassignments?: never }
 
 /**
  * Refuses a list of entrances for a type made by zone, and a zone for a type made by entrance: the type changed since

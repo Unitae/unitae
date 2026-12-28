@@ -23,7 +23,7 @@ const territoryContentSchema = z.object({
       firstname: z.string().nullable(),
       lastname: z.string().nullable(),
       anonymized: z.boolean(),
-      until: z.string().nullable(),
+      due: z.string(),
     })
     .nullable(),
 }) satisfies z.ZodType<TerritoryContent>

@@ -106,7 +106,7 @@ interface EditorSaveBarProps {
   changes: number
   /** Creating: what the territory will hold. */
   summary: string
-  /** Creating: nothing to create yet. */
+  /** Nothing can be saved yet: a zone is being drawn, or a new territory holds nothing. */
   blocked?: boolean
   cancelTo: string
 }
@@ -162,7 +162,7 @@ export function emptyText(mode: 'new' | 'edit', hadEntrances: boolean, hasMap: b
 /** On a phone the map fills what is left above the save bar. */
 export const PHONE_MAP = 'h-[calc(100dvh-var(--map-top,16rem)-4.5rem-env(safe-area-inset-bottom))] min-h-72'
 
-/** The zone API's address: the territory's view of the map when editing, its type's when creating. */
+/** Where the map asks for the entrances in view: the territory's view of the map when editing, its type's when creating. */
 export function bboxUrl(
   bbox: { swLat: number; swLng: number; neLat: number; neLng: number },
   territoryId: number | null,

@@ -104,8 +104,8 @@ export async function placeEntrancesInZones(
 }
 
 /**
- * The moves `placeEntrancesInZones` makes, without making them, for the zones given, oldest territory first: those
- * saved, or those there would be with one more.
+ * The moves `placeEntrancesInZones` makes, without making them, for the zones given: those saved, or those there would
+ * be with one more. They must come oldest territory first: the first that holds an entrance gets it.
  */
 export async function findEntranceMoves(
   db: TransactionClient,

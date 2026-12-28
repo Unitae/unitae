@@ -256,7 +256,10 @@ async function idsFor(
   phoneTypeActive: boolean,
 ): Promise<number[]> {
   return withScope(congId, async tx => {
-    const result = await getEntrancesInBbox(tx as never, congId, territoryId, territoryType, BBOX, { phoneTypeActive })
+    const result = await getEntrancesInBbox(tx as never, congId, territoryId, territoryType, BBOX, {
+      phoneTypeActive,
+      byZone: false,
+    })
     return result.entrances.map(e => e.id).sort((a, b) => a - b)
   })
 }
@@ -295,6 +298,7 @@ describe('getEntrancesInBbox — map-visibility rule', () => {
     const result = await withScope(congId, async tx =>
       getEntrancesInBbox(tx as never, congId, ownClassicalId, TerritoryKindKey.Classical, BBOX, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
     for (const entrance of result.entrances) {
@@ -315,6 +319,7 @@ describe('getEntrancesInBbox — map-visibility rule', () => {
     const result = await withScope(congId, async tx =>
       getEntrancesInBbox(tx as never, congId, ownClassicalId, TerritoryKindKey.Classical, BBOX, {
         phoneTypeActive: true,
+        byZone: false,
       }),
     )
     const multi = result.entrances.find(e => e.id === multiBuildingEntrance)

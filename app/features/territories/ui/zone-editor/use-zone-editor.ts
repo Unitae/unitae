@@ -42,9 +42,13 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
   const [view, setView] = useState<'map' | 'list'>('map')
 
   const zone = drawn ?? zoning.zone
-  const { status, preview } = useZonePreview(drawn, territory.id, territory.type)
-  const draft = useMemo(() => (preview == null ? EMPTY_DRAFT : previewDraft(preview)), [preview])
-  const inside = preview?.entrances ?? saved
+  // Bumped to read again what others may have changed: the entrances on the map, and what the zone would change.
+  const [version, setVersion] = useState(0)
+  const { status, answer } = useZonePreview(drawn, territory.id, territory.type, version)
+  const draft = useMemo(() => (answer == null ? EMPTY_DRAFT : previewDraft(answer.preview)), [answer])
+  /** Whether the entrances listed are those of the zone shown: not before the server has said what a new one holds. */
+  const known = drawn == null || answer != null
+  const inside = answer?.preview.entrances ?? saved
   const groups = useMemo(() => {
     const rows = inside.map((entrance): DraftRow => ({ entrance, change: draft.get(entrance.id) ?? null }))
     return byStreet(rows, getLocale())
@@ -89,6 +93,7 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
     enter(next)
   }
 
+  const refresh = useCallback(() => setVersion(value => value + 1), [])
   const close = useCallback(() => setSelected(null), [])
   useZoneKeys({ card: selected != null, stage, close, finish: enter })
 
@@ -115,7 +120,10 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
     zone,
     changed: drawn != null,
     status,
-    preview,
+    answer,
+    known,
+    version,
+    refresh,
     problem,
     touched,
     draft,
@@ -148,7 +156,8 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
       before: contentOf(territory.type, saved),
       after: contentOf(territory.type, inside),
     },
-    buildings: new Set(inside.flatMap(entrance => entrance.surveyedBuildingIds ?? [])).size,
+    /** How many surveyed buildings the zone holds; null while that is not known. */
+    buildings: known ? new Set(inside.flatMap(entrance => entrance.surveyedBuildingIds ?? [])).size : null,
     changes: Number(drawn != null) + fieldsChanged,
   }
 }
@@ -159,7 +168,8 @@ function useZoneKeys(keys: { card: boolean; stage: ZoneStage; close: () => void;
   useEffect(() => {
     if (!card && stage === 'rest') return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || isTyping(event.target)) return
+      // A dialog or a menu that Escape just closed has taken the key: the drawing is not what it was meant for.
+      if (event.key !== 'Escape' || event.defaultPrevented || isTyping(event.target)) return
       if (card) close()
       else finish('rest')
     }

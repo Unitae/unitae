@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { ZONE_UNCHANGED } from '~/features/territories/model/zone-drawing'
+
+// What the edit and new pages hand to the services: a zone only when the zone editor posted one.
+
+const contexts = vi.hoisted(() => ({
+  permissionsContext: Symbol('permissions'),
+  congregationContext: Symbol('congregation'),
+  currentAccountContext: Symbol('account'),
+}))
+vi.mock('~/shared/auth/route-context.server', () => ({
+  ...contexts,
+  requirePermission: () => undefined,
+  withScopeFromContext: (_context: unknown, run: (db: unknown, congregationId: number) => unknown) => run({}, 10),
+}))
+vi.mock('~/shared/domain/limits.server', () => ({
+  LimitService: class {
+    errorIfWouldGoOverLimit = async () => undefined
+  },
+}))
+const updateTerritory = vi.hoisted(() => vi.fn())
+const createTerritory = vi.hoisted(() => vi.fn())
+vi.mock('~/features/territories/server/update-territory.server', () => ({ updateTerritory }))
+vi.mock('~/features/territories/server/create-territory.server', () => ({ createTerritory }))
+
+const { ZoneOverlapError } = await import('~/features/territories/server/territory-zone.server')
+const edit = await import('./edit')
+const create = await import('./new')
+
+const ZONE = [
+  { lat: 45, lng: 4 },
+  { lat: 45, lng: 4.1 },
+  { lat: 45.1, lng: 4.1 },
+]
+const context = { get: () => ({ id: 1, congregationId: 10 }) }
+const request = (zone?: string) => {
+  const form = new FormData()
+  form.set('number', 'T07')
+  form.set('type', TerritoryKindKey.Classical)
+  if (zone != null) form.set('zone', zone)
+  return new Request('http://localhost/x', { method: 'POST', body: form })
+}
+
+const pages = [
+  {
+    page: 'edit',
+    service: updateTerritory,
+    post: (zone?: string) => edit.action({ request: request(zone), context, params: { territoryId: '7' } } as never),
+    given: () => updateTerritory.mock.lastCall?.[4],
+  },
+  {
+    page: 'new',
+    service: createTerritory,
+    post: (zone?: string) => create.action({ request: request(zone), context, params: {} } as never),
+    given: () => createTerritory.mock.lastCall?.[1],
+  },
+]
+
+beforeEach(() => {
+  updateTerritory.mockReset().mockResolvedValue({ id: 7, number: 'T07' })
+  createTerritory.mockReset().mockResolvedValue({ id: 7, number: 'T07' })
+})
+
+describe.each(pages)('the $page page', ({ service, post, given }) => {
+  it('sends the entrances when no zone is posted', async () => {
+    await post()
+    expect(given()).toHaveProperty('entranceIds')
+    expect(given()).not.toHaveProperty('zone')
+  })
+
+  it('says the zone did not change, rather than sending a list', async () => {
+    await post(ZONE_UNCHANGED)
+    expect(given()).toMatchObject({ zone: null })
+    expect(given()).not.toHaveProperty('entranceIds')
+  })
+
+  it('sends the zone drawn', async () => {
+    await post(JSON.stringify(ZONE))
+    expect(given()).toMatchObject({ zone: ZONE })
+  })
+
+  it('answers an overlap as data, and asks for the neighbours again', async () => {
+    service.mockRejectedValue(new ZoneOverlapError([{ id: 9, number: 'T09' }]))
+    const answer = (await post(JSON.stringify(ZONE))) as { data: unknown; init: ResponseInit }
+    expect(answer.init.status).toBe(409)
+    expect(answer.data).toMatchObject({ overlap: true, formError: expect.stringContaining('T09') })
+  })
+})

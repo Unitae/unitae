@@ -202,7 +202,7 @@ describe('getTerritoryContent', () => {
       firstname: 'Pascal',
       lastname: 'Durand',
       anonymized: false,
-      until: formatLocalDate(DUE),
+      due: formatLocalDate(DUE),
     })
   })
 

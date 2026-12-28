@@ -54,7 +54,7 @@ export default function ZoneMapCanvas({
 function ZoneEditorLayer({ opening, loaded, ...props }: ZoneMapLayerProps & { opening: Opening; loaded: boolean }) {
   const { zone, stage, own, draft, corner, onSelect } = props
   const { current: map } = useMap()
-  const loading = useBboxEntrances({ buildUrl: props.bboxUrl })
+  const loading = useBboxEntrances({ buildUrl: props.bboxUrl, refreshKey: props.refreshKey })
   const entrances = useMapEntrances(loading.viewportEntrances, own, draft)
   useZoneDrawing({ ...props, loaded })
   const working = stage !== 'rest'

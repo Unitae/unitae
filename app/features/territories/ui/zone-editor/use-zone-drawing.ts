@@ -14,6 +14,7 @@ import type { ZoneMapLayerProps } from './ZoneMap'
 const SNAP_PIXELS = 10
 /** How near a point a tap picks it: a finger's width. */
 const PICK_PIXELS = 22
+const CLOSING_CLICK_MS = 400
 
 type DrawingProps = Pick<
   ZoneMapLayerProps,
@@ -36,6 +37,7 @@ export function useZoneDrawing(props: DrawingProps) {
   // Closing a zone goes from drawing it to moving its points on the same terra-draw: only `active` starts it.
   const active = stage !== 'rest'
   const closed = useRef(false)
+  const closedAt = useRef(0)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a revision asks for a fresh start, on another zone or none
   useEffect(() => {
@@ -53,6 +55,8 @@ export function useZoneDrawing(props: DrawingProps) {
         // A new style already took terra-draw's layers away.
       }
       started.current = null
+      // Stopped in the middle of a drag (Escape), terra-draw would leave the map stuck.
+      map.dragPan.enable()
     }
     const start = () => {
       stop()
@@ -83,7 +87,10 @@ export function useZoneDrawing(props: DrawingProps) {
         () => started.current === current,
         points => {
           // Just closed: selected at once, so its points can be moved without a click on it first.
-          if (!closed.current) selectShape(current.draw)
+          if (!closed.current) {
+            closedAt.current = performance.now()
+            selectShape(current.draw)
+          }
           closed.current = true
           // terra-draw also reports what is not a move, such as a point being picked up.
           if (!sameZone(points, latest.current.stage === 'shaping' ? latest.current.zone : null)) {
@@ -138,8 +145,11 @@ export function useZoneDrawing(props: DrawingProps) {
   useEffect(() => {
     const map = mapRef?.getMap()
     if (map == null || stage !== 'shaping') return
-    const onClick = (event: { point: { x: number; y: number } }) =>
+    const onClick = (event: { point: { x: number; y: number } }) => {
+      // The click on the first point that closed the zone arrives here too: it picks nothing.
+      if (performance.now() - closedAt.current < CLOSING_CLICK_MS) return
       onCorner(cornerAt(map, latest.current.zone ?? [], event.point))
+    }
     map.on('click', onClick)
     return () => {
       map.off('click', onClick)
