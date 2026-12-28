@@ -1,5 +1,5 @@
 import type { ZoneProblem } from '~/features/territories/model/territory-zone'
-import { numbersList, zoneProblemLabel } from '~/features/territories/model/zone-problem-label'
+import { listInWords, zoneProblemLabel } from '~/features/territories/model/zone-problem-label'
 import * as m from '~/i18n/paraglide/messages'
 import { ConflictError, ValidationError } from '~/shared/errors/app-error.server'
 
@@ -42,7 +42,7 @@ export function editorRefusal(error: unknown, number: string): EditorRefusal | n
 
 function zoneRefusal(error: unknown): string | null {
   if (error instanceof ZoneOverlapError) {
-    return m.territory_zone_overlaps({ list: numbersList(error.territories.map(territory => territory.number)) })
+    return m.territory_zone_overlaps({ list: listInWords(error.territories.map(territory => territory.number)) })
   }
   if (error instanceof ConflictError && MODE_CHANGED.includes(error.message)) return m.territory_zone_mode_changed()
   if (error instanceof ValidationError && error.field === 'zone') {

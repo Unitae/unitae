@@ -18,7 +18,7 @@ export function zoneProblemLabel(problem: ZoneProblem): string {
   }
 }
 
-/** Territory numbers in a sentence ("T07 and T09"), in the reader's language. */
-export function numbersList(numbers: string[]): string {
-  return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(numbers)
+/** Several things named in a sentence ("T07 and T09"), in the reader's language. */
+export function listInWords(items: string[]): string {
+  return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(items)
 }

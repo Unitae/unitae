@@ -9069,14 +9069,14 @@
     "email_territory_campaign_returned_heading": "The campaign is over.",
     "email_territory_campaign_returned_body": "The “{campaign}” campaign is over. These territories, out for it, were returned automatically: you have nothing to hand back.",
     "territory_zone_refused": "Nothing was saved. {reason}",
-    "territory_zone_overlaps": "The zone overlaps that of {list}.",
-    "territory_zone_mode_changed": "How this type of territory is made has changed in Settings. Reload the page.",
-    "territory_zone_missing": "Draw the territory’s zone.",
-    "territory_zone_problem_crosses": "The edge of the zone crosses itself.",
-    "territory_zone_problem_few_points": "A zone has at least three points.",
-    "territory_zone_problem_many_points": "A zone has {max} points at most.",
+    "territory_zone_overlaps": "The zone overlaps the one of {list}. Change its shape to separate them.",
+    "territory_zone_mode_changed": "The setting for this type of territory has just changed. Reload the page to continue.",
+    "territory_zone_missing": "Draw the territory’s zone first.",
+    "territory_zone_problem_crosses": "The edges of the zone cross each other. Move a point to untangle them.",
+    "territory_zone_problem_few_points": "It takes at least three points to make a zone.",
+    "territory_zone_problem_many_points": "A zone can’t have more than {max} points.",
     "territory_zone_problem_no_area": "The zone is too small.",
-    "territory_zone_problem_off_map": "A point of the zone is off the map.",
+    "territory_zone_problem_off_map": "A point of the zone is outside the map.",
     "territory_zone_heading": "Zone",
     "territory_zone_to_draw": "to draw",
     "territory_zone_points_count": [
@@ -9092,9 +9092,9 @@
             }
         }
     ],
-    "territory_zone_intro_list": "This type of territory is now made by zone. {number} keeps its list of entrances until its zone is drawn.",
-    "territory_zone_intro_new": "Draw the zone on the map. The surveyed buildings inside it make up the territory.",
-    "territory_zone_from_entrances": "Start from its entrances",
+    "territory_zone_intro_list": "This type of territory is now drawn as a zone. Until you draw the zone of {number}, its list of entrances stays the same.",
+    "territory_zone_intro_new": "Draw the zone on the map: the surveyed buildings inside it will be part of the territory.",
+    "territory_zone_from_entrances": "Draw around its entrances",
     "territory_zone_draw": "Draw",
     "territory_zone_reshape": "Edit shape",
     "territory_zone_redraw": "Redraw",
@@ -9103,12 +9103,12 @@
     "territory_zone_abandon": "Give up",
     "territory_zone_undo_point": "Undo the last point",
     "territory_zone_remove_point": "Remove this point",
-    "territory_zone_hint_draw": "Click to place a point · the first point or Enter closes the zone · Esc gives up",
-    "territory_zone_hint_shape": "Drag a point to move it · a small point adds one · right-click removes it · near a neighbour, the point sticks to its edge",
+    "territory_zone_hint_draw": "Click the map to place the points. To close the zone, click the first one or press Enter. Esc to give up.",
+    "territory_zone_hint_shape": "Drag a point to move it, or a small point to add one. Right-click to remove it. Near a neighbouring zone, it sticks to the edge.",
     "territory_zone_hint_draw_touch": "Tap the map to place a point.",
-    "territory_zone_hint_shape_touch": "Drag a point. A small point adds one.",
+    "territory_zone_hint_shape_touch": "Drag a point to move it, or a small point to add one.",
     "territory_zone_inside": "In the zone",
-    "territory_zone_inside_empty": "No surveyed building in this zone. Those surveyed later will enter it by themselves.",
+    "territory_zone_inside_empty": "There is no surveyed building in this zone yet. They will be added automatically once they are surveyed.",
     "territory_zone_surveyed_count": [
         {
             "declarations": [
@@ -9122,13 +9122,13 @@
             }
         }
     ],
-    "territory_zone_tag_enters": "Enters",
+    "territory_zone_tag_enters": "Added",
     "territory_zone_legend_in": "In {number}",
-    "territory_zone_legend_leaves": "Leaves",
+    "territory_zone_legend_leaves": "Removed",
     "territory_zone_legend_none": "In no territory",
     "territory_zone_legend_own": "Its zone",
     "territory_zone_legend_neighbour": "Neighbouring zone",
-    "territory_zone_no_overlap": "No neighbouring zone overlapped",
+    "territory_zone_no_overlap": "The zone doesn’t overlap any other.",
     "territory_zone_entering": [
         {
             "declarations": [
@@ -9137,8 +9137,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Enters: {list}",
-                "countPlural=*": "Enter: {list}"
+                "countPlural=one": "This territory gains one entrance: {list}.",
+                "countPlural=*": "This territory gains {count} entrances: {list}."
             }
         }
     ],
@@ -9150,13 +9150,13 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Leaves {from} for this territory: {list}.",
-                "countPlural=*": "Leave {from} for this territory: {list}."
+                "countPlural=one": "One entrance of {from} moves to this territory: {list}.",
+                "countPlural=*": "{count} entrances of {from} move to this territory: {list}."
             }
         }
     ],
     "territory_zone_from_undrawn": "{territory} has no zone yet.",
-    "territory_zone_holder": "{name} has {territory}.",
+    "territory_zone_holder": "{name} has {territory} at the moment.",
     "territory_zone_holder_until": "{name} has {territory} until {date}.",
     "territory_zone_leaving": [
         {
@@ -9166,8 +9166,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Leaves, in no territory: {list}",
-                "countPlural=*": "Leave, in no territory: {list}"
+                "countPlural=one": "One entrance will no longer be in any territory: {list}.",
+                "countPlural=*": "{count} entrances will no longer be in any territory: {list}."
             }
         }
     ],
@@ -9179,8 +9179,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Goes to {territory}: {list}",
-                "countPlural=*": "Go to {territory}: {list}"
+                "countPlural=one": "One entrance moves to {territory}: {list}.",
+                "countPlural=*": "{count} entrances move to {territory}: {list}."
             }
         }
     ],
@@ -9197,17 +9197,17 @@
             }
         }
     ],
-    "territory_zone_preview_failed": "Could not tell what enters and what leaves.",
+    "territory_zone_preview_failed": "The entrances added and removed can’t be shown right now.",
     "territory_zone_drawn": "Zone drawn",
     "territory_zone_not_drawn": "Zone to draw",
-    "territory_zone_state_enters": "Will enter the territory when you save",
-    "territory_zone_state_leaves": "Will leave the territory when you save",
-    "territory_zone_no_map_new": "Drawing a zone needs a base map, and this instance has none.",
-    "territory_zone_no_map_edit": "The map is not available, so the zone can’t be changed here. These are the territory’s buildings.",
+    "territory_zone_state_enters": "Will be added to the territory when you save",
+    "territory_zone_state_leaves": "Will be removed from the territory when you save",
+    "territory_zone_no_map_new": "You need a map to draw a zone, and it isn’t available here.",
+    "territory_zone_no_map_edit": "The map isn’t available, so the zone can’t be changed. These are the territory’s buildings.",
     "territory_zone_kind_by_zone": "{kind} · by zone",
     "territory_zone_map_label": "Map of territory {number}: its zone, its entrances and the neighbouring zones",
     "territory_zone_map_label_new": "Map: the new territory’s zone and the neighbouring zones",
-    "territory_zone_batch_excluded": "{list}: these territories are made by zone and drawn one by one.",
+    "territory_zone_batch_excluded": "{list}: these territories are drawn on the map, one by one.",
     "territory_zone_unfit": [
         {
             "declarations": [
@@ -9216,8 +9216,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Leaves, although in the zone: {list}. The building is not surveyed yet, or has no access recorded for this type.",
-                "countPlural=*": "Leave, although in the zone: {list}. The buildings are not surveyed yet, or have no access recorded for this type."
+                "countPlural=one": "One entrance in the zone can’t stay in this territory: {list}. Its building hasn’t been surveyed yet, or its access isn’t recorded.",
+                "countPlural=*": "{count} entrances in the zone can’t stay in this territory: {list}. Their building hasn’t been surveyed yet, or their access isn’t recorded."
             }
         }
     ]

@@ -2,7 +2,7 @@ import { Status, StatusIcon, type StatusTone } from '@unitae/ui'
 import { Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ZonePreviewTerritory } from '~/features/territories/model/zone-preview'
-import { numbersList, zoneProblemLabel } from '~/features/territories/model/zone-problem-label'
+import { listInWords, zoneProblemLabel } from '~/features/territories/model/zone-problem-label'
 import { holderName } from '~/features/territories/ui/attribution-labels'
 import { useForeignTerritoryContent } from '~/features/territories/ui/use-foreign-territory-content'
 import * as m from '~/i18n/paraglide/messages'
@@ -199,7 +199,7 @@ function ZoneBarState({ editor }: { editor: Editor }) {
 function stoppedBy({ problem, touched }: Editor): string | null {
   if (problem != null) return zoneProblemLabel(problem)
   if (touched.length === 0) return null
-  return m.territory_zone_overlaps({ list: numbersList(touched.map(neighbour => neighbour.number)) })
+  return m.territory_zone_overlaps({ list: listInWords(touched.map(neighbour => neighbour.number)) })
 }
 
 function ZoneState({ editor }: { editor: Editor }) {
@@ -271,6 +271,6 @@ function Holder({ territory }: { territory: ZonePreviewTerritory }) {
 
 function shortList(addresses: string[]): string {
   // A remainder of one takes as much room as the address itself.
-  if (addresses.length <= NAMED + 1) return addresses.join(', ')
+  if (addresses.length <= NAMED + 1) return listInWords(addresses)
   return m.territory_zone_more({ list: addresses.slice(0, NAMED).join(', '), count: addresses.length - NAMED })
 }

@@ -5,7 +5,7 @@ import { data, Link, useSearchParams } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import { getPhoneTerritoryActive } from '~/features/settings/index.server'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import { numbersList } from '~/features/territories/model/zone-problem-label'
+import { listInWords } from '~/features/territories/model/zone-problem-label'
 import { parseFilters } from '~/features/territories/routes/api/entrances-in-bbox-params'
 import { createTerritorySchema } from '~/features/territories/schemas/territory.schema'
 import { getBaseMap } from '~/features/territories/server/base-map.server'
@@ -180,7 +180,7 @@ function KindsByZoneNotice({ kinds }: { kinds: TerritoryKindKey[] }) {
   return (
     <Callout tone="neutral">
       <span className="flex flex-col items-start gap-2">
-        {m.territory_zone_batch_excluded({ list: numbersList(kinds.map(territoryKindLabel)) })}
+        {m.territory_zone_batch_excluded({ list: listInWords(kinds.map(territoryKindLabel)) })}
         <Button asChild variant="outline" size="sm">
           <Link to="/territories/territory/new">{m.territory_editor_new_heading()}</Link>
         </Button>
