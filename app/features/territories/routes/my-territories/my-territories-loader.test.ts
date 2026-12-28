@@ -28,6 +28,8 @@ const ZONE = [
 const stub = {
   hasMap: false,
   mapTabActive: false,
+  /** As stored: null until someone saves the settings. */
+  zoneList: null as string | null,
   entrances: [] as unknown[],
   byZone: false,
   zone: null as unknown,
@@ -74,7 +76,13 @@ const fakeDb = {
   },
   setting: {
     findFirst: vi.fn(({ where }: { where: { key: string } }) =>
-      Promise.resolve(where.key === 'map-tab-active' && stub.mapTabActive ? { value: 'true' } : null),
+      Promise.resolve(
+        where.key === 'map-tab-active' && stub.mapTabActive
+          ? { value: 'true' }
+          : where.key === 'zone-list-active' && stub.zoneList != null
+            ? { value: stub.zoneList }
+            : null,
+      ),
     ),
   },
 }
@@ -105,6 +113,7 @@ const entrance = (id: number, latitude: number | null) => ({
 beforeEach(() => {
   stub.hasMap = false
   stub.mapTabActive = false
+  stub.zoneList = null
   stub.entrances = []
   stub.byZone = false
   stub.zone = null
@@ -193,7 +202,7 @@ describe('/me/territories/:territoryId loader', () => {
     expect((await loadView()).map).toBeNull()
   })
 
-  // By zone the territory is its map, so it doesn't wait for the congregation's « Carte dans Mes territoires ».
+  // By zone the territory is its map, so it doesn't wait for the congregation's map setting.
   it('shows the map of a territory made by zone, even an empty one and with the map setting off', async () => {
     stub.hasMap = true
     stub.byZone = true
@@ -216,6 +225,32 @@ describe('/me/territories/:territoryId loader', () => {
     expect(result.map).toBeNull()
     expect(result.totals.buildings).toBe(2)
     expect(result.streets).toHaveLength(1)
+  })
+
+  it('keeps the list beside a zone until the congregation turns it off', async () => {
+    stub.hasMap = true
+    stub.byZone = true
+    stub.zone = ZONE
+    stub.entrances = [entrance(3, 45.76)]
+
+    expect((await loadView()).listShown).toBe(true)
+    stub.zoneList = 'true'
+    expect((await loadView()).listShown).toBe(true)
+    stub.zoneList = 'false'
+    expect((await loadView()).listShown).toBe(false)
+  })
+
+  it('shows the list whatever the zone setting says, without a map or for a territory made by entrance', async () => {
+    stub.zoneList = 'false'
+    stub.entrances = [entrance(3, 45.76)]
+    stub.byZone = true
+    stub.zone = ZONE
+    expect(await loadView()).toMatchObject({ map: null, listShown: true })
+
+    stub.hasMap = true
+    stub.mapTabActive = true
+    stub.byZone = false
+    expect(await loadView()).toMatchObject({ map: MAP, listShown: true })
   })
 
   it('stays a list while its zone is not drawn, or once its kind is back to entrances', async () => {

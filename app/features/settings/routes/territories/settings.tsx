@@ -91,6 +91,7 @@ export function loader({ context }: Route.LoaderArgs) {
       prospectionValidity: positiveOr(settings[TerritorySettingKey.ProspectionValidity], 24),
       phoneTypeActivated: settings[TerritorySettingKey.TerritoryTypePhoneActive] === 'true',
       mapTabActivated: settings[TerritorySettingKey.MapTabActive] === 'true',
+      zoneListActivated: settings[TerritorySettingKey.ZoneListActive] !== 'false',
       hasMapTiles,
       hasMapArea: mapArea != null,
       pmrActivated: settings[TerritorySettingKey.PmrActive] === 'true',
@@ -102,8 +103,8 @@ export function loader({ context }: Route.LoaderArgs) {
 }
 
 export default function TerritorySettingsPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { zips, banoUrl, prospectionValidity, phoneTypeActivated, mapTabActivated, pmrActivated, kinds, roles } =
-    loaderData
+  const { zips, banoUrl, prospectionValidity, phoneTypeActivated, kinds, roles } = loaderData
+  const { mapTabActivated, zoneListActivated, pmrActivated } = loaderData
   const [form, fields] = useForm({
     lastResult: actionData,
     onValidate({ formData }) {
@@ -229,6 +230,13 @@ export default function TerritorySettingsPage({ loaderData, actionData }: Route.
             </SettingRow>
             {!loaderData.hasMapTiles && <MapTilesNotice hasArea={loaderData.hasMapArea} />}
             <SettingRow
+              htmlFor="zone-list-active"
+              title={m.settings_territories_zone_list_label()}
+              description={m.settings_territories_zone_list_description()}
+            >
+              <Switch id="zone-list-active" name="zone-list-active" defaultChecked={zoneListActivated} />
+            </SettingRow>
+            <SettingRow
               htmlFor="pmr-active"
               title={m.settings_territories_pmr_label()}
               description={m.settings_territories_pmr_description()}
@@ -265,6 +273,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       prospectionValidity: value['prospection-validity'],
       phoneActive: value['phone-territory-active'],
       mapTabActive: value['map-tab-active'],
+      zoneListActive: value['zone-list-active'],
       pmrActive: value['pmr-active'],
       durations: {
         default: value['attribution-default-duration'],

@@ -6148,8 +6148,10 @@
     "settings_territories_phone_active_label": "Territórios por telefone",
     "settings_territories_display_title": "Apresentação",
     "settings_territories_display_hint": "O que é apresentado nas páginas dos territórios.",
-    "settings_territories_map_tab_label": "Mapa em Os meus territórios",
-    "settings_territories_map_tab_description": "Os publicadores veem num mapa as entradas do seu território. É necessário que a instância tenha um mapa-base.",
+    "settings_territories_map_tab_label": "Mostrar o mapa em Os meus territórios para os territórios baseados em endereços",
+    "settings_territories_map_tab_description": "Os publicadores veem num mapa as entradas do seu território. É necessário que a instância tenha um mapa-base. Um território baseado numa zona mostra sempre o seu mapa.",
+    "settings_territories_zone_list_label": "Mostrar a lista de endereços em Os meus territórios para os territórios baseados em zonas",
+    "settings_territories_zone_list_description": "Além do mapa, os publicadores podem consultar a lista de endereços da sua zona. Se o mapa não estiver disponível, a lista é sempre apresentada.",
     "settings_territories_pmr_label": "Acessibilidade (mobilidade reduzida)",
     "settings_territories_pmr_description": "Nas listas e na página de um território de casa em casa, mostrar as entradas acessíveis a pessoas com mobilidade reduzida.",
     "settings_duration_weeks": [

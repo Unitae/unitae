@@ -21,7 +21,7 @@ import { ZoneMapMissing } from '~/features/territories/ui/TerritoryPageParts'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { congregationContext, currentAccountContext, withScopeFromContext } from '~/shared/auth/route-context.server'
-import { getBoolSetting } from '~/shared/domain/settings.server'
+import { getBoolSetting, getSetting } from '~/shared/domain/settings.server'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 import { Button } from '~/shared/ui/button'
 import { PageHeader } from '~/shared/ui/PageHeader'
@@ -61,6 +61,12 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const placed = entrances.some(entrance => entrance.points.length > 0)
     const holderMap = zone != null || (mapTabActive && placed) ? await getBaseMap(db, currentUser.congregationId) : null
 
+    // The congregation may keep only the map for its zones; without a map, the list is all there is.
+    const listShown =
+      zone == null ||
+      holderMap == null ||
+      (await getSetting(db, TerritorySettingKey.ZoneListActive, currentUser.congregationId)) !== 'false'
+
     return {
       territory: {
         id: attribution.territory.id,
@@ -85,6 +91,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       },
       showPhone: phoneTypeActive ?? false,
       map: holderMap,
+      listShown,
       zone,
       timeZone: timezone,
     }
@@ -92,7 +99,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
 }
 
 export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
-  const { territory, streets, totals, attribution, showPhone, map, zone, timeZone } = loaderData
+  const { territory, streets, totals, attribution, showPhone, map, listShown, zone, timeZone } = loaderData
   // By zone, the territory is its map: on a phone the page opens on it, the list one tap away.
   const [view, setView] = useState<HolderView>(zone != null && map != null ? 'map' : 'list')
   const views = [
@@ -152,7 +159,7 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
           </Button>
         }
         controls={
-          map != null ? (
+          map != null && listShown ? (
             // Side by side from xl; below, one at a time, the switch across the page on a phone.
             <div className="max-md:w-full xl:hidden">
               <SegmentedControl
@@ -168,6 +175,9 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
       />
 
       {zone != null && map == null && <ZoneMapMissing />}
+      {!listShown && streets.length === 0 && (
+        <p className="mb-4 text-muted-foreground text-sm">{m.territory_zone_inside_empty()}</p>
+      )}
       <HolderTerritoryBody
         streets={streets}
         territoryType={territory.type}
@@ -175,6 +185,7 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
         map={map == null ? null : { ...map, number: territory.number, zone }}
         view={view}
         onViewChange={setView}
+        listShown={listShown}
         whenEmpty={zone != null ? m.territory_zone_inside_empty() : undefined}
       />
     </div>
