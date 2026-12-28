@@ -4,6 +4,8 @@ import { ConflictError, ValidationError } from '~/shared/errors/app-error.server
 vi.mock('~/shared/domain/audit.server', () => ({ AuditAction: {}, audit: vi.fn() }))
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
+    $executeRaw: vi.fn(),
+    territoryKind: { findMany: vi.fn() },
     territory: { update: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn() },
     buildingEntrance: { update: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
   },
@@ -17,6 +19,7 @@ beforeEach(() => {
   vi.mocked(db.territory.findUnique).mockResolvedValue({ id: 3, type: 'Classical', number: 'D003' } as never)
   vi.mocked(db.territory.findFirst).mockResolvedValue(null)
   vi.mocked(db.buildingEntrance.findMany).mockResolvedValue([])
+  vi.mocked(db.territoryKind.findMany).mockResolvedValue([])
 })
 
 describe('updateTerritory', () => {

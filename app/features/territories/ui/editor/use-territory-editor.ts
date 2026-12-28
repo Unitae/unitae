@@ -35,7 +35,7 @@ export function useTerritoryEditor({ mode, territory, saved, refused, suggestion
   const fieldsChanged =
     mode === 'edit' ? Number(number.trim() !== territory.number) + Number(notes !== territory.notes) : 0
   // The number offered is not a change of the person's: only one they typed is.
-  const draftState = useTerritoryDraft(fieldsChanged > 0 || (mode === 'new' && number !== territory.number))
+  const draftState = useTerritoryDraft(fieldsChanged > 0 || (mode === 'new' && number !== (suggestions[kind] ?? '')))
   const { draft, reset } = draftState
   const [selected, setSelected] = useState<MapEntrance | null>(null)
   const [hotId, setHotId] = useState<number | null>(null)
@@ -69,10 +69,12 @@ export function useTerritoryEditor({ mode, territory, saved, refused, suggestion
     setView('map')
   }
 
+  /** A number left as offered follows the type; one the person typed stays. */
+  const numberFor = (next: TerritoryKindKey) => offeredNumber(number, kind, next, suggestions)
+
   /** Creating: another type offers other entrances, so the ones chosen go. */
   const changeKind = (next: TerritoryKindKey) => {
-    // A number left as offered follows the type; one the person typed stays.
-    if (number === (suggestions[kind] ?? '')) setNumber(suggestions[next] ?? '')
+    setNumber(numberFor(next))
     setKind(next)
     reset()
     setSelected(null)
@@ -86,6 +88,7 @@ export function useTerritoryEditor({ mode, territory, saved, refused, suggestion
     notes,
     setNotes,
     kind,
+    numberFor,
     changeKind,
     selected,
     setSelected,
@@ -106,4 +109,14 @@ export function useTerritoryEditor({ mode, territory, saved, refused, suggestion
     changes: draft.size + fieldsChanged,
     taken: refused.filter(entrance => draft.has(entrance.id)),
   }
+}
+
+/** The number to show for the type just chosen: its own offer, unless the person typed one. */
+export function offeredNumber(
+  number: string,
+  kind: TerritoryKindKey,
+  next: TerritoryKindKey,
+  suggestions: Partial<Record<TerritoryKindKey, string>>,
+): string {
+  return number === (suggestions[kind] ?? '') ? (suggestions[next] ?? '') : number
 }

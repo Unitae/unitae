@@ -1,14 +1,22 @@
+import type { ZoneProblem } from '~/features/territories/model/territory-zone'
+import { numbersList, zoneProblemLabel } from '~/features/territories/model/zone-problem-label'
 import * as m from '~/i18n/paraglide/messages'
-import { ConflictError } from '~/shared/errors/app-error.server'
+import { ConflictError, ValidationError } from '~/shared/errors/app-error.server'
 
 import { EntranceTakenError, type TakenEntrance } from './territory-entrances.server'
+import { ZoneOverlapError } from './territory-zone.server'
+
+const MODE_CHANGED = ['territory_kind_by_zone', 'territory_kind_not_by_zone']
 
 export type EditorRefusal =
-  { kind: 'number-taken'; message: string } | { kind: 'entrance-taken'; message: string; entrances: TakenEntrance[] }
+  | { kind: 'number-taken'; message: string }
+  | { kind: 'entrance-taken'; message: string; entrances: TakenEntrance[] }
+  | { kind: 'zone'; message: string; overlap: boolean }
 
 /**
- * What the territory editor says when a save is refused: the number belongs to another territory, or entrances were
- * put on another territory of the type in the meantime. Anything else is not a refusal (null): the caller rethrows it.
+ * What the territory editor says when a save is refused: the number belongs to another territory, entrances were put on
+ * another territory of the type in the meantime, the zone can't be saved, or the type is no longer made the way the
+ * page shows. Anything else is not a refusal (null): the caller rethrows it.
  * Catch the error outside the transaction, so that nothing written before the refusal stays.
  */
 export function editorRefusal(error: unknown, number: string): EditorRefusal | null {
@@ -25,6 +33,22 @@ export function editorRefusal(error: unknown, number: string): EditorRefusal | n
   }
   if (error instanceof ConflictError && error.message === 'territory_number_taken') {
     return { kind: 'number-taken', message: m.territory_editor_number_taken({ number }) }
+  }
+  const zone = zoneRefusal(error)
+  return zone == null
+    ? null
+    : { kind: 'zone', message: m.territory_zone_refused({ reason: zone }), overlap: error instanceof ZoneOverlapError }
+}
+
+function zoneRefusal(error: unknown): string | null {
+  if (error instanceof ZoneOverlapError) {
+    return m.territory_zone_overlaps({ list: numbersList(error.territories.map(territory => territory.number)) })
+  }
+  if (error instanceof ConflictError && MODE_CHANGED.includes(error.message)) return m.territory_zone_mode_changed()
+  if (error instanceof ValidationError && error.field === 'zone') {
+    return error.message === 'zone-missing'
+      ? m.territory_zone_missing()
+      : zoneProblemLabel(error.message as ZoneProblem)
   }
   return null
 }

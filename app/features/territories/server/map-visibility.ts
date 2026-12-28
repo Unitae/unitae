@@ -72,6 +72,19 @@ export function mapVisibleWhere(
 }
 
 /**
+ * Which entrances appear on the map of a territory made by zone: its own, and those a zone of the type would take. Any
+ * other would look free and never enter.
+ */
+export function zoneMapWhere(
+  kind: TerritoryKindKey,
+  territoryId: number | null,
+  ctx: MapVisibilityContext,
+): Prisma.BuildingEntranceWhereInput {
+  const own = territoryId == null ? [] : [{ territories: { some: { id: territoryId } } }]
+  return { OR: [...own, { AND: fitsKindClauses(kind, ctx) }] }
+}
+
+/**
  * Which entrances appear on the split-tool create map, as a Prisma `where` fragment.
  *
  * Only entrances that:

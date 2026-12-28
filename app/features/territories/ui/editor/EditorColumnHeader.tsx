@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { Textarea } from '~/shared/ui/textarea'
 import { cn } from '~/shared/utils/utils'
 
-import { contentText, entrancesCount, streetsCount } from './editor-labels'
+import { contentText } from './editor-labels'
 
 interface EditorColumnHeaderProps {
   mode: 'new' | 'edit'
@@ -19,12 +19,14 @@ interface EditorColumnHeaderProps {
   numberError: string | null
   kind: TerritoryKindKey
   kinds: TerritoryKindKey[]
+  /** Creating: those of them made by zone, said in the menu. */
+  kindsByZone?: TerritoryKindKey[]
   onKind: (kind: TerritoryKindKey) => void
   notes: string
   onNotes: (notes: string) => void
   content: { before: number; after: number }
-  entrances: number
-  streets: number
+  /** How much it covers, after what it holds: "13 entrances", "4 streets". */
+  extent: string[]
   /** The page's « ? », at the end of the title row on a phone; the top bar carries it from md. */
   help?: ReactNode
 }
@@ -75,7 +77,9 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
               <SelectContent>
                 {props.kinds.map(option => (
                   <SelectItem key={option} value={option}>
-                    {territoryKindLabel(option)}
+                    {props.kindsByZone?.includes(option)
+                      ? m.territory_zone_kind_by_zone({ kind: territoryKindLabel(option) })
+                      : territoryKindLabel(option)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -87,7 +91,9 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
             {numberError}
           </p>
         )}
-        <p className="-mt-1 text-faint text-xs leading-relaxed">{m.territory_editor_type_hint()}</p>
+        {!props.kindsByZone?.includes(kind) && (
+          <p className="-mt-1 text-faint text-xs leading-relaxed">{m.territory_editor_type_hint()}</p>
+        )}
       </section>
     )
   }
@@ -140,8 +146,9 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
             </>
           )}
         </span>
-        <span>{entrancesCount(props.entrances)}</span>
-        {props.streets > 0 && <span>{streetsCount(props.streets)}</span>}
+        {props.extent.map(text => (
+          <span key={text}>{text}</span>
+        ))}
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${numberId}-notes`}>

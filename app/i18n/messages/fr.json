@@ -9067,5 +9067,158 @@
     "territory_campaign_returned_texts": "{territories} · Rentrés automatiquement : vous n’avez rien à rendre.",
     "email_territory_campaign_returned_preview": "La campagne « {campaign} » est terminée…",
     "email_territory_campaign_returned_heading": "La campagne est terminée.",
-    "email_territory_campaign_returned_body": "La campagne « {campaign} » est terminée. Ces territoires, sortis pour elle, ont été rentrés automatiquement : vous n’avez rien à rendre."
+    "email_territory_campaign_returned_body": "La campagne « {campaign} » est terminée. Ces territoires, sortis pour elle, ont été rentrés automatiquement : vous n’avez rien à rendre.",
+    "territory_zone_refused": "Rien n’a été enregistré. {reason}",
+    "territory_zone_overlaps": "La zone empiète sur celle de {list}.",
+    "territory_zone_mode_changed": "La façon de faire ce type de territoire a changé dans Réglages. Rechargez la page.",
+    "territory_zone_missing": "Dessinez la zone du territoire.",
+    "territory_zone_problem_crosses": "Le bord de la zone se croise lui-même.",
+    "territory_zone_problem_few_points": "Une zone a au moins trois points.",
+    "territory_zone_problem_many_points": "Une zone a {max} points au plus.",
+    "territory_zone_problem_no_area": "La zone est trop petite.",
+    "territory_zone_problem_off_map": "Un point de la zone est hors de la carte.",
+    "territory_zone_heading": "Zone",
+    "territory_zone_to_draw": "à dessiner",
+    "territory_zone_points_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} point posé",
+                "countPlural=*": "{count} points posés"
+            }
+        }
+    ],
+    "territory_zone_intro_list": "Ce type de territoire se fait maintenant par zone. {number} garde sa liste d’entrées jusqu’à ce que sa zone soit dessinée.",
+    "territory_zone_intro_new": "Dessinez la zone sur la carte. Les bâtiments prospectés qui s’y trouvent forment le territoire.",
+    "territory_zone_from_entrances": "Partir de ses entrées",
+    "territory_zone_draw": "Dessiner",
+    "territory_zone_reshape": "Modifier la forme",
+    "territory_zone_redraw": "Redessiner",
+    "territory_zone_finish": "Terminer",
+    "territory_zone_close": "Fermer la zone",
+    "territory_zone_abandon": "Abandonner",
+    "territory_zone_undo_point": "Annuler le dernier point",
+    "territory_zone_remove_point": "Retirer ce point",
+    "territory_zone_hint_draw": "Cliquez pour poser un point · le premier point ou Entrée ferme la zone · Échap abandonne",
+    "territory_zone_hint_shape": "Glissez un point pour le déplacer · un petit point en ajoute un · clic droit le retire · près d’un voisin, le point se colle à son bord",
+    "territory_zone_hint_draw_touch": "Touchez la carte pour poser un point.",
+    "territory_zone_hint_shape_touch": "Glissez un point. Un petit point en ajoute un.",
+    "territory_zone_inside": "Dans la zone",
+    "territory_zone_inside_empty": "Aucun bâtiment prospecté dans cette zone. Ceux qui le seront plus tard y entreront d’eux-mêmes.",
+    "territory_zone_surveyed_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} bâtiment prospecté",
+                "countPlural=*": "{count} bâtiments prospectés"
+            }
+        }
+    ],
+    "territory_zone_tag_enters": "Entre",
+    "territory_zone_legend_in": "Dans {number}",
+    "territory_zone_legend_leaves": "Sort",
+    "territory_zone_legend_none": "Dans aucun territoire",
+    "territory_zone_legend_own": "Sa zone",
+    "territory_zone_legend_neighbour": "Zone voisine",
+    "territory_zone_no_overlap": "Aucune zone voisine touchée",
+    "territory_zone_entering": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Entre : {list}",
+                "countPlural=*": "Entrent : {list}"
+            }
+        }
+    ],
+    "territory_zone_taken": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Quitte {from} pour ce territoire : {list}.",
+                "countPlural=*": "Quittent {from} pour ce territoire : {list}."
+            }
+        }
+    ],
+    "territory_zone_from_undrawn": "{territory} n’a pas encore de zone.",
+    "territory_zone_holder": "{territory} est chez {name}.",
+    "territory_zone_holder_until": "{territory} est chez {name} jusqu’au {date}.",
+    "territory_zone_leaving": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Sort, dans aucun territoire : {list}",
+                "countPlural=*": "Sortent, dans aucun territoire : {list}"
+            }
+        }
+    ],
+    "territory_zone_passes": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Passe à {territory} : {list}",
+                "countPlural=*": "Passent à {territory} : {list}"
+            }
+        }
+    ],
+    "territory_zone_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{list} et {count} autre",
+                "countPlural=*": "{list} et {count} autres"
+            }
+        }
+    ],
+    "territory_zone_preview_failed": "Impossible de dire ce qui entre et ce qui sort.",
+    "territory_zone_drawn": "Zone dessinée",
+    "territory_zone_not_drawn": "Zone à dessiner",
+    "territory_zone_state_enters": "Entrera dans le territoire à l’enregistrement",
+    "territory_zone_state_leaves": "Sortira du territoire à l’enregistrement",
+    "territory_zone_no_map_new": "Dessiner une zone demande un fond de carte, et cette instance n’en a pas.",
+    "territory_zone_no_map_edit": "La carte n’est pas disponible : la zone ne peut pas être modifiée ici. Voici les bâtiments du territoire.",
+    "territory_zone_kind_by_zone": "{kind} · par zone",
+    "territory_zone_map_label": "Carte du territoire {number} : sa zone, ses entrées et les zones voisines",
+    "territory_zone_map_label_new": "Carte : la zone du nouveau territoire et les zones voisines",
+    "territory_zone_batch_excluded": "{list} : ces territoires se font par zone et se dessinent un par un.",
+    "territory_zone_unfit": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Sort, bien que dans la zone : {list}. Bâtiment pas encore prospecté, ou sans accès noté pour ce type.",
+                "countPlural=*": "Sortent, bien que dans la zone : {list}. Bâtiments pas encore prospectés, ou sans accès noté pour ce type."
+            }
+        }
+    ]
 }

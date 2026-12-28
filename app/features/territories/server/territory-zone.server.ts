@@ -1,3 +1,4 @@
+import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import {
   closeZone,
   type ZonePoint,
@@ -5,7 +6,6 @@ import {
   zoneProblem,
   zonesOverlap,
 } from '~/features/territories/model/territory-zone'
-import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { entranceKindForTerritoryType } from './buildings.server'
@@ -29,19 +29,27 @@ export interface SaveTerritoryZoneParams {
   territoryId: number
   zone: ZonePoint[]
   congregationId: number
-  actorId: number
+}
+
+/** What saving a zone did, for the audit entry of the territory that holds it. */
+export interface ZoneSummary {
+  zone: 'drawn' | 'redrawn'
+  entered: number
+  left: number
+  takenFromTerritoryIds: number[]
 }
 
 /**
  * Gives a territory its zone, drawn or redrawn, and with it the entrances inside that fit its type (see
  * `placeEntrancesInZones`). What a redrawn zone leaves out goes, to the neighbour when it lies on a side they shared.
- * Returns the entrances that moved. A refusal throws before anything is written.
+ * Returns the entrances that moved, and the summary the caller records with the rest of its change. A refusal throws
+ * before anything is written here.
  */
 export async function saveTerritoryZone(
   db: TransactionClient,
-  { territoryId, zone, congregationId, actorId }: SaveTerritoryZoneParams,
+  { territoryId, zone, congregationId }: SaveTerritoryZoneParams,
   ctx: MapVisibilityContext,
-): Promise<EntranceMove[]> {
+): Promise<{ moves: EntranceMove[]; summary: ZoneSummary }> {
   const problem = zoneProblem(zone)
   if (problem != null) throw new ValidationError('zone', problem)
 
@@ -49,7 +57,7 @@ export async function saveTerritoryZone(
 
   const territory = await db.territory.findUnique({
     where: { id_congregationId: { id: territoryId, congregationId } },
-    select: { type: true, zone: true, entrances: { select: { id: true } } },
+    select: { type: true, zone: true },
   })
   if (territory == null) throw new NotFoundError('Territory')
   if (!(await isMadeByZone(db, congregationId, territory.type))) {
@@ -66,33 +74,41 @@ export async function saveTerritoryZone(
     data: { zone: ring },
   })
 
-  const { south, north, west, east } = zoneBounds(ring)
-  const around = await db.buildingEntrance.findMany({
-    where: {
-      congregationId,
-      kind: entranceKindForTerritoryType[territory.type],
-      latitude: { gte: south, lte: north },
-      longitude: { gte: west, lte: east },
-    },
-    select: { id: true },
+  const entranceIds = await listEntrancesConcerned(db, {
+    territoryId,
+    type: territory.type,
+    zone: ring,
+    congregationId,
   })
-  const entranceIds = [...around, ...territory.entrances].map(entrance => entrance.id)
   const moves = await placeEntrancesInZones(db, { congregationId, type: territory.type, entranceIds }, ctx)
 
   const entered = moves.filter(move => move.to === territoryId)
-  audit({
-    action: AuditAction.TerritoryUpdated,
-    congregationId,
-    actorId,
-    entityType: 'Territory',
-    entityId: territoryId,
-    metadata: {
+  return {
+    moves,
+    summary: {
       zone: territory.zone == null ? 'drawn' : 'redrawn',
       entered: entered.length,
       left: moves.filter(move => move.from.includes(territoryId)).length,
       takenFromTerritoryIds: [...new Set(entered.flatMap(move => move.from))],
     },
-  })
+  }
+}
 
-  return moves
+/** The entrances a zone may move: those around it, and those the territory holds. */
+export async function listEntrancesConcerned(
+  db: TransactionClient,
+  target: { territoryId: number | null; type: TerritoryKindKey; zone: ZonePoint[]; congregationId: number },
+): Promise<number[]> {
+  const { south, north, west, east } = zoneBounds(target.zone)
+  const around = {
+    kind: entranceKindForTerritoryType[target.type],
+    latitude: { gte: south, lte: north },
+    longitude: { gte: west, lte: east },
+  }
+  const held = target.territoryId == null ? [] : [{ territories: { some: { id: target.territoryId } } }]
+  const rows = await db.buildingEntrance.findMany({
+    where: { congregationId: target.congregationId, OR: [around, ...held] },
+    select: { id: true },
+  })
+  return rows.map(row => row.id)
 }

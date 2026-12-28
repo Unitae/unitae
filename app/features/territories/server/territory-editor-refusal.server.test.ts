@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
+import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 
 import { editorRefusal } from './territory-editor-refusal.server'
 import { EntranceTakenError } from './territory-entrances.server'
+import { ZoneOverlapError } from './territory-zone.server'
 
 describe('editorRefusal', () => {
   it('names the entrance and the territory that holds it', () => {
@@ -34,6 +35,38 @@ describe('editorRefusal', () => {
 
     expect(refusal?.kind).toBe('number-taken')
     expect(refusal?.message).toContain('T13')
+  })
+
+  it('names the territories whose zone is in the way, and asks for the neighbours to be read again', () => {
+    const refusal = editorRefusal(
+      new ZoneOverlapError([
+        { id: 7, number: 'T07' },
+        { id: 9, number: 'T09' },
+      ]),
+      'T02',
+    )
+
+    expect(refusal).toMatchObject({ kind: 'zone', overlap: true })
+    expect(refusal?.message).toContain('T07')
+    expect(refusal?.message).toContain('T09')
+  })
+
+  it.each(['zone-missing', 'too-few-points', 'too-many-points', 'crosses-itself', 'no-area', 'not-on-the-map'])(
+    'says why a zone can’t be saved: %s',
+    problem => {
+      const refusal = editorRefusal(new ValidationError('zone', problem), 'T02')
+      expect(refusal).toMatchObject({ kind: 'zone', overlap: false })
+      expect(refusal?.message).not.toContain('undefined')
+      expect(refusal?.message).not.toContain(problem)
+    },
+  )
+
+  it('says when the type is no longer made the way the page shows', () => {
+    const [byZone, byEntrance] = ['territory_kind_by_zone', 'territory_kind_not_by_zone'].map(code =>
+      editorRefusal(new ConflictError(code), 'T02'),
+    )
+    expect(byZone).toMatchObject({ kind: 'zone', overlap: false })
+    expect(byEntrance).toEqual(byZone)
   })
 
   it('is not a refusal for any other error', () => {

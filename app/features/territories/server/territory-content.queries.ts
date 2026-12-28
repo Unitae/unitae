@@ -2,6 +2,7 @@ import type { TerritoryKindKey } from '~/features/territories/model/territory-ki
 import { aggregateEntrance } from '~/features/territories/server/buildings.server'
 import { computeTerritoryQuantity } from '~/features/territories/server/compute-territory-quantity'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { formatLocalDate } from '~/shared/utils/date.server'
 
 export type TerritoryContent = {
   id: number
@@ -13,7 +14,7 @@ export type TerritoryContent = {
   phones: number
   liberals: number
   /** Who has it out now, for those who may see the attributions; `null` otherwise or when it is in. */
-  holder: { firstname: string | null; lastname: string | null; anonymized: boolean } | null
+  holder: { firstname: string | null; lastname: string | null; anonymized: boolean; until: string | null } | null
 }
 
 export async function getTerritoryContent(
@@ -36,7 +37,7 @@ export async function getTerritoryContent(
     ? await db.attribution.findFirst({
         where: { territoryId, congregationId, endDate: null },
         orderBy: { startDate: 'desc' },
-        select: { publisher: { select: { firstname: true, lastname: true, anonymizedAt: true } } },
+        select: { lateDate: true, publisher: { select: { firstname: true, lastname: true, anonymizedAt: true } } },
       })
     : null
 
@@ -54,13 +55,22 @@ export async function getTerritoryContent(
     homes,
     phones,
     liberals,
-    holder: holderOf(open?.publisher),
+    holder: holderOf(open),
   }
 }
 
 function holderOf(
-  publisher: { firstname: string | null; lastname: string | null; anonymizedAt: Date | null } | undefined,
+  open: {
+    lateDate: Date | null
+    publisher: { firstname: string | null; lastname: string | null; anonymizedAt: Date | null }
+  } | null,
 ): TerritoryContent['holder'] {
-  if (publisher == null) return null
-  return { firstname: publisher.firstname, lastname: publisher.lastname, anonymized: publisher.anonymizedAt != null }
+  if (open == null) return null
+  const { firstname, lastname, anonymizedAt } = open.publisher
+  return {
+    firstname,
+    lastname,
+    anonymized: anonymizedAt != null,
+    until: open.lateDate == null ? null : formatLocalDate(open.lateDate),
+  }
 }

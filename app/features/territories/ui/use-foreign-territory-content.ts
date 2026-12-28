@@ -19,7 +19,12 @@ const territoryContentSchema = z.object({
   phones: z.number().nonnegative(),
   liberals: z.number().nonnegative(),
   holder: z
-    .object({ firstname: z.string().nullable(), lastname: z.string().nullable(), anonymized: z.boolean() })
+    .object({
+      firstname: z.string().nullable(),
+      lastname: z.string().nullable(),
+      anonymized: z.boolean(),
+      until: z.string().nullable(),
+    })
     .nullable(),
 }) satisfies z.ZodType<TerritoryContent>
 

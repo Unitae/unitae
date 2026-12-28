@@ -57,6 +57,23 @@ interface EditorMapProps extends EditorMapLayerProps {
  * by zone as it moves; the territory's outline; our zoom, « Recentrer » and address search; the picked entrance's card.
  */
 export function EditorMap({ map, label, card, className, ...layer }: EditorMapProps) {
+  return (
+    <EditorMapFrame label={label} card={card} className={className}>
+      {canvas => <EditorMapCanvas tiles={map.tiles} area={map.area} {...layer} {...canvas} />}
+    </EditorMapFrame>
+  )
+}
+
+interface EditorMapFrameProps {
+  label: string
+  card: ReactNode
+  className?: string
+  /** The map itself, drawn once in the browser; it says when it shows and when it could not load. */
+  children: (canvas: { onReady: () => void; onFail: () => void }) => ReactNode
+}
+
+/** What stands around an editor's map: its loading, its failure with a retry, and the picked entrance's card. */
+export function EditorMapFrame({ label, card, className, children }: EditorMapFrameProps) {
   const [state, setState] = useState<MapState>('loading')
   const [attempt, setAttempt] = useState(0)
   const [inBrowser, setInBrowser] = useState(false)
@@ -67,15 +84,11 @@ export function EditorMap({ map, label, card, className, ...layer }: EditorMapPr
       {/* The worker MapLibre starts once its chunk runs: fetched now, it comes from the cache then. */}
       <link rel="prefetch" href={MAPLIBRE_WORKER_URL} />
       {inBrowser && (
-        <Suspense fallback={null}>
-          <EditorMapCanvas
-            key={attempt}
-            tiles={map.tiles}
-            area={map.area}
-            {...layer}
-            onReady={() => setState(current => mapStateAfter(current, 'ready'))}
-            onFail={() => setState(current => mapStateAfter(current, 'failed'))}
-          />
+        <Suspense key={attempt} fallback={null}>
+          {children({
+            onReady: () => setState(current => mapStateAfter(current, 'ready')),
+            onFail: () => setState(current => mapStateAfter(current, 'failed')),
+          })}
         </Suspense>
       )}
       {state === 'loading' && <MapStatus tone="loading">{m.my_territories_map_loading()}</MapStatus>}

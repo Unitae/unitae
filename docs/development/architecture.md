@@ -241,7 +241,17 @@ When the Google key is not set, the PDF map page is skipped and proximity search
   `moveend`, cached by a 0.01° grid), each a button around `MapDot` (`editor-map-layers.tsx`), grouped up to zoom 14
   with `supercluster` (`editor-clusters.ts`; the former Google clusterer's values, one zoom level lower since MapLibre's
   tiles are 512 px), the outline as a GeoJSON layer, the address search and status chips. Used by the territory editor
-  and *Create in bulk*.
+  and *Create in bulk*. What it shares with the zone editor (the base, the entrances as pins, the controls) is
+  `editor-base-map.tsx`.
+- **`app/features/territories/ui/zone-editor/`** — the editor of a territory whose type is made by zone. The person only
+  draws; the zone decides which entrances the territory holds.
+  - `use-zone-editor.ts` holds the zone, kept apart from the saved one until it is drawn or moved, so opening the shape
+    is not a change. `use-zone-drawing.ts` drives terra-draw (`card-overlay-draw.ts`, shared with *Congregation map*):
+    a point near a neighbour goes to its corner, else its side (`model/zone-drawing.ts`), so two zones share an edge.
+  - What the zone would change comes from `POST /territories/api/zone-preview`, which writes nothing. It finds the moves
+    with `findEntranceMoves`, the function the save applies, so the page announces what the save does.
+  - The form posts `zone`: the corners, or `unchanged`. The presence of the field says which editor posted;
+    `lockGroundMode` refuses it when the type changed its mode since.
 - **`app/features/territories/ui/map/maplibre-base.ts`** — what both canvases share: MapLibre is told its worker's
   address (`setWorkerUrl`, since bundling moves it away from its module), the base style (`useBaseStyle`, light or dark
   with the page) and what counts as the base map failing (`tileFailed`).

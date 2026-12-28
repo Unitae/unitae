@@ -115,7 +115,10 @@ export async function zoneFixture(name: string) {
     territoryId: number,
     zone: { lat: number; lng: number }[],
     ctx: { phoneTypeActive: boolean } = PHONE_OFF,
-  ) => withScope(congregationId, tx => saveTerritoryZone(tx, { territoryId, zone, congregationId, actorId: 1 }, ctx))
+  ) =>
+    withScope(congregationId, async tx => {
+      return (await saveTerritoryZone(tx, { territoryId, zone, congregationId }, ctx)).moves
+    })
 
   async function entrancesOf(territoryId: number) {
     const rows = await withScope(congregationId, tx =>

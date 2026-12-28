@@ -25,11 +25,16 @@ export async function lockZones(db: TransactionClient, congregationId: number): 
  */
 export async function lockKindsMadeByZone(db: TransactionClient, congregationId: number): Promise<TerritoryKindKey[]> {
   await db.$executeRaw`SELECT pg_advisory_xact_lock_shared(${ZONE_MODE_LOCK}::int, ${congregationId}::int)`
-  const rows = await db.territoryKind.findMany({ where: { congregationId, mode: 'Zone' }, select: { key: true } })
-  const keys = new Set(rows.map(row => row.key))
-  const kinds = Object.values(TerritoryKindKey).filter(kind => keys.has(kind))
+  const kinds = await listKindsMadeByZone(db, congregationId)
   if (kinds.length > 0) await lockZones(db, congregationId)
   return kinds
+}
+
+/** The kinds made by zone now, for a page to show: what writes goes through `lockKindsMadeByZone`. */
+export async function listKindsMadeByZone(db: TransactionClient, congregationId: number): Promise<TerritoryKindKey[]> {
+  const rows = await db.territoryKind.findMany({ where: { congregationId, mode: 'Zone' }, select: { key: true } })
+  const keys = new Set(rows.map(row => row.key))
+  return Object.values(TerritoryKindKey).filter(kind => keys.has(kind))
 }
 
 export interface EntranceMove {
@@ -87,17 +92,30 @@ export async function placeEntrancesInZones(
   ctx: MapVisibilityContext,
 ): Promise<EntranceMove[]> {
   const { congregationId, type } = target
-  const ids = [...new Set(target.entranceIds)]
-  if (ids.length === 0) return []
+  if (target.entranceIds.length === 0) return []
 
   // Before reading the mode: a kind being switched to zones would be missed.
   await lockZones(db, congregationId)
   if (!(await isMadeByZone(db, congregationId, type))) return []
 
-  const drawn = (await listDrawnTerritories(db, congregationId, type)).map(territory => ({
-    ...territory,
-    bounds: zoneBounds(territory.zone),
-  }))
+  const moves = await findEntranceMoves(db, target, await listDrawnTerritories(db, congregationId, type), ctx)
+  await applyMoves(db, congregationId, moves)
+  return moves
+}
+
+/**
+ * The moves `placeEntrancesInZones` makes, without making them, for the zones given, oldest territory first: those
+ * saved, or those there would be with one more.
+ */
+export async function findEntranceMoves(
+  db: TransactionClient,
+  target: { congregationId: number; type: TerritoryKindKey; entranceIds: number[] },
+  zones: Pick<DrawnTerritory, 'id' | 'zone'>[],
+  ctx: MapVisibilityContext,
+): Promise<EntranceMove[]> {
+  const { congregationId, type } = target
+  const ids = [...new Set(target.entranceIds)]
+  const drawn = zones.map(({ id, zone }) => ({ id, zone, bounds: zoneBounds(zone) }))
   const entrances = await db.buildingEntrance.findMany({
     where: { id: { in: ids }, congregationId },
     select: {
@@ -120,7 +138,7 @@ export async function placeEntrancesInZones(
   const fits = new Set(fitting.map(entrance => entrance.id))
   const drawnIds = new Set(drawn.map(territory => territory.id))
 
-  const moves = entrances.flatMap((entrance): EntranceMove[] => {
+  return entrances.flatMap((entrance): EntranceMove[] => {
     const { latitude: lat, longitude: lng } = entrance
     const holder =
       fits.has(entrance.id) && lat != null && lng != null
@@ -134,9 +152,6 @@ export async function placeEntrancesInZones(
     const joins = holder != null && !current.includes(holder.id)
     return from.length > 0 || joins ? [{ entranceId: entrance.id, from, to: holder?.id ?? null }] : []
   })
-
-  await applyMoves(db, congregationId, moves)
-  return moves
 }
 
 async function applyMoves(db: TransactionClient, congregationId: number, moves: EntranceMove[]) {

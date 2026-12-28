@@ -19,7 +19,7 @@ const EDGE_METRES = 0.05
  */
 const OVERLAP_DEPTH_METRES = 0.5
 const MIN_AREA_SQUARE_METRES = 1
-const METRES_PER_DEGREE = 111_320
+export const METRES_PER_DEGREE = 111_320
 
 type Point = [x: number, y: number]
 type Segment = [from: Point, to: Point]
@@ -32,6 +32,12 @@ export function closeZone(points: ZonePoint[]): ZonePoint[] {
   const [first] = ring
   if (first == null || (ring.length > 1 && samePoint(first, ring[ring.length - 1]))) return ring
   return [...ring, first]
+}
+
+/** The corners of a stored zone, each once: what an editor draws a handle on. */
+export function zoneCorners(zone: ZonePoint[]): ZonePoint[] {
+  const ring = closeZone(zone)
+  return ring.length > 1 ? ring.slice(0, -1) : ring
 }
 
 /** The box no entrance of the zone lies out of, those on its edge included. */

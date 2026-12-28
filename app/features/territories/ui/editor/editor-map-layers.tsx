@@ -18,16 +18,23 @@ interface EntranceMarkerProps {
   state: PinState
   selected: boolean
   hot: boolean
+  /** Behind a shape being drawn: it fades and lets the pointer through. */
+  behind?: boolean
   onSelect: (entrance: MapEntrance) => void
   onHover: (id: number | null) => void
 }
 
 /** An entrance on the map: a button named by its address and state, the dot shaped by the state. */
-export function EntranceMarker({ entrance, state, selected, hot, onSelect, onHover }: EntranceMarkerProps) {
+export function EntranceMarker(props: EntranceMarkerProps) {
+  const { entrance, state, selected, hot, behind = false, onSelect, onHover } = props
   if (entrance.latitude == null || entrance.longitude == null) return null
   const label = pinLabel(entrance, state)
   return (
-    <Marker longitude={entrance.longitude} latitude={entrance.latitude} style={{ zIndex: selected ? 3 : hot ? 2 : 1 }}>
+    <Marker
+      longitude={entrance.longitude}
+      latitude={entrance.latitude}
+      style={{ zIndex: selected ? 3 : hot ? 2 : 1, pointerEvents: behind ? 'none' : 'auto' }}
+    >
       <button
         type="button"
         aria-label={label}
@@ -41,6 +48,7 @@ export function EntranceMarker({ entrance, state, selected, hot, onSelect, onHov
         className={cn(
           'relative grid cursor-pointer place-content-center rounded-full transition-transform duration-(--u-duration-fast) before:absolute before:-inset-1.5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-3 pointer-coarse:before:-inset-[13px]',
           hot && 'scale-120',
+          behind && 'opacity-40',
           selected && 'scale-125 outline-2 outline-foreground outline-offset-3',
         )}
       >

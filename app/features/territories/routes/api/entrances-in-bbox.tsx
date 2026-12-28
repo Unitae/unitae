@@ -1,6 +1,7 @@
 import { data } from 'react-router'
 import { getPhoneTerritoryActive } from '~/features/settings/index.server'
 import { getAvailableEntrancesInBbox, getEntrancesInBbox } from '~/features/territories/server/buildings.server'
+import { isMadeByZone } from '~/features/territories/server/zone-membership.server'
 import {
   currentAccountContext,
   permissionsContext,
@@ -47,11 +48,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         }
         return getEntrancesInBbox(db, congregationId, params.territoryId, territory.type, params.bbox, {
           phoneTypeActive,
+          byZone: await isMadeByZone(db, congregationId, territory.type),
         })
       }
 
       if (params.mode === 'new') {
-        return getEntrancesInBbox(db, congregationId, null, params.kind, params.bbox, { phoneTypeActive })
+        return getEntrancesInBbox(db, congregationId, null, params.kind, params.bbox, {
+          phoneTypeActive,
+          byZone: await isMadeByZone(db, congregationId, params.kind),
+        })
       }
       // The split tool: the free entrances, within its filters.
       return getAvailableEntrancesInBbox(

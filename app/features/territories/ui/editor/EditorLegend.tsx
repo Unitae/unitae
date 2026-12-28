@@ -1,4 +1,5 @@
 import { MapDot } from '@unitae/ui'
+import type { ReactNode } from 'react'
 import * as m from '~/i18n/paraglide/messages'
 
 /** What the pins mean, in one line at the bottom of the map. */
@@ -19,16 +20,30 @@ export function EditorLegend({ mode, number }: { mode: 'new' | 'edit'; number: s
         ] as const)
 
   return (
+    <LegendBox>
+      {items.map(([state, label]) => (
+        <LegendItem key={state} mark={<MapDot state={state} size="small" />} label={label} />
+      ))}
+    </LegendBox>
+  )
+}
+
+export function LegendBox({ children }: { children: ReactNode }) {
+  return (
     <ul
       aria-label={m.territory_editor_legend()}
       className="flex max-w-md flex-wrap items-center gap-x-3.5 gap-y-1.5 rounded-md bg-surface px-3 py-2 text-muted-foreground text-xs shadow-md ring-1 ring-border"
     >
-      {items.map(([state, label]) => (
-        <li key={state} className="flex items-center gap-1.5">
-          <MapDot state={state} size="small" />
-          {label}
-        </li>
-      ))}
+      {children}
     </ul>
+  )
+}
+
+export function LegendItem({ mark, label }: { mark: ReactNode; label: string }) {
+  return (
+    <li className="flex items-center gap-1.5">
+      {mark}
+      {label}
+    </li>
   )
 }

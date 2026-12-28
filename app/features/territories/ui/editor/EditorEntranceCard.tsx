@@ -19,16 +19,14 @@ interface EditorEntranceCardProps {
   change: DraftChange | null
   pin: PinState
   kind: TerritoryKindKey
-  onAdd: () => void
-  onRemove: () => void
-  onTake: () => void
-  onUndo: () => void
   onClose: () => void
+  /** What can be done with it; absent for a territory made by zone, where only the zone decides. */
+  actions?: { onAdd: () => void; onRemove: () => void; onTake: () => void; onUndo: () => void }
 }
 
 /**
  * The entrance picked on the map, docked in its corner (across its width on a phone): where it stands, what taking it
- * does to the territory holding it, and the one action that fits.
+ * does to the territory holding it, and the one action that fits, if any.
  */
 export function EditorEntranceCard(props: EditorEntranceCardProps) {
   const { entrance, change, pin, kind, onClose } = props
@@ -92,7 +90,7 @@ export function EditorEntranceCard(props: EditorEntranceCardProps) {
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        <CardAction {...props} />
+        {props.actions != null && <CardAction entrance={entrance} change={change} {...props.actions} />}
         {/* In a new tab: leaving the editor would lose its changes. */}
         <Button asChild variant="ghost" size="sm" className="max-xl:h-11">
           <Link to={`/territories/building/${entrance.buildingId}/view`} target="_blank" rel="noopener">
@@ -113,9 +111,12 @@ export function EditorEntranceCard(props: EditorEntranceCardProps) {
 }
 
 function stateText(
-  { entrance, change }: EditorEntranceCardProps,
+  { entrance, change, actions }: EditorEntranceCardProps,
   holder: { firstname: string | null; lastname: string | null; anonymized: boolean } | null,
 ): string {
+  if (change != null && actions == null) {
+    return change.kind === 'remove' ? m.territory_zone_state_leaves() : m.territory_zone_state_enters()
+  }
   if (change?.kind === 'add') return m.territory_editor_state_added()
   if (change?.kind === 'remove') return m.territory_editor_state_removed()
   if (change?.kind === 'take') return m.territory_editor_state_taken({ territory: change.from.number })
@@ -127,7 +128,14 @@ function stateText(
     : m.territory_editor_state_other({ territory })
 }
 
-function CardAction({ entrance, change, onAdd, onRemove, onTake, onUndo }: EditorEntranceCardProps) {
+function CardAction({
+  entrance,
+  change,
+  onAdd,
+  onRemove,
+  onTake,
+  onUndo,
+}: Pick<EditorEntranceCardProps, 'entrance' | 'change'> & NonNullable<EditorEntranceCardProps['actions']>) {
   const touch = 'max-xl:h-11 max-xl:flex-1'
   if (change != null) {
     const label =

@@ -8,6 +8,7 @@ import {
   freeEntranceFilterWhere,
   type MapVisibilityContext,
   mapVisibleWhere,
+  zoneMapWhere,
 } from '~/features/territories/server/map-visibility'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { AggregatedEntrance, Entrance } from '~/shared/types/entrance'
@@ -147,7 +148,7 @@ export function getEntrancesInBbox(
   territoryId: number | null,
   territoryType: TerritoryKindKey,
   bbox: Bbox,
-  ctx: MapVisibilityContext,
+  { byZone = false, ...ctx }: MapVisibilityContext & { byZone?: boolean },
   limit = 1500,
 ): Promise<{ entrances: BboxEntrance[]; truncated: boolean; total: number | null }> {
   const where = {
@@ -155,7 +156,7 @@ export function getEntrancesInBbox(
     kind: entranceKindForTerritoryType[territoryType],
     latitude: { gte: bbox.swLat, lte: bbox.neLat },
     longitude: { gte: bbox.swLng, lte: bbox.neLng },
-    ...mapVisibleWhere(territoryType, territoryId, ctx),
+    ...(byZone ? zoneMapWhere : mapVisibleWhere)(territoryType, territoryId, ctx),
   } satisfies Prisma.BuildingEntranceWhereInput
 
   return queryEntrancesInBbox(

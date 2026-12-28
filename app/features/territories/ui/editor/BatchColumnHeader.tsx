@@ -30,6 +30,8 @@ interface BatchColumnHeaderProps {
   withoutPosition: number
   showingWithoutPosition: boolean
   onToggleWithoutPosition: () => void
+  /** The types the tool leaves out, if any. */
+  notice?: ReactNode
   /** The page's « ? », at the end of the title row on a phone; the top bar carries it from md. */
   help?: ReactNode
 }
@@ -82,6 +84,7 @@ export function BatchColumnHeader(props: BatchColumnHeaderProps) {
         </div>
         <p className="text-muted-foreground text-sm">{m.split_tool_intro()}</p>
       </div>
+      {props.notice}
       <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-number`}>{m.split_tool_number_field()}</Label>
