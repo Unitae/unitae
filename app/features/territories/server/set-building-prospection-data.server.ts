@@ -3,6 +3,7 @@ import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import type { BuildingProspectionInput } from '~/features/territories/schemas/building-prospection.schema'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { followZones } from './follow-zones.server'
 import { recalculateEntranceAggregates, recalculateEntranceCentroid } from './update-buildings-in-entrance.server'
 
 export async function setBuildingProspectionData(
@@ -11,6 +12,29 @@ export async function setBuildingProspectionData(
   congregationId: number,
   input: BuildingProspectionInput,
   actorId: number,
+): Promise<Building> {
+  // Its entrances, and any other that still holds its figures.
+  const concerned = { OR: [{ buildings: { some: { id: buildingId } } }, { residentialData: { some: { buildingId } } }] }
+  const building = await followZones(db, { congregationId, actorId, concerned }, () =>
+    saveProspection(db, buildingId, congregationId, input),
+  )
+
+  audit({
+    action: AuditAction.BuildingProspectionUpdated,
+    congregationId,
+    actorId,
+    entityType: 'Building',
+    entityId: buildingId,
+  })
+
+  return building
+}
+
+async function saveProspection(
+  db: TransactionClient,
+  buildingId: number,
+  congregationId: number,
+  input: BuildingProspectionInput,
 ): Promise<Building> {
   const prospectionDate = input['prospection-date']
 
@@ -67,13 +91,12 @@ export async function setBuildingProspectionData(
   await syncUniqueEntrance(db, buildingId, congregationId, EntranceKind.Campus, Boolean(input.campus))
   await syncUniqueEntrance(db, buildingId, congregationId, EntranceKind.Laundromat, Boolean(input.landromat))
 
-  audit({
-    action: AuditAction.BuildingProspectionUpdated,
-    congregationId,
-    actorId,
-    entityType: 'Building',
-    entityId: buildingId,
+  // Entrances just created, or saved before without a position: the maps and the zones would miss them.
+  const unplaced = await db.buildingEntrance.findMany({
+    where: { congregationId, latitude: null, buildings: { some: { id: buildingId } } },
+    select: { id: true },
   })
+  for (const entrance of unplaced) await recalculateEntranceCentroid(db, entrance.id, congregationId)
 
   return building
 }

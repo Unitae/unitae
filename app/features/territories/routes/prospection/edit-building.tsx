@@ -151,33 +151,31 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const { number, street, zip, latitude, longitude } = submission.value
   const { id: actorId } = context.get(currentAccountContext)
 
-  return withScopeFromContext(context, async (db, congregationId) => {
-    const session = await getSession(request.headers.get('Cookie'))
-    try {
-      await editBuilding(db, requireParamId(params.buildingId, '/territories/buildings'), congregationId, {
-        coordinates: {
-          latitude: latitude ?? undefined,
-          longitude: longitude ?? undefined,
-        },
+  const buildingId = requireParamId(params.buildingId, '/territories/buildings')
+  const session = await getSession(request.headers.get('Cookie'))
+  try {
+    await withScopeFromContext(context, (db, congregationId) =>
+      editBuilding(db, buildingId, congregationId, {
+        coordinates: { latitude: latitude ?? undefined, longitude: longitude ?? undefined },
         address: { number, street, zip },
         actorId,
-      })
-
-      session.flash('success', m.prospection_edit_building_success())
-    } catch (e) {
-      if (e != null && typeof e === 'object' && 'code' in e && e.code === 'P2002') {
-        session.flash('error', m.prospection_edit_building_duplicate_error())
-      } else {
-        logger.error('Error updating building', { error: e, buildingId: params.buildingId })
-        session.flash('error', m.prospection_edit_building_error())
-      }
+      }),
+    )
+    session.flash('success', m.prospection_edit_building_success())
+  } catch (e) {
+    // Outside the transaction, so that a building whose entrances could not follow is not saved halfway.
+    if (e != null && typeof e === 'object' && 'code' in e && e.code === 'P2002') {
+      session.flash('error', m.prospection_edit_building_duplicate_error())
+    } else {
+      logger.error('Error updating building', { error: e, buildingId })
+      session.flash('error', m.prospection_edit_building_error())
     }
+  }
 
-    const previousPage = request.headers.get('referer')
-    return redirect(previousPage ?? `/territories/building/${params.buildingId}/view`, {
-      headers: {
-        'Set-Cookie': await commitSession(session),
-      },
-    })
+  const previousPage = request.headers.get('referer')
+  return redirect(previousPage ?? `/territories/building/${buildingId}/view`, {
+    headers: {
+      'Set-Cookie': await commitSession(session),
+    },
   })
 }

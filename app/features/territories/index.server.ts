@@ -13,6 +13,7 @@ export {
   updateCardOverlay,
 } from './server/card-overlays.server'
 export { computeEntranceCentroid } from './server/compute-entrance-centroid'
+export { followPhoneTypeSwitch, followZonesEverywhere } from './server/follow-zones.server'
 export { getMapArea, type MapArea } from './server/map-area.queries'
 export { territoryNotifications } from './server/notifications.server'
 export { assertAllowedOpenDataUrl, banoUrlWriteError } from './server/open-data-allowlist.server'
@@ -20,3 +21,4 @@ export { clearPerimeter, getPerimeter, setPerimeter } from './server/perimeter.s
 export { getAllowedZips, parseZips, serializeZips } from './server/settings.server'
 export { getKindAllowedRoleIds, listTerritoryKindsWithRoles } from './server/territory-kinds.queries'
 export { seedBuiltInTerritoryKinds, setKindAllowedRoles } from './server/territory-kinds.server'
+export { lockKindsMadeByZone } from './server/zone-membership.server'

@@ -2,8 +2,10 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import JsZip from 'jszip'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { IMPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { at, WEST } from '~/tests/helpers/zone-fixture'
 import { ARCHIVE_VERSION } from './data-transfer.type'
 
 // Publishing campaigns through an archive (2.48): exported from one congregation, restored into another by the
@@ -24,6 +26,29 @@ vi.mock('~/shared/domain/audit.server', async importOriginal => ({
   ...(await importOriginal<object>()),
   audit: vi.fn(),
 }))
+
+// What the job locks and writes first, in order.
+const steps = vi.hoisted(() => [] as string[])
+vi.mock('~/features/territories/index.server', async importOriginal => {
+  const original = await importOriginal<typeof import('~/features/territories/index.server')>()
+  return {
+    ...original,
+    lockKindsMadeByZone: (...args: Parameters<typeof original.lockKindsMadeByZone>) => {
+      steps.push('lock')
+      return original.lockKindsMadeByZone(...args)
+    },
+  }
+})
+vi.mock('./import-configuration.server', async importOriginal => {
+  const original = await importOriginal<typeof import('./import-configuration.server')>()
+  return {
+    ...original,
+    importSettings: (...args: Parameters<typeof original.importSettings>) => {
+      steps.push('write')
+      return original.importSettings(...args)
+    },
+  }
+})
 
 const testDb = new PrismaClient({
   adapter: new PrismaPg({
@@ -503,5 +528,46 @@ it('restores a loan whose pause does not read as not paused', async () => {
     await world.restore({ ...world.files, attributions })
 
     expect((await readBack(world)).loans['still paused']).toEqual(REGULAR)
+  })
+})
+
+describe('buildings brought into a congregation with zones', () => {
+  it('go to the zone they lie in, whatever the archive had linked, and the zones are locked first', async () => {
+    await inWorld(async ({ tx, targetId, files, restore }) => {
+      await tx.territoryKind.create({ data: { key: 'Classical', mode: 'Zone', congregationId: targetId } })
+      const drawn = await tx.territory.create({
+        data: { number: 'Z1', type: 'Classical', zone: [...WEST, WEST[0]], congregationId: targetId },
+      })
+      const [inside, outside] = [at(50, 50), at(500, 500)]
+      const building = { street: 'Rue des Lilas', zip: '69001', active: true, inTerritory: true, inOpenData: false }
+      const survey = { prospectionDate: '2026-05-01T00:00:00.000Z', notes: '', importantNotes: '' }
+      const entrance = { kind: 'Residential', shopKind: '', homes: 5, access: TerritoryAccess.Intercom, notes: '' }
+      steps.length = 0
+
+      await restore({
+        ...files,
+        territories: [...files.territories, { id: 900, number: 'Z1', type: 'Classical', notes: '' }],
+        buildings: [
+          { id: 1, number: '1', latitude: inside.lat, longitude: inside.lng, ...building, ...survey },
+          { id: 2, number: '2', latitude: outside.lat, longitude: outside.lng, ...building, ...survey },
+        ],
+        'building-entrances': [
+          { id: 1, ...entrance },
+          { id: 2, ...entrance },
+        ],
+        'building-entrance-links': [
+          { buildingId: 1, entranceId: 1 },
+          { buildingId: 2, entranceId: 2 },
+        ],
+        'territory-entrance-links': [{ territoryId: 900, entranceId: 2 }],
+      })
+
+      const held = await tx.building.findMany({
+        where: { entrances: { some: { territories: { some: { id: drawn.id } } } } },
+        select: { number: true },
+      })
+      expect(held).toEqual([{ number: '1' }])
+      expect(steps).toEqual(['lock', 'write'])
+    })
   })
 })

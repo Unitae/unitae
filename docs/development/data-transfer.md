@@ -130,7 +130,7 @@ The validator scans for natural-key collisions before any write. Decisions per e
 | --------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | User accounts   | matching `email`                              | Update in place (link to imported member when present)                                                                                        | Skip with warning      |
 | Members         | (none — fresh ids per import)                 | Always insert                                                                                                                                 | n/a                    |
-| Territories     | matching `number`                             | Update in place                                                                                                                               | n/a (RLS-scoped)       |
+| Territories     | matching `number`                             | Update in place; one whose type changes loses its zone. Then the zones take the entrances of kinds made by zone                                                                                                                               | n/a (RLS-scoped)       |
 | Campaigns | matching name and dates, at the import: the validator does not list them | Kept as it is; the archive's loans join it | n/a (RLS-scoped) |
 | Event templates | matching compound key `(key, congregationId)` | Update in place (name, description, colour and how it counts in attendance only when the archive carries them; its repetitions come with the repetitions, 2.34) | n/a                    |
 

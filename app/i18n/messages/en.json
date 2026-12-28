@@ -6611,6 +6611,7 @@
     "audit_log_action_board_section_visibility_changed": "Section visibility changed",
     "audit_log_action_board_section_deleted": "Board section deleted",
     "audit_log_action_territory_kind_allowed_roles_changed": "Territory kind roles changed",
+    "audit_log_action_territory_zone_entrances_changed": "Territory entrances updated from the zones",
     "audit_log_action_entrance_reassigned": "Entrance moved to another territory",
     "audit_log_action_building_entrance_sharing_changed": "Building shared entrances changed",
     "audit_log_action_building_prospection_updated": "Building survey recorded",

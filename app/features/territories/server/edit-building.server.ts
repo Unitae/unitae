@@ -6,6 +6,7 @@ import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { pointInPolygon } from '~/shared/utils/point-in-polygon.server'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
+import { followZones } from './follow-zones.server'
 import { recalculateEntranceCentroid } from './update-buildings-in-entrance.server'
 
 export async function editBuilding(
@@ -33,25 +34,29 @@ export async function editBuilding(
     }
   }
 
-  const building = await db.building.update({
-    where: {
-      id_congregationId: { id: buildingId, congregationId },
-    },
-    data: {
-      number: address.number,
-      street: address.street,
-      streetNormalized: stripDiacritics(address.street),
-      zip: address.zip,
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
-      inTerritory: isInTerritory,
-    },
-    include: { entrances: { select: { id: true } } },
-  })
+  const concerned = { buildings: { some: { id: buildingId } } }
+  const building = await followZones(db, { congregationId, actorId, concerned }, async () => {
+    const building = await db.building.update({
+      where: {
+        id_congregationId: { id: buildingId, congregationId },
+      },
+      data: {
+        number: address.number,
+        street: address.street,
+        streetNormalized: stripDiacritics(address.street),
+        zip: address.zip,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+        inTerritory: isInTerritory,
+      },
+      include: { entrances: { select: { id: true } } },
+    })
 
-  for (const entrance of building.entrances) {
-    await recalculateEntranceCentroid(db, entrance.id, congregationId)
-  }
+    for (const entrance of building.entrances) {
+      await recalculateEntranceCentroid(db, entrance.id, congregationId)
+    }
+    return building
+  })
 
   audit({ action: AuditAction.BuildingUpdated, congregationId, actorId, entityType: 'Building', entityId: buildingId })
   return building

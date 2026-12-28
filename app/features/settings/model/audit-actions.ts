@@ -180,6 +180,11 @@ export const AUDIT_ACTIONS: readonly { action: string; group: AuditGroup; label:
   },
   { action: 'entrance.reassigned', group: 'territories', label: m.audit_log_action_entrance_reassigned },
   {
+    action: 'territory.zone_entrances.changed',
+    group: 'territories',
+    label: m.audit_log_action_territory_zone_entrances_changed,
+  },
+  {
     action: 'building.entrance_sharing.changed',
     group: 'territories',
     label: m.audit_log_action_building_entrance_sharing_changed,

@@ -65,7 +65,6 @@ export const EXEMPT_FILES = new Set<string>([
   'app/features/settings/server/import-configuration.server.ts',
   'app/features/settings/server/import-congregation.server.ts',
   'app/features/settings/server/import-publishers.server.ts',
-  'app/features/settings/server/import-territories.server.ts',
   'app/features/settings/server/import-user-accounts.server.ts',
   'app/features/settings/server/migrate-legacy-users-ndjson.server.ts',
   'app/features/settings/server/validate-congregation-import.server.ts',

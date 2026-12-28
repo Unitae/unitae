@@ -1,5 +1,6 @@
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { followZones } from './follow-zones.server'
 
 export async function toggleBuildingActive(
   db: TransactionClient,
@@ -8,12 +9,15 @@ export async function toggleBuildingActive(
   active: boolean,
   actorId: number,
 ) {
-  const building = await db.building.update({
-    where: {
-      id_congregationId: { id, congregationId },
-    },
-    data: { active },
-  })
+  const concerned = { buildings: { some: { id } } }
+  const building = await followZones(db, { congregationId, actorId, concerned }, () =>
+    db.building.update({
+      where: {
+        id_congregationId: { id, congregationId },
+      },
+      data: { active },
+    }),
+  )
   audit({
     action: AuditAction.BuildingActiveChanged,
     congregationId,
