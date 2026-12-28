@@ -48,7 +48,10 @@ interface EntranceOptions {
   phones?: number
 }
 
-/** A congregation whose types are made by zone, with what the tests put on its map. */
+/**
+ * A congregation where door to door, phone and business territories are made by zone, with helpers to put entrances and
+ * territories on its map. `clear` empties the map and makes every type by zone again.
+ */
 export async function zoneFixture(name: string) {
   const stamp = `${name}-${Date.now()}`
   const { id: congregationId } = await testDb.congregation.create({
@@ -125,6 +128,28 @@ export async function zoneFixture(name: string) {
   const setMode = (key: TerritoryKindKey, mode: 'Entrance' | 'Zone') =>
     withScope(congregationId, tx => tx.territoryKind.updateMany({ where: { key, congregationId }, data: { mode } }))
 
+  /** What the last save of a territory's zone recorded. */
+  async function lastAudit(territoryId: number) {
+    await flushPendingAuditWrites()
+    const { action, actorId, metadata } = await testDb.auditLog.findFirstOrThrow({
+      where: { congregationId, entityType: 'Territory', entityId: territoryId },
+      orderBy: { id: 'desc' },
+    })
+    return { action, actorId, metadata: JSON.parse(metadata ?? '{}') }
+  }
+
+  /** Resolves once a transaction is waiting for this congregation's zones, so that a test never passes by being slow. */
+  async function someoneWaits() {
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const [{ waiting }] = await testDb.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting FROM pg_locks
+        WHERE locktype = 'advisory' AND NOT granted AND objid::bigint = ${congregationId}`
+      if (waiting > 0) return
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
+    throw new Error('nobody waited for the zones of this congregation')
+  }
+
   async function clear() {
     await withScope(congregationId, async tx => {
       await tx.buildingEntrance.deleteMany({ where: { congregationId } })
@@ -142,5 +167,17 @@ export async function zoneFixture(name: string) {
     await testDb.congregation.deleteMany({ where: { id: congregationId } })
   }
 
-  return { congregationId, entranceAt, territoryOf, save, entrancesOf, storedZone, setMode, clear, remove }
+  return {
+    congregationId,
+    entranceAt,
+    territoryOf,
+    save,
+    entrancesOf,
+    storedZone,
+    setMode,
+    lastAudit,
+    someoneWaits,
+    clear,
+    remove,
+  }
 }

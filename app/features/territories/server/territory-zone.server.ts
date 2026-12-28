@@ -34,7 +34,8 @@ export interface SaveTerritoryZoneParams {
 
 /**
  * Gives a territory its zone, drawn or redrawn, and with it the entrances inside that fit its type (see
- * `placeEntrancesInZones`). Returns the entrances that moved. A refusal throws before anything is written.
+ * `placeEntrancesInZones`). What a redrawn zone leaves out goes, to the neighbour when it lies on a side they shared.
+ * Returns the entrances that moved. A refusal throws before anything is written.
  */
 export async function saveTerritoryZone(
   db: TransactionClient,
@@ -62,7 +63,7 @@ export async function saveTerritoryZone(
 
   await db.territory.update({
     where: { id_congregationId: { id: territoryId, congregationId } },
-    data: { zone: ring.map(({ lat, lng }) => ({ lat, lng })) },
+    data: { zone: ring },
   })
 
   const { south, north, west, east } = zoneBounds(ring)

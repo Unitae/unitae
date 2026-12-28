@@ -28,7 +28,7 @@ enum TerritoryKindKey {
 }
 
 // How the territories of a kind are made: a list of entrances picked one by one, or a zone drawn on the map that
-// holds the entrances inside it.
+// holds the entrances inside it that fit the kind.
 enum TerritoryKindMode {
   Entrance @map("entrance")
   Zone     @map("zone")
@@ -698,8 +698,9 @@ model Territory {
   attributions   Attribution[]       @relation("territory")
   campaignScopes CampaignTerritory[]
   entrances      BuildingEntrance[]
-  // The drawn zone, a closed ring of { lat, lng }. Null until someone draws it. Only read while the kind's mode is
-  // Zone, and kept when the kind goes back to Entrance. `entrances` then follows it (zone-membership.server.ts).
+  // The drawn zone, a closed ring of { lat, lng }. Null until someone draws it. While the kind's mode is Zone,
+  // `entrances` is worked out from it (zone-membership.server.ts). In Entrance mode it is kept, without effect. Not to be
+  // confused with TerritoryCardOverlay, the coloured zones of the congregation map.
   zone           Json?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt

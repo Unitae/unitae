@@ -7,6 +7,10 @@ const shape = (...points: [number, number][]) => points.map(([east, north]) => a
 const rectangle = (west: number, south: number, east: number, north: number) =>
   shape([west, south], [east, south], [east, north], [west, north])
 
+/** The same shape, drawn from each of its corners. */
+const startingAnywhere = (...corners: [number, number][]) =>
+  corners.map((_, start) => shape(...corners.slice(start), ...corners.slice(0, start)))
+
 const square = rectangle(0, 0, 100, 100)
 
 describe('closeZone', () => {
@@ -40,19 +44,41 @@ describe('zoneProblem', () => {
   })
 
   it('refuses more points than a person draws', () => {
-    const circle = Array.from({ length: 501 }, (_, i) => {
-      const angle = (i / 501) * 2 * Math.PI
-      return at(500 * Math.cos(angle), 500 * Math.sin(angle))
-    })
-    expect(zoneProblem(circle)).toBe('too-many-points')
+    const circle = (points: number) =>
+      Array.from({ length: points }, (_, i) => {
+        const angle = (i / points) * 2 * Math.PI
+        return at(500 * Math.cos(angle), 500 * Math.sin(angle))
+      })
+    expect(zoneProblem(circle(500))).toBeNull()
+    expect(zoneProblem(circle(501))).toBe('too-many-points')
+  })
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, 91, -91])('refuses a point at latitude %s', lat => {
+    expect(zoneProblem([...square, { lat, lng: 4.84 }])).toBe('not-on-the-map')
+  })
+
+  it.each([Number.NaN, Number.NEGATIVE_INFINITY, 181, -181])('refuses a point at longitude %s', lng => {
+    expect(zoneProblem([...square, { lat: 45.77, lng }])).toBe('not-on-the-map')
   })
 
   it('refuses a shape that crosses itself', () => {
     expect(zoneProblem(shape([0, 0], [100, 100], [100, 0], [0, 100]))).toBe('crosses-itself')
   })
 
-  it('refuses a shape that comes back on its own side', () => {
-    expect(zoneProblem(shape([0, 0], [100, 0], [50, 0], [50, 80]))).toBe('crosses-itself')
+  it('refuses a shape that comes back on its own side, wherever it starts', () => {
+    for (const ring of startingAnywhere([0, 0], [100, 30], [50, 15], [50, 80])) {
+      expect(zoneProblem(ring)).toBe('crosses-itself')
+    }
+  })
+
+  it('refuses a shape with a corner on another of its sides, wherever it starts', () => {
+    for (const ring of startingAnywhere([100, 100], [140, 140], [140, 100], [30, 100], [170, 190])) {
+      expect(zoneProblem(ring)).toBe('crosses-itself')
+    }
+  })
+
+  it('accepts a shape of a few square metres', () => {
+    expect(zoneProblem(rectangle(0, 0, 3, 3))).toBeNull()
   })
 
   it('refuses a flat shape', () => {
@@ -69,6 +95,11 @@ describe('zoneContains', () => {
   it('counts the edge and the corners as inside', () => {
     expect(zoneContains(square, at(100, 40))).toBe(true)
     expect(zoneContains(square, square[2])).toBe(true)
+  })
+
+  it('takes a point a few centimetres past the edge, not further', () => {
+    expect(zoneContains(square, at(100.04, 40))).toBe(true)
+    expect(zoneContains(square, at(100.2, 40))).toBe(false)
   })
 
   it('leaves the hollow of a shape outside', () => {
@@ -107,6 +138,33 @@ describe('zonesOverlap', () => {
   it('lets a zone sit in the hollow of another', () => {
     const hollow = shape([0, 0], [100, 0], [100, 100], [50, 20], [0, 100])
     expect(zonesOverlap(hollow, rectangle(45, 60, 55, 90))).toBe(false)
+  })
+
+  it('sees slanted zones whose shared ground lies between two crossings', () => {
+    const one = shape([170, 20], [40, 40], [50, 40], [140, 40])
+    expect(zonesOverlap(one, shape([80, 70], [180, 50], [80, 130], [50, 30]))).toBe(true)
+  })
+
+  it('sees shared ground that is wide only near one end', () => {
+    const one = shape([30, 30], [130, 180], [60, 140])
+    expect(zonesOverlap(one, shape([70, 80], [200, 120], [30, 70]))).toBe(true)
+  })
+
+  it('lets two slanted zones brush', () => {
+    const one = shape([40, 130], [200, 70], [170, 90])
+    expect(zonesOverlap(one, shape([30, 70], [180, 80], [10, 20]))).toBe(false)
+  })
+
+  it('sees a shallow wedge over a straight side', () => {
+    const wedge = shape([0, 100], [0, -1.5], [60, 0], [60, 100])
+    expect(zonesOverlap(rectangle(-500, -300, 500, 0), wedge)).toBe(true)
+  })
+
+  it('sees the same strip whether or not a corner lies halfway up', () => {
+    const strip = rectangle(98.6, 0, 200, 100)
+    const cornered = shape([98.6, 0], [200, 0], [200, 50], [200, 100], [98.6, 100], [98.6, 50])
+    expect(zonesOverlap(square, strip)).toBe(true)
+    expect(zonesOverlap(square, cornered)).toBe(true)
   })
 
   it('keeps two distant zones apart', () => {

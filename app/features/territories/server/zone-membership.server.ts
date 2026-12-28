@@ -1,16 +1,17 @@
 import { Prisma } from '~/database/generated/client'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import { type ZonePoint, zoneContains } from '~/features/territories/model/territory-zone'
+import { type ZonePoint, zoneBounds, zoneContains } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { entranceKindForTerritoryType } from './buildings.server'
 import { fitsKindClauses, type MapVisibilityContext } from './map-visibility'
 
-// Namespace of the advisory lock below.
+// Each kind of advisory lock has its own number: 1_000_009 is the territory reminders.
 const ZONE_LOCK = 1_000_010
 
 /**
- * One change of zones or of what they hold at a time in a congregation, until the transaction ends. Otherwise two people
- * drawing side by side would each miss the other's zone, and a building surveyed meanwhile would miss both.
+ * Lets one zone be saved, or entrances be placed, at a time in a congregation, until the transaction ends. Otherwise two
+ * people drawing side by side would each miss the other's zone, and a building surveyed during a save could be left
+ * out. Whatever changes a kind's mode, or deletes entrances before placing others, takes it first.
  */
 export async function lockZones(db: TransactionClient, congregationId: number): Promise<void> {
   await db.$executeRaw`SELECT pg_advisory_xact_lock(${ZONE_LOCK}::int, ${congregationId}::int)`
@@ -20,7 +21,7 @@ export interface EntranceMove {
   entranceId: number
   /** The territories of the kind it leaves. */
   from: number[]
-  /** The territory whose zone it is in now, or null when it is in none. */
+  /** The territory whose zone takes it. Null when none does: it lies in no zone, or does not fit the kind. */
   to: number | null
 }
 
@@ -30,7 +31,7 @@ export interface DrawnTerritory {
   zone: ZonePoint[]
 }
 
-/** The territories of a kind that have a zone, oldest first. */
+/** The territories of a kind that have a zone, oldest first, whatever the kind's mode. */
 export async function listDrawnTerritories(
   db: TransactionClient,
   congregationId: number,
@@ -41,9 +42,10 @@ export async function listDrawnTerritories(
     select: { id: true, number: true, zone: true },
     orderBy: { id: 'asc' },
   })
-  return rows.map(row => ({ ...row, zone: row.zone as unknown as ZonePoint[] }))
+  return rows.map(row => ({ ...row, zone: row.zone as ZonePoint[] }))
 }
 
+/** A kind with no row of its own is made by entrance, like a new one. */
 export async function isMadeByZone(
   db: TransactionClient,
   congregationId: number,
@@ -54,14 +56,15 @@ export async function isMadeByZone(
 }
 
 /**
- * Puts entrances where the zones of a kind say they belong, and returns those that moved. Call it with every entrance
- * whose place may have changed: a zone was drawn over it, or it was surveyed, moved, deactivated.
+ * Puts entrances where the zones of a kind say they belong, and returns those that moved: the caller writes the audit
+ * entry. Call it with every entrance whose place may have changed, in the transaction that changed it: a zone was drawn
+ * over it, it was surveyed, moved or deactivated, or anything `fitsKindClauses` reads has changed.
  *
  * - An entrance that fits the kind goes to the territory whose zone holds it, and leaves any other of the kind, even
  *   one that has no zone yet. On a side two zones share, the older territory has it.
- * - Any other entrance leaves the territories that have a zone. One that still has only a list keeps it.
+ * - Any other entrance leaves the territories that have a zone, and stays on those that have only a list.
  *
- * Does nothing for a kind made by entrance.
+ * Does nothing for a kind made by entrance. Ids that no longer exist are ignored.
  */
 export async function placeEntrancesInZones(
   db: TransactionClient,
@@ -70,10 +73,16 @@ export async function placeEntrancesInZones(
 ): Promise<EntranceMove[]> {
   const { congregationId, type } = target
   const ids = [...new Set(target.entranceIds)]
-  if (ids.length === 0 || !(await isMadeByZone(db, congregationId, type))) return []
+  if (ids.length === 0) return []
 
+  // Before reading the mode: a kind being switched to zones would be missed.
   await lockZones(db, congregationId)
-  const drawn = await listDrawnTerritories(db, congregationId, type)
+  if (!(await isMadeByZone(db, congregationId, type))) return []
+
+  const drawn = (await listDrawnTerritories(db, congregationId, type)).map(territory => ({
+    ...territory,
+    bounds: zoneBounds(territory.zone),
+  }))
   const entrances = await db.buildingEntrance.findMany({
     where: { id: { in: ids }, congregationId },
     select: {
@@ -100,7 +109,10 @@ export async function placeEntrancesInZones(
     const { latitude: lat, longitude: lng } = entrance
     const holder =
       fits.has(entrance.id) && lat != null && lng != null
-        ? drawn.find(territory => zoneContains(territory.zone, { lat, lng }))
+        ? drawn.find(
+            ({ zone, bounds: { south, north, west, east } }) =>
+              lat >= south && lat <= north && lng >= west && lng <= east && zoneContains(zone, { lat, lng }),
+          )
         : undefined
     const current = entrance.territories.map(territory => territory.id)
     const from = current.filter(id => (holder != null ? id !== holder.id : drawnIds.has(id)))

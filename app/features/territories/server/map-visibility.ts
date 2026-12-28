@@ -94,9 +94,9 @@ export function availableForCreateWhere(
 }
 
 /**
- * What an entrance needs to belong to a territory of a kind, on one already or not: conditions 2 and 3 above. A zone
- * takes every entrance inside it that passes this. The entrance's own kind is the caller's to filter
- * (`entranceKindForTerritoryType`).
+ * What an entrance needs to belong to a territory of a kind, on one already or not: conditions 2 and 3 of
+ * `availableForCreateWhere`. The caller also filters on the entrance's own kind (`entranceKindForTerritoryType`). A zone
+ * takes every entrance inside it that passes both.
  */
 export function fitsKindClauses(
   kind: TerritoryKindKey,

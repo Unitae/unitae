@@ -60,7 +60,7 @@ describe('saveTerritoryZone', () => {
     expect(await own.entrancesOf(territory.id)).toEqual([fits])
   })
 
-  it('leaves the buildings with a door code to the telephone when it is active', async () => {
+  it('leaves the code entrances still locked in the morning to the telephone when it is active', async () => {
     const doors = await own.territoryOf()
     const phones = await own.territoryOf(Phone)
     const openEarly = await own.entranceAt(10, 10, { access: TerritoryAccess.Code, isOpenEarly: true })
@@ -131,11 +131,71 @@ describe('saveTerritoryZone', () => {
 
     await expect(attempt).rejects.toBeInstanceOf(ZoneOverlapError)
     await expect(attempt).rejects.toMatchObject({ territories: [{ id: west.id, number: west.number }] })
-    expect(await own.storedZone(next.id)).toBeNull()
     expect(await own.entrancesOf(west.id)).toEqual([inside])
   })
 
-  it('gives an entrance on a shared side to one territory, the same whichever is saved last', async () => {
+  it('refuses before it writes, for a caller that goes on with its transaction', async () => {
+    const [west, next] = [await own.territoryOf(), await own.territoryOf()]
+    await own.save(west.id, WEST)
+
+    const zone = await withScope(own.congregationId, async tx => {
+      const target = { territoryId: next.id, zone: WEST, congregationId: own.congregationId, actorId: 1 }
+      await expect(saveTerritoryZone(tx, target, PHONE_OFF)).rejects.toBeInstanceOf(ZoneOverlapError)
+      return (await tx.territory.findUniqueOrThrow({ where: { id: next.id } })).zone
+    })
+
+    expect(zone).toBeNull()
+  })
+
+  it('records who drew the zone, what entered and where it came from', async () => {
+    const [drawn, listed] = [await own.territoryOf(), await own.territoryOf()]
+    await own.entranceAt(50, 50, { territoryIds: [listed.id] })
+    await own.entranceAt(60, 60)
+
+    await own.save(drawn.id, WEST)
+
+    expect(await own.lastAudit(drawn.id)).toEqual({
+      action: 'territory.updated',
+      actorId: 1,
+      metadata: { zone: 'drawn', entered: 2, left: 0, takenFromTerritoryIds: [listed.id] },
+    })
+  })
+
+  it('records a zone drawn again, and what left it', async () => {
+    const territory = await own.territoryOf()
+    await own.entranceAt(20, 20)
+    await own.entranceAt(80, 80)
+    await own.save(territory.id, WEST)
+
+    await own.save(territory.id, rectangle(0, 0, 50, 50))
+
+    expect((await own.lastAudit(territory.id)).metadata).toEqual({
+      zone: 'redrawn',
+      entered: 0,
+      left: 1,
+      takenFromTerritoryIds: [],
+    })
+  })
+
+  it('takes an entrance on the line outside, as a placement would', async () => {
+    const territory = await own.territoryOf()
+    const onTheLine = await own.entranceAt(100.03, 50)
+    await own.save(territory.id, WEST)
+    expect(await own.entrancesOf(territory.id)).toEqual([onTheLine])
+  })
+
+  it('ignores the zones and the entrances of another congregation on the same ground', async () => {
+    const [mine, theirs] = [await own.territoryOf(), await other.territoryOf()]
+    const [inside, foreign] = [await own.entranceAt(50, 50), await other.entranceAt(50, 50)]
+    await other.save(theirs.id, WEST)
+
+    await own.save(mine.id, WEST)
+
+    expect(await own.entrancesOf(mine.id)).toEqual([inside])
+    expect(await other.entrancesOf(theirs.id)).toEqual([foreign])
+  })
+
+  it('gives an entrance on a shared side to the older territory, whichever is saved last', async () => {
     const west = await own.territoryOf()
     const east = await own.territoryOf()
     const onTheLine = await own.entranceAt(100, 50)
@@ -143,6 +203,7 @@ describe('saveTerritoryZone', () => {
     await own.save(east.id, EAST)
     expect(await own.entrancesOf(east.id)).toEqual([onTheLine])
     await own.save(west.id, WEST)
+    expect(await own.entrancesOf(west.id)).toEqual([onTheLine])
     await own.save(east.id, EAST)
 
     expect(await own.entrancesOf(west.id)).toEqual([onTheLine])
@@ -156,8 +217,9 @@ describe('saveTerritoryZone', () => {
     await own.save(west.id, WEST)
     await own.save(east.id, EAST)
 
-    await own.save(west.id, rectangle(0, 0, 50, 100))
+    const moves = await own.save(west.id, rectangle(0, 0, 50, 100))
 
+    expect(moves).toEqual([{ entranceId: onTheLine, from: [west.id], to: east.id }])
     expect(await own.entrancesOf(east.id)).toEqual([onTheLine])
   })
 
@@ -172,7 +234,7 @@ describe('saveTerritoryZone', () => {
         PHONE_OFF,
       )
       second = own.save(two.id, WEST).catch(error => error)
-      await new Promise(resolve => setTimeout(resolve, 300))
+      await own.someoneWaits()
     })
 
     expect(await second).toBeInstanceOf(ZoneOverlapError)
