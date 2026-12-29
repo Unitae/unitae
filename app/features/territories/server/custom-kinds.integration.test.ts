@@ -12,6 +12,7 @@ import { createTerritory } from './create-territory.server'
 import { fetchAttributionsForStats } from './fetch-attributions-for-stats.server'
 import { fetchTerritoryCounts } from './fetch-territory-counts.server'
 import { saveBuildingProspection } from './save-building-prospection.server'
+import { SURVEYED_KIND_GONE } from './set-building-prospection-data.server'
 import { getTerritoriesNeverWorked } from './territories-never-worked.server'
 import { EntranceTakenError } from './territory-entrances.server'
 import { computeFilters } from './territory-filters.server'
@@ -353,9 +354,14 @@ describe('the survey of a building', () => {
     expect(await found()).toEqual([SCHOOL.key])
   })
 
-  it('finds nothing for a type it does not ask about', async () => {
-    await survey([MARKET.key], [MARKET.key])
+  it.each([
+    ['is not surveyed', MARKET.key],
+    ['was removed meanwhile', 'removed'],
+  ])('refuses the entrance of a type that %s, and saves nothing', async (_, key) => {
+    await expect(survey([HOSTEL.key, key], [HOSTEL.key, key])).rejects.toThrow(SURVEYED_KIND_GONE)
 
     expect(await found()).toEqual([])
+    const building = await scoped(tx => tx.building.findUniqueOrThrow({ where: { id: buildingId } }))
+    expect(building.prospectionDate).toBeNull()
   })
 })

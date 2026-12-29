@@ -5,7 +5,7 @@ const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
 /**
  * The letter itself when no other type has it, else two letters that start with it: with a letter of `name` when one is
- * free, as "HT" for "Hôtels". Null when the 27 are taken.
+ * free, as "HO" for "Hôtels", then "HT". Null when the 27 are taken.
  */
 export function freeKindLetter(wanted: string, taken: ReadonlySet<string>, name = ''): string | null {
   const first = wanted.charAt(0)

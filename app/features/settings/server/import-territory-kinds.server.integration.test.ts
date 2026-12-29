@@ -6,7 +6,12 @@ import { WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { EntityIdMap } from './data-transfer.type'
 import { territorySteps } from './export-congregation-territories.server'
 import { importBuildingEntrances } from './import-buildings.server'
-import { importTerritories, listZonesLost } from './import-territories.server'
+import {
+  importTerritories,
+  importTerritoryKindAllowedRoles,
+  listTypesChanged,
+  listZonesLost,
+} from './import-territories.server'
 import { importTerritoryKinds } from './import-territory-kinds.server'
 import { writeNdjsonFile } from './ndjson-archive'
 
@@ -52,7 +57,7 @@ async function exported() {
 const restore = (zip: JsZip) =>
   withScope(target.congregationId, async tx => {
     const idMap = new EntityIdMap()
-    const kinds = await importTerritoryKinds(zip, tx, idMap, target.congregationId)
+    const kinds = await importTerritoryKinds(zip, tx, idMap, target)
     await importTerritories(zip, tx, idMap, target.congregationId, kinds)
     await importBuildingEntrances(zip, tx, idMap, target.congregationId, kinds)
   })
@@ -98,13 +103,12 @@ describe('an archive with types of its own', () => {
     await source.territoryOf(HOSTEL.key)
     const zip = await exported()
     await restore(zip)
-    const once = await kindsHere()
+    const plain = async () => (await kindsHere()).map(({ updatedAt: _, ...kind }) => kind)
+    const once = await plain()
 
     await restore(zip)
 
-    expect((await kindsHere()).map(({ id, key, letter }) => [id, key, letter])).toEqual(
-      once.map(({ id, key, letter }) => [id, key, letter]),
-    )
+    expect(await plain()).toEqual(once)
     expect(await withScope(target.congregationId, tx => tx.territory.count())).toBe(1)
   })
 
@@ -117,6 +121,72 @@ describe('an archive with types of its own', () => {
     const hostels = (await kindsHere()).filter(kind => kind.name === HOSTEL.name)
     expect(hostels).toMatchObject([{ id: here.id, key: 'another-key', letter: 'Z', durationDays: HOSTEL.durationDays }])
     expect(await withScope(target.congregationId, tx => tx.territory.count({ where: { kindId: here.id } }))).toBe(1)
+  })
+
+  it('keeps its name here when another type has taken the one of the archive', async () => {
+    const zip = await exported()
+    await addHere({ key: HOSTEL.key, name: 'Résidences', letter: 'R' })
+    await addHere({ key: 'new-hostels', name: 'FOYERS', letter: 'N' })
+
+    await restore(zip)
+
+    const names = (await kindsHere()).map(({ key, name }) => [key, name])
+    expect(names).toContainEqual([HOSTEL.key, 'Résidences'])
+    expect(names).toContainEqual(['new-hostels', 'FOYERS'])
+  })
+
+  it('names the territories here it gives another type, and takes their former entrances off them', async () => {
+    const farms = await addHere({ key: 'farms', name: 'Fermes', letter: HOSTEL.letter })
+    const { number } = await source.territoryOf(HOSTEL.key)
+    const zip = await exported()
+    const here = await target.territoryOf(farms.key)
+    await target.entranceAt(50, 50, { own: farms.key, territoryIds: [here.id] })
+    await withScope(target.congregationId, tx => tx.territory.update({ where: { id: here.id }, data: { number } }))
+    const changed = () => withScope(target.congregationId, tx => listTypesChanged(zip, tx, target.congregationId))
+    expect(await changed()).toEqual([number])
+
+    await restore(zip)
+
+    expect(await target.entrancesOf(here.id)).toEqual([])
+    expect(await changed()).toEqual([])
+  })
+
+  it('records a type it makes another way', async () => {
+    const here = await addHere({ key: HOSTEL.key, name: HOSTEL.name, letter: HOSTEL.letter })
+    await restore(await exported())
+
+    const entries = await withScope(target.congregationId, tx =>
+      tx.auditLog.findMany({ where: { congregationId: target.congregationId, entityId: here.id } }),
+    )
+    expect(entries.map(({ action, metadata }) => [action, JSON.parse(metadata ?? '{}')])).toEqual([
+      ['territory_kind.mode.changed', { key: HOSTEL.key, mode: { from: 'Entrance', to: 'Zone' } }],
+    ])
+  })
+
+  it.each([
+    ['one that arrives', null],
+    ['one of the same name under another key', 'another-key'],
+  ])('reserves for the same roles %s', async (_, key) => {
+    if (key != null) await addHere({ key, name: HOSTEL.name, letter: 'Z' })
+    const zip = await exported()
+    const archived = await withScope(source.congregationId, tx => kindIdOf(tx, source.congregationId, HOSTEL.key))
+    writeNdjsonFile(zip, 'territory-kind-allowed-roles', [{ kindId: archived, roleId: 900 }])
+
+    const { congregationId } = target
+    const reserved = await withScope(congregationId, async tx => {
+      const idMap = new EntityIdMap()
+      const role = await tx.role.create({ data: { key: `reserved-${key}`, name: 'Role', congregationId } })
+      idMap.set('roles', 900, role.id)
+      await importTerritoryKinds(zip, tx, idMap, target)
+      await importTerritoryKindAllowedRoles(zip, tx, idMap, congregationId)
+      const rows = await tx.territoryKindAllowedRole.findMany({
+        where: { congregationId },
+        select: { roleId: true, kind: { select: { name: true } } },
+      })
+      await tx.role.delete({ where: { id: role.id } })
+      return rows.map(row => [row.kind.name, row.roleId === role.id])
+    })
+    expect(reserved).toEqual([[HOSTEL.name, true]])
   })
 
   it('takes a letter close to its own when another type has it here', async () => {

@@ -1,10 +1,19 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TERRITORY_SAVE_LOCK_TIMEOUT_MS } from '~/shared/constants/limits'
+import { LockTimeoutError } from '~/shared/errors/app-error.server'
 import { Permission } from '~/shared/types/permission'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 import { HOSTEL, MARKET } from '~/tests/helpers/territory-kinds'
 import { withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 
-const world = vi.hoisted(() => ({ congregationId: 0, permissions: new Set<string>() }))
+const world = vi.hoisted(() => ({
+  congregationId: 0,
+  permissions: new Set<string>(),
+  hasMap: true,
+  /** What the next save meets instead of the database. */
+  failure: null as Error | null,
+  options: undefined as unknown,
+}))
 
 vi.mock('~/shared/auth/route-context.server', () => {
   const currentAccountContext = Symbol('account')
@@ -12,13 +21,19 @@ vi.mock('~/shared/auth/route-context.server', () => {
   return {
     currentAccountContext,
     permissionsContext,
-    withScopeFromContext: async (_: unknown, run: (db: unknown, congregationId: number) => Promise<unknown>) => {
+    withScopeFromContext: async (
+      _: unknown,
+      run: (db: unknown, congregationId: number) => Promise<unknown>,
+      options?: object,
+    ) => {
+      world.options = options
+      if (world.failure != null) throw world.failure
       const { withScope: scoped } = await import('~/tests/helpers/zone-fixture')
       return scoped(world.congregationId, tx => run(tx, world.congregationId))
     },
   }
 })
-vi.mock('~/shared/infra/map-tiles.server', () => ({ getMapTiles: () => ({}) }))
+vi.mock('~/shared/infra/map-tiles.server', () => ({ getMapTiles: () => (world.hasMap ? {} : null) }))
 vi.mock('./_toast.server', () => ({ okWithToast: (_: Request, toast: string) => ({ data: { ok: true, toast } }) }))
 
 const { permissionsContext } = await import('~/shared/auth/route-context.server')
@@ -33,6 +48,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   await own.clear()
   world.permissions = new Set([Permission.CanConfigureTerritorySettings])
+  world.hasMap = true
+  world.failure = null
 })
 afterAll(() => own?.remove())
 
@@ -83,6 +100,34 @@ it('creates a type, changes it, then removes it', async () => {
 
   await post({ intent: 'remove', key })
   expect(await typeOf(key)).toBeUndefined()
+})
+
+describe('what the page could not know is said above the form', () => {
+  const said = async (fields: Record<string, string>) => (await post(fields)).data.errors
+
+  it('no base map to draw a zone on', async () => {
+    await own.setMode(HOSTEL.key, 'Entrance')
+    world.hasMap = false
+    expect(await said(HOSTEL_FORM)).toEqual({ '': [m.settings_territories_kind_mode_no_map()] })
+  })
+
+  it('an import under way, which is not waited for', async () => {
+    world.failure = new LockTimeoutError()
+    expect(await said(HOSTEL_FORM)).toEqual({ '': [m.territory_save_busy()] })
+    expect(world.options).toMatchObject({ lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS })
+  })
+
+  it('a type removed meanwhile', async () => {
+    expect(await said({ ...HOSTEL_FORM, key: 'removed' })).toEqual({ '': [m.settings_territory_types_gone()] })
+  })
+
+  it('a first territory, or a first entrance, saved meanwhile', async () => {
+    const changed = { '': [m.settings_territory_types_changed()] }
+    await own.territoryOf(HOSTEL.key)
+    expect(await said({ ...HOSTEL_FORM, letter: 'Q' })).toEqual(changed)
+    await own.entranceAt(50, 50, { own: HOSTEL.key })
+    expect(await said({ ...HOSTEL_FORM, survey: '' })).toEqual(changed)
+  })
 })
 
 describe('what is refused is said on the field', () => {

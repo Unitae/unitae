@@ -418,3 +418,13 @@ describe('saving a built-in type', () => {
     ])
   })
 })
+
+it('gives a letter asked for twice at once to one type only, and says who has it to the other', async () => {
+  let second: Promise<unknown> = Promise.resolve()
+  await withScope(own.congregationId, async tx => {
+    await createTerritoryKind(tx, who(), { ...schools, name: 'Ports', letter: 'Q', entranceName: 'Port' })
+    second = create({ name: 'Quais', letter: 'Q', entranceName: 'Quai' }).catch(error => error)
+    await own.someoneWaits()
+  })
+  expect(await second).toBeInstanceOf(KindTakenError)
+})

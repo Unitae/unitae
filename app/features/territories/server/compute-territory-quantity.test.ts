@@ -78,7 +78,7 @@ describe('computeTerritoryQuantity', () => {
     expect(computeTerritoryQuantity(TerritoryKindKey.Commerces, entrances)).toBe(3)
   })
 
-  it("retourne le nombre d'allées pour un territoire d’un type de l’assemblée", () => {
+  it('counts the entrances of a territory of a congregation’s own type', () => {
     const entrances = [makeEntrance(), makeEntrance()]
     expect(computeTerritoryQuantity('6f1d2a34-hostel', entrances)).toBe(2)
   })

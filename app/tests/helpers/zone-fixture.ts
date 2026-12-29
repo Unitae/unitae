@@ -52,8 +52,8 @@ interface EntranceOptions {
 }
 
 /**
- * A congregation where every type of territory is made by zone, two of its own included (`HOSTEL`, `MARKET`), with helpers to put entrances and territories on its
- * map. `clear` empties the map, clears the settings and makes every type by zone again.
+ * A congregation where every type of territory is made by zone, two of its own included (`HOSTEL`, `MARKET`), with
+ * helpers to put entrances and territories on its map. `clear` empties the map, clears the settings and makes every type by zone again.
  */
 export async function zoneFixture(name: string) {
   const stamp = `${name}-${Date.now()}`

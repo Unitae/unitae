@@ -7,6 +7,7 @@ import {
   seedBuiltInTerritoryKinds,
   TerritoryKindKey,
 } from '~/features/territories/index.server'
+import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
@@ -28,7 +29,7 @@ interface ArchivedKind {
 /** The type here each archived one becomes, by its key in the archive. */
 export type ImportedKinds = ReadonlyMap<string, { id: number; key: string }>
 
-// The types every congregation had before it could create its own, with the letter their territories always had.
+// The types every congregation had before it could create its own, with the letter each gets when the archive has none.
 const FORMER_LETTERS: Record<string, string> = {
   // biome-ignore-start lint/style/useNamingConvention: the stored keys
   Hotel: 'H',
@@ -66,10 +67,22 @@ async function readArchivedKinds(zip: JsZip): Promise<ArchivedKind[]> {
   return [...kept, ...unlisted.filter(key => !known.has(key)).map(key => ({ key, name: null }))]
 }
 
+interface Who {
+  congregationId: number
+  /** Who imports, for the audit log. */
+  actorId?: number
+}
+
+interface Rules {
+  mode?: TerritoryKindMode
+  durationDays: number
+}
+
 interface KindHere {
   id: number
   key: string
   name: string | null
+  mode: TerritoryKindMode
   letter: string
   isBuiltIn: boolean
   isSurveyed: boolean
@@ -84,6 +97,7 @@ function listKindsHere(db: TransactionClient, congregationId: number): Promise<K
       id: true,
       key: true,
       name: true,
+      mode: true,
       letter: true,
       isBuiltIn: true,
       isSurveyed: true,
@@ -116,15 +130,16 @@ export async function matchArchivedKinds(
 
 /**
  * Restores the types, everything set on them as in the archive. One the congregation already has keeps its letter: its
- * territories have it in their number. One that arrives takes the letter of the archive, or one close to it when another
+ * territories have it in their number. It also keeps its name when another type took the archive's. One that arrives takes the letter of the archive, or one close to it when another
  * type has that one here. To call with the types locked (`lockKinds`), and before the territories and entrances.
  */
 export async function importTerritoryKinds(
   zip: JsZip,
   db: TransactionClient,
   idMap: EntityIdMap,
-  congregationId: number,
+  who: Who,
 ): Promise<ImportedKinds> {
+  const { congregationId } = who
   await seedBuiltInTerritoryKinds(db, congregationId)
   const archived = await readArchivedKinds(zip)
   const here = await listKindsHere(db, congregationId)
@@ -140,12 +155,7 @@ export async function importTerritoryKinds(
       ...(mode != null ? { mode } : {}),
       durationDays: daysOf(record) ?? formerDays(record.key) ?? existing?.durationDays ?? 120,
     }
-    if (existing != null) {
-      await db.territoryKind.update({
-        where: { id_congregationId: { id: existing.id, congregationId } },
-        data: { ...rules, ...(existing.isBuiltIn ? {} : ownColumns(record, existing)) },
-      })
-    }
+    if (existing != null) await updateKind(db, who, { record, existing, here, rules })
     const kind = existing ?? (await createKind(db, congregationId, record, rules, letters))
     imported.set(record.key, { id: kind.id, key: kind.key })
     if (record.id != null) idMap.set('territory-kinds', record.id, kind.id)
@@ -153,10 +163,35 @@ export async function importTerritoryKinds(
   return imported
 }
 
+async function updateKind(
+  db: TransactionClient,
+  { congregationId, actorId }: Who,
+  { record, existing, here, rules }: { record: ArchivedKind; existing: KindHere; here: KindHere[]; rules: Rules },
+) {
+  const own = existing.isBuiltIn ? {} : ownColumns(record, existing, here)
+  await db.territoryKind.update({
+    where: { id_congregationId: { id: existing.id, congregationId } },
+    data: { ...rules, ...own },
+  })
+  // The names the next types are compared with.
+  Object.assign(existing, own)
+  if (rules.mode == null || rules.mode === existing.mode) return
+  await auditInTransaction(db, {
+    action: AuditAction.TerritoryKindModeChanged,
+    congregationId,
+    actorId,
+    entityType: 'TerritoryKind',
+    entityId: existing.id,
+    metadata: { key: existing.key, mode: { from: existing.mode, to: rules.mode } },
+  })
+}
+
 /** An entrance already surveyed here keeps its type surveyed, whatever the archive says. */
-function ownColumns(record: ArchivedKind, existing: KindHere) {
+function ownColumns(record: ArchivedKind, existing: KindHere, here: KindHere[]) {
+  const named = stripDiacritics(kindName(record))
+  const taken = here.some(kind => kind.id !== existing.id && stripDiacritics(kindName(kind)) === named)
   return {
-    name: record.name ?? existing.name,
+    name: taken ? existing.name : (record.name ?? existing.name),
     isSurveyed: existing.isSurveyed || isSurveyed(record),
     entranceName: record.entranceName ?? existing.entranceName,
   }
@@ -166,7 +201,7 @@ async function createKind(
   db: TransactionClient,
   congregationId: number,
   record: ArchivedKind,
-  rules: { mode?: TerritoryKindMode; durationDays: number },
+  rules: Rules,
   letters: Set<string>,
 ) {
   const wanted =

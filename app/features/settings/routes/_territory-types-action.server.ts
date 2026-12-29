@@ -22,7 +22,10 @@ import { okWithToast } from './_toast.server'
 
 const refusal = (errors: TypeErrors, status = 409) => data({ ok: false as const, errors }, { status })
 
-/** Creates, changes or removes a type, as the panel of Settings › Territory types asks; a refusal comes back by field. The route checks the right. */
+/**
+ * Creates, changes or removes a type, as the panel of Settings › Territory types asks; a refusal comes back by field.
+ * The route checks the right.
+ */
 export async function changeTerritoryType(request: Request, context: Readonly<RouterContextProvider>) {
   const { id: actorId } = context.get(currentAccountContext)
   const formData = await request.formData()
@@ -91,6 +94,8 @@ function refusalOf(error: unknown): TypeErrors | null {
   if (error instanceof LockTimeoutError) return { '': [m.territory_save_busy()] }
   if (error instanceof NotFoundError) return { '': [m.settings_territory_types_gone()] }
   // The page keeps these from being sent: only a territory or a survey saved meanwhile brings one.
-  if (error instanceof ConflictError || error instanceof ValidationError) return { '': [m.error_conflict()] }
+  if (error instanceof ConflictError || error instanceof ValidationError) {
+    return { '': [m.settings_territory_types_changed()] }
+  }
   return null
 }

@@ -121,7 +121,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (refusal?.kind === 'zone') {
       return data<EditorActionData>({ formError: refusal.message, overlap: refusal.overlap }, { status: 409 })
     }
-    if (refusal?.kind === 'busy') return data<EditorActionData>({ formError: refusal.message }, { status: 409 })
+    if (refusal?.kind === 'busy' || refusal?.kind === 'kind-gone') {
+      return data<EditorActionData>({ formError: refusal.message }, { status: 409 })
+    }
     return handleAppError(error, session, '/territories/territory/new')
   }
 

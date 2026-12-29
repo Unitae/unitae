@@ -654,7 +654,7 @@ async function importFromZip(buffer: Buffer, congregationId: number): Promise<vo
     await mod.importSpeakerCongregations(zip, db, idMap, congregationId)
     await mod.importExternalSpeakers(zip, db, idMap, congregationId)
     await mod.importOurSpeakers(zip, db, idMap, congregationId)
-    const kinds = await mod.importTerritoryKinds(zip, db, idMap, congregationId)
+    const kinds = await mod.importTerritoryKinds(zip, db, idMap, { congregationId })
     await mod.importTerritories(zip, db, idMap, congregationId, kinds)
     await mod.importTerritoryCardOverlays(zip, db, idMap, congregationId)
     await mod.importTerritoryPerimeter(zip, db, congregationId)

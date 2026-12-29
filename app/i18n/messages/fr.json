@@ -3379,6 +3379,7 @@
     "prospection_edit_prospection_add_entrance": "Ajouter une entrée…",
     "prospection_edit_prospection_submit": "Mettre à jour la prospection",
     "prospection_edit_prospection_success": "Les données de prospection ont été correctement mise à jour",
+    "prospection_entrance_gone": "L’une des entrées que vous avez ajoutées n’existe plus dans la prospection, car son type de territoire a été modifié ou supprimé. Rien n’a été enregistré : retirez-la de cette page, puis enregistrez à nouveau.",
     "prospection_edit_prospection_error": "Erreur lors de la mise à jour des données de prospection du bâtiment",
     "prospection_delete_building_title": "Supprimer le bâtiment ?",
     "prospection_delete_building_description": "Le bâtiment au {address} sera supprimé, avec ses données de prospection. Ce n’est pas réversible.",
@@ -6207,6 +6208,7 @@
     "settings_territory_types_saved": "Le type de territoire a été enregistré.",
     "settings_territory_types_removed": "Le type de territoire a été supprimé.",
     "settings_territory_types_gone": "Ce type de territoire n’existe plus.",
+    "settings_territory_types_changed": "Ce type a changé pendant que cette page était ouverte. Rien n’a été enregistré : rechargez la page, puis réessayez.",
     "settings_territory_types_remove": "Supprimer ce type",
     "settings_territory_types_remove_title": "Supprimer « {name} » ?",
     "settings_territory_types_remove_unused": "Vous n’avez aucun territoire de ce type. Une fois supprimé, il faudra le recréer si vous en avez besoin.",
@@ -6705,6 +6707,19 @@
     "import_warning_v1_0": "L’archive précède la version 1.1 : les rôles de l’assemblée, les orateurs extérieurs, la carte de l’assemblée, son périmètre et les restrictions par rôle ne seront pas importés.",
     "import_warning_permission_rename": "L’archive précède le renommage des droits : ils seront convertis automatiquement.",
     "import_warning_account_elsewhere": "L’adresse {email} ne peut pas recevoir de compte ici : ce compte sera ignoré.",
+    "import_warning_types": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Le territoire {list} existe déjà ici avec un autre type. Il prendra le type qu’il a dans l’archive et gardera ses attributions.",
+                "countPlural=*": "{count} territoires existent déjà ici avec un autre type. Ils prendront le type qu’ils ont dans l’archive et garderont leurs attributions. Territoires concernés : {list}."
+            }
+        }
+    ],
     "import_warning_zones": [
         {
             "declarations": [

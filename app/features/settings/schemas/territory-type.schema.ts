@@ -1,9 +1,9 @@
 import { z } from 'zod'
+import { KIND_LETTER } from '~/features/territories'
 import * as m from '~/i18n/paraglide/messages'
 
 // Names, as people write them in a menu.
-const NAME_LENGTH = 40
-const LETTER = /^[A-Z]{1,2}$/
+export const NAME_LENGTH = 40
 
 const ticked = z
   .string()
@@ -43,7 +43,7 @@ export const ownTypeSchema = z
       .string({ error: () => m.settings_territory_types_letter_invalid() })
       .trim()
       .toUpperCase()
-      .regex(LETTER, { error: () => m.settings_territory_types_letter_invalid() }),
+      .regex(KIND_LETTER, { error: () => m.settings_territory_types_letter_invalid() }),
     survey: ticked,
     'entrance-name': z
       .string()

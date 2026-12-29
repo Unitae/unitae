@@ -28,7 +28,7 @@ import {
 } from '~/shared/auth/route-context.server'
 import { TERRITORY_SAVE_LOCK_TIMEOUT_MS } from '~/shared/constants/limits'
 import { LimitService } from '~/shared/domain/limits.server'
-import { AppError } from '~/shared/errors/app-error.server'
+import { AppError, NotFoundError } from '~/shared/errors/app-error.server'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
@@ -109,13 +109,17 @@ export async function action({ request, context }: Route.ActionArgs) {
     // Answered as data: the selection stays and the page says what to fix.
     const refusal = editorRefusal(error, number)
     if (refusal?.kind === 'number-taken') {
-      return data<BatchActionData>({ numberError: refusal.message, nextNumber: await nextNumber() }, { status: 409 })
+      // The type may be gone too: the number is what the page can say something of.
+      const next = await nextNumber().catch(caught => {
+        if (caught instanceof NotFoundError) return undefined
+        throw caught
+      })
+      return data<BatchActionData>({ numberError: refusal.message, nextNumber: next }, { status: 409 })
     }
     if (refusal?.kind === 'entrance-taken') {
       return data<BatchActionData>({ formError: refusal.message, taken: refusal.entrances }, { status: 409 })
     }
-    if (refusal?.kind === 'zone' || refusal?.kind === 'busy')
-      return data<BatchActionData>({ formError: refusal.message }, { status: 409 })
+    if (refusal != null) return data<BatchActionData>({ formError: refusal.message }, { status: 409 })
     if (error instanceof AppError) {
       return data<BatchActionData>({ formError: appErrorToClientMessage(error) }, { status: error.statusCode })
     }

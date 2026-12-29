@@ -3371,6 +3371,7 @@
     "prospection_edit_prospection_add_entrance": "Adicionar uma entrada…",
     "prospection_edit_prospection_submit": "Atualizar levantamento",
     "prospection_edit_prospection_success": "Os dados do levantamento foram atualizados com êxito",
+    "prospection_entrance_gone": "Uma das entradas que adicionou já não existe no levantamento, porque o seu tipo de território foi alterado ou eliminado. Nada foi guardado: retire-a desta página e guarde novamente.",
     "prospection_edit_prospection_error": "Erro ao atualizar os dados do levantamento do edifício",
     "prospection_delete_building_title": "Eliminar o edifício?",
     "prospection_delete_building_description": "O edifício em {address} será eliminado, juntamente com os dados do levantamento. Esta ação não pode ser desfeita.",
@@ -6197,9 +6198,9 @@
     "settings_territory_types_source_title": "Levantamento de edifícios",
     "settings_territory_types_source_homes": "Este tipo de território utiliza os dados «Residencial» que vêm do levantamento de edifícios.",
     "settings_territory_types_source_phones": "Este tipo de território utiliza os dados «Residencial» que vêm do levantamento de edifícios, quando há números de telefone.",
-    "settings_territory_types_source_businesses": "Este tipo de território utiliza os dados «Comércio» que vêm do levantamento de edifícios.",
+    "settings_territory_types_source_businesses": "Este tipo de território utiliza os dados «Estabelecimentos comerciais» que vêm do levantamento de edifícios.",
     "settings_territory_types_phone_label": "Utilizar territórios diferentes para o telefone",
-    "settings_territory_types_phone_description": "Se parar, os territórios de telefone deixam de estar disponíveis, mas os responsáveis pelos territórios poderão atribuir por telefone os territórios de casa em casa.",
+    "settings_territory_types_phone_description": "Se parar, os territórios de telefone deixam de estar disponíveis, mas os servos dos territórios poderão atribuir por telefone os territórios de casa em casa.",
     "settings_territory_types_duration_label": "Duração da designação",
     "settings_territory_types_roles_label": "Quem pode receber estes territórios?",
     "settings_territory_types_create": "Criar o tipo",
@@ -6207,6 +6208,7 @@
     "settings_territory_types_saved": "Tipo de território guardado.",
     "settings_territory_types_removed": "Tipo de território eliminado.",
     "settings_territory_types_gone": "Este tipo de território já não existe.",
+    "settings_territory_types_changed": "Este tipo mudou enquanto esta página estava aberta. Nada foi guardado: recarregue a página e tente novamente.",
     "settings_territory_types_remove": "Eliminar este tipo",
     "settings_territory_types_remove_title": "Eliminar «{name}»?",
     "settings_territory_types_remove_unused": "Não tem nenhum território deste tipo. Depois de eliminado, terá de o criar de novo se precisar dele.",
@@ -6705,6 +6707,19 @@
     "import_warning_v1_0": "O arquivo é anterior à versão 1.1: as funções da congregação, os oradores visitantes, o mapa da congregação, os respetivos limites e as restrições de funções não serão importados.",
     "import_warning_permission_rename": "O arquivo é anterior à mudança dos nomes das permissões: estas serão convertidas automaticamente.",
     "import_warning_account_elsewhere": "O endereço {email} não pode receber uma conta aqui: esta conta será ignorada.",
+    "import_warning_types": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "O território {list} já existe aqui com outro tipo. Passará a ter o tipo que tem no arquivo e manterá as suas designações.",
+                "countPlural=*": "{count} territórios já existem aqui com outro tipo. Passarão a ter o tipo que têm no arquivo e manterão as suas designações. Territórios em causa: {list}."
+            }
+        }
+    ],
     "import_warning_zones": [
         {
             "declarations": [

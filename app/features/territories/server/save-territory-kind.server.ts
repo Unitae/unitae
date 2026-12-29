@@ -50,7 +50,7 @@ export class KindTakenError extends ConflictError {
     readonly field: 'name' | 'letter',
     readonly by: TerritoryKindRef,
     readonly letter: string,
-    /** One or two letters nobody has, close to the one refused. */
+    /** One or two letters nobody has, close to the one refused; empty when none is left. */
     readonly suggestion: string,
   ) {
     super(`territory_kind_${field}_taken`)
@@ -143,20 +143,24 @@ export async function updateBuiltInKind(
   const kind = (await listTerritoryKinds(db, congregationId)).find(each => each.key === key)
   if (kind == null) throw new NotFoundError('TerritoryKind')
 
-  if (key === TerritoryKindKey.Phone && input.isActive != null) {
-    const wasActive = await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId)
-    if (input.isActive !== wasActive) {
-      await setSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, String(input.isActive), congregationId)
-      await followPhoneTypeSwitch(db, who)
-      audit({
-        action: AuditAction.TerritorySettingsUpdated,
-        congregationId,
-        actorId: who.actorId,
-        metadata: { phoneActive: input.isActive },
-      })
-    }
+  const switched =
+    key === TerritoryKindKey.Phone &&
+    input.isActive != null &&
+    input.isActive !== (await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId))
+  if (switched) {
+    await setSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, String(input.isActive), congregationId)
+    await followPhoneTypeSwitch(db, who)
   }
   await saveKind(db, who, kind, input, {})
+  // Last: an entry written before a refusal would stay in the log, for a change that never was.
+  if (switched) {
+    audit({
+      action: AuditAction.TerritorySettingsUpdated,
+      congregationId,
+      actorId: who.actorId,
+      metadata: { phoneActive: input.isActive },
+    })
+  }
 }
 
 type OwnColumns = Partial<Pick<TerritoryKind, 'name' | 'letter' | 'isSurveyed' | 'entranceName'>>

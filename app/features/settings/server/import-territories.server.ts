@@ -45,7 +45,12 @@ export async function importTerritories(
           to: kindId,
         })
       }
-      await db.territory.update({ where: { id_congregationId: { id: existing.id, congregationId } }, data })
+      // The entrances of its former type are none of the new one's: those of the archive are linked later.
+      const entrances = existing.kindId === kindId ? {} : { entrances: { set: [] } }
+      await db.territory.update({
+        where: { id_congregationId: { id: existing.id, congregationId } },
+        data: { ...data, ...entrances },
+      })
       idMap.set('territories', record.id, existing.id)
     } else {
       const created = await db.territory.create({ data: { number: record.number, ...data, congregationId } })
@@ -69,6 +74,18 @@ export async function listZonesLost(zip: JsZip, db: TransactionClient, congregat
   }))
   const { leftOut, erased } = await planZoneRestore(db, congregationId, records)
   return { leftOut, erased }
+}
+
+/** The territories here that the import gives another type: the archive has one of the same number. */
+export async function listTypesChanged(zip: JsZip, db: TransactionClient, congregationId: number): Promise<string[]> {
+  const keys = await matchArchivedKinds(zip, db, congregationId)
+  const typeOf = new Map((await readTerritories(zip)).map(({ number, type }) => [number, keys.get(type) ?? type]))
+  const here = await db.territory.findMany({
+    where: { congregationId, number: { in: [...typeOf.keys()] } },
+    select: { number: true, kind: { select: { key: true } } },
+    orderBy: { number: 'asc' },
+  })
+  return here.filter(({ number, kind }) => typeOf.get(number) !== kind.key).map(({ number }) => number)
 }
 
 export async function importTerritoryKindAllowedRoles(

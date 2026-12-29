@@ -3371,6 +3371,7 @@
     "prospection_edit_prospection_add_entrance": "Add an entrance…",
     "prospection_edit_prospection_submit": "Update survey",
     "prospection_edit_prospection_success": "Survey data has been successfully updated",
+    "prospection_entrance_gone": "One of the entrances you added no longer exists in the survey, because its territory type was changed or removed. Nothing was saved: remove it from this page, then save again.",
     "prospection_edit_prospection_error": "Error updating building survey data",
     "prospection_delete_building_title": "Delete the building?",
     "prospection_delete_building_description": "The building at {address} will be deleted, with its survey data. This cannot be undone.",
@@ -6207,6 +6208,7 @@
     "settings_territory_types_saved": "Territory type saved.",
     "settings_territory_types_removed": "Territory type removed.",
     "settings_territory_types_gone": "This territory type no longer exists.",
+    "settings_territory_types_changed": "This type changed while this page was open. Nothing was saved: reload the page, then try again.",
     "settings_territory_types_remove": "Remove this type",
     "settings_territory_types_remove_title": "Remove “{name}”?",
     "settings_territory_types_remove_unused": "You have no territory of this type. Once removed, you will have to create it again if you need it.",
@@ -6705,6 +6707,19 @@
     "import_warning_v1_0": "The archive predates version 1.1: congregation roles, visiting speakers, the congregation map, its boundary and role restrictions will not be imported.",
     "import_warning_permission_rename": "The archive predates the renaming of rights: they will be converted automatically.",
     "import_warning_account_elsewhere": "The address {email} cannot receive an account here: this account will be skipped.",
+    "import_warning_types": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Territory {list} already exists here with another type. It will take the type it has in the archive, and keep its assignments.",
+                "countPlural=*": "{count} territories already exist here with another type. They will take the type they have in the archive, and keep their assignments. Territories concerned: {list}."
+            }
+        }
+    ],
     "import_warning_zones": [
         {
             "declarations": [

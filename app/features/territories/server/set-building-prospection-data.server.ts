@@ -2,9 +2,13 @@ import type { Building } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import type { BuildingProspectionInput } from '~/features/territories/schemas/building-prospection.schema'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
+import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { followZones } from './follow-zones.server'
 import { recalculateEntranceAggregates, recalculateEntranceCentroid } from './update-buildings-in-entrance.server'
+
+/** The survey ticks a type that was removed, or stopped being surveyed, while the page was open. */
+export const SURVEYED_KIND_GONE = 'surveyed_kind_gone'
 
 export async function setBuildingProspectionData(
   db: TransactionClient,
@@ -217,7 +221,10 @@ async function syncCommerceEntrances(
   }
 }
 
-/** Gives the building the entrances of the congregation's types that were ticked, and takes back those unticked. */
+/**
+ * Gives the building the entrances of the congregation's types that were ticked, and takes back those unticked. A type
+ * ticked but no longer surveyed is refused: saving the rest would look as if it had been kept.
+ */
 async function syncOwnEntrances(
   db: TransactionClient,
   buildingId: number,
@@ -233,6 +240,8 @@ async function syncOwnEntrances(
     },
     orderBy: { id: 'asc' },
   })
+  const known = new Set(kinds.map(({ key }) => key))
+  if (ticked.some(key => !known.has(key))) throw new ConflictError(SURVEYED_KIND_GONE)
   for (const kind of kinds) {
     if (!ticked.includes(kind.key)) {
       for (const { id } of kind.entrances) {

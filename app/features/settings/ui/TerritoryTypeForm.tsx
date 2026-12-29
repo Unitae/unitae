@@ -8,6 +8,7 @@ import {
   typeModeLines,
   typeSourceLine,
 } from '~/features/settings/model/territory-type-lines'
+import { NAME_LENGTH } from '~/features/settings/schemas/territory-type.schema'
 import { DurationInput } from '~/features/settings/ui/DurationInput'
 import { SettingsField } from '~/features/settings/ui/SettingsField'
 import { TerritoryKindKey } from '~/features/territories'
@@ -148,7 +149,7 @@ export function TerritoryTypeForm(props: TerritoryTypeFormProps) {
                   id={`${id}-entrance`}
                   name="entrance-name"
                   defaultValue={type.entrance}
-                  maxLength={40}
+                  maxLength={NAME_LENGTH}
                   placeholder={m.settings_territory_types_entrance_placeholder()}
                   {...invalid(`${id}-entrance`, errors['entrance-name'])}
                 />
@@ -261,7 +262,7 @@ function NameAndLetter({ type, isNew, errors }: { type: EditedType; isNew: boole
           name="name"
           defaultValue={type.name}
           required
-          maxLength={40}
+          maxLength={NAME_LENGTH}
           placeholder={m.settings_territory_types_name_placeholder()}
           {...invalid(`${id}-name`, errors.name)}
         />

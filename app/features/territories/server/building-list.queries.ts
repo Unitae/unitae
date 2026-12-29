@@ -1,4 +1,6 @@
 import type { Prisma } from '~/database/generated/client'
+import { buildingFilterKinds } from '~/features/territories/model/building-list'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import {
   BUILDING_VIEWS,
@@ -16,7 +18,7 @@ import {
 import { EntranceKind, type SurveyedKind } from '../model/entrance-kind.type'
 import { TerritoryAccess } from '../model/territory-access.type'
 import { computeFilters } from './building-filters.server'
-import { surveyedKindSelect } from './territory-kinds.queries'
+import { listSurveyedKinds, surveyedKindSelect } from './territory-kinds.queries'
 
 // The database side of `isMissing` / `isNew` / `buildingCheckReasons` in model/building-list.ts. The two must agree:
 // building-list.queries.integration.test.ts checks one building of every kind against both.
@@ -256,7 +258,9 @@ interface SurveyWalkOptions {
  */
 export async function findSurveyWalk(db: TransactionClient, congregationId: number, options: SurveyWalkOptions) {
   if (options.from == null) return null
-  const params = new URLSearchParams(options.from)
+  // As the list read it.
+  const known = buildingFilterKinds(await listSurveyedKinds(db, congregationId))
+  const params = withKnownKinds(new URLSearchParams(options.from), known, 'type')
   const view = parseBuildingView(params)
   if (view !== 'check' && view !== 'new') return null
   const neighbours = await findBuildingNeighbours(db, congregationId, {

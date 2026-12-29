@@ -3,10 +3,12 @@ import { Link, useSearchParams } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import {
   type BuildingView,
+  buildingFilterKinds,
   checkDates,
   parseBuildingSort,
   parseBuildingView,
 } from '~/features/territories/model/building-list'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import { countBuildingViews, listBuildingPage } from '~/features/territories/server/building-list.queries'
 import { getBuildingSyncFacts, getBuildingSyncStatus } from '~/features/territories/server/building-sync.queries'
 import { getZips } from '~/features/territories/server/buildings.server'
@@ -56,7 +58,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
   const canManage = permissions.has(Permission.CanManageBuildings)
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const params = new URL(request.url).searchParams
+    const surveyed = await listSurveyedKinds(db, congregationId)
+    const params = withKnownKinds(new URL(request.url).searchParams, buildingFilterKinds(surveyed), 'type')
     const validity = Number((await getSetting(db, TerritorySettingKey.ProspectionValidity, congregationId)) ?? '0')
     const now = new Date()
     const dates = checkDates(validity, now)
@@ -91,7 +94,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       total: list.total,
       counts,
       zips: zips.map(row => row.zip).sort(),
-      surveyed: await listSurveyedKinds(db, congregationId),
+      surveyed,
       view,
       sort,
       validity,

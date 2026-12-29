@@ -12,7 +12,10 @@ export class NotFoundError extends AppError {
   readonly code = 'NOT_FOUND'
   readonly statusCode = 404
 
-  constructor(entity: string, id?: number) {
+  constructor(
+    readonly entity: string,
+    id?: number,
+  ) {
     super(`${entity} not found${id ? `: ${id}` : ''}`)
   }
 }

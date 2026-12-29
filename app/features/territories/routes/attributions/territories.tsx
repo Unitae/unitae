@@ -8,6 +8,7 @@ import {
   parseAssignableSort,
   sortAssignable,
 } from '~/features/territories/model/assignable-territories'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import { listAssignableTerritories } from '~/features/territories/server/assignable-territories.queries'
 import { getZips } from '~/features/territories/server/buildings.server'
 import { getActiveCampaign } from '~/features/territories/server/campaign.queries'
@@ -47,16 +48,21 @@ export function loader({ request, context }: Route.LoaderArgs) {
   requirePermission(permissions, Permission.CanManageTerritoryAttributions)
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const url = new URL(request.url)
+    const kinds = await listKindRefs(db, congregationId)
+    const params = withKnownKinds(
+      new URL(request.url).searchParams,
+      kinds.map(({ key }) => key),
+      'type',
+    )
     const today = formatLocalDate(new Date())
-    const place = await resolveSearchPlace(url.searchParams.get('search') ?? '')
-    const sort = parseAssignableSort(url.searchParams, place.origin != null)
+    const place = await resolveSearchPlace(params.get('search') ?? '')
+    const sort = parseAssignableSort(params, place.origin != null)
     const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
     const campaign = await getActiveCampaign(db, congregationId)
     const zips = await getZips(db, congregationId)
     const zones = await listZonesInUse(db, congregationId)
     const rows = await listAssignableTerritories(db, congregationId, {
-      where: computeFilters(url.searchParams, { around: territoriesAround(zones, place.origin) }),
+      where: computeFilters(params, { around: territoriesAround(zones, place.origin) }),
       today,
       yearStart: getBeginingDateOfTheocraticYear(),
       campaignMode: campaign != null,
@@ -71,9 +77,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
       proximity: place.origin != null,
       geocodeNotice: place.notice,
       pmrActive: pmrActive ?? false,
-      kinds: await listKindRefs(db, congregationId),
+      kinds,
       zips: zips.map(row => row.zip).sort(),
-      filtered: FILTER_PARAMS.some(param => url.searchParams.has(param)),
+      filtered: FILTER_PARAMS.some(param => params.has(param)),
       // The list of attributions is a right of its own: the way back goes there only for those who may read it.
       canViewAttributions: permissions.has(Permission.CanViewTerritoryAttributions),
     }

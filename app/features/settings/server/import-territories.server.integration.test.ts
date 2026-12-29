@@ -21,7 +21,7 @@ afterAll(() => own?.remove())
 const restore = (zip: JsZip) =>
   withScope(own.congregationId, async tx => {
     const idMap = new EntityIdMap()
-    const kinds = await importTerritoryKinds(zip, tx, idMap, own.congregationId)
+    const kinds = await importTerritoryKinds(zip, tx, idMap, own)
     await importTerritories(zip, tx, idMap, own.congregationId, kinds)
   })
 

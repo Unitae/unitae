@@ -2,6 +2,7 @@ import { MapIcon, Plus, Scissors } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import {
   inTerritoryView,
   parseTerritorySort,
@@ -49,19 +50,24 @@ export function loader({ request, context }: Route.LoaderArgs) {
   const canSplit = permissions.has(Permission.CanPlanTerritorySplits)
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const url = new URL(request.url)
+    const kinds = await listKindRefs(db, congregationId)
+    const params = withKnownKinds(
+      new URL(request.url).searchParams,
+      kinds.map(({ key }) => key),
+      'type',
+    )
     const today = formatLocalDate(new Date())
-    const place = await resolveSearchPlace(url.searchParams.get('search') ?? '')
+    const place = await resolveSearchPlace(params.get('search') ?? '')
     const near = place.origin != null
     const pmrActive = await getBoolSetting(db, TerritorySettingKey.PmrActive, congregationId)
     const campaign = await getActiveCampaign(db, congregationId)
     const zones = await listZonesInUse(db, congregationId)
     const toDraw = await zoneToDrawWhere(db, congregationId)
-    const filters = computeFilters(url.searchParams, {
+    const filters = computeFilters(params, {
       searchHolders: canViewAttributions,
       around: territoriesAround(zones, place.origin),
     })
-    const onlyToDraw = url.searchParams.get('zone') === ZONE_TO_DRAW
+    const onlyToDraw = params.get('zone') === ZONE_TO_DRAW
     const rows = await listTerritoryRows(db, congregationId, {
       where: onlyToDraw && toDraw != null ? { AND: [filters, toDraw] } : filters,
       today,
@@ -70,7 +76,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       zones,
     })
     // « Dernière attribution » reads the attributions: without their right, the list keeps its number order.
-    const asked = parseTerritorySort(url.searchParams, near)
+    const asked = parseTerritorySort(params, near)
     const sort = asked === 'last' && !canViewAttributions ? 'number' : asked
 
     return {
@@ -92,9 +98,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
       proximity: near,
       geocodeNotice: place.notice,
       pmrActive: pmrActive ?? false,
-      filtered: ['search', 'type', 'pmr', 'zone'].some(key => url.searchParams.has(key)),
+      filtered: ['search', 'type', 'pmr', 'zone'].some(key => params.has(key)),
       zonesToDraw: toDraw == null ? 0 : await db.territory.count({ where: { ...toDraw, congregationId } }),
-      kinds: await listKindRefs(db, congregationId),
+      kinds,
       byZone: toDraw != null,
       onlyToDraw,
       households: rows.reduce((sum, row) => sum + row.quantity.homes, 0),

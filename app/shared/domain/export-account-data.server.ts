@@ -189,7 +189,7 @@ export async function exportAccountData(
     permissions: [...new Set(permissions.map(p => p.permission.key))].map(key => ({ key })),
     publisherActivities: activities,
     attributions: attributions.map(a => ({
-      // The type by the name its congregation gave it, else by its key, as every download had it before.
+      // The type by the name its congregation gave it; one without a name goes by its key.
       territory: { number: a.territory.number, type: a.territory.kind.name ?? a.territory.kind.key },
       type: a.type,
       startDate: a.startDate,

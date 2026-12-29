@@ -1,6 +1,6 @@
-import { FormSection } from '@unitae/ui'
+import { Callout, FormSection } from '@unitae/ui'
 import { ArrowRight } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Form } from 'react-router'
 import type { DetailedBuilding } from '~/features/territories/model/detailed-building.type'
 import { EntranceKind, type SurveyedKind, surveyedEntranceName } from '~/features/territories/model/entrance-kind.type'
@@ -36,6 +36,8 @@ interface ProspectionFormProps {
   walk?: SurveyWalk | null
   /** The types of the congregation the survey asks for. */
   surveyed: SurveyedKind[]
+  /** Why the last save was refused, with nothing saved. */
+  refusal?: { message: string } | null
 }
 
 /** The prospection form, with its save bar and the leave-without-saving guard. */
@@ -70,9 +72,15 @@ interface BodyProps extends ProspectionFormProps {
   onCancel: () => void
 }
 
-function ProspectionFormBody({ building, streetBuildings, walk, surveyed, onDirtyChange, onCancel }: BodyProps) {
+function ProspectionFormBody(props: BodyProps) {
+  const { building, streetBuildings, walk, surveyed, refusal, onDirtyChange, onCancel } = props
   const { ref, changes } = useFormChanges(countProspectionChanges)
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
+  // The save bar is at the bottom of a long page, the reason at its top. Each refusal is a new object.
+  const refusalRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (refusal != null) refusalRef.current?.scrollIntoView({ block: 'start' })
+  }, [refusal])
 
   // In id order: the server pairs the posted shops with the stored ones by position.
   const entrances = [...building.entrances].sort((a, b) => a.id - b.id)
@@ -112,6 +120,9 @@ function ProspectionFormBody({ building, streetBuildings, walk, surveyed, onDirt
 
   return (
     <Form method="post" ref={ref} className="flex flex-col pb-24">
+      <div ref={refusalRef} className="scroll-mt-20">
+        {refusal != null && <Callout tone="danger" role="alert" title={refusal.message} />}
+      </div>
       <FormSection
         title={m.building_section_prospection_title()}
         description={m.building_section_prospection_description()}

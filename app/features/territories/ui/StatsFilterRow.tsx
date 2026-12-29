@@ -2,6 +2,7 @@ import { CalendarDays, ChevronDown } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import type { PublisherGroup } from '~/database/generated/client'
 import { AttributionCategory } from '~/features/territories/model/attribution-category'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import { DEFAULT_ATTRIBUTION_KINDS, DEFAULT_TERRITORY_KINDS } from '~/features/territories/model/stats-filter-defaults'
 import {
   kindNameOfOne,
@@ -40,7 +41,8 @@ interface StatsFilterRowProps {
  */
 export function StatsFilterRow({ theocraticYear, groups, kinds, phoneTypeActive = false }: StatsFilterRowProps) {
   const [params, setParams] = useSearchParams()
-  const filters = readStatsFilters(params, theocraticYear)
+  const known = kinds.map(({ key }) => key)
+  const filters = readStatsFilters(withKnownKinds(params, known, 'kind'), theocraticYear)
   const update = (change: (next: URLSearchParams) => void) =>
     setParams(
       prev => {

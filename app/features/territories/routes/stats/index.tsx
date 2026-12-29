@@ -1,5 +1,6 @@
 import { HelpEntryButton } from '~/features/help'
 import { getGroups } from '~/features/publishers/index.server'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import { countActiveWorkingTerritories } from '~/features/territories/server/active-working-territories.server'
 import { aggregateAttributionStatsForWindow } from '~/features/territories/server/aggregate-attribution-stats.server'
 import { countAvailableTerritories } from '~/features/territories/server/available-territories.server'
@@ -66,7 +67,12 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async db => {
     const url = new URL(request.url)
-    const params = url.searchParams
+    const kinds = await listKindRefs(db, congregationId)
+    const params = withKnownKinds(
+      url.searchParams,
+      kinds.map(({ key }) => key),
+      'kind',
+    )
 
     const theocraticYear = getCurrentTheocraticYear()
     const filterParams = parseStatsFilterParams(params, theocraticYear)
@@ -229,7 +235,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       attributionsByGroup,
       theocraticYear,
       groups,
-      kinds: await listKindRefs(db, congregationId),
+      kinds,
     }
   })
 }

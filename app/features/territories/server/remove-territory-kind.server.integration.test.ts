@@ -4,6 +4,7 @@ import { AuditAction, flushPendingAuditWrites } from '~/shared/domain/audit.serv
 import { createOwnKind, HOSTEL, kindIdOf, MARKET } from '~/tests/helpers/territory-kinds'
 import { WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { KindInCampaignError, removeTerritoryKind } from './remove-territory-kind.server'
+import { lockKindsMadeByZone } from './zone-membership.server'
 
 const { Classical } = TerritoryKindKey
 const ACTOR = 7
@@ -170,6 +171,45 @@ describe('removing a type of the congregation', () => {
     expect(left.territories.map(row => row.id)).toEqual([homes.id, market.id])
     expect(left.attributions.map(row => row.id)).toEqual(attributions.map(row => row.id))
     expect(await exists(MARKET.key)).toBe(true)
+  })
+
+  it('leaves the entrances of the congregation’s other types, and the same type of another congregation', async () => {
+    const SCHOOL = { key: 'schools', name: 'Écoles', letter: 'E' }
+    await scoped(tx => createOwnKind(tx, own.congregationId, SCHOOL))
+    const school = await own.territoryOf(SCHOOL.key)
+    const linked = await own.entranceAt(50, 50, { own: SCHOOL.key, territoryIds: [school.id] })
+    const free = await own.entranceAt(500, 50, { own: SCHOOL.key })
+    await own.entranceAt(60, 50, { own: HOSTEL.key })
+    const theirs = await other.territoryOf(HOSTEL.key)
+    const theirEntrance = await other.entranceAt(50, 50, { own: HOSTEL.key, territoryIds: [theirs.id] })
+
+    await remove(HOSTEL.key)
+
+    const left = await scoped(tx =>
+      tx.buildingEntrance.findMany({
+        where: { congregationId: own.congregationId },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      }),
+    )
+    expect(left.map(row => row.id)).toEqual([linked, free])
+    expect(await own.entrancesOf(school.id)).toEqual([linked])
+    expect(await other.entrancesOf(theirs.id)).toEqual([theirEntrance])
+  })
+
+  it('waits for a territory or a survey being saved, then takes what it left', async () => {
+    let removed: Promise<unknown> = Promise.resolve()
+    await scoped(async tx => {
+      await lockKindsMadeByZone(tx, own.congregationId)
+      const kindId = await kindIdOf(tx, own.congregationId, HOSTEL.key)
+      removed = remove(HOSTEL.key)
+      await own.someoneWaits()
+      await tx.territory.create({ data: { number: 'late', kindId, congregationId: own.congregationId } })
+    })
+    await removed
+
+    expect(await exists(HOSTEL.key)).toBe(false)
+    expect(await scoped(tx => tx.territory.count({ where: { congregationId: own.congregationId } }))).toBe(0)
   })
 
   it('refuses a built-in type, and one the congregation does not have', async () => {

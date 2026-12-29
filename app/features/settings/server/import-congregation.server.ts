@@ -213,7 +213,7 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await speakers.importOurSpeakers(zip, db, idMap, congregationId)
       await progress()
 
-      const kinds = await importTerritoryKinds(zip, db, idMap, congregationId)
+      const kinds = await importTerritoryKinds(zip, db, idMap, { congregationId, actorId: userId })
       await progress()
 
       await importTerritories(zip, db, idMap, congregationId, kinds)
