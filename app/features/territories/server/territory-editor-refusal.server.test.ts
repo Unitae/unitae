@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_ZONE_POINTS } from '~/features/territories/model/territory-zone'
-import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
+import * as m from '~/i18n/paraglide/messages'
+import { ConflictError, LockTimeoutError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import { editorRefusal } from './territory-editor-refusal.server'
 import { EntranceTakenError } from './territory-entrances.server'
 import { ZoneOverlapError } from './territory-zone.server'
@@ -90,5 +91,9 @@ describe('editorRefusal', () => {
     expect(editorRefusal(new ConflictError('campaign_overlap'), 'T02')).toBeNull()
     expect(editorRefusal(new NotFoundError('Territory'), 'T02')).toBeNull()
     expect(editorRefusal(new Error('boom'), 'T02')).toBeNull()
+  })
+
+  it('says that another operation is under way when the save could not wait any longer', () => {
+    expect(editorRefusal(new LockTimeoutError(), 'T02')).toEqual({ kind: 'busy', message: m.territory_save_busy() })
   })
 })

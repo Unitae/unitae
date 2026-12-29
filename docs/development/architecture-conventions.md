@@ -124,6 +124,7 @@ Workflows:
 ### Transaction boundaries
 
 - `withScope(congregationId, fn)` opens one Postgres transaction and sets `app.congregation_id` for RLS. All `db.*` calls inside `fn` share that transaction.
+- A page that has a person's work to keep passes `lockTimeoutMs`: past that wait for another transaction (an import), `withScope` undoes everything and throws `LockTimeoutError`, which the page answers as data. Jobs leave it out and wait.
 - Multiple aggregate calls inside one `withScope` block share the transaction. Partial failure rolls back all writes.
 - `audit()` is fire-and-forget and writes outside the caller's transaction — fine when the audit is informational. Use `auditInTransaction(tx, entry)` when the audit must succeed or fail atomically with the mutation (e.g., legally-required deletion records).
 - Aggregates **accept** a transaction client; they do not open their own. The caller (route, workflow, or job handler) owns the transaction boundary via `withScopeFromContext` / `withScope`.

@@ -67,6 +67,7 @@ The export produces a single `.unitae` file that bundles your congregation's dat
 
 - **Passwords are never imported.** All imported users must reset their password via email.
 - **Internal identifiers are reissued.** When data is imported into a fresh congregation, every record gets a new internal identity and Unitae automatically re-stitches the relationships between them.
+- **A territory may be refused while an import runs.** The territory editor, _New territory_, _Create in bulk_ and _Settings › Territories_ then say that another operation is under way after a few seconds: nothing is saved, and the work stays on the page to be saved again a few minutes later.
 - The import is recorded in the audit trail.
 
 ## Permissions

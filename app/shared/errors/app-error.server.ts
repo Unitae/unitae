@@ -34,6 +34,13 @@ export class ConflictError extends AppError {
   readonly statusCode = 409
 }
 
+/** The save waited too long for another one, an import for instance, and nothing was written. See `lockTimeoutMs`. */
+export class LockTimeoutError extends ConflictError {
+  constructor(options?: ErrorOptions) {
+    super('lock_timeout', options)
+  }
+}
+
 export class ForbiddenError extends AppError {
   readonly code = 'FORBIDDEN'
   readonly statusCode = 403

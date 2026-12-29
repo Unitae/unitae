@@ -9132,6 +9132,7 @@
     "email_territory_campaign_returned_body": "A campanha «{campaign}» terminou. Estes territórios, atribuídos para a campanha, foram devolvidos automaticamente: não tem nada a devolver.",
     "territory_zone_refused": "Nada foi guardado. {reason}",
     "territory_zone_overlaps": "A zona sobrepõe-se a {list}. Altere a forma para os separar.",
+    "territory_save_busy": "Está em curso outra operação nos territórios, como uma importação. Nada foi guardado: tente novamente dentro de alguns minutos.",
     "territory_zone_mode_changed": "A definição deste tipo de território acabou de mudar. Recarregue a página para continuar.",
     "territory_zone_missing": "Desenhe primeiro a zona do território.",
     "territory_zone_problem_crosses": "Os limites da zona cruzam-se. Mova um ponto para os separar.",

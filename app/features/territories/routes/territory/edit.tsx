@@ -20,6 +20,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { TERRITORY_SAVE_LOCK_TIMEOUT_MS } from '~/shared/constants/limits'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
@@ -128,12 +129,15 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   let saved: { number: string }
   try {
     // Outside the transaction: a refused save (an entrance taken meanwhile, a number in use) leaves nothing behind.
-    saved = await withScopeFromContext(context, db =>
-      updateTerritory(db, id, congregationId, actorId, {
-        number,
-        notes,
-        ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
-      }),
+    saved = await withScopeFromContext(
+      context,
+      db =>
+        updateTerritory(db, id, congregationId, actorId, {
+          number,
+          notes,
+          ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
+        }),
+      { lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS },
     )
   } catch (error) {
     // Answered as data, not a redirect: the editor keeps its changes and says what to fix.
@@ -146,6 +150,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     if (refusal?.kind === 'zone') {
       return data<EditorActionData>({ formError: refusal.message, overlap: refusal.overlap }, { status: 409 })
     }
+    if (refusal?.kind === 'busy') return data<EditorActionData>({ formError: refusal.message }, { status: 409 })
     return handleAppError(error, session, `/territories/territory/${id}/edit`)
   }
   session.flash('success', m.territory_editor_saved_flash({ number: saved.number }))

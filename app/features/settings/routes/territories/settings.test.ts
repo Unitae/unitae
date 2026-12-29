@@ -33,6 +33,7 @@ vi.mock('~/shared/domain/settings.server', () => ({ getSetting: async () => null
 vi.mock('~/shared/infra/map-tiles.server', () => ({ getMapTiles: () => null }))
 vi.mock('../_toast.server', () => ({ redirectWithToast: () => new Response() }))
 
+const { LockTimeoutError } = await import('~/shared/errors/app-error.server')
 const m = await import('~/i18n/paraglide/messages')
 const { permissionsContext } = await import('~/shared/auth/route-context.server')
 const { NoBaseMapError, updateTerritorySettings } = await import('~/features/settings/server/territory-settings.server')
@@ -80,7 +81,7 @@ describe('the switches for territories made by zone', () => {
   })
 })
 
-describe('how each type is made', () => {
+describe('a save that is refused, and how each type is made', () => {
   const post = (fields: Record<string, string>) => {
     const body = new URLSearchParams({ ...DURATIONS, ...fields })
     return action({ context, request: new Request('http://test/', { method: 'POST', body }) } as never)
@@ -103,6 +104,15 @@ describe('how each type is made', () => {
     expect(answer).toMatchObject({
       init: { status: 409 },
       data: { error: { '': [m.settings_territories_kind_mode_no_map()] } },
+    })
+  })
+
+  it('says on the page that an import is under way, rather than losing what was entered', async () => {
+    vi.mocked(updateTerritorySettings).mockRejectedValueOnce(new LockTimeoutError())
+
+    expect(await post({})).toMatchObject({
+      init: { status: 409 },
+      data: { error: { '': [m.territory_save_busy()] } },
     })
   })
 })

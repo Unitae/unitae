@@ -9,10 +9,20 @@ const contexts = vi.hoisted(() => ({
   congregationContext: Symbol('congregation'),
   currentAccountContext: Symbol('account'),
 }))
+/** The options of each transaction opened. */
+const scopes = vi.hoisted(() => [] as unknown[])
 vi.mock('~/shared/auth/route-context.server', () => ({
   ...contexts,
   requirePermission: () => undefined,
-  withScopeFromContext: (_context: unknown, run: (db: unknown, congregationId: number) => unknown) => run({}, 10),
+  layoutGate: () => () => undefined,
+  withScopeFromContext: (
+    _context: unknown,
+    run: (db: unknown, congregationId: number) => unknown,
+    options?: object,
+  ) => {
+    scopes.push(options)
+    return run({}, 10)
+  },
 }))
 vi.mock('~/shared/domain/limits.server', () => ({
   LimitService: class {
@@ -25,8 +35,12 @@ vi.mock('~/features/territories/server/update-territory.server', () => ({ update
 vi.mock('~/features/territories/server/create-territory.server', () => ({ createTerritory }))
 
 const { ZoneOverlapError } = await import('~/features/territories/server/territory-zone.server')
+const { TERRITORY_SAVE_LOCK_TIMEOUT_MS } = await import('~/shared/constants/limits')
+const { LockTimeoutError } = await import('~/shared/errors/app-error.server')
+const m = await import('~/i18n/paraglide/messages')
 const edit = await import('./edit')
 const create = await import('./new')
+const batch = await import('../split-tool/batch')
 
 const ZONE = [
   { lat: 45, lng: 4 },
@@ -58,6 +72,7 @@ const pages = [
 ]
 
 beforeEach(() => {
+  scopes.length = 0
   updateTerritory.mockReset().mockResolvedValue({ id: 7, number: 'T07' })
   createTerritory.mockReset().mockResolvedValue({ id: 7, number: 'T07' })
 })
@@ -85,5 +100,24 @@ describe.each(pages)('the $page page', ({ service, post, given }) => {
     const answer = (await post(JSON.stringify(ZONE))) as { data: unknown; init: ResponseInit }
     expect(answer.init.status).toBe(409)
     expect(answer.data).toMatchObject({ overlap: true, formError: expect.stringContaining('T09') })
+  })
+})
+
+describe.each([
+  ...pages,
+  {
+    page: 'create in bulk',
+    service: createTerritory,
+    post: () => batch.action({ request: request(), context, params: {} } as never),
+  },
+])('the $page page, while an import runs', ({ service, post }) => {
+  it('does not wait for it, and says why nothing was saved while keeping the work on the page', async () => {
+    service.mockRejectedValue(new LockTimeoutError())
+
+    const answer = (await post()) as { data: unknown; init: ResponseInit }
+
+    expect(scopes[0]).toEqual({ lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS })
+    expect(answer.init.status).toBe(409)
+    expect(answer.data).toEqual({ formError: m.territory_save_busy() })
   })
 })

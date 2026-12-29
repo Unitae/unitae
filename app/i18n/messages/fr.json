@@ -9132,6 +9132,7 @@
     "email_territory_campaign_returned_body": "La campagne « {campaign} » est terminée. Ces territoires, sortis pour elle, ont été rentrés automatiquement : vous n’avez rien à rendre.",
     "territory_zone_refused": "Rien n’a été enregistré. {reason}",
     "territory_zone_overlaps": "La zone empiète sur {list}. Modifiez sa forme pour les séparer.",
+    "territory_save_busy": "Une autre opération, comme un import, est en cours sur les territoires. Rien n’a été enregistré : réessayez dans quelques minutes.",
     "territory_zone_mode_changed": "Le réglage de ce type de territoire vient de changer. Rechargez la page pour continuer.",
     "territory_zone_missing": "Dessinez d’abord la zone du territoire.",
     "territory_zone_problem_crosses": "Les bords de la zone se croisent. Déplacez un point pour les démêler.",
