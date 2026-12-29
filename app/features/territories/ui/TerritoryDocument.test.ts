@@ -186,6 +186,18 @@ describe('TerritoryDocument, for a territory made by zone', () => {
     expect(pages[0].text).toContain('Rue Voltaire')
   })
 
+  it('says that the map is missing when there is no address to print in its place', async () => {
+    // By its words: the PDF hyphenates sentences.
+    const notice = m.territory_zone_no_map_view().split(' ')[1]
+    const [empty] = await render({ entrances: [], zone: { map: null, withList: false } })
+    expect(empty.text).toContain(notice)
+
+    const [listed] = await render({ zone: { map: null, withList: false } })
+    expect(listed.text).not.toContain(notice)
+    const [byEntrance] = await render({ entrances: [] })
+    expect(byEntrance.text).not.toContain(notice)
+  })
+
   it('says nothing of the building survey, which is not for the publisher', async () => {
     const [page] = await render({ zone: { map: MAP, withList: false } })
     const [empty] = await render({ entrances: [], zone: { map: null, withList: false } })
