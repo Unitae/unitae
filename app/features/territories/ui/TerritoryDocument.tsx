@@ -2,11 +2,13 @@ import path from 'node:path'
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import { formatAccessSequence } from '~/features/territories/model/access-format'
 import type { CardOverlay } from '~/features/territories/model/card-overlay'
+import type { PrintMap } from '~/features/territories/model/print-map'
 import { shopKindLabels as getShopKindLabels, type ShopKind } from '~/features/territories/model/shop-kind.type'
 import { buildTerritoryStaticMapUrl } from '~/features/territories/model/static-map-url'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { PrintedZoneMap } from '~/features/territories/ui/PrintedZoneMap'
 import * as m from '~/i18n/paraglide/messages'
 import type { Entrance } from '~/shared/types/entrance'
 import { PdfDemoMark } from '~/shared/ui/pdf-demo-mark'
@@ -14,6 +16,10 @@ import { registerPdfFonts } from '~/shared/ui/pdf-fonts'
 
 const publicDir = path.join(process.cwd(), 'public')
 registerPdfFonts()
+
+const CARD_SIZE = { width: 270, height: 425 }
+/** What the card leaves the map of a zone, between a header of three lines at most and its footer. */
+export const ZONE_MAP_SIZE = { width: 250, height: 325 }
 
 const styles = StyleSheet.create({
   page: {
@@ -93,10 +99,20 @@ const styles = StyleSheet.create({
   },
 })
 
+/** What the card of a territory made by zone prints; its zone is drawn. */
+export interface ZoneCard {
+  /** Null when it could not be drawn: the list takes its place. */
+  map: PrintMap | null
+  /** The congregation wants the list of addresses on a second page. */
+  withList: boolean
+}
+
 interface TerritoryDocumentProps {
   name: string
   type: TerritoryKindKey
   entrances: Entrance[]
+  /** Null for a territory made of a list of entrances, or whose zone is still to draw. */
+  zone?: ZoneCard | null
   googleMapId: string | undefined
   googleMapKey: string | undefined
   overlays?: CardOverlay[]
@@ -112,6 +128,7 @@ export function TerritoryDocument({
   name,
   type = TerritoryKindKey.Classical,
   entrances = [],
+  zone = null,
   googleMapKey,
   googleMapId,
   overlays = [],
@@ -122,21 +139,19 @@ export function TerritoryDocument({
   attributionType = TerritoryAttributionKind.Default,
   attributionCampaign = false,
 }: TerritoryDocumentProps) {
-  let unit = m.territory_doc_unit_entrances()
-  if (type === TerritoryKindKey.Phone) {
-    unit = m.territory_doc_unit_phones()
-  }
-  if (type === TerritoryKindKey.Classical || type === TerritoryKindKey.Univ) {
-    unit = m.territory_doc_unit_homes()
-  }
-
-  let quantity = entrances.length
-  if (type === TerritoryKindKey.Phone) {
-    quantity = entrances.reduce((acc, entrance) => acc + (entrance.phones ?? 0), 0)
-  }
-  if (type === TerritoryKindKey.Classical || type === TerritoryKindKey.Univ) {
-    quantity = entrances.reduce((acc, entrance) => acc + ((entrance.homes ?? 0) || (entrance.phones ?? 0)), 0)
-  }
+  const zoneMap = zone?.map ?? null
+  const showListPage = zone == null || zoneMap == null || (zone.withList && entrances.length > 0)
+  const header = <CardHeader name={name} type={type} entrances={entrances} />
+  const footer = (
+    <View style={styles.footer}>
+      <Text style={styles.alt}>
+        {m.territory_doc_checked_out_by()} {owner ?? '........................'}
+      </Text>
+      <Text style={styles.alt}>
+        {m.territory_doc_return_by()} {restitutionDate?.toLocaleDateString('fr') ?? '..................'}
+      </Text>
+    </View>
+  )
 
   const firstBuilding = entrances[0]?.buildings[0]
   const marker =
@@ -145,40 +160,41 @@ export function TerritoryDocument({
       : null
   const hasPerimeterFallback = perimeter != null && perimeter.length >= 3
   const showMapPage =
-    googleMapKey != null && googleMapKey.length > 0 && (marker != null || overlays.length > 0 || hasPerimeterFallback)
+    zoneMap == null &&
+    googleMapKey != null &&
+    googleMapKey.length > 0 &&
+    (marker != null || overlays.length > 0 || hasPerimeterFallback)
 
   return (
     <Document>
-      <Page size={{ width: 270, height: 425 }} style={styles.page}>
-        <View>
-          <View style={styles.header}>
-            <Text style={styles.title}>{m.territory_doc_title({ name })}</Text>
-            <Text style={styles.alt}>
-              {quantity} {unit}
-            </Text>
-          </View>
-          <TypeInformations type={type} />
-          {entrances.map(entrance => {
-            if (type === TerritoryKindKey.Commerces) {
-              return <CommerceInformations key={entrance.id} entrance={entrance} />
-            }
+      {zoneMap != null && (
+        <Page size={CARD_SIZE} style={styles.page}>
+          <View>{header}</View>
+          <PrintedZoneMap map={zoneMap} />
+          {footer}
+          <DocumentWaterMark type={attributionType} isCampaign={attributionCampaign} />
+          <PdfDemoMark />
+        </Page>
+      )}
+      {showListPage && (
+        <Page size={CARD_SIZE} style={styles.page}>
+          <View>
+            {header}
+            {entrances.map(entrance => {
+              if (type === TerritoryKindKey.Commerces) {
+                return <CommerceInformations key={entrance.id} entrance={entrance} />
+              }
 
-            return <EntranceInformations key={entrance.id} entrance={entrance} canShowPhone={showPhone} />
-          })}
-        </View>
-        <View style={styles.footer}>
-          <Text style={styles.alt}>
-            {m.territory_doc_checked_out_by()} {owner ?? '........................'}
-          </Text>
-          <Text style={styles.alt}>
-            {m.territory_doc_return_by()} {restitutionDate?.toLocaleDateString('fr') ?? '..................'}
-          </Text>
-        </View>
-        <DocumentWaterMark type={attributionType} isCampaign={attributionCampaign} />
-        <PdfDemoMark />
-      </Page>
+              return <EntranceInformations key={entrance.id} entrance={entrance} canShowPhone={showPhone} />
+            })}
+          </View>
+          {footer}
+          <DocumentWaterMark type={attributionType} isCampaign={attributionCampaign} />
+          <PdfDemoMark />
+        </Page>
+      )}
       {showMapPage && googleMapKey != null && (
-        <Page size={{ width: 270, height: 425 }} style={styles.map}>
+        <Page size={CARD_SIZE} style={styles.map}>
           <Image
             src={buildTerritoryStaticMapUrl({
               apiKey: googleMapKey,
@@ -198,6 +214,34 @@ export function TerritoryDocument({
         </Page>
       )}
     </Document>
+  )
+}
+
+interface CardHeaderProps {
+  name: string
+  type: TerritoryKindKey
+  entrances: Entrance[]
+}
+
+const phonesOf = (entrances: Entrance[]) => entrances.reduce((sum, entrance) => sum + (entrance.phones ?? 0), 0)
+/** An entrance without a household count still has its phone numbers to call. */
+const homesOf = (entrances: Entrance[]) =>
+  entrances.reduce((sum, entrance) => sum + ((entrance.homes ?? 0) || (entrance.phones ?? 0)), 0)
+
+function CardHeader({ name, type, entrances }: CardHeaderProps) {
+  let content = `${entrances.length} ${m.territory_doc_unit_entrances()}`
+  if (type === TerritoryKindKey.Phone) content = `${phonesOf(entrances)} ${m.territory_doc_unit_phones()}`
+  if (type === TerritoryKindKey.Classical || type === TerritoryKindKey.Univ) {
+    content = `${homesOf(entrances)} ${m.territory_doc_unit_homes()}`
+  }
+  return (
+    <>
+      <View style={styles.header}>
+        <Text style={styles.title}>{m.territory_doc_title({ name })}</Text>
+        <Text style={styles.alt}>{content}</Text>
+      </View>
+      <TypeInformations type={type} />
+    </>
   )
 }
 

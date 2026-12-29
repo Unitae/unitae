@@ -5,18 +5,13 @@ import { redirect } from 'react-router'
 
 import { groupByStreet, toHolderEntrance } from '~/features/territories/model/holder-territory'
 import { loanStatus } from '~/features/territories/model/loan-status'
-import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { getBaseMap } from '~/features/territories/server/base-map.server'
 import { getUserTerritoryDetail } from '~/features/territories/server/my-territories.server'
 import { readZoneState } from '~/features/territories/server/zones-in-use.queries'
 import { HolderTerritoryFacts, LoanStatus } from '~/features/territories/ui/HolderLoan'
 import { HolderTerritoryBody, type HolderView } from '~/features/territories/ui/HolderTerritoryBody'
-import {
-  territoryExtentLabel,
-  territoryKindLabel,
-  territoryQuantityLabel,
-} from '~/features/territories/ui/my-territory-labels'
+import { territoryKindLabel, territoryQuantityLabel } from '~/features/territories/ui/my-territory-labels'
 import { ZoneMapMissing } from '~/features/territories/ui/TerritoryPageParts'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -61,11 +56,13 @@ export function loader({ params, context }: Route.LoaderArgs) {
     const placed = entrances.some(entrance => entrance.points.length > 0)
     const holderMap = zone != null || (mapTabActive && placed) ? await getBaseMap(db, currentUser.congregationId) : null
 
-    // The congregation may keep only the map for its zones; without a map, the list is all there is.
+    // The congregation may keep only the map for its zones, and an empty zone has no list; without a map, the list is
+    // all there is.
     const listShown =
       zone == null ||
       holderMap == null ||
-      (await getSetting(db, TerritorySettingKey.ZoneListActive, currentUser.congregationId)) !== 'false'
+      (entrances.length > 0 &&
+        (await getSetting(db, TerritorySettingKey.ZoneListActive, currentUser.congregationId)) !== 'false')
 
     return {
       territory: {
@@ -76,7 +73,6 @@ export function loader({ params, context }: Route.LoaderArgs) {
       streets: groupByStreet(entrances, locale),
       totals: {
         entrances: entrances.length,
-        buildings: zone != null ? countSurveyedBuildings(attribution.territory.entrances) : null,
         // An entrance without a household count still has its phone numbers to call.
         homes: entrances.reduce((sum, entrance) => sum + (entrance.homes || entrance.phones), 0),
         phones: entrances.reduce((sum, entrance) => sum + entrance.phones, 0),
@@ -125,7 +121,7 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
                 {[
                   territoryKindLabel(territory.type),
                   territoryQuantityLabel(territory.type, totals),
-                  territoryExtentLabel(totals),
+                  m.territories_content_entrances({ count: totals.entrances }),
                 ].join(' · ')}
               </span>
             )}
@@ -174,10 +170,7 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
         }
       />
 
-      {zone != null && map == null && <ZoneMapMissing />}
-      {!listShown && streets.length === 0 && (
-        <p className="mb-4 text-muted-foreground text-sm">{m.territory_zone_inside_empty()}</p>
-      )}
+      {zone != null && map == null && <ZoneMapMissing withList={streets.length > 0} />}
       <HolderTerritoryBody
         streets={streets}
         territoryType={territory.type}
@@ -186,7 +179,6 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
         view={view}
         onViewChange={setView}
         listShown={listShown}
-        whenEmpty={zone != null ? m.territory_zone_inside_empty() : undefined}
       />
     </div>
   )

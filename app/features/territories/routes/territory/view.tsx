@@ -181,7 +181,7 @@ export default function TerritoryView({ loaderData }: Route.ComponentProps) {
           ) : undefined
         }
       />
-      {zone != null && loaderData.map == null && <ZoneMapMissing />}
+      {zone != null && loaderData.map == null && <ZoneMapMissing withList={loaderData.streets.length > 0} />}
       {loaderData.zoneToDraw && loaderData.canManage && (
         <p className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
           <Status tone="warning" className="whitespace-normal text-foreground">

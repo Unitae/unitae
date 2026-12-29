@@ -7,6 +7,7 @@ const TERRITORY_SETTING_KEYS = [
   TerritorySettingKey.TerritoryTypePhoneActive,
   TerritorySettingKey.MapTabActive,
   TerritorySettingKey.ZoneListActive,
+  TerritorySettingKey.ZoneCardListActive,
   TerritorySettingKey.PmrActive,
   TerritorySettingKey.AttributionDefaultDurationDays,
   TerritorySettingKey.AttributionPhoneDurationDays,

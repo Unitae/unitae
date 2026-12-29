@@ -6147,11 +6147,13 @@
     "settings_territories_attributions_hint": "After this time, an assignment is overdue. A campaign has its own dates.",
     "settings_territories_phone_active_label": "Telephone territories",
     "settings_territories_display_title": "Display",
-    "settings_territories_display_hint": "What the territory pages show.",
+    "settings_territories_display_hint": "What the territory pages and the printed territory cards show.",
     "settings_territories_map_tab_label": "Show the map in My territories for territories based on addresses",
     "settings_territories_map_tab_description": "Publishers see the entrances of their territory on a map. This needs a base map on the instance. A territory based on a zone always shows its map.",
     "settings_territories_zone_list_label": "Show the list of addresses in My territories for territories based on zones",
     "settings_territories_zone_list_description": "Besides the map, publishers can read the list of addresses in their zone. If the map isn’t available, the list is always shown.",
+    "settings_territories_zone_card_list_label": "Print the list of addresses on the territory card for territories based on zones",
+    "settings_territories_zone_card_list_description": "The printed territory card shows the map of the zone. With this option, a second page gives the list of addresses. If the map isn’t available, the list is always printed.",
     "settings_territories_pmr_label": "Accessibility (reduced mobility)",
     "settings_territories_pmr_description": "Show, in the lists and on a house-to-house territory’s page, the entrances accessible to people with reduced mobility.",
     "settings_duration_weeks": [
@@ -9254,5 +9256,6 @@
     "territories_filter_zone_all": "All territories",
     "territories_filter_zone_to_draw": "To draw",
     "territory_zone_draw_it": "Draw its zone",
-    "territory_zone_no_map_view": "The map isn’t available at the moment. These are the buildings in the zone."
+    "territory_zone_no_map_view": "The map isn’t available at the moment.",
+    "territory_zone_no_map_list": "These are the addresses in the zone."
 }

@@ -7,10 +7,10 @@ import { KIND_ROLES_FIELD_PREFIX, territorySettingsSchema } from '~/features/set
 import { loadTerritorySettings } from '~/features/settings/server/load-territory-settings.server'
 import { updateTerritorySettings } from '~/features/settings/server/territory-settings.server'
 import { DurationInput } from '~/features/settings/ui/DurationInput'
-import { MapTilesNotice } from '~/features/settings/ui/MapTilesNotice'
 import { SettingsField } from '~/features/settings/ui/SettingsField'
 import { SettingsForm } from '~/features/settings/ui/SettingsForm'
 import { SettingsHeader } from '~/features/settings/ui/SettingsHeader'
+import { TerritoryDisplaySection } from '~/features/settings/ui/TerritoryDisplaySection'
 import { TerritoryKindSettingsList } from '~/features/settings/ui/TerritoryKindSettingsList'
 import { ZipChips } from '~/features/settings/ui/ZipChips'
 import { TerritoryKindKey } from '~/features/territories'
@@ -30,8 +30,6 @@ import { getMapTiles } from '~/shared/infra/map-tiles.server'
 import { Permission } from '~/shared/types/permission'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 import { Input } from '~/shared/ui/input'
-import { SettingRow } from '~/shared/ui/SettingRow'
-import { Switch } from '~/shared/ui/switch'
 import { redirectWithToast } from '../_toast.server'
 
 import type { Route } from './+types/settings'
@@ -92,6 +90,7 @@ export function loader({ context }: Route.LoaderArgs) {
       phoneTypeActivated: settings[TerritorySettingKey.TerritoryTypePhoneActive] === 'true',
       mapTabActivated: settings[TerritorySettingKey.MapTabActive] === 'true',
       zoneListActivated: settings[TerritorySettingKey.ZoneListActive] !== 'false',
+      zoneCardListActivated: settings[TerritorySettingKey.ZoneCardListActive] === 'true',
       hasMapTiles,
       hasMapArea: mapArea != null,
       pmrActivated: settings[TerritorySettingKey.PmrActive] === 'true',
@@ -104,7 +103,6 @@ export function loader({ context }: Route.LoaderArgs) {
 
 export default function TerritorySettingsPage({ loaderData, actionData }: Route.ComponentProps) {
   const { zips, banoUrl, prospectionValidity, phoneTypeActivated, kinds, roles } = loaderData
-  const { mapTabActivated, zoneListActivated, pmrActivated } = loaderData
   const [form, fields] = useForm({
     lastResult: actionData,
     onValidate({ formData }) {
@@ -219,32 +217,7 @@ export default function TerritorySettingsPage({ loaderData, actionData }: Route.
           <TerritoryKindSettingsList kinds={kinds} roles={roles} phoneTypeActivated={phoneTypeActivated} />
         </FormSection>
 
-        <FormSection title={m.settings_territories_display_title()} description={m.settings_territories_display_hint()}>
-          <div className="col-span-full overflow-hidden rounded-lg border bg-card">
-            <SettingRow
-              htmlFor="map-tab-active"
-              title={m.settings_territories_map_tab_label()}
-              description={m.settings_territories_map_tab_description()}
-            >
-              <Switch id="map-tab-active" name="map-tab-active" defaultChecked={mapTabActivated} />
-            </SettingRow>
-            {!loaderData.hasMapTiles && <MapTilesNotice hasArea={loaderData.hasMapArea} />}
-            <SettingRow
-              htmlFor="zone-list-active"
-              title={m.settings_territories_zone_list_label()}
-              description={m.settings_territories_zone_list_description()}
-            >
-              <Switch id="zone-list-active" name="zone-list-active" defaultChecked={zoneListActivated} />
-            </SettingRow>
-            <SettingRow
-              htmlFor="pmr-active"
-              title={m.settings_territories_pmr_label()}
-              description={m.settings_territories_pmr_description()}
-            >
-              <Switch id="pmr-active" name="pmr-active" defaultChecked={pmrActivated} />
-            </SettingRow>
-          </div>
-        </FormSection>
+        <TerritoryDisplaySection {...loaderData} />
       </SettingsForm>
     </div>
   )
@@ -274,6 +247,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       phoneActive: value['phone-territory-active'],
       mapTabActive: value['map-tab-active'],
       zoneListActive: value['zone-list-active'],
+      zoneCardListActive: value['zone-card-list-active'],
       pmrActive: value['pmr-active'],
       durations: {
         default: value['attribution-default-duration'],

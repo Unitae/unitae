@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Regression: /me/territories must query attributions by the signed-in
 // account's MEMBER id (Attribution.publisherId is a Member FK), not by the
@@ -99,13 +99,11 @@ const entrance = (id: number, latitude: number | null) => ({
   shopKind: '',
   buildings: [
     {
-      id,
       number: String(id),
       street: 'Rue Voltaire',
       zip: '69100',
       latitude,
       longitude: latitude == null ? null : 4.85,
-      prospectionDate: new Date(2026, 1, 1),
     },
   ],
 })
@@ -147,6 +145,23 @@ describe('/me/territories loader', () => {
 
     expect(result.territories).toHaveLength(1)
     expect(result.territories[0].number).toBe('T01')
+  })
+})
+
+describe('/me/territories loader, for the map its pages will need', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('announces it for a territory made by zone, whatever the map setting says', async () => {
+    const mapOn = async () => {
+      const result = await loader({ context, params: {}, request: new Request('http://test/me/territories') } as never)
+      return result.mapOn
+    }
+    vi.stubEnv('UNITAE_MAP_TILES', '/maps/area.pmtiles')
+    expect(await mapOn()).toBe(false)
+
+    stub.byZone = true
+    stub.zone = ZONE
+    expect(await mapOn()).toBe(true)
   })
 })
 
@@ -212,10 +227,11 @@ describe('/me/territories/:territoryId loader', () => {
 
     expect(result.map).toEqual(MAP)
     expect(result.zone).toEqual(ZONE)
-    expect(result.totals.buildings).toBe(0)
+    // Nothing to list: the map has the whole page.
+    expect(result.listShown).toBe(false)
   })
 
-  it('counts the surveyed buildings of a zone, and keeps the list when there is no base map', async () => {
+  it('keeps the list of a zone when there is no base map', async () => {
     stub.byZone = true
     stub.zone = ZONE
     stub.entrances = [entrance(3, 45.76), entrance(5, 45.76)]
@@ -223,7 +239,7 @@ describe('/me/territories/:territoryId loader', () => {
     const result = await loadView()
 
     expect(result.map).toBeNull()
-    expect(result.totals.buildings).toBe(2)
+    expect(result.totals).toEqual({ entrances: 2, homes: 24, phones: 0 })
     expect(result.streets).toHaveLength(1)
   })
 
@@ -263,7 +279,7 @@ describe('/me/territories/:territoryId loader', () => {
     const back = await loadView()
 
     for (const result of [toDraw, back]) {
-      expect(result).toMatchObject({ zone: null, map: null, totals: { buildings: null } })
+      expect(result).toMatchObject({ zone: null, map: null, listShown: true })
     }
   })
 })

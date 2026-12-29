@@ -4,7 +4,6 @@ import { useEffect, useId } from 'react'
 
 import { HelpEntryButton } from '~/features/help'
 import { mainStreets } from '~/features/territories/model/holder-territory'
-import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { getActiveCampaign } from '~/features/territories/server/campaign.queries'
 import { getUserTerritoriesWithDetails } from '~/features/territories/server/my-territories.server'
@@ -64,7 +63,6 @@ export function loader({ context }: Route.LoaderArgs) {
         homes: entrances.reduce((sum, e) => sum + ((e.homes ?? 0) || (e.phones ?? 0)), 0),
         phones: entrances.reduce((sum, e) => sum + (e.phones ?? 0), 0),
         entrances: entrances.length,
-        buildings: zones.has(a.territory.id) ? countSurveyedBuildings(entrances) : null,
         streets: streets.slice(0, NAMED_STREETS),
         moreStreets: Math.max(0, streets.length - NAMED_STREETS),
         startDate: a.startDate,
@@ -81,7 +79,7 @@ export function loader({ context }: Route.LoaderArgs) {
     const mapOn =
       rows.length > 0 &&
       getMapTiles() != null &&
-      (rows.some(row => row.buildings != null) ||
+      (rows.some(row => zones.has(row.territoryId)) ||
         ((await getBoolSetting(db, TerritorySettingKey.MapTabActive, congregationId)) ?? false))
     const bannerCampaign =
       activeCampaign == null

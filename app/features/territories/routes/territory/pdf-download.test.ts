@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Regression: the territory's own holder may download its PDF without the right to see every
 // territory. The guard compared Attribution.publisherId (a Member FK) with the login account's id,
@@ -9,18 +9,32 @@ const MEMBER_ID = 1164
 const OTHER_MEMBER_ID = 2210
 const TERRITORY_ID = 33
 
-const { congregationContext, currentAccountContext, permissionsContext, holder } = vi.hoisted(() => ({
+const { congregationContext, currentAccountContext, permissionsContext, holder, zones } = vi.hoisted(() => ({
   congregationContext: Symbol('congregationContext'),
   currentAccountContext: Symbol('currentAccountContext'),
   permissionsContext: Symbol('permissionsContext'),
   holder: { memberId: 0 },
+  zones: {
+    made: { by: 'entrance' } as unknown,
+    map: null as unknown,
+    list: false,
+    inScope: false,
+    drawnInScope: false,
+  },
 }))
 
 vi.mock('~/shared/auth/route-context.server', () => ({
   congregationContext,
   currentAccountContext,
   permissionsContext,
-  withScopeFromContext: (_context: unknown, fn: (db: unknown) => unknown) => fn({}),
+  withScopeFromContext: async (_context: unknown, fn: (db: unknown) => unknown) => {
+    zones.inScope = true
+    try {
+      return await fn({})
+    } finally {
+      zones.inScope = false
+    }
+  },
 }))
 
 vi.mock('~/features/territories/server/attributions.server', () => ({
@@ -45,11 +59,25 @@ vi.mock('~/features/territories/server/attributions.server', () => ({
 
 vi.mock('~/features/territories/server/card-overlays.server', () => ({ listCardOverlays: () => Promise.resolve([]) }))
 vi.mock('~/features/territories/server/perimeter.server', () => ({ getPerimeterPaths: () => Promise.resolve([]) }))
-vi.mock('~/features/territories/ui/TerritoryDocument', () => ({ TerritoryDocument: () => null }))
-vi.mock('~/shared/domain/settings.server', () => ({ getBoolSetting: () => Promise.resolve(false) }))
+vi.mock('~/features/territories/ui/TerritoryDocument', () => ({
+  TerritoryDocument: () => null,
+  ZONE_MAP_SIZE: { width: 250, height: 325 },
+}))
+vi.mock('~/features/territories/server/zones-in-use.queries', () => ({
+  readZoneState: () => Promise.resolve(zones.made),
+}))
+vi.mock('~/features/territories/server/print-map.server', () => ({
+  drawZoneMap: vi.fn(() => {
+    zones.drawnInScope = zones.inScope
+    return Promise.resolve(zones.map)
+  }),
+}))
+vi.mock('~/shared/domain/settings.server', () => ({
+  getBoolSetting: (_db: unknown, key: string) => Promise.resolve(key === 'zone-card-list-active' && zones.list),
+}))
 vi.mock('~/shared/utils/env.server', () => ({ getOptionalEnv: () => undefined }))
 vi.mock('~/shared/infra/pdf.server', () => ({
-  renderPdfResponse: () => new Response('%PDF', { headers: { 'Content-Type': 'application/pdf' } }),
+  renderPdfResponse: vi.fn(() => new Response('%PDF', { headers: { 'Content-Type': 'application/pdf' } })),
   sanitizeFilename: (value: string) => value,
 }))
 
@@ -64,6 +92,20 @@ const context = {
 }
 
 const { loader } = await import('./pdf-download')
+const { overwriteGetLocale } = await import('~/i18n/paraglide/runtime')
+const { drawZoneMap } = await import('~/features/territories/server/print-map.server')
+const { renderPdfResponse } = await import('~/shared/infra/pdf.server')
+
+const ZONE = [
+  { lat: 45.75, lng: 4.84 },
+  { lat: 45.75, lng: 4.86 },
+  { lat: 45.77, lng: 4.86 },
+]
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  Object.assign(zones, { made: { by: 'entrance' }, map: null, list: false, drawnInScope: false })
+})
 
 const download = () =>
   loader({
@@ -85,5 +127,41 @@ describe('territory PDF download', () => {
     holder.memberId = OTHER_MEMBER_ID
 
     await expect(download()).rejects.toThrow()
+  })
+
+  const printedZone = async () => {
+    holder.memberId = MEMBER_ID
+    await download()
+    const [document] = vi.mocked(renderPdfResponse).mock.calls[0]
+    return (document.props as { zone: unknown }).zone
+  }
+
+  it('prints the map of a drawn zone, with its list when the congregation wants it', async () => {
+    zones.made = { by: 'zone', zone: ZONE }
+    zones.map = { width: 250 }
+    zones.list = true
+    overwriteGetLocale(() => 'pt-PT')
+
+    expect(await printedZone()).toEqual({ map: { width: 250 }, withList: true })
+    expect(drawZoneMap).toHaveBeenCalledWith(ZONE, { width: 250, height: 325 }, 'pt-PT')
+    // Tiles may come from afar: no database connection waits for them.
+    expect(zones.drawnInScope).toBe(false)
+  })
+
+  it('prints no list unless the congregation asks for it, and passes on that the map could not be drawn', async () => {
+    zones.made = { by: 'zone', zone: ZONE }
+
+    expect(await printedZone()).toEqual({ map: null, withList: false })
+  })
+
+  it('keeps the usual card while the zone is still to draw, and for a type made by entrance', async () => {
+    zones.list = true
+    zones.made = { by: 'zone', zone: null }
+    expect(await printedZone()).toBeNull()
+
+    vi.mocked(renderPdfResponse).mockClear()
+    zones.made = { by: 'entrance' }
+    expect(await printedZone()).toBeNull()
+    expect(drawZoneMap).not.toHaveBeenCalled()
   })
 })

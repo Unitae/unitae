@@ -18,7 +18,7 @@ import { getOptionalEnv } from '~/shared/utils/env.server'
 // The map's base tiles: one PMTiles archive (Protomaps), named by `UNITAE_MAP_TILES`: a path on the server, an
 // `s3://bucket/key` read with the instance's storage credentials (a private bucket), or a public http(s) URL. The app
 // serves its tiles itself — the browser never reaches the archive — and keeps the recent ones in memory. Without the
-// variable there is no on-screen map.
+// variable there is no map, on screen nor of a zone on its card.
 
 export interface MapTile {
   /** The vector tile, gzipped. */
@@ -173,7 +173,10 @@ export class FileArchiveSource implements Source {
 
 /** The part of an S3 client the archive needs: ranged GETs. */
 interface RangeClient {
-  send(command: { input: unknown }): Promise<{
+  send(
+    command: { input: unknown },
+    options?: { abortSignal?: AbortSignal },
+  ): Promise<{
     Body?: { transformToByteArray(): Promise<Uint8Array> }
     ETag?: string
   }>
@@ -193,13 +196,14 @@ export class S3ArchiveSource implements Source {
     return `s3://${this.bucket}/${this.key}`
   }
 
-  async getBytes(offset: number, length: number, _signal?: AbortSignal, etag?: string): Promise<RangeResponse> {
+  async getBytes(offset: number, length: number, signal?: AbortSignal, etag?: string): Promise<RangeResponse> {
     const { GetObjectCommand } = await import('@aws-sdk/client-s3')
     this.client ??= this.createClient()
     const range = `bytes=${offset}-${offset + length - 1}`
     try {
       const response = await (await this.client).send(
         new GetObjectCommand({ Bucket: this.bucket, Key: this.key, Range: range, ...(etag ? { IfMatch: etag } : {}) }),
+        { abortSignal: signal },
       )
       const bytes = (await response.Body?.transformToByteArray()) ?? new Uint8Array()
       return {
@@ -257,6 +261,37 @@ class ArchiveIndexCache extends SharedPromiseCache {
   }
 }
 
+/** Longer than any read of a few kilobytes takes. */
+export const READ_LIMIT_MS = 8000
+
+/**
+ * A source whose reads all end. Readers share a read under way, so one the storage never answers would hold every
+ * later map too: past the limit it is cancelled, its connection closed, and the next reader asks again.
+ */
+export class EndingSource implements Source {
+  constructor(readonly inner: Source) {}
+
+  getKey() {
+    return this.inner.getKey()
+  }
+
+  async getBytes(offset: number, length: number, _signal?: AbortSignal, etag?: string): Promise<RangeResponse> {
+    const reading = new AbortController()
+    let timer: NodeJS.Timeout | undefined
+    const tooLate = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Map tiles: the archive did not answer in time')), READ_LIMIT_MS)
+    })
+    try {
+      return await Promise.race([this.inner.getBytes(offset, length, reading.signal, etag), tooLate])
+    } catch (error) {
+      reading.abort()
+      throw error
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+}
+
 /** Exported for the tests. */
 export function openArchive(location: string): TileArchive {
   const s3 = S3_LOCATION.exec(location)
@@ -266,12 +301,12 @@ export function openArchive(location: string): TileArchive {
       : REMOTE.test(location)
         ? new FetchSource(location)
         : new FileArchiveSource(location)
-  return new PMTiles(source, new ArchiveIndexCache())
+  return new PMTiles(new EndingSource(source), new ArchiveIndexCache())
 }
 
 let opened: { location: string; store: TileStore } | null = null
 
-/** The instance's map tiles, or null when it names no archive (no on-screen map then). */
+/** The instance's map tiles, or null when it names no archive (no map then, on screen nor of a zone on its card). */
 export function getMapTiles(): TileStore | null {
   const location = getOptionalEnv('UNITAE_MAP_TILES')?.trim()
   if (location == null || location === '') return null

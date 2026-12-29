@@ -6147,11 +6147,13 @@
     "settings_territories_attributions_hint": "Quando este prazo terminar, a designação fica atrasada. As campanhas têm as suas próprias datas.",
     "settings_territories_phone_active_label": "Territórios por telefone",
     "settings_territories_display_title": "Apresentação",
-    "settings_territories_display_hint": "O que é apresentado nas páginas dos territórios.",
+    "settings_territories_display_hint": "O que é apresentado nas páginas dos territórios e nos cartões de território impressos.",
     "settings_territories_map_tab_label": "Mostrar o mapa em Os meus territórios para os territórios baseados em endereços",
     "settings_territories_map_tab_description": "Os publicadores veem num mapa as entradas do seu território. É necessário que a instância tenha um mapa-base. Um território baseado numa zona mostra sempre o seu mapa.",
     "settings_territories_zone_list_label": "Mostrar a lista de endereços em Os meus territórios para os territórios baseados em zonas",
     "settings_territories_zone_list_description": "Além do mapa, os publicadores podem consultar a lista de endereços da sua zona. Se o mapa não estiver disponível, a lista é sempre apresentada.",
+    "settings_territories_zone_card_list_label": "Imprimir a lista de endereços no cartão de território para os territórios baseados em zonas",
+    "settings_territories_zone_card_list_description": "O cartão de território impresso mostra o mapa da zona. Com esta opção, uma segunda página apresenta a lista de endereços. Se o mapa não estiver disponível, a lista é sempre impressa.",
     "settings_territories_pmr_label": "Acessibilidade (mobilidade reduzida)",
     "settings_territories_pmr_description": "Nas listas e na página de um território de casa em casa, mostrar as entradas acessíveis a pessoas com mobilidade reduzida.",
     "settings_duration_weeks": [
@@ -9254,5 +9256,6 @@
     "territories_filter_zone_all": "Todos os territórios",
     "territories_filter_zone_to_draw": "Por desenhar",
     "territory_zone_draw_it": "Desenhar a sua zona",
-    "territory_zone_no_map_view": "O mapa não está disponível de momento. Estes são os edifícios da zona."
+    "territory_zone_no_map_view": "O mapa não está disponível de momento.",
+    "territory_zone_no_map_list": "Estes são os endereços da zona."
 }

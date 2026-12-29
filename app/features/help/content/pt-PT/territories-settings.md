@@ -30,4 +30,5 @@ Para cada tipo, escolha as funções que o podem receber. Se não escolher nenhu
 
 - **Mostrar o mapa em Os meus territórios para os territórios baseados em endereços**: os publicadores veem num mapa as entradas do seu território. É necessário que a instância tenha um mapa-base. Um território baseado numa zona mostra sempre o seu mapa.
 - **Mostrar a lista de endereços em Os meus territórios para os territórios baseados em zonas**: além do mapa, os publicadores podem consultar a lista de endereços da sua zona. Se o mapa não estiver disponível, a lista é sempre apresentada.
+- **Imprimir a lista de endereços no cartão de território para os territórios baseados em zonas**: o cartão de território impresso mostra o mapa da zona. Com esta opção, uma segunda página apresenta a lista de endereços. Se o mapa não estiver disponível, a lista é sempre impressa.
 - **Acessibilidade (mobilidade reduzida)**: nas listas e na página de um território de casa em casa, identifica as entradas acessíveis a pessoas com mobilidade reduzida.

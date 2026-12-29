@@ -20,6 +20,15 @@ describe('loadTerritorySettings', () => {
     expect(call.where.congregationId).toBe(42)
     expect(call.where.key.in).toContain(TerritorySettingKey.BanoUrl)
     expect(call.where.key.in).toContain(TerritorySettingKey.ProspectionValidity)
+    // A switch whose key isn't read shows its default, and the next save puts that over the congregation's choice.
+    expect(call.where.key.in).toEqual(
+      expect.arrayContaining([
+        TerritorySettingKey.MapTabActive,
+        TerritorySettingKey.ZoneListActive,
+        TerritorySettingKey.ZoneCardListActive,
+        TerritorySettingKey.PmrActive,
+      ]),
+    )
   })
 
   it('returns an empty object when no settings are stored', async () => {

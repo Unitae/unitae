@@ -6147,11 +6147,13 @@
     "settings_territories_attributions_hint": "Après ce délai, une attribution est en retard. Une campagne a ses propres dates.",
     "settings_territories_phone_active_label": "Territoires téléphone",
     "settings_territories_display_title": "Affichage",
-    "settings_territories_display_hint": "Ce que les pages des territoires montrent.",
+    "settings_territories_display_hint": "Ce que montrent les pages des territoires et les cartes de territoire imprimées.",
     "settings_territories_map_tab_label": "Afficher la carte dans Mes territoires pour les territoires basés sur les adresses",
     "settings_territories_map_tab_description": "Le proclamateur voit sur une carte les entrées de son territoire. Il faut un fond de carte sur l’instance. Un territoire basé sur une zone montre toujours sa carte.",
     "settings_territories_zone_list_label": "Afficher la liste des adresses dans Mes territoires pour les territoires basés sur les zones",
     "settings_territories_zone_list_description": "En plus de la carte, le proclamateur peut consulter la liste des adresses de sa zone. Si la carte n’est pas disponible, la liste s’affiche toujours.",
+    "settings_territories_zone_card_list_label": "Imprimer la liste des adresses sur la carte de territoire pour les territoires basés sur les zones",
+    "settings_territories_zone_card_list_description": "La carte de territoire à imprimer montre le plan de la zone. Avec cette option, une seconde page donne la liste des adresses. Si le plan n’est pas disponible, la liste est toujours imprimée.",
     "settings_territories_pmr_label": "Accessibilité (PMR)",
     "settings_territories_pmr_description": "Montrer, dans les listes et sur la page d’un territoire porte-à-porte, les entrées accessibles aux personnes à mobilité réduite.",
     "settings_duration_weeks": [
@@ -9254,5 +9256,6 @@
     "territories_filter_zone_all": "Tous les territoires",
     "territories_filter_zone_to_draw": "À dessiner",
     "territory_zone_draw_it": "Dessiner sa zone",
-    "territory_zone_no_map_view": "La carte n’est pas disponible pour le moment. Voici les bâtiments de la zone."
+    "territory_zone_no_map_view": "La carte n’est pas disponible pour le moment.",
+    "territory_zone_no_map_list": "Voici les adresses de la zone."
 }

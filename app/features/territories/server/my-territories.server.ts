@@ -36,8 +36,8 @@ export async function getUserTerritoriesWithDetails(
               phones: true,
               kind: true,
               shopKind: true,
-              // The first one's street names the territory in the holder's list; those surveyed are counted.
-              buildings: { where: { active: true }, select: { id: true, street: true, prospectionDate: true } },
+              // The first one's street names the territory in the holder's list.
+              buildings: { where: { active: true }, select: { street: true }, take: 1 },
             },
           },
         },
@@ -92,15 +92,7 @@ export async function getUserTerritoryDetail(db: TransactionClient, memberId: nu
               accesses: { orderBy: { position: 'asc' }, select: { type: true } },
               buildings: {
                 where: { active: true },
-                select: {
-                  id: true,
-                  number: true,
-                  street: true,
-                  zip: true,
-                  latitude: true,
-                  longitude: true,
-                  prospectionDate: true,
-                },
+                select: { number: true, street: true, zip: true, latitude: true, longitude: true },
               },
             },
           },
