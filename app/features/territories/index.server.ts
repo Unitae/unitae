@@ -1,6 +1,8 @@
 // Public server-only surface of the territories feature.
 
 export { CampaignRegularEndAction, CampaignRegularStartAction } from './model/campaign-lifecycle.type'
+// Also in index.ts, which the worker can't load: its map components import a script that only runs in a browser.
+export { TerritoryKindKey } from './model/territory-kind.type'
 export { findAttributablePublishers } from './server/attributable-publishers.queries'
 export * as attributionAggregate from './server/attribution.aggregate'
 export { findActiveAttributionsForPublisher } from './server/attributions.server'

@@ -236,6 +236,7 @@ The worker is only needed if you're working on a background job: territory sync,
    - For scoped DB access: use `withScope(congregationId, ...)`
    - For cross-tenant queries: use `unscopedDb` with explicit `where: { congregationId }`
    - For email rendering: wrap in `runInWorkerContext(congregation.locale, congregation.timezone, ...)`
+   - Import nothing that only Vite understands: see [Consumer patterns](architecture-conventions.md#consumer-patterns)
 4. Register worker in `workers/worker.server.ts` with appropriate concurrency
 
 ## Related
