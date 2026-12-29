@@ -7,14 +7,16 @@ export function territorySteps(db: TransactionClient): ExportStep[] {
       name: 'territories',
       export: () =>
         db.territory.findMany({
-          select: { id: true, number: true, type: true, notes: true },
+          select: { id: true, number: true, type: true, notes: true, zone: true },
+          // The import numbers them in this order, and the older of two territories has the side their zones share.
+          orderBy: { id: 'asc' },
         }),
     },
     {
       name: 'territory-kinds',
       export: () =>
         db.territoryKind.findMany({
-          select: { id: true, key: true, name: true, isBuiltIn: true },
+          select: { id: true, key: true, name: true, isBuiltIn: true, mode: true },
         }),
     },
     {

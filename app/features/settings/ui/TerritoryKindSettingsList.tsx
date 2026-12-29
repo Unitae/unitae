@@ -5,11 +5,14 @@ import type { RoleOption } from '~/shared/types/role'
 import { RoleChips } from '~/shared/ui/RoleChips'
 import { Switch } from '~/shared/ui/switch'
 import { cn } from '~/shared/utils/utils'
+import { TerritoryKindMode } from './TerritoryKindMode'
 
 export interface TerritoryKindRow {
   id: number
   key: string
   name: string | null
+  mode: 'Entrance' | 'Zone'
+  zones: { drawn: number; missing: number }
   allowedRoleIds: number[]
 }
 
@@ -17,6 +20,8 @@ interface Props {
   kinds: TerritoryKindRow[]
   roles: RoleOption[]
   phoneTypeActivated: boolean
+  /** Without a base map no zone can be drawn: a kind made by entrance is then offered no other way. */
+  hasMapTiles: boolean
 }
 
 /** Built-in kinds take their label from the catalogue; a custom kind (none yet) carries its own name. */
@@ -38,10 +43,10 @@ function kindLabel(kind: TerritoryKindRow): string {
 }
 
 /**
- * One row per territory kind: the roles a publisher must hold to receive it, and, for the telephone, the only kind
+ * One row per territory kind: how its territories are made, the roles a publisher must hold to receive it, and, for the telephone, the only kind
  * that can be switched off, its switch. A kind switched off keeps its roles for when it comes back.
  */
-export function TerritoryKindSettingsList({ kinds, roles, phoneTypeActivated }: Props) {
+export function TerritoryKindSettingsList({ kinds, roles, phoneTypeActivated, hasMapTiles }: Props) {
   const [phoneOn, setPhoneOn] = useState(phoneTypeActivated)
 
   return (
@@ -65,7 +70,15 @@ export function TerritoryKindSettingsList({ kinds, roles, phoneTypeActivated }: 
                 />
               )}
             </div>
-            <div className={cn(off && 'opacity-60')}>
+            <div className={cn('flex flex-col gap-2.5', off && 'opacity-60')}>
+              {(hasMapTiles || kind.mode === 'Zone') && (
+                <TerritoryKindMode
+                  kindKey={kind.key}
+                  kindLabel={kindLabel(kind)}
+                  saved={kind.mode}
+                  zones={kind.zones}
+                />
+              )}
               <RoleChips
                 roles={roles}
                 selectedIds={kind.allowedRoleIds}
@@ -77,6 +90,9 @@ export function TerritoryKindSettingsList({ kinds, roles, phoneTypeActivated }: 
           </div>
         )
       })}
+      {!hasMapTiles && (
+        <p className="border-t px-4 py-3 text-muted-foreground text-sm">{m.settings_territories_kind_mode_no_map()}</p>
+      )}
     </div>
   )
 }

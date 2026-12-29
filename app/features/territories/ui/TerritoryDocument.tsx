@@ -180,6 +180,7 @@ export function TerritoryDocument({
         <Page size={CARD_SIZE} style={styles.page}>
           <View>
             {header}
+            {zone != null && entrances.length === 0 && <Text style={styles.alt}>{m.territory_zone_no_map_view()}</Text>}
             {entrances.map(entrance => {
               if (type === TerritoryKindKey.Commerces) {
                 return <CommerceInformations key={entrance.id} entrance={entrance} />

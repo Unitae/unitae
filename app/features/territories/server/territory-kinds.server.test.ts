@@ -2,19 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/domain/audit.server', () => ({
   // biome-ignore lint/style/useNamingConvention: mirrors the AuditAction const shape
-  AuditAction: { TerritoryKindAllowedRolesChanged: 'territory_kind.allowed_roles.changed' },
+  AuditAction: {
+    TerritoryKindAllowedRolesChanged: 'territory_kind.allowed_roles.changed',
+    TerritoryKindModeChanged: 'territory_kind.mode.changed',
+  },
   audit: vi.fn(),
 }))
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
-    territoryKind: { upsert: vi.fn(), findFirst: vi.fn() },
+    territoryKind: { upsert: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
     territoryKindAllowedRole: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
     role: { findMany: vi.fn() },
   },
 }))
 
-const { seedBuiltInTerritoryKinds, setKindAllowedRoles } = await import('./territory-kinds.server')
+const { seedBuiltInTerritoryKinds, setKindAllowedRoles, setKindModes } = await import('./territory-kinds.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const { audit } = await import('~/shared/domain/audit.server')
 
@@ -125,5 +128,32 @@ describe('setKindAllowedRoles', () => {
       data: [{ kindId: 9, roleId: 3, congregationId: 4 }],
       skipDuplicates: true,
     })
+  })
+})
+
+describe('setKindModes', () => {
+  const change = { congregationId: 3, actorId: 7, modes: { Classical: 'Zone' } } as const
+
+  it('writes how the type is made and records who changed it, from what to what', async () => {
+    vi.mocked(db.territoryKind.findFirst).mockResolvedValue({ id: 9, mode: 'Entrance' } as never)
+
+    await setKindModes(db, change)
+
+    expect(vi.mocked(db.territoryKind.update).mock.calls[0][0].data).toEqual({ mode: 'Zone' })
+    expect(audit).toHaveBeenCalledExactlyOnceWith({
+      action: 'territory_kind.mode.changed',
+      congregationId: 3,
+      actorId: 7,
+      entityType: 'TerritoryKind',
+      entityId: 9,
+      metadata: { key: 'Classical', mode: { from: 'Entrance', to: 'Zone' } },
+    })
+  })
+
+  it('refuses a type the congregation doesn’t have, rather than losing the choice', async () => {
+    vi.mocked(db.territoryKind.findFirst).mockResolvedValue(null)
+
+    await expect(setKindModes(db, change)).rejects.toThrow()
+    expect(audit).not.toHaveBeenCalled()
   })
 })

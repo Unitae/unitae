@@ -27,5 +27,6 @@ order: 4
 
 - La recherche par rue et le bouton **Filtres** (code postal, accès) limitent les entrées montrées, pour travailler quartier par quartier.
 - Les entrées dont le bâtiment n’a pas de position n’apparaissent pas sur la carte. Le lien **sans position**, à côté du nombre d’entrées libres, les liste pour les ajouter d’ici.
+- **Créer en lot** forme des territoires à partir d’une liste d’entrées. Les types faits par zone n’y sont pas proposés : dessinez-les un par un avec **Nouveau territoire**.
 - **Créer en lot** ne prend que des entrées libres. Pour en prendre à un territoire existant, voyez le découpage à la main.
 - Quand toutes les entrées du type sont sur un territoire, il faut de nouveaux bâtiments : ils s’ajoutent dans la prospection.

@@ -66,7 +66,7 @@ The link is per-user and protected by a long random token. Only people you give 
 
 ### Do I need a Google Maps API key?
 
-No. Maps are optional. Every map on screen — _Mes territoires_, a territory's page, the territory editor, _Créer en lot_ and _Carte de l'assemblée_ — uses a base map your instance serves itself (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), not Google. Without a Google key, territory management works normally: PDF exports have no map page, and searching by address doesn't rank territories by distance. See [Environment Variables](../self-hosting/environment-variables.md).
+No. Maps are optional. Every map on screen — _Mes territoires_, a territory's page, the territory editor, _Créer en lot_ and _Carte de l'assemblée_ — uses a base map your instance serves itself (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), not Google. Without a Google key, territory management works normally: the PDF cards of territories made by entrance have no map page (those made by zone draw theirs from the base map), and searching by address doesn't rank territories by distance. See [Environment Variables](../self-hosting/environment-variables.md).
 
 ### Do I need a Resend API key for emails?
 

@@ -1253,8 +1253,39 @@
     "settings_territories_attribution_commerce_duration_label": "Commerces",
     "settings_territories_attribution_duration_days_unit": "jours",
     "settings_territories_types_title": "Types de territoires",
-    "settings_territories_kinds_hint": "Qui peut recevoir chaque type. Sans rôle choisi, tout proclamateur.",
+    "settings_territories_kinds_hint": "Pour chaque type, choisissez comment ses territoires sont faits et qui peut les recevoir. Par entrées : vous choisissez les adresses une par une. Par zone : vous dessinez une zone sur la carte, et les bâtiments prospectés qui s’y trouvent en font partie automatiquement. Sans rôle choisi, tout proclamateur peut recevoir le territoire.",
     "settings_territories_kind_roles_default": "Tout proclamateur",
+    "settings_territories_kind_mode_label": "Comment sont faits les territoires du type {kind}",
+    "settings_territories_kind_mode_entrance": "Par entrées",
+    "settings_territories_kind_mode_zone": "Par zone",
+    "settings_territories_kind_mode_no_map": "Pour faire un type de territoire par zone, il faut un fond de carte, et cette instance n’en a pas.",
+    "settings_territories_kind_zones_missing": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Un territoire de ce type n’a pas encore de zone. Il garde sa liste d’entrées jusqu’à ce que vous la dessiniez.",
+                "countPlural=*": "{count} territoires de ce type n’ont pas encore de zone. Ils gardent leur liste d’entrées jusqu’à ce que vous la dessiniez."
+            }
+        }
+    ],
+    "settings_territories_kind_zones_back": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Un territoire de ce type a déjà une zone. En enregistrant, sa liste d’entrées sera remplacée par les entrées qui se trouvent dans sa zone.",
+                "countPlural=*": "{count} territoires de ce type ont déjà une zone. En enregistrant, leur liste d’entrées sera remplacée par les entrées qui se trouvent dans leur zone."
+            }
+        }
+    ],
+    "settings_territories_kind_zones_off": "Chaque territoire garde les entrées qu’il a aujourd’hui, et vous pourrez de nouveau les choisir une par une. Les zones dessinées sont conservées, au cas où vous reviendriez à ce choix.",
     "settings_users_meta_title": "Utilisateurs - Réglages - Unitae",
     "settings_users_subtitle": "Les comptes qui se connectent à l’application, et ce que chacun peut y faire.",
     "settings_users_search_placeholder": "Nom ou e-mail…",
@@ -6546,6 +6577,32 @@
     "import_warning_v1_0": "L’archive précède la version 1.1 : les rôles de l’assemblée, les orateurs extérieurs, la carte de l’assemblée, son périmètre et les restrictions par rôle ne seront pas importés.",
     "import_warning_permission_rename": "L’archive précède le renommage des droits : ils seront convertis automatiquement.",
     "import_warning_account_elsewhere": "L’adresse {email} ne peut pas recevoir de compte ici : ce compte sera ignoré.",
+    "import_warning_zones": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "La zone du territoire {list} ne sera pas importée : elle est inutilisable, ou elle empiète sur la zone d’un autre territoire.",
+                "countPlural=*": "Les zones de {count} territoires ne seront pas importées : elles sont inutilisables, ou elles empiètent sur la zone d’un autre territoire. Territoires concernés : {list}."
+            }
+        }
+    ],
+    "import_warning_zones_erased": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "La zone actuelle du territoire {list} sera supprimée : l’archive change le type du territoire, ou donne ce terrain à un autre territoire.",
+                "countPlural=*": "Les zones actuelles de {count} territoires seront supprimées : l’archive change le type de ces territoires, ou donne leur terrain à un autre territoire. Territoires concernés : {list}."
+            }
+        }
+    ],
     "import_warning_preset_eligibility": "Cette archive place l’éligibilité (qui peut assurer une partie) sur le type de partie. Ce réglage n’existe plus et ne sera pas importé : l’éligibilité définie sur chaque partie, elle, est conservée.",
     "import_warning_preset_merge": "Les types « Joyaux spirituels », « Perles spirituelles » et « Discours VCM » sont fusionnés en un seul type « Sujet VCM ». Les parties concernées restent liées, mais un nom ou un message personnalisé enregistré sur ces trois types sera perdu au profit des textes par défaut.",
     "import_warning_legacy_users": "Archive {version} : {rows} en {members} et {accounts}.",
@@ -6615,6 +6672,7 @@
     "audit_log_action_board_section_visibility_changed": "Visibilité d’une section modifiée",
     "audit_log_action_board_section_deleted": "Section du tableau supprimée",
     "audit_log_action_territory_kind_allowed_roles_changed": "Rôles d’un type de territoire modifiés",
+    "audit_log_action_territory_kind_mode_changed": "Façon de faire un type de territoire modifiée",
     "audit_log_action_territory_zone_entrances_changed": "Entrées d’un territoire mises à jour selon les zones",
     "audit_log_action_entrance_reassigned": "Entrée déplacée vers un autre territoire",
     "audit_log_action_building_entrance_sharing_changed": "Entrées partagées d’un bâtiment modifiées",
@@ -7565,9 +7623,9 @@
     "external_speakers_ours_row_changed": "Pas à jour · {date}",
     "my_territories_map_unavailable": "Le fond de carte ne répond pas.",
     "my_territories_map_retry": "Réessayer",
-    "settings_map_tiles_title": "Carte à l’écran",
+    "settings_map_tiles_title": "Fond de carte",
     "settings_map_tiles_missing": "Pas de fond de carte sur cette instance",
-    "settings_map_tiles_missing_description": "Les cartes à l’écran sont masquées. Votre hébergeur peut en ajouter une, découpée sur la zone de l’assemblée : donnez-lui ce fichier.",
+    "settings_map_tiles_missing_description": "Les cartes sont masquées dans l’application, et les cartes de territoire s’impriment sans le plan de leur zone. Votre hébergeur peut ajouter un fond de carte, découpé sur la région de l’assemblée : donnez-lui ce fichier.",
     "settings_map_tiles_download_area": "Télécharger la zone à couvrir",
     "settings_map_tiles_no_area": "Pas encore de zone : placez des bâtiments, ou importez le périmètre de l’assemblée dans Carte de l’assemblée.",
     "settings_map_tiles_docs": "Comment ajouter un fond de carte",

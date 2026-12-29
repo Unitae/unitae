@@ -1,4 +1,4 @@
-import { Prisma } from '~/database/generated/client'
+import { Prisma, type TerritoryKindMode } from '~/database/generated/client'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { type ZonePoint, zoneBounds, zoneContains } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -28,6 +28,36 @@ export async function lockKindsMadeByZone(db: TransactionClient, congregationId:
   const kinds = await listKindsMadeByZone(db, congregationId)
   if (kinds.length > 0) await lockZones(db, congregationId)
   return kinds
+}
+
+/** How each kind's territories are made: by a list of entrances, or by a zone. */
+export type KindModes = Partial<Record<TerritoryKindKey, TerritoryKindMode>>
+
+/**
+ * To call before the first write, instead of `lockKindsMadeByZone`, when modes may change. Returns the wanted modes that
+ * differ from the stored ones: `setKindModes` writes those. The modes are only taken alone when one differs, so that a
+ * save that changes none waits for nobody.
+ */
+export async function lockKindModes(
+  db: TransactionClient,
+  congregationId: number,
+  wanted: KindModes,
+): Promise<KindModes> {
+  if (Object.keys(await changedModes(db, congregationId, wanted)).length === 0) {
+    await lockKindsMadeByZone(db, congregationId)
+    return {}
+  }
+  await db.$executeRaw`SELECT pg_advisory_xact_lock(${ZONE_MODE_LOCK}::int, ${congregationId}::int)`
+  await lockZones(db, congregationId)
+  // Read again: someone else may have changed them while this waited.
+  return changedModes(db, congregationId, wanted)
+}
+
+async function changedModes(db: TransactionClient, congregationId: number, wanted: KindModes): Promise<KindModes> {
+  const byZone = new Set(await listKindsMadeByZone(db, congregationId))
+  return Object.fromEntries(
+    Object.entries(wanted).filter(([kind, mode]) => (mode === 'Zone') !== byZone.has(kind as TerritoryKindKey)),
+  )
 }
 
 /** The kinds made by zone now, for a page to show: what writes goes through `lockKindsMadeByZone`. */

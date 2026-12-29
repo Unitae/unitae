@@ -17,7 +17,7 @@ Os territórios por telefone estão **desativados por predefinição**. Enquanto
 1. Na barra lateral, abra **Definições** e depois **Territórios**.
 2. Em **Tipos de território**, na linha **Telefone**, ative a opção.
 
-   ![A linha “Telefone” nos tipos de território, com a opção ativada](capture:settings-phone-switch)
+   ![A linha “Telefone” nos tipos de território, com o seu interruptor](capture:settings-phone-switch)
 
 3. Escolha as funções que podem receber estes territórios. Se não escolher nenhuma função, qualquer publicador pode recebê-los.
 

@@ -14,6 +14,22 @@ Unitae supports several territory types to match different kinds of field minist
 
 Each territory has a number, a type, and optional notes.
 
+### By entrance or by zone
+
+In **Settings › Territories**, each type is made one of two ways:
+
+- **By entrance** (the default) — A territory is a list of entrances, picked one by one.
+- **By zone** — A territory is a zone drawn on the map. Every entrance inside it that is active, surveyed and fit for the type belongs to it automatically, including those surveyed later; entrances are never added or removed by hand. This needs a base map (see [Maps](../self-hosting/maps.md)).
+
+Everything else works the same for both: assignments, campaigns, statistics and the S-13 count the entrances a territory holds.
+
+- One zone per territory, in one piece. Two zones of the same type cannot overlap; zones of different types can. An entrance on the edge two zones share goes to the older territory.
+- An entrance without coordinates is in no zone.
+- Changing how a type is made deletes nothing. Switched to zones, each territory keeps its entrances until its zone is drawn. Switched back, each territory keeps the entrances it had and its zone is set aside; choosing zones again gives the territories that have one the entrances inside it.
+- A type made by zone is drawn one territory at a time: _Create in bulk_ does not offer it.
+
+These zones are the territories themselves. The coloured zones of the [Congregation map](#congregation-map) are landmarks printed on the cards, and hold no entrance.
+
 ## Personal Territory View
 
 Every authenticated member can view their own assigned territories at `/me/territories` — no special role is required. This is the primary (and often only) territory interaction for regular publishers.
@@ -41,6 +57,8 @@ Clicking a territory opens a detail page with two tabs:
   - _Businesses_: address, shop type label, notes
   - PDF download button for offline use
 - **Map** — The territory's entrances as numbered pins (the numbers of the list) on the base map the instance serves (when it has one and the congregation turned the map on). Pointing at an entrance raises its pins; picking one opens its card on the map. Nothing asks for consent: no third-party service is called. Without a base map the list takes the whole width. See [Maps](../self-hosting/maps.md).
+
+A territory made by zone always opens on the map of its zone. Its list of addresses is there too, unless the congregation turned it off in **Settings › Territories**; when the map isn't available, the list takes its place.
 
 Assignment info (start date, return date with relative time, status, the _Phones_ method pill and the campaign-name pill when applicable) is shown above the tabs.
 
@@ -124,6 +142,12 @@ Red is reserved for "this will be removed", so you always know what is destructi
 - **Grouping** — Zoomed out, nearby entrances become a disc with their count; click it to zoom in. From the street level on, each entrance shows alone.
 - **Outline** — The territory's shape, drawn around its entrances as you add and remove them.
 - Picking an entrance in the column brings the map to it.
+
+### Drawing a zone
+
+For a type made by zone, the editor draws instead of picking: place the corners one by one, and close the zone on its first point or with Enter. Then drag a point to move it, or a small point between two corners to add one. Near a neighbouring zone of the same type, a point goes to its corner or its side, so the two share an edge.
+
+The panel lists what the zone will hold before you save, and the entrances that would leave or change territory. A zone that crosses itself or overlaps another of the same type is refused, naming the territory concerned. A territory that still has a list of entrances from before can start from a shape drawn around them.
 
 ### Pending changes
 
@@ -266,6 +290,8 @@ The split tool helps administrators create new territories from surveyed buildin
 | **Phones**       | Buildings with phone numbers or late-opening access codes  |
 | **Hotels**       | Hotel entrances                                            |
 
+Types [made by zone](#by-entrance-or-by-zone) are not offered.
+
 The _Phones_ category is only visible if phone territories are enabled in settings.
 
 ### Workflow
@@ -287,7 +313,8 @@ Only building entrances that are active, surveyed, fit for the type and not alre
 Unitae displays:
 
 - **Interactive maps** on the personal territory view, a territory's page, the territory editor and the bulk creation tool — on a base map the instance serves itself (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), with no third-party service
-- **Map images** in PDF territory card exports, when a Google Maps API key is configured — overlaid with the congregation's boundary and zones (see [Congregation map](#congregation-map))
+- **The zone's map** on the printed card of a territory made by zone, drawn by the server from the same base map
+- **Map images** in the PDF cards of the other territories, when a Google Maps API key is configured — overlaid with the congregation's boundary and zones (see [Congregation map](#congregation-map))
 
 Maps are optional — all territory features work without them. See [Environment Variables](../self-hosting/environment-variables.md) for configuration.
 
@@ -344,7 +371,7 @@ Statistics follow the **service year** (September to August).
 ## Exports
 
 - **S-13 report** — Standard territory record, as PDF or Excel
-- **Territory cards** — Individual PDF cards per territory (with optional map page)
+- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the list when the congregation chose to print it in **Settings › Territories**; the list replaces the map when the map isn't available
 
 ## Permissions
 

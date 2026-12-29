@@ -27,5 +27,6 @@ order: 4
 
 - A pesquisa por rua e o botão **Filtros** (código postal, acesso) limitam as entradas mostradas, para trabalhar um bairro de cada vez.
 - As entradas cujo edifício não tem localização não aparecem no mapa. A ligação **sem localização**, ao lado do número de entradas disponíveis, lista-as para as adicionar a partir daí.
+- **Criar em lote** forma territórios a partir de uma lista de entradas. Os tipos feitos por zona não são propostos aí: desenhe-os um a um com **Novo território**.
 - **Criar em lote** só usa entradas disponíveis. Para retirar entradas de um território existente, veja a divisão à mão.
 - Quando todas as entradas do tipo estão num território, são precisos novos edifícios: são adicionados no levantamento de edifícios.

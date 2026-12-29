@@ -17,6 +17,10 @@ const roleIdsField = z.preprocess(
 )
 
 export const KIND_ROLES_FIELD_PREFIX = 'kind-roles-'
+export const KIND_MODE_FIELD_PREFIX = 'kind-mode-'
+
+/** Absent when the page offered no choice (no base map): the kind then stays as it is. */
+const modeField = z.enum(['Entrance', 'Zone']).optional()
 
 function isEmptyOrHttpsUrl(value: string): boolean {
   if (value === '') return true
@@ -66,6 +70,11 @@ export const territorySettingsSchema = z.object({
   'kind-roles-Commerces': roleIdsField.default([]),
   'kind-roles-Phone': roleIdsField.default([]),
   'kind-roles-Hotel': roleIdsField.default([]),
+  'kind-mode-Classical': modeField,
+  'kind-mode-Univ': modeField,
+  'kind-mode-Commerces': modeField,
+  'kind-mode-Phone': modeField,
+  'kind-mode-Hotel': modeField,
 })
 
 export type TerritorySettingsInput = z.infer<typeof territorySettingsSchema>

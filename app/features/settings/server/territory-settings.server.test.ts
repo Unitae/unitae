@@ -9,8 +9,10 @@ vi.mock('~/shared/domain/settings.server', () => ({
 }))
 vi.mock('~/features/territories/index.server', () => ({
   setKindAllowedRoles: vi.fn(),
+  setKindModes: vi.fn(),
   followPhoneTypeSwitch: vi.fn(),
-  lockKindsMadeByZone: vi.fn(),
+  followZonesEverywhere: vi.fn(),
+  lockKindModes: vi.fn(async () => ({})),
 }))
 vi.mock('~/shared/domain/audit.server', () => ({
   AuditAction: { TerritorySettingsUpdated: 'territory.settings.updated' },
@@ -18,7 +20,7 @@ vi.mock('~/shared/domain/audit.server', () => ({
 }))
 
 const { setSetting, clearSetting, getBoolSetting } = await import('~/shared/domain/settings.server')
-const { setKindAllowedRoles, followPhoneTypeSwitch, lockKindsMadeByZone } = await import(
+const { setKindAllowedRoles, followPhoneTypeSwitch, lockKindModes } = await import(
   '~/features/territories/index.server'
 )
 const { audit } = await import('~/shared/domain/audit.server')
@@ -37,11 +39,15 @@ const INPUT = {
   pmrActive: true,
   durations: { default: 120, commerce: 180, phone: 60 },
   kindRoles: { Classical: [], Univ: [4], Commerces: [], Phone: [7, 8], Hotel: [] },
+  kindModes: {},
 }
 
 const written = () => Object.fromEntries(vi.mocked(setSetting).mock.calls.map(([, key, value]) => [key, value]))
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(lockKindModes).mockResolvedValue({})
+})
 
 describe('updateTerritorySettings', () => {
   it('writes each setting under its key', async () => {
@@ -77,7 +83,7 @@ describe('updateTerritorySettings', () => {
 
     const writes = vi.mocked(setSetting).mock
     const phone = writes.calls.findIndex(([, key]) => key === TerritorySettingKey.TerritoryTypePhoneActive)
-    const [locked] = vi.mocked(lockKindsMadeByZone).mock.invocationCallOrder
+    const [locked] = vi.mocked(lockKindModes).mock.invocationCallOrder
     const [read] = vi.mocked(getBoolSetting).mock.invocationCallOrder
     const [followed] = vi.mocked(followPhoneTypeSwitch).mock.invocationCallOrder
     expect(locked).toBeLessThan(writes.invocationCallOrder[0])

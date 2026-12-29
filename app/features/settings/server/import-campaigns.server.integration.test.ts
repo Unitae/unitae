@@ -5,7 +5,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { IMPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { at, WEST } from '~/tests/helpers/zone-fixture'
+import { at, EAST, WEST } from '~/tests/helpers/zone-fixture'
 import { ARCHIVE_VERSION } from './data-transfer.type'
 
 // Publishing campaigns through an archive (2.48): exported from one congregation, restored into another by the
@@ -33,9 +33,9 @@ vi.mock('~/features/territories/index.server', async importOriginal => {
   const original = await importOriginal<typeof import('~/features/territories/index.server')>()
   return {
     ...original,
-    lockKindsMadeByZone: (...args: Parameters<typeof original.lockKindsMadeByZone>) => {
+    lockKindModes: (...args: Parameters<typeof original.lockKindModes>) => {
       steps.push('lock')
-      return original.lockKindsMadeByZone(...args)
+      return original.lockKindModes(...args)
     },
   }
 })
@@ -60,6 +60,8 @@ const testDb = new PrismaClient({
 
 const { buildExportSteps } = await import('./export-congregation.server')
 const { runImport } = await import('./import-congregation.server')
+const { validateImport } = await import('./validate-congregation-import.server')
+const m = await import('~/i18n/paraglide/messages')
 const { update: updateAttribution } = await import('~/features/territories/server/attribution.aggregate')
 const { runCampaignLifecycleSweep } = await import('~/features/territories/jobs/handle-campaign-lifecycle-work.server')
 
@@ -568,6 +570,127 @@ describe('buildings brought into a congregation with zones', () => {
       })
       expect(held).toEqual([{ number: '1' }])
       expect(steps).toEqual(['lock', 'write'])
+    })
+  })
+
+  it('restore how each type is made and the zones, which take their entrances', async () => {
+    await inWorld(async ({ tx, targetId, files, restore }) => {
+      await tx.territoryKind.create({ data: { key: 'Classical', congregationId: targetId } })
+      await tx.territoryKind.create({ data: { key: 'Phone', mode: 'Zone', congregationId: targetId } })
+      const { lat: latitude, lng: longitude } = at(50, 50)
+      const position = { latitude, longitude }
+
+      await restore({
+        ...files,
+        territories: files.territories.map(row => (row.number === '2' ? { ...row, zone: [...WEST, WEST[0]] } : row)),
+        'territory-kinds': [{ id: 1, key: 'Classical', name: null, isBuiltIn: true, mode: 'Zone' }],
+        buildings: [
+          {
+            id: 1,
+            number: '1',
+            street: 'Rue A',
+            zip: '69001',
+            active: true,
+            prospectionDate: '2026-05-01',
+            inTerritory: true,
+            inOpenData: false,
+            notes: '',
+            importantNotes: '',
+            ...position,
+          },
+        ],
+        'building-entrances': [
+          { id: 1, kind: 'Residential', shopKind: '', access: TerritoryAccess.Intercom, notes: '' },
+        ],
+        'building-entrance-links': [{ buildingId: 1, entranceId: 1 }],
+        'territory-entrance-links': [],
+      })
+
+      const kinds = await tx.territoryKind.findMany({ where: { congregationId: targetId }, orderBy: { key: 'asc' } })
+      expect(kinds.map(({ key, mode }) => [key, mode])).toEqual([
+        ['Classical', 'Zone'],
+        ['Phone', 'Zone'],
+      ])
+      const drawn = await tx.territory.findFirstOrThrow({
+        where: { congregationId: targetId, number: '2' },
+        include: { entrances: true },
+      })
+      expect(drawn.zone).toEqual([...WEST, WEST[0]])
+      expect(drawn.entrances).toHaveLength(1)
+    })
+  })
+
+  it('move the entrances that were here already, by the zones and the modes of the archive', async () => {
+    await inWorld(async ({ tx, targetId, files, restore }) => {
+      const ring = (zone: typeof WEST) => [...zone, zone[0]]
+      await tx.territoryKind.create({ data: { key: 'Classical', congregationId: targetId } })
+      const own = await tx.territory.create({
+        data: { number: '1', type: 'Classical', zone: ring(WEST), congregationId: targetId },
+      })
+      const entranceAt = async (metres: number) => {
+        const { lat: latitude, lng: longitude } = at(metres, 50)
+        const place = { latitude, longitude, congregationId: targetId }
+        const survey = { active: true, prospectionDate: day('2026-05-01') }
+        const building = await tx.building.create({
+          data: { number: String(metres), street: 'Rue A', zip: '69001', ...survey, ...place },
+        })
+        const links = { buildings: { connect: { id: building.id } }, territories: { connect: { id: own.id } } }
+        const entrance = await tx.buildingEntrance.create({
+          data: { kind: 'Residential', access: TerritoryAccess.Intercom, ...place, ...links },
+        })
+        return entrance.id
+      }
+      const [west, east] = [await entranceAt(50), await entranceAt(150)]
+      const zones: Record<string, typeof WEST> = { 1: ring(EAST), 2: ring(WEST) }
+
+      await restore({
+        ...files,
+        territories: files.territories.map(row => ({ ...row, zone: zones[String(row.number)] ?? null })),
+        'territory-kinds': [{ id: 1, key: 'Classical', name: null, isBuiltIn: true, mode: 'Zone' }],
+      })
+
+      const held = await tx.territory.findMany({
+        where: { congregationId: targetId },
+        orderBy: { number: 'asc' },
+        select: { number: true, entrances: { select: { id: true } } },
+      })
+      expect(held).toEqual([
+        { number: '1', entrances: [{ id: east }] },
+        { number: '2', entrances: [{ id: west }] },
+        { number: '3', entrances: [] },
+      ])
+    })
+  })
+
+  it('are checked before the import, which names the zones that will be left out or erased', async () => {
+    await inWorld(async ({ tx, targetId, files }) => {
+      const zone = [...WEST, WEST[0]]
+      await tx.territory.create({ data: { number: 'Z1', type: 'Classical', zone, congregationId: targetId } })
+      // Territory 3 has a zone here, and the archive makes it another type.
+      await tx.territory.create({
+        data: { number: '3', type: 'Classical', zone: [...EAST, EAST[0]], congregationId: targetId },
+      })
+      const zip = new JsZip()
+      zip.file('manifest.json', JSON.stringify({ version: ARCHIVE_VERSION, entityCounts: {} }))
+      zip.file(
+        'data/territories.ndjson',
+        files.territories
+          .map(row =>
+            JSON.stringify({
+              ...row,
+              type: row.number === '3' ? 'Phone' : row.type,
+              zone: row.number === '2' ? zone : null,
+            }),
+          )
+          .join('\n'),
+      )
+      job.tx = tx
+      job.archive = await zip.generateAsync({ type: 'nodebuffer' })
+
+      const { warnings } = await validateImport('archive', targetId)
+
+      expect(warnings).toContain(m.import_warning_zones({ count: 1, list: '2' }))
+      expect(warnings).toContain(m.import_warning_zones_erased({ count: 1, list: '3' }))
     })
   })
 })

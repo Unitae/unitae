@@ -20,4 +20,6 @@ O levantamento de edifícios apresenta os edifícios dos territórios, um por li
 
    ![Os botões “Sincronizar…” e “Novo edifício”, no início da página Levantamento de edifícios](capture:prospection-actions)
 
+Um edifício analisado junta-se automaticamente ao território cuja zona o rodeia, nos tipos de território feitos por zona. Precisa de ter uma localização no mapa: o filtro **Localização** encontra os edifícios que não a têm.
+
 Para consultar o levantamento, precisa da permissão para ver edifícios e listas de levantamentos. Para adicionar um edifício ou iniciar uma sincronização, precisa da permissão para gerir edifícios. O artigo sobre a origem dos endereços explica como a definir.

@@ -16,7 +16,10 @@ vi.mock('~/shared/auth/route-context.server', () => {
 vi.mock('~/features/settings/server/load-territory-settings.server', () => ({
   loadTerritorySettings: async () => stored.settings,
 }))
-vi.mock('~/features/settings/server/territory-settings.server', () => ({ updateTerritorySettings: vi.fn() }))
+vi.mock('~/features/settings/server/territory-settings.server', () => ({
+  updateTerritorySettings: vi.fn(),
+  NoBaseMapError: class extends Error {},
+}))
 vi.mock('~/features/territories/index.server', () => ({
   banoUrlWriteError: () => null,
   getAllowedZips: async () => [],
@@ -30,8 +33,9 @@ vi.mock('~/shared/domain/settings.server', () => ({ getSetting: async () => null
 vi.mock('~/shared/infra/map-tiles.server', () => ({ getMapTiles: () => null }))
 vi.mock('../_toast.server', () => ({ redirectWithToast: () => new Response() }))
 
+const m = await import('~/i18n/paraglide/messages')
 const { permissionsContext } = await import('~/shared/auth/route-context.server')
-const { updateTerritorySettings } = await import('~/features/settings/server/territory-settings.server')
+const { NoBaseMapError, updateTerritorySettings } = await import('~/features/settings/server/territory-settings.server')
 const { action, loader } = await import('./settings')
 
 const context = {
@@ -73,5 +77,32 @@ describe('the switches for territories made by zone', () => {
     await action({ context, request: new Request('http://test/', { method: 'POST', body }) } as never)
 
     expect(vi.mocked(updateTerritorySettings).mock.calls[0][3]).toMatchObject(expected)
+  })
+})
+
+describe('how each type is made', () => {
+  const post = (fields: Record<string, string>) => {
+    const body = new URLSearchParams({ ...DURATIONS, ...fields })
+    return action({ context, request: new Request('http://test/', { method: 'POST', body }) } as never)
+  }
+
+  it('passes on what the page sends, and nothing for a type it says nothing of', async () => {
+    await post({ 'kind-mode-Classical': 'Zone', 'kind-mode-Hotel': 'Entrance' })
+
+    expect(vi.mocked(updateTerritorySettings).mock.calls[0][3].kindModes).toEqual({
+      Classical: 'Zone',
+      Hotel: 'Entrance',
+    })
+  })
+
+  it('answers on the page when there is no base map to draw on', async () => {
+    vi.mocked(updateTerritorySettings).mockRejectedValueOnce(new NoBaseMapError())
+
+    const answer = await post({ 'kind-mode-Classical': 'Zone' })
+
+    expect(answer).toMatchObject({
+      init: { status: 409 },
+      data: { error: { '': [m.settings_territories_kind_mode_no_map()] } },
+    })
   })
 })
