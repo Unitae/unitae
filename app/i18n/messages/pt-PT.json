@@ -6590,6 +6590,19 @@
             }
         }
     ],
+    "import_warning_zones_erased": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "A zona atual do território {list} será eliminada: o arquivo altera o tipo do território, ou atribui esse terreno a outro território.",
+                "countPlural=*": "As zonas atuais de {count} territórios serão eliminadas: o arquivo altera o tipo desses territórios, ou atribui o seu terreno a outro território. Territórios em causa: {list}."
+            }
+        }
+    ],
     "import_warning_preset_eligibility": "Este arquivo guarda a elegibilidade (quem pode apresentar uma parte) no tipo de parte. Essa definição já não existe e não será importada: será mantida a elegibilidade definida em cada parte.",
     "import_warning_preset_merge": "Os tipos “Pérolas espirituais”, “Procurar pérolas espirituais” e “Discurso da reunião de semana” são reunidos num único tipo “Discurso da reunião de semana”. As partes mantêm-se associadas, mas os nomes ou mensagens personalizados desses três tipos são substituídos pelos textos predefinidos.",
     "import_warning_legacy_users": "Arquivo {version}: {rows} em {members} e {accounts}.",

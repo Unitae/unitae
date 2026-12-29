@@ -5,7 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { EAST, WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { EntityIdMap } from './data-transfer.type'
 import { territorySteps } from './export-congregation-territories.server'
-import { importTerritories, listZonesLeftOut, readArchivedModes } from './import-territories.server'
+import { importTerritories, listZonesLost, readArchivedModes } from './import-territories.server'
 import { writeNdjsonFile } from './ndjson-archive'
 
 let own: Awaited<ReturnType<typeof zoneFixture>>
@@ -81,11 +81,11 @@ describe('an archive with zones', () => {
     await withScope(own.congregationId, tx =>
       tx.territory.update({ where: { id: territory.id }, data: { number: 'renamed' } }),
     )
-    const leftOut = () => withScope(own.congregationId, tx => listZonesLeftOut(zip, tx, own.congregationId))
+    const lost = () => withScope(own.congregationId, tx => listZonesLost(zip, tx, own.congregationId))
 
-    expect(await leftOut()).toEqual([])
+    expect(await lost()).toEqual({ leftOut: [], erased: [] })
     await own.save(territory.id, WEST)
-    expect(await leftOut()).toEqual([territory.number])
+    expect(await lost()).toEqual({ leftOut: [territory.number], erased: [] })
   })
 
   it('says nothing of the modes when it was made before they existed, nor of a type or mode it can’t know', async () => {

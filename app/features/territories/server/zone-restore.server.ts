@@ -16,6 +16,8 @@ export interface ZoneRestorePlan {
   zones: ReadonlyMap<string, ZonePoint[] | null>
   /** The territories whose archived zone can't be used: broken, or over the zone of another. */
   leftOut: string[]
+  /** The territories that lose the zone they have here: the archive changes their type, or gives its ground to another. */
+  erased: string[]
 }
 
 const ringSchema = z.array(z.object({ lat: z.number(), lng: z.number() }))
@@ -28,7 +30,7 @@ function usableRing(value: unknown): ZonePoint[] | null {
 /**
  * Which zone each territory of an archive ends up with, so that no two zones of a type overlap, as when they are drawn.
  * The archive's zone replaces the one here. A territory whose archived zone can't be used, or that has none in the
- * archive, keeps its own if it stays of the same type: restoring never erases a drawing for nothing.
+ * archive, keeps its own if it stays of the same type and no zone of the archive covers its ground.
  */
 export async function planZoneRestore(
   db: TransactionClient,
@@ -38,6 +40,7 @@ export async function planZoneRestore(
   const archived = new Map(records.map(record => [record.number, record]))
   const zones = new Map<string, ZonePoint[] | null>()
   const leftOut: string[] = []
+  const drawnHere: string[] = []
   for (const type of Object.values(TerritoryKindKey)) {
     const here = await listDrawnTerritories(db, congregationId, type)
     const plan = planType(
@@ -47,8 +50,9 @@ export async function planZoneRestore(
     )
     for (const [number, zone] of plan.zones) zones.set(number, zone)
     leftOut.push(...plan.leftOut)
+    drawnHere.push(...here.map(({ number }) => number))
   }
-  return { zones, leftOut }
+  return { zones, leftOut, erased: drawnHere.filter(number => archived.has(number) && zones.get(number) == null) }
 }
 
 /** The plan for one type: `untouched` are the zones of the territories the archive doesn't have, `own` all those here. */
@@ -56,7 +60,7 @@ function planType(
   records: ArchivedTerritory[],
   untouched: ZonePoint[][],
   own: ReadonlyMap<string, ZonePoint[]>,
-): ZoneRestorePlan {
+): Pick<ZoneRestorePlan, 'zones' | 'leftOut'> {
   const zones = new Map<string, ZonePoint[] | null>()
   const leftOut: string[] = []
   const brought: ZonePoint[][] = []

@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('~/shared/domain/audit.server', () => ({
   // biome-ignore lint/style/useNamingConvention: mirrors the AuditAction const shape
   AuditAction: {
-    // biome-ignore lint/style/useNamingConvention: mirrors the AuditAction const shape
     TerritoryKindAllowedRolesChanged: 'territory_kind.allowed_roles.changed',
-    // biome-ignore lint/style/useNamingConvention: mirrors the AuditAction const shape
     TerritoryKindModeChanged: 'territory_kind.mode.changed',
   },
   audit: vi.fn(),
@@ -134,7 +132,6 @@ describe('setKindAllowedRoles', () => {
 })
 
 describe('setKindModes', () => {
-  // biome-ignore lint/style/useNamingConvention: territory kind keys
   const change = { congregationId: 3, actorId: 7, modes: { Classical: 'Zone' } } as const
 
   it('writes how the type is made and records who changed it, from what to what', async () => {

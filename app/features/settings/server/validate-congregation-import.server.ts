@@ -4,7 +4,7 @@ import { unscopedDb, withScope } from '~/shared/infra/db.server'
 import { getFileBuffer } from '~/shared/infra/file-storage.server'
 import { legacyPresetWarnings } from '../archive-warnings'
 import { type ImportConflict, type ImportSummary, SUPPORTED_ARCHIVE_VERSIONS } from './data-transfer.type'
-import { listZonesLeftOut } from './import-territories.server'
+import { listZonesLost } from './import-territories.server'
 import { migrateLegacyUsersNdjson } from './migrate-legacy-users-ndjson.server'
 import { loadArchive, readManifest, readNdjsonFile } from './ndjson-archive'
 
@@ -60,8 +60,11 @@ export async function validateImport(storageKey: string, congregationId: number)
   await collectUserAccountConflicts(zip, congregationId, conflicts, warnings)
   await collectScopedConflicts(zip, congregationId, conflicts)
 
-  const leftOut = await withScope(congregationId, db => listZonesLeftOut(zip, db, congregationId))
+  const { leftOut, erased } = await withScope(congregationId, db => listZonesLost(zip, db, congregationId))
   if (leftOut.length > 0) warnings.push(m.import_warning_zones({ count: leftOut.length, list: leftOut.join(', ') }))
+  if (erased.length > 0) {
+    warnings.push(m.import_warning_zones_erased({ count: erased.length, list: erased.join(', ') }))
+  }
 
   return { entityCounts: manifest.entityCounts, conflicts, warnings }
 }

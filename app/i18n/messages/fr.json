@@ -6590,6 +6590,19 @@
             }
         }
     ],
+    "import_warning_zones_erased": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "La zone actuelle du territoire {list} sera supprimée : l’archive change le type du territoire, ou donne ce terrain à un autre territoire.",
+                "countPlural=*": "Les zones actuelles de {count} territoires seront supprimées : l’archive change le type de ces territoires, ou donne leur terrain à un autre territoire. Territoires concernés : {list}."
+            }
+        }
+    ],
     "import_warning_preset_eligibility": "Cette archive place l’éligibilité (qui peut assurer une partie) sur le type de partie. Ce réglage n’existe plus et ne sera pas importé : l’éligibilité définie sur chaque partie, elle, est conservée.",
     "import_warning_preset_merge": "Les types « Joyaux spirituels », « Perles spirituelles » et « Discours VCM » sont fusionnés en un seul type « Sujet VCM ». Les parties concernées restent liées, mais un nom ou un message personnalisé enregistré sur ces trois types sera perdu au profit des textes par défaut.",
     "import_warning_legacy_users": "Archive {version} : {rows} en {members} et {accounts}.",

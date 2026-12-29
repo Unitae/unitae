@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import type { KindModes } from '~/features/territories/server/zone-membership.server'
@@ -76,12 +77,16 @@ describe('making a type of territory by zone', () => {
   it('only moves the entrances of the type switched', async () => {
     const shops = await own.territoryOf(Commerces)
     await own.save(shops.id, WEST)
-    const homes = await own.entranceAt(50, 50)
+    // Outside the zone, as nothing but a direct write leaves it: a pass over shops would take it out.
+    const stray = await own.entranceAt(500, 50, { kind: EntranceKind.Commerce, territoryIds: [shops.id] })
+    await own.setMode(Classical, 'Zone')
+    const homes = await own.territoryOf()
+    await own.save(homes.id, EAST)
+    await own.setMode(Classical, 'Entrance')
 
     await saveModes({ [Classical]: 'Zone' })
 
-    expect(await own.entrancesOf(shops.id)).toEqual([])
-    expect(await withScope(own.congregationId, tx => tx.buildingEntrance.count({ where: { id: homes } }))).toBe(1)
+    expect(await own.entrancesOf(shops.id)).toEqual([stray])
   })
 
   it('places the entrances by the telephone setting saved with it', async () => {

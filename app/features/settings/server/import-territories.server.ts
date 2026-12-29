@@ -47,9 +47,10 @@ function readTerritories(zip: JsZip) {
   return readNdjsonFile<{ id: number; number: string; type: string; notes: string; zone?: unknown }>(zip, 'territories')
 }
 
-/** The territories whose zone the import will leave out, by number, to say so before it starts. */
-export async function listZonesLeftOut(zip: JsZip, db: TransactionClient, congregationId: number): Promise<string[]> {
-  return (await planZoneRestore(db, congregationId, await readTerritories(zip))).leftOut
+/** The territories whose zone the import will leave out or erase, by number, to say so before it starts. */
+export async function listZonesLost(zip: JsZip, db: TransactionClient, congregationId: number) {
+  const { leftOut, erased } = await planZoneRestore(db, congregationId, await readTerritories(zip))
+  return { leftOut, erased }
 }
 
 /** How the archive's territory types are made (from archive 2.51 on); a type it says nothing of stays as it is. */

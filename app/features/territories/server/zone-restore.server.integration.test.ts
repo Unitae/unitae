@@ -23,14 +23,17 @@ async function drawn(zone: typeof WEST, type: TerritoryKindKey = Classical) {
 }
 const archived = (number: string, zone?: unknown, type: TerritoryKindKey = Classical) => ({ number, type, zone })
 async function plan(...records: ArchivedTerritory[]) {
-  const { zones, leftOut } = await withScope(own.congregationId, tx => planZoneRestore(tx, own.congregationId, records))
-  return { zones: Object.fromEntries(zones), leftOut }
+  const { zones, leftOut, erased } = await withScope(own.congregationId, tx =>
+    planZoneRestore(tx, own.congregationId, records),
+  )
+  return { zones: Object.fromEntries(zones), leftOut, erased }
 }
 
 it('restores the zones of an archive, side by side', async () => {
   expect(await plan(archived('A', closed(WEST)), archived('B', closed(EAST)))).toEqual({
     zones: { A: closed(WEST), B: closed(EAST) },
     leftOut: [],
+    erased: [],
   })
 })
 
@@ -40,6 +43,7 @@ it('replaces the zone here, even when two territories exchanged theirs', async (
   expect(await plan(archived(one, EAST), archived(two, WEST))).toEqual({
     zones: { [one]: closed(EAST), [two]: closed(WEST) },
     leftOut: [],
+    erased: [],
   })
 })
 
@@ -48,7 +52,7 @@ it.each([
   ['a territory that had none', null],
 ])('keeps the zone here for %s', async (_, zone) => {
   const number = await drawn(WEST)
-  expect(await plan(archived(number, zone))).toEqual({ zones: { [number]: closed(WEST) }, leftOut: [] })
+  expect(await plan(archived(number, zone))).toEqual({ zones: { [number]: closed(WEST) }, leftOut: [], erased: [] })
 })
 
 it('leaves out a zone over that of a territory the archive doesn’t have, and keeps the one here', async () => {
@@ -58,14 +62,16 @@ it('leaves out a zone over that of a territory the archive doesn’t have, and k
   expect(await plan(archived(number, MIDDLE), archived('new', MIDDLE))).toEqual({
     zones: { [number]: closed(WEST), new: null },
     leftOut: [number, 'new'],
+    erased: [],
   })
 })
 
 it('drops a zone here whose ground the archive gives to another territory', async () => {
   const number = await drawn(WEST)
-  expect((await plan(archived(number, null), archived('new', MIDDLE))).zones).toEqual({
-    [number]: null,
-    new: closed(MIDDLE),
+  expect(await plan(archived(number, null), archived('new', MIDDLE))).toEqual({
+    zones: { [number]: null, new: closed(MIDDLE) },
+    leftOut: [],
+    erased: [number],
   })
 })
 
@@ -76,6 +82,7 @@ it('compares zones of one type only, and drops the zone of a territory that chan
   expect(await plan(archived('new', WEST), archived(moved, undefined, Phone))).toEqual({
     zones: { new: closed(WEST), [moved]: null },
     leftOut: [],
+    erased: [moved],
   })
 })
 

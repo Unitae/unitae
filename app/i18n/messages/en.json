@@ -6590,6 +6590,19 @@
             }
         }
     ],
+    "import_warning_zones_erased": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "The current zone of territory {list} will be deleted: the archive changes the kind of the territory, or gives this ground to another territory.",
+                "countPlural=*": "The current zones of {count} territories will be deleted: the archive changes the kind of these territories, or gives their ground to another territory. Territories concerned: {list}."
+            }
+        }
+    ],
     "import_warning_preset_eligibility": "This archive stores eligibility (who can do a part) on the part type. That setting no longer exists and will not be imported: the eligibility set on each part is kept.",
     "import_warning_preset_merge": "The “Spiritual gems”, “Digging for spiritual gems” and “Midweek talk” types are merged into one “Midweek talk” type. The parts concerned stay linked, but a custom name or message saved on those three types is replaced by the default texts.",
     "import_warning_legacy_users": "Archive {version}: {rows} into {members} and {accounts}.",
