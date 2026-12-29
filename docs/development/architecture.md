@@ -253,7 +253,20 @@ When the Google key is not set, the PDF map page is skipped and proximity search
     An answer is kept with the zone it is about, and the page claims nothing about a zone it has no answer for.
   - The form posts `zone`: the corners, or `unchanged`. The presence of the field says which editor posted;
     `lockGroundMode` refuses it when the type changed its mode since.
-- **By entrance or by zone** — `TerritoryKind.mode`, chosen in *Settings › Territories*. Whatever the mode, a territory
+- **Territory types** — `TerritoryKind`, one row per type and congregation, managed in *Settings › Territory types*.
+  - A `Territory` points at its type (`kindId`), and so does a `BuildingEntrance` surveyed for a custom type
+    (`territoryKindId`, null for homes and businesses). There is no separate table for the entrances' names: a type has
+    at most one entrance, so `isSurveyed` and `entranceName` sit on the type.
+  - Code never asks which custom type it has. It asks what the type does: which entrances it takes, what it counts,
+    whether it is built in. Only `Classical`, `Phone` and `Commerces` are known by their key.
+  - A null `name` is a name from the message catalogue: the built-in types, and the hotels and universities every
+    congregation had before types could be created, until someone renames them.
+  - Removing a type deletes its attributions, territories and entrances in one transaction, in that order, and writes
+    one audit entry with the counts. It is the only path that deletes an attributed territory: `deleteTerritory`
+    still refuses one.
+  - The survey saves only the entrances its form showed. An entrance missing from the posted form because its type is
+    unknown to the form is left alone, never deleted.
+- **By entrance or by zone** — `TerritoryKind.mode`, chosen in *Settings › Territory types*. Whatever the mode, a territory
   holds its entrances through the same relation, so nothing downstream asks how it was made.
   - `zone-membership.server.ts` places entrances. A write that can move one (survey, building, import, sync) first takes
     `lockKindsMadeByZone`: a shared lock on the modes, then an exclusive one on the zones when a type is by zone.

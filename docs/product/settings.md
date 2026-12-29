@@ -52,17 +52,22 @@ Permission required: _Can create, edit and delete events_ to edit; _Can create a
 How the territory module behaves:
 
 - **Allowed postal codes** for the open-data sync (which addresses get imported).
-- **Durations**: how long an assignment lasts by default, for the commerce and phone kinds, and how long a building survey stays valid.
-- **Territory kinds**: whether the territories of each kind are made by entrance or by zone (see [Territories](territories.md#by-entrance-or-by-zone)), and which roles may take each kind.
+- **Building survey validity**: how long a survey stays valid.
 - **Phone territories** toggle: show or hide the _Phones_ kind.
 
-Permission required: _Can configure territory kinds and card overlays_.
+Permission required: _Can configure territory types and card overlays_.
+
+## Territory types
+
+The list of the congregation's territory types, each opening beside the list (or on its own page on a phone): the three built-in ones, then those the congregation created. A type holds its name and letter, whether its territories are made by entrance or by zone, its entrance in the building survey, how long an assignment lasts, and the roles that may receive it. The _Phones_ type has a switch; a custom type can be removed, with everything that belongs to it. See [Territories › Custom types](territories.md#custom-types).
+
+Permission required: _Can configure territory types and card overlays_.
 
 ## Congregation map
 
 Draw the congregation's preaching perimeter and its named, coloured zones, or import them from a GeoJSON file (see [Territories](territories.md) for what they print on). The perimeter decides which addresses are inside the congregation's territory. Importing a file warns before it replaces a perimeter already drawn.
 
-Permission required: _Can configure territory kinds and card overlays_.
+Permission required: _Can configure territory types and card overlays_.
 
 ## Visiting speakers
 

@@ -21,7 +21,7 @@ The archive contains all congregation data:
 - Members (publisher profiles) and login accounts (without passwords — recipients must reset their password after import)
 - Roles, role memberships, and the permissions that each role grants
 - Territories, buildings, and building entrances with prospection data
-- The zone of each territory that has one, and whether each territory type is made by entrance or by zone
+- The congregation's territory types, with everything set on them, and the zone of each territory that has one
 - Territory map overlays and the congregation perimeter
 - Publishing campaigns, the territories each one covers, and territory assignments, paused ones included
 - Publisher groups, activity records, and pioneer enrolments

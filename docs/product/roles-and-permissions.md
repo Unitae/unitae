@@ -51,7 +51,7 @@ You can create as many roles of your own as you need. A custom role has:
 
 To create a role, use **New role** on the organization chart, either under a role of the chart or outside it. Then pick what it allows in **Settings → Roles and permissions**. People in charge and assistants of a team, or the holder of a personal role, are named in the role's panel on the organization chart. A team's members are ticked in the **Teams** tab.
 
-A custom role is renamed, retyped or deleted from its panel with **Edit**. Built-in roles cannot be renamed or deleted, because the system depends on their identity. A role cannot be deleted while it is the only one reserving a board section, a territory kind, or a part or service of a template or upcoming program: deleting it would open those to everyone, so the panel lists them first.
+A custom role is renamed, retyped or deleted from its panel with **Edit**. Built-in roles cannot be renamed or deleted, because the system depends on their identity. A role cannot be deleted while it is the only one reserving a board section, a territory type, or a part or service of a template or upcoming program: deleting it would open those to everyone, so the panel lists them first.
 
 ## The 48 permissions
 
@@ -84,7 +84,7 @@ Permissions are grouped by area of the app. Each one is independent: a permissio
 - Can assign, return and edit territory assignments
 - Can run territory campaigns
 - Can use the territory split tool
-- Can configure territory kinds and card overlays
+- Can configure territory types and card overlays
 - Can view buildings and building survey lists
 - Can record visits and edit building details
 - Can add, archive, delete and sync buildings
