@@ -45,7 +45,7 @@ const entrance = {
 const print = (props: Partial<ComponentProps<typeof TerritoryDocument>>, options?: { demo: boolean }) => {
   const document = createElement(TerritoryDocument, {
     name: 'T24',
-    type: TerritoryKindKey.Classical,
+    kind: { key: TerritoryKindKey.Classical, name: null },
     entrances: [entrance],
     googleMapId: undefined,
     googleMapKey: undefined,
@@ -140,11 +140,11 @@ describe('TerritoryDocument, for a territory made by zone', () => {
     expect(page.text).toContain(m.demo_banner_label())
   })
 
-  it.each(Object.values(TerritoryKindKey))(
-    'keeps its holder on the same page, even under a long name (%s)',
-    async type => {
+  it.each([...Object.values(TerritoryKindKey).map(key => ({ key, name: null })), { key: '6f1d2a34', name: 'Foyers' }])(
+    'keeps its holder on the same page, even under a long name ($key)',
+    async kind => {
       const pages = await render({
-        type,
+        kind,
         name: 'Centre-ville, gare nord et quartier neuf',
         owner: 'Marc D.',
         zone: { map: MAP, withList: false },

@@ -7,7 +7,12 @@ import { shopKindLabels as getShopKindLabels, type ShopKind } from '~/features/t
 import { buildTerritoryStaticMapUrl } from '~/features/territories/model/static-map-url'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import {
+  kindGround,
+  kindNameOfOne,
+  TerritoryKindKey,
+  type TerritoryKindRef,
+} from '~/features/territories/model/territory-kind.type'
 import { PrintedZoneMap } from '~/features/territories/ui/PrintedZoneMap'
 import * as m from '~/i18n/paraglide/messages'
 import type { Entrance } from '~/shared/types/entrance'
@@ -109,7 +114,7 @@ export interface ZoneCard {
 
 interface TerritoryDocumentProps {
   name: string
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   entrances: Entrance[]
   /** Null for a territory made of a list of entrances, or whose zone is still to draw. */
   zone?: ZoneCard | null
@@ -126,7 +131,7 @@ interface TerritoryDocumentProps {
 
 export function TerritoryDocument({
   name,
-  type = TerritoryKindKey.Classical,
+  kind,
   entrances = [],
   zone = null,
   googleMapKey,
@@ -141,7 +146,7 @@ export function TerritoryDocument({
 }: TerritoryDocumentProps) {
   const zoneMap = zone?.map ?? null
   const showListPage = zone == null || zoneMap == null || (zone.withList && entrances.length > 0)
-  const header = <CardHeader name={name} type={type} entrances={entrances} />
+  const header = <CardHeader name={name} kind={kind} entrances={entrances} />
   const footer = (
     <View style={styles.footer}>
       <Text style={styles.alt}>
@@ -182,7 +187,7 @@ export function TerritoryDocument({
             {header}
             {zone != null && entrances.length === 0 && <Text style={styles.alt}>{m.territory_zone_no_map_view()}</Text>}
             {entrances.map(entrance => {
-              if (type === TerritoryKindKey.Commerces) {
+              if (kindGround(kind.key) === 'businesses') {
                 return <CommerceInformations key={entrance.id} entrance={entrance} />
               }
 
@@ -220,7 +225,7 @@ export function TerritoryDocument({
 
 interface CardHeaderProps {
   name: string
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   entrances: Entrance[]
 }
 
@@ -229,19 +234,20 @@ const phonesOf = (entrances: Entrance[]) => entrances.reduce((sum, entrance) => 
 const homesOf = (entrances: Entrance[]) =>
   entrances.reduce((sum, entrance) => sum + ((entrance.homes ?? 0) || (entrance.phones ?? 0)), 0)
 
-function CardHeader({ name, type, entrances }: CardHeaderProps) {
+function CardHeader({ name, kind, entrances }: CardHeaderProps) {
+  const ground = kindGround(kind.key)
   let content = `${entrances.length} ${m.territory_doc_unit_entrances()}`
-  if (type === TerritoryKindKey.Phone) content = `${phonesOf(entrances)} ${m.territory_doc_unit_phones()}`
-  if (type === TerritoryKindKey.Classical || type === TerritoryKindKey.Univ) {
-    content = `${homesOf(entrances)} ${m.territory_doc_unit_homes()}`
-  }
+  if (ground === 'phones') content = `${phonesOf(entrances)} ${m.territory_doc_unit_phones()}`
+  if (ground === 'homes') content = `${homesOf(entrances)} ${m.territory_doc_unit_homes()}`
+  // A market or a station: nothing in its zone was surveyed, and nothing has to be.
+  if (ground === 'own' && entrances.length === 0) content = ''
   return (
     <>
       <View style={styles.header}>
         <Text style={styles.title}>{m.territory_doc_title({ name })}</Text>
         <Text style={styles.alt}>{content}</Text>
       </View>
-      <TypeInformations type={type} />
+      <TypeInformations kind={kind} />
     </>
   )
 }
@@ -260,13 +266,12 @@ function DocumentWaterMark({ type, isCampaign }: { type: TerritoryAttributionKin
   return null
 }
 
-function TypeInformations({ type }: { type: TerritoryKindKey }) {
+/** The type under the number; nothing for door to door, which most cards are. */
+function TypeInformations({ kind }: { kind: TerritoryKindRef }) {
+  if (kind.key === TerritoryKindKey.Classical && kind.name == null) return null
   return (
     <Text style={styles.type}>
-      {type === TerritoryKindKey.Phone && m.territories_type_phone_singular()}
-      {type === TerritoryKindKey.Univ && m.territories_type_university_singular()}
-      {type === TerritoryKindKey.Commerces && m.territory_doc_type_commerce()}
-      {type === TerritoryKindKey.Hotel && m.territories_type_hotel_singular()}
+      {kind.key === TerritoryKindKey.Commerces ? m.territory_doc_type_commerce() : kindNameOfOne(kind)}
     </Text>
   )
 }

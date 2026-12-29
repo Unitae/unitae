@@ -4,11 +4,12 @@ import type { HolderEntranceSource } from '~/features/territories/model/holder-t
 import { restDaysAfter } from '~/features/territories/model/resting-periods'
 import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import type { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 
 import { campaignOf, holderOf } from './attribution-list.queries'
+import { kindRefSelect } from './territory-kinds.queries'
 import { readZoneState, type TerritoryZoneState } from './zones-in-use.queries'
 
 /** One attribution of a territory's history, as days. */
@@ -30,7 +31,7 @@ export interface TerritoryHistoryEntry {
 }
 
 export interface TerritoryPage {
-  territory: { id: number; number: string; type: TerritoryKindKey; notes: string }
+  territory: { id: number; number: string; kind: TerritoryKindRef; notes: string }
   made: TerritoryZoneState
   /** The surveyed buildings its entrances lead to. */
   surveyedBuildings: number
@@ -55,7 +56,7 @@ export async function getTerritoryPage(
     select: {
       id: true,
       number: true,
-      type: true,
+      kind: { select: kindRefSelect },
       notes: true,
       zone: true,
       entrances: {
@@ -122,7 +123,7 @@ export async function getTerritoryPage(
     territory: {
       id: territory.id,
       number: territory.number,
-      type: territory.type as TerritoryKindKey,
+      kind: territory.kind,
       notes: territory.notes,
     },
     made: await readZoneState(db, congregationId, territory),
@@ -157,11 +158,11 @@ type Neighbour = { id: number; number: string } | null
 export async function findAdjacentTerritories(
   db: TransactionClient,
   congregationId: number,
-  territory: { number: string; type: TerritoryKindKey | `${TerritoryKindKey}` },
+  territory: { number: string; kind: { key: KindKey } },
   locale: string,
 ): Promise<{ prev: Neighbour; next: Neighbour }> {
   const all = await db.territory.findMany({
-    where: { congregationId, type: territory.type as TerritoryKindKey },
+    where: { congregationId, kind: { key: territory.kind.key } },
     select: { id: true, number: true },
   })
   const sorted = all.sort((a, b) => a.number.localeCompare(b.number, locale, { numeric: true, sensitivity: 'base' }))

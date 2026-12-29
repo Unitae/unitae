@@ -30,7 +30,7 @@ describe('fetchAttributionsForStats', () => {
       {
         id: 1,
         territoryId: 10,
-        territory: { number: 'T-1', type: TerritoryKindKey.Classical },
+        territory: { number: 'T-1', kind: { key: TerritoryKindKey.Classical } },
         type: TerritoryAttributionKind.Default,
         campaignId: null,
         campaign: null,
@@ -47,7 +47,7 @@ describe('fetchAttributionsForStats', () => {
         id: 1,
         territoryId: 10,
         territoryNumber: 'T-1',
-        territoryType: TerritoryKindKey.Classical,
+        territoryKind: TerritoryKindKey.Classical,
         type: TerritoryAttributionKind.Default,
         campaignId: null,
         campaignRestPeriodDays: null,

@@ -5,7 +5,7 @@ import { Form, useRevalidator } from 'react-router'
 import type { BaseMap } from '~/features/territories/model/base-map.type'
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
 import { pinState } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import { ZONE_UNCHANGED } from '~/features/territories/model/zone-drawing'
 import type { Zoning } from '~/features/territories/model/zoning.type'
 import * as m from '~/i18n/paraglide/messages'
@@ -23,14 +23,14 @@ import { ZoneMapBar, ZoneSection } from './ZoneSection'
 
 interface ZoneEditorProps {
   mode: 'new' | 'edit'
-  territory: { id: number | null; number: string; type: TerritoryKindKey; notes: string }
+  territory: { id: number | null; number: string; kind: TerritoryKindRef; notes: string }
   saved: EditorEntrance[]
   zoning: Zoning
   /** The types a new territory can take, and those of them made by zone. */
-  kinds: TerritoryKindKey[]
-  kindsByZone: TerritoryKindKey[]
+  kinds: TerritoryKindRef[]
+  kindsByZone: KindKey[]
   /** Creating: another type is another editor, by entrance or around other zones. */
-  onKind?: (kind: TerritoryKindKey, number: string) => void
+  onKind?: (kind: KindKey, number: string) => void
   /** Creating: the number offered for the type. */
   offered?: string
   /** The instance's base map; without one, the list is read and the zone stays as it is. */
@@ -48,7 +48,7 @@ interface ZoneEditorProps {
 export function ZoneEditor(props: ZoneEditorProps) {
   const { mode, territory, saved, zoning, kinds, kindsByZone, map, cancelTo, result } = props
   const formId = useId()
-  const kind = territory.type
+  const kind = territory.kind.key
   const editor = useZoneEditor({ mode, territory, saved, zoning, offered: props.offered ?? '' })
   const { zone, selected, stage } = editor
   const controls = useRef<ZoneDrawingControls | null>(null)

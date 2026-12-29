@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -83,8 +84,8 @@ beforeAll(async () => {
   ).id
 
   await withScope(congregationId, async tx => {
-    const create = (number: string) =>
-      tx.territory.create({ data: { number, type: TerritoryKindKey.Classical, notes: '', congregationId } })
+    const create = async (number: string) =>
+      tx.territory.create({ data: { number, kindId: await kindIdOf(tx, congregationId), notes: '', congregationId } })
     territoryId = (await create(`T-${ts}`)).id
     await tx.territory.update({ where: { id: territoryId }, data: { notes: 'Commencer le samedi.' } })
     otherTerritoryId = (await create(`O-${ts}`)).id
@@ -136,7 +137,11 @@ beforeAll(async () => {
   await withScope(otherCongregationId, async tx => {
     foreignTerritoryId = (
       await tx.territory.create({
-        data: { number: `F-${ts}`, type: TerritoryKindKey.Classical, congregationId: otherCongregationId },
+        data: {
+          number: `F-${ts}`,
+          kindId: await kindIdOf(tx, otherCongregationId),
+          congregationId: otherCongregationId,
+        },
       })
     ).id
     await entrance(tx, otherCongregationId, {
@@ -169,7 +174,7 @@ describe('getTerritoryEditor', () => {
     expect(editor).toMatchObject({
       id: territoryId,
       number: `T-${ts}`,
-      type: TerritoryKindKey.Classical,
+      kind: { key: TerritoryKindKey.Classical },
       notes: 'Commencer le samedi.',
       hasHistory: true,
     })

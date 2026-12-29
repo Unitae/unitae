@@ -1,5 +1,5 @@
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { closeZone, type ZonePoint } from '~/features/territories/model/territory-zone'
 import type { ZonePreview, ZonePreviewTerritory } from '~/features/territories/model/zone-preview'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -18,7 +18,7 @@ const NOT_CREATED = Number.MAX_SAFE_INTEGER
  */
 export async function previewTerritoryZone(
   db: TransactionClient,
-  target: { territoryId: number | null; type: TerritoryKindKey; zone: ZonePoint[]; congregationId: number },
+  target: { territoryId: number | null; type: KindKey; zone: ZonePoint[]; congregationId: number },
   ctx: MapVisibilityContext,
 ): Promise<ZonePreview> {
   const { type, congregationId } = target

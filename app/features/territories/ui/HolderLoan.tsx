@@ -1,13 +1,7 @@
 import { Status, Tag } from '@unitae/ui'
-
 import type { TerritoryStatus } from '~/features/territories/model/loan-status'
-import {
-  dueLabel,
-  LOAN_STYLE,
-  loanDay,
-  territoryKindLabel,
-  territoryQuantityLabel,
-} from '~/features/territories/ui/my-territory-labels'
+import type { TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
+import { dueLabel, LOAN_STYLE, loanDay, territoryHoldings } from '~/features/territories/ui/my-territory-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { RelativeTime } from '~/shared/ui/RelativeTime'
 import { elapsedPercent } from '~/shared/utils/elapsed-percent'
@@ -72,7 +66,7 @@ export function LoanStatus({ loan, timeZone, form = 'short', relative = 'apart' 
 }
 
 interface HolderTerritoryFactsProps {
-  type: string
+  kind: TerritoryKindRef
   totals: { homes: number; phones: number; entrances: number }
   loan: HolderLoan
   campaignName: string | null
@@ -82,7 +76,7 @@ interface HolderTerritoryFactsProps {
 
 /** The line under a territory's title: its kind, its size, its loan, and the loan's span drawn as a bar. */
 export function HolderTerritoryFacts({
-  type,
+  kind,
   totals,
   loan,
   campaignName,
@@ -91,9 +85,11 @@ export function HolderTerritoryFacts({
 }: HolderTerritoryFactsProps) {
   return (
     <>
-      <span>{territoryKindLabel(type)}</span>
-      <span className="tabular-nums">{territoryQuantityLabel(type, totals)}</span>
-      <span className="tabular-nums">{m.territories_content_entrances({ count: totals.entrances })}</span>
+      {territoryHoldings(kind, totals).map(text => (
+        <span key={text} className="tabular-nums">
+          {text}
+        </span>
+      ))}
       <span>{m.my_territories_attributed_on({ date: loanDay(loan.startDate, timeZone, 'long') })}</span>
       {campaignName != null && <Tag>{campaignName || m.attributions_type_campaign()}</Tag>}
       {byPhone && <Tag>{m.attributions_type_phone()}</Tag>}

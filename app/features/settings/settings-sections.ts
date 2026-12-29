@@ -84,6 +84,12 @@ const CATALOG: CatalogEntry[] = [
     opens: can => can(Permission.CanConfigureTerritorySettings),
   },
   {
+    key: 'territory-types',
+    group: 'congregation',
+    href: '/settings/territory-types',
+    opens: can => can(Permission.CanConfigureTerritorySettings),
+  },
+  {
     key: 'map',
     group: 'congregation',
     href: '/settings/map',

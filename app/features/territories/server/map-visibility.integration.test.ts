@@ -5,6 +5,7 @@ import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -103,15 +104,19 @@ beforeAll(async () => {
 
   await withScope(congId, async tx => {
     const own = await tx.territory.create({
-      data: { number: `T-own-${ts}`, type: TerritoryKindKey.Classical, congregationId: congId },
+      data: { number: `T-own-${ts}`, kindId: await kindIdOf(tx, congId), congregationId: congId },
     })
     ownClassicalId = own.id
     const other = await tx.territory.create({
-      data: { number: `T-other-${ts}`, type: TerritoryKindKey.Classical, congregationId: congId },
+      data: { number: `T-other-${ts}`, kindId: await kindIdOf(tx, congId), congregationId: congId },
     })
     otherClassicalId = other.id
     const phone = await tx.territory.create({
-      data: { number: `T-phone-${ts}`, type: TerritoryKindKey.Phone, congregationId: congId },
+      data: {
+        number: `T-phone-${ts}`,
+        kindId: await kindIdOf(tx, congId, TerritoryKindKey.Phone),
+        congregationId: congId,
+      },
     })
     phoneTerritoryId = phone.id
 
@@ -252,11 +257,11 @@ afterAll(async () => {
 
 async function idsFor(
   territoryId: number,
-  territoryType: TerritoryKindKey,
+  territoryKind: TerritoryKindKey,
   phoneTypeActive: boolean,
 ): Promise<number[]> {
   return withScope(congId, async tx => {
-    const result = await getEntrancesInBbox(tx as never, congId, territoryId, territoryType, BBOX, {
+    const result = await getEntrancesInBbox(tx as never, congId, territoryId, territoryKind, BBOX, {
       phoneTypeActive,
       byZone: false,
     })

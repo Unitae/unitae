@@ -5,6 +5,7 @@ import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -46,11 +47,15 @@ beforeAll(async () => {
 
   await withScope(congId, async tx => {
     const classical = await tx.territory.create({
-      data: { number: `C-${ts}`, type: TerritoryKindKey.Classical, congregationId: congId },
+      data: { number: `C-${ts}`, kindId: await kindIdOf(tx, congId), congregationId: congId },
     })
     classicalTerritoryId = classical.id
     const commerce = await tx.territory.create({
-      data: { number: `S-${ts}`, type: TerritoryKindKey.Commerces, congregationId: congId },
+      data: {
+        number: `S-${ts}`,
+        kindId: await kindIdOf(tx, congId, TerritoryKindKey.Commerces),
+        congregationId: congId,
+      },
     })
     commerceTerritoryId = commerce.id
 
@@ -122,7 +127,7 @@ beforeAll(async () => {
 
   await withScope(otherCongId, async tx => {
     const foreign = await tx.territory.create({
-      data: { number: `O-${ts}`, type: TerritoryKindKey.Classical, congregationId: otherCongId },
+      data: { number: `O-${ts}`, kindId: await kindIdOf(tx, otherCongId), congregationId: otherCongId },
     })
     otherCongTerritoryId = foreign.id
     const b = await tx.building.create({

@@ -3,8 +3,11 @@ import { useSearchParams } from 'react-router'
 import type { PublisherGroup } from '~/database/generated/client'
 import { AttributionCategory } from '~/features/territories/model/attribution-category'
 import { DEFAULT_ATTRIBUTION_KINDS, DEFAULT_TERRITORY_KINDS } from '~/features/territories/model/stats-filter-defaults'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import { territoryKindLabel } from '~/features/territories/ui/my-territory-labels'
+import {
+  kindNameOfOne,
+  TerritoryKindKey,
+  type TerritoryKindRef,
+} from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { DateInput } from '~/shared/ui/DateInput'
@@ -26,6 +29,7 @@ const FILTER_PARAMS = ['startDate', 'endDate', 'kind', 'attributionKind', 'group
 interface StatsFilterRowProps {
   theocraticYear: number
   groups: PublisherGroup[]
+  kinds: TerritoryKindRef[]
   /** The congregation keeps phone territories: « Téléphone » is a territory kind, not a kind of sortie. */
   phoneTypeActive?: boolean
 }
@@ -34,7 +38,7 @@ interface StatsFilterRowProps {
  * The period analysis's filters, in one row above its figures: the period, the territory kind, the kinds of sortie
  * counted and the group; « Réinitialiser » once one moved. Each control changes the address at once.
  */
-export function StatsFilterRow({ theocraticYear, groups, phoneTypeActive = false }: StatsFilterRowProps) {
+export function StatsFilterRow({ theocraticYear, groups, kinds, phoneTypeActive = false }: StatsFilterRowProps) {
   const [params, setParams] = useSearchParams()
   const filters = readStatsFilters(params, theocraticYear)
   const update = (change: (next: URLSearchParams) => void) =>
@@ -47,13 +51,7 @@ export function StatsFilterRow({ theocraticYear, groups, phoneTypeActive = false
     )
   const moved = FILTER_PARAMS.some(param => params.has(param))
 
-  const kinds = [
-    TerritoryKindKey.Classical,
-    ...(phoneTypeActive ? [TerritoryKindKey.Phone] : []),
-    TerritoryKindKey.Commerces,
-    TerritoryKindKey.Hotel,
-    TerritoryKindKey.Univ,
-  ]
+  const offered = kinds.filter(kind => phoneTypeActive || kind.key !== TerritoryKindKey.Phone)
   const sorties = [
     AttributionCategory.Default,
     ...(phoneTypeActive ? [] : [AttributionCategory.Phone]),
@@ -88,9 +86,9 @@ export function StatsFilterRow({ theocraticYear, groups, phoneTypeActive = false
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="none">{m.stats_filter_territory_all_types()}</SelectItem>
-          {kinds.map(kind => (
-            <SelectItem key={kind} value={kind}>
-              {territoryKindLabel(kind)}
+          {offered.map(kind => (
+            <SelectItem key={kind.key} value={kind.key}>
+              {kindNameOfOne(kind)}
             </SelectItem>
           ))}
         </SelectContent>

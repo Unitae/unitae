@@ -2,12 +2,9 @@ import { Tag } from '@unitae/ui'
 import { Download } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { kindNameOfOne, type TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import { type HolderLoan, LoanBar, LoanStatus } from '~/features/territories/ui/HolderLoan'
-import {
-  territoryEntrancesLabel,
-  territoryKindLabel,
-  territoryQuantityLabel,
-} from '~/features/territories/ui/my-territory-labels'
+import { territoryEntrancesLabel, territoryQuantityLabel } from '~/features/territories/ui/my-territory-labels'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { cn } from '~/shared/utils/utils'
@@ -15,7 +12,7 @@ import { cn } from '~/shared/utils/utils'
 export interface MyTerritoryRowData extends HolderLoan {
   territoryId: number
   number: string
-  type: string
+  kind: TerritoryKindRef
   homes: number
   phones: number
   entrances: number
@@ -58,9 +55,9 @@ export function MyTerritoryRow({ territory, timeZone }: { territory: MyTerritory
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-faint text-sm">
             <span className="tabular-nums">
               {[
-                territoryKindLabel(territory.type),
-                territoryQuantityLabel(territory.type, territory),
-                territoryEntrancesLabel(territory.type, territory.entrances),
+                kindNameOfOne(territory.kind),
+                territoryQuantityLabel(territory.kind.key, territory),
+                territoryEntrancesLabel(territory.kind.key, territory.entrances),
               ]
                 .filter(Boolean)
                 .join(' · ')}

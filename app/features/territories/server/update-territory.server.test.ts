@@ -16,7 +16,7 @@ const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(db.territory.findUnique).mockResolvedValue({ id: 3, type: 'Classical', number: 'D003' } as never)
+  vi.mocked(db.territory.findUnique).mockResolvedValue({ id: 3, kind: { key: 'Classical' }, number: 'D003' } as never)
   vi.mocked(db.territory.findFirst).mockResolvedValue(null)
   vi.mocked(db.buildingEntrance.findMany).mockResolvedValue([])
   vi.mocked(db.territoryKind.findMany).mockResolvedValue([])

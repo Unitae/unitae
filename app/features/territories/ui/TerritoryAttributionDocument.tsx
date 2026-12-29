@@ -1,6 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { Attribution, Member, Territory } from '~/database/generated/client'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { PdfDemoMark } from '~/shared/ui/pdf-demo-mark'
@@ -25,7 +24,6 @@ export function TerritoryAttributionDocument({
       createdAt: new Date(),
       updatedAt: new Date(),
       notes: '',
-      type: TerritoryKindKey.Classical,
       congregationId: 0,
     },
   ],

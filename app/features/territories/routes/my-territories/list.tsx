@@ -58,7 +58,7 @@ export function loader({ context }: Route.LoaderArgs) {
       return {
         territoryId: a.territory.id,
         number: a.territory.number,
-        type: a.territory.type,
+        kind: { key: a.territory.kind.key, name: a.territory.kind.name },
         // An entrance without a household count still has its phone numbers to call.
         homes: entrances.reduce((sum, e) => sum + ((e.homes ?? 0) || (e.phones ?? 0)), 0),
         phones: entrances.reduce((sum, e) => sum + (e.phones ?? 0), 0),

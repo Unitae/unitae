@@ -1,6 +1,6 @@
 import { stripDiacritics } from '../../shared/utils/strip-diacritics'
 import type { PrismaClient } from '../generated/client'
-import { EntranceKind, PublisherType, TerritoryAttributionKind, TerritoryKindKey } from '../generated/enums'
+import { EntranceKind, PublisherType, TerritoryAttributionKind } from '../generated/enums'
 import type { AttributionSeed, ReportSeed, StintSeed } from './history'
 import type { PersonSeed } from './people'
 import type { Area } from './places'
@@ -13,7 +13,6 @@ export interface Written {
 }
 
 const ENTRANCE_KIND = { Residential: EntranceKind.Residential, Commerce: EntranceKind.Commerce }
-const TERRITORY_KIND = { Classical: TerritoryKindKey.Classical, Commerces: TerritoryKindKey.Commerces }
 const PUBLISHER_TYPE = {
   Normal: PublisherType.Normal,
   PionnierPermanant: PublisherType.PionnierPermanant,
@@ -145,10 +144,16 @@ export async function writeHistory(
  * tables: `createMany` cannot connect.
  */
 export async function writeArea(prisma: PrismaClient, congregationId: number, area: Area): Promise<number[]> {
+  const kindId = new Map(
+    (await prisma.territoryKind.findMany({ where: { congregationId }, select: { id: true, key: true } })).map(kind => [
+      kind.key,
+      kind.id,
+    ]),
+  )
   const territoryRows = await prisma.territory.createManyAndReturn({
     data: area.territories.map(territory => ({
       number: territory.number,
-      type: TERRITORY_KIND[territory.type],
+      kindId: kindId.get(territory.type) as number,
       congregationId,
     })),
     select: { id: true },

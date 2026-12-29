@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 import { at, EAST, PHONE_OFF, PHONE_ON, rectangle, WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { saveTerritoryZone, ZoneOverlapError } from './territory-zone.server'
 
@@ -245,8 +246,10 @@ describe('saveTerritoryZone', () => {
   })
 
   it('does not find a territory of another congregation', async () => {
-    const foreign = await withScope(other.congregationId, tx =>
-      tx.territory.create({ data: { number: 'F1', type: Classical, congregationId: other.congregationId } }),
+    const foreign = await withScope(other.congregationId, async tx =>
+      tx.territory.create({
+        data: { number: 'F1', kindId: await kindIdOf(tx, other.congregationId), congregationId: other.congregationId },
+      }),
     )
     await expect(own.save(foreign.id, WEST)).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })

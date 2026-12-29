@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Form } from 'react-router'
 import type { DetailedBuilding } from '~/features/territories/model/detailed-building.type'
-import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
+import { EntranceKind, type SurveyedKind, surveyedEntranceName } from '~/features/territories/model/entrance-kind.type'
 import { countProspectionChanges } from '~/features/territories/model/prospection-changes'
 import { uniqueTerritories } from '~/features/territories/model/unique-territories'
 import * as m from '~/i18n/paraglide/messages'
@@ -15,7 +15,7 @@ import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
 import { UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
-import { AddEntranceSection, CommerceSection, SimpleEntranceSection, UNIQUE_ENTRANCE_FIELDS } from './EntranceSections'
+import { type AddableEntrance, AddEntranceSection, CommerceSection, OwnEntranceSection } from './EntranceSections'
 import { ResidentialSection } from './ResidentialSection'
 import type { StreetBuilding } from './SharedAccessField'
 
@@ -34,6 +34,8 @@ interface ProspectionFormProps {
   /** Same-street buildings that may share the residential access, or `null` when the viewer may not link. */
   streetBuildings: StreetBuilding[] | null
   walk?: SurveyWalk | null
+  /** The types of the congregation the survey asks for. */
+  surveyed: SurveyedKind[]
 }
 
 /** The prospection form, with its save bar and the leave-without-saving guard. */
@@ -56,26 +58,19 @@ export function ProspectionForm(props: ProspectionFormProps) {
 
 interface Entry {
   key: string
-  kind: EntranceKind
+  /** The type of the congregation it is surveyed for; null for a business. */
+  own: SurveyedKind | null
   entranceId?: number
 }
 
 let nextKey = 0
-
-const ADDABLE = [
-  EntranceKind.Residential,
-  EntranceKind.Commerce,
-  EntranceKind.Hotel,
-  EntranceKind.Campus,
-  EntranceKind.Laundromat,
-]
 
 interface BodyProps extends ProspectionFormProps {
   onDirtyChange: (dirty: boolean) => void
   onCancel: () => void
 }
 
-function ProspectionFormBody({ building, streetBuildings, walk, onDirtyChange, onCancel }: BodyProps) {
+function ProspectionFormBody({ building, streetBuildings, walk, surveyed, onDirtyChange, onCancel }: BodyProps) {
   const { ref, changes } = useFormChanges(countProspectionChanges)
   useEffect(() => onDirtyChange(changes > 0), [changes, onDirtyChange])
 
@@ -86,16 +81,21 @@ function ProspectionFormBody({ building, streetBuildings, walk, onDirtyChange, o
   const [entries, setEntries] = useState<Entry[]>(() =>
     entrances
       .filter(entrance => entrance.kind !== EntranceKind.Residential)
-      .map(entrance => ({ key: String(entrance.id), kind: entrance.kind, entranceId: entrance.id })),
+      .map(entrance => ({ key: String(entrance.id), own: entrance.territoryKind, entranceId: entrance.id })),
   )
 
-  const present = new Set([...(hasResidential ? [EntranceKind.Residential] : []), ...entries.map(({ kind }) => kind)])
-  const addable = ADDABLE.filter(kind => kind === EntranceKind.Commerce || !present.has(kind))
-
-  function add(kind: EntranceKind) {
-    if (kind === EntranceKind.Residential) setHasResidential(true)
-    else setEntries([...entries, { key: `new-${++nextKey}`, kind }])
-  }
+  // Several businesses, but one of anything else.
+  const present = new Set(entries.map(({ own }) => own?.key))
+  const addEntry = (own: SurveyedKind | null) => setEntries([...entries, { key: `new-${++nextKey}`, own }])
+  const addable: AddableEntrance[] = [
+    ...(hasResidential
+      ? []
+      : [{ value: 'residential', label: m.entrance_kind_residential(), add: () => setHasResidential(true) }]),
+    { value: 'commerce', label: m.entrance_kind_commerce(), add: () => addEntry(null) },
+    ...surveyed
+      .filter(kind => !present.has(kind.key))
+      .map(kind => ({ value: `own-${kind.key}`, label: surveyedEntranceName(kind), add: () => addEntry(kind) })),
+  ]
 
   // The territories of this residential entrance. The buildings already sharing it are in them by definition.
   const territories = uniqueTerritories(residential ? [residential] : []).map(territory => territory.number)
@@ -137,7 +137,7 @@ function ProspectionFormBody({ building, streetBuildings, walk, onDirtyChange, o
       )}
 
       {entries.map(entry =>
-        entry.kind === EntranceKind.Commerce ? (
+        entry.own == null ? (
           <CommerceSection
             key={entry.key}
             entryKey={entry.key}
@@ -145,17 +145,19 @@ function ProspectionFormBody({ building, streetBuildings, walk, onDirtyChange, o
             onDelete={() => setEntries(entries.filter(({ key }) => key !== entry.key))}
           />
         ) : (
-          UNIQUE_ENTRANCE_FIELDS[entry.kind] && (
-            <SimpleEntranceSection
-              key={entry.key}
-              kind={entry.kind}
-              onDelete={() => setEntries(entries.filter(({ key }) => key !== entry.key))}
-            />
-          )
+          <OwnEntranceSection
+            key={entry.key}
+            kind={entry.own}
+            onDelete={() => setEntries(entries.filter(({ key }) => key !== entry.key))}
+          />
         ),
       )}
 
-      {addable.length > 0 && <AddEntranceSection kinds={addable} onAdd={add} />}
+      <AddEntranceSection options={addable} />
+      {/* What this page knew of: a type made while it was open is not taken for one removed from the building. */}
+      {surveyed.map(kind => (
+        <input key={kind.key} type="hidden" name="own-kinds-shown" value={kind.key} />
+      ))}
 
       {changes > 0 && (
         <FormSaveBar changes={changes}>

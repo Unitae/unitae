@@ -1,6 +1,5 @@
 import { data } from 'react-router'
 import { getPhoneTerritoryActive } from '~/features/settings/index.server'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { searchEditorEntrances } from '~/features/territories/server/territory-editor.queries'
 import { permissionsContext, requirePermission, withScopeFromContext } from '~/shared/auth/route-context.server'
 import { Permission } from '~/shared/types/permission'
@@ -19,9 +18,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
     freeOnly && permissions.has(Permission.CanPlanTerritorySplits) && permissions.has(Permission.CanViewTerritories)
   if (!splitting) requirePermission(permissions, Permission.CanManageTerritories)
 
-  const kind = Object.values(TerritoryKindKey).find(value => value === params.get('kind'))
+  const kind = params.get('kind')
   const territory = Number(params.get('territory'))
-  if (kind == null) return data({ results: [] }, { status: 400 })
+  if (!kind) return data({ results: [] }, { status: 400 })
 
   return withScopeFromContext(context, async (db, congregationId) => {
     const phoneTypeActive = await getPhoneTerritoryActive(db, congregationId)

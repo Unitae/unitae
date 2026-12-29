@@ -1,6 +1,7 @@
 import type { StatusTone } from '@unitae/ui'
 import * as m from '~/i18n/paraglide/messages'
 import type { BuildingCheckReason, BuildingState } from '../model/building-list'
+import { surveyedEntranceName } from '../model/entrance-kind.type'
 import { TerritoryAccess } from '../model/territory-access.type'
 import type { BuildingContent, BuildingListRow } from '../server/building-list.queries'
 
@@ -45,8 +46,7 @@ export function buildingContentLabel(content: BuildingContent): string | null {
         : m.prospection_content_shops({ count: content.commerces }),
     )
   }
-  if (content.hotels > 0) parts.push(m.prospection_content_hotel())
-  if (content.campuses > 0) parts.push(m.prospection_content_campus())
+  parts.push(...content.own.map(surveyedEntranceName))
   return parts.length > 0 ? parts.join(' · ') : null
 }
 

@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -30,7 +31,7 @@ async function seedCongregation(name: string, slug: string) {
 
   return withScope(cong.id, async tx => {
     const territory = await tx.territory.create({
-      data: { number: `RLS-${slug}`, congregationId: cong.id },
+      data: { kindId: await kindIdOf(tx, cong.id), number: `RLS-${slug}`, congregationId: cong.id },
     })
     const campaign = await tx.campaign.create({
       data: {

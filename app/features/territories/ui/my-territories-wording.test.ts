@@ -22,7 +22,7 @@ const TERRITORY = {
   ...TOTALS,
   territoryId: 1,
   number: 'T24',
-  type: TerritoryKindKey.Classical,
+  kind: { key: TerritoryKindKey.Classical, name: null },
   streets: ['Rue Voltaire'],
   moreStreets: 0,
   byPhone: false,
@@ -37,7 +37,7 @@ it('tells publishers of households and entrances, never of surveyed buildings', 
   const row = () => createElement(MyTerritoryRow, { territory: TERRITORY, timeZone: 'Europe/Paris' } as never)
   const facts = () =>
     createElement(HolderTerritoryFacts, {
-      type: TerritoryKindKey.Classical,
+      kind: { key: TerritoryKindKey.Classical, name: null },
       totals: TOTALS,
       loan: LOAN,
       campaignName: null,
@@ -69,7 +69,7 @@ describe('the page of a territory made by zone', () => {
   const page = (data: { map?: typeof MAP; streets?: typeof STREETS }) => {
     const streets = data.streets ?? []
     const loaderData = {
-      territory: { id: 1, number: 'T24', type: TerritoryKindKey.Classical },
+      territory: { id: 1, number: 'T24', kind: { key: TerritoryKindKey.Classical, name: null } },
       streets,
       totals: streets.length > 0 ? TOTALS : { homes: 0, phones: 0, entrances: 0, buildings: 0 },
       attribution: { ...LOAN, byPhone: false, campaignName: null },

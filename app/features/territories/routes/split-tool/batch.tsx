@@ -14,7 +14,7 @@ import { createTerritory } from '~/features/territories/server/create-territory.
 import { listFreeEntrancesWithoutPosition } from '~/features/territories/server/free-entrances.queries'
 import { getEditorCenter } from '~/features/territories/server/territory-editor.queries'
 import { editorRefusal } from '~/features/territories/server/territory-editor-refusal.server'
-import { listKindsMadeByZone } from '~/features/territories/server/zone-membership.server'
+import { listTerritoryKinds } from '~/features/territories/server/territory-kinds.queries'
 import type { CreatedTerritory } from '~/features/territories/ui/editor/batch-parts'
 import { type BatchActionData, TerritoryBatchCreator } from '~/features/territories/ui/editor/TerritoryBatchCreator'
 import * as m from '~/i18n/paraglide/messages'
@@ -52,22 +52,22 @@ export function loader({ request, context }: Route.LoaderArgs) {
   return withScopeFromContext(context, async (db, congregationId) => {
     const params = new URL(request.url).searchParams
     const phoneTypeActive = await getPhoneTerritoryActive(db, congregationId)
-    const kinds = kindsMadeInBulk(await listKindsMadeByZone(db, congregationId), phoneTypeActive)
-    const kind = kinds.find(candidate => candidate === params.get('type')) ?? kinds[0] ?? null
+    const kinds = kindsMadeInBulk(await listTerritoryKinds(db, congregationId), phoneTypeActive)
+    const kind = (kinds.find(candidate => candidate.key === params.get('type')) ?? kinds[0])?.key ?? null
     if (kind == null) return { kind: null, canDraw: permissions.has(Permission.CanManageTerritories) }
     const filters = parseFilters(params)
     const ctx = { phoneTypeActive }
 
     const counts = []
     for (const option of kinds) {
-      counts.push({ kind: option, ...(await countAvailableEntrances(db, congregationId, option, ctx, filters)) })
+      const { total } = await countAvailableEntrances(db, congregationId, option.key, ctx, filters)
+      counts.push({ kind: { key: option.key, name: option.name }, free: total })
     }
-    const current = counts.find(count => count.kind === kind)
     const map = await getBaseMap(db, congregationId)
     return {
       kind,
-      kinds: counts.map(count => ({ kind: count.kind, free: count.total })),
-      free: current?.total ?? 0,
+      kinds: counts,
+      free: counts.find(count => count.kind.key === kind)?.free ?? 0,
       withoutPosition: await listFreeEntrancesWithoutPosition(db, congregationId, kind, ctx, filters),
       suggestedNumber: await computeNextTerritoryNumber(db, congregationId, kind),
       zips: (await getZips(db, congregationId)).map(row => row.zip).sort(),

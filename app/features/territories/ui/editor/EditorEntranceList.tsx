@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
 import type { Draft, DraftRow, StreetGroup } from '~/features/territories/model/territory-draft'
 import { contentOf } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { useForeignTerritoryContent } from '~/features/territories/ui/use-foreign-territory-content'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -18,7 +18,7 @@ interface EditorEntranceListProps {
   groups: StreetGroup[]
   /** Creating: every entrance is new, so none says « Ajoutée » and × simply takes it back. */
   creating: boolean
-  kind: TerritoryKindKey
+  kind: KindKey
   count: number
   selectedId: number | null
   hotId: number | null
@@ -178,7 +178,7 @@ function rowAction(
 
 interface EditorChangesProps {
   draft: Draft
-  kind: TerritoryKindKey
+  kind: KindKey
   onUndoAll: () => void
 }
 
@@ -241,7 +241,7 @@ function TakeImpact({
 }: {
   address: string
   change: Extract<DraftRow['change'], { kind: 'take' }>
-  kind: TerritoryKindKey
+  kind: KindKey
 }) {
   const foreign = useForeignTerritoryContent(change.from.id)
   const moved = contentOf(kind, [change.entrance])

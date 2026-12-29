@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { type ShopKind, shopKindLabels } from '~/features/territories/model/shop-kind.type'
 import type { DraftChange, PinState } from '~/features/territories/model/territory-draft'
 import { contentOf } from '~/features/territories/model/territory-draft'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { holderName } from '~/features/territories/ui/attribution-labels'
 import { useForeignTerritoryContent } from '~/features/territories/ui/use-foreign-territory-content'
 import * as m from '~/i18n/paraglide/messages'
@@ -18,7 +18,7 @@ interface EditorEntranceCardProps {
   entrance: MapEntrance
   change: DraftChange | null
   pin: PinState
-  kind: TerritoryKindKey
+  kind: KindKey
   onClose: () => void
   /** What can be done with it; absent for a territory made by zone, where only the zone decides. */
   actions?: { onAdd: () => void; onRemove: () => void; onTake: () => void; onUndo: () => void }

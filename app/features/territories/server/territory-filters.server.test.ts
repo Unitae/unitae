@@ -31,12 +31,12 @@ describe('computeFilters', () => {
 
   it('applies type filter', () => {
     const result = computeFilters(new URLSearchParams({ type: TerritoryKindKey.Classical }))
-    expect(result).toMatchObject({ type: { equals: TerritoryKindKey.Classical } })
+    expect(result).toMatchObject({ kind: { key: TerritoryKindKey.Classical } })
   })
 
   it('ignores type filter when type is "none"', () => {
     const result = computeFilters(new URLSearchParams({ type: 'none' }))
-    expect(result).not.toHaveProperty('type')
+    expect(result).not.toHaveProperty('kind')
   })
 
   it('applies access filter', () => {
@@ -142,7 +142,7 @@ describe('computeFilters — pmr', () => {
   it('restricts full to door-to-door territories whose residential entrances are all PMR', () => {
     const result = computeFilters(new URLSearchParams({ pmr: 'full' }))
     expect(result.AND).toEqual([
-      { type: TerritoryKindKey.Classical },
+      { kind: { key: TerritoryKindKey.Classical } },
       { entrances: { some: { kind: EntranceKind.Residential } } },
       { entrances: { none: notPmr } },
     ])
@@ -151,7 +151,7 @@ describe('computeFilters — pmr', () => {
   it('restricts partial to territories with both a PMR and a non-PMR residential entrance', () => {
     const result = computeFilters(new URLSearchParams({ pmr: 'partial' }))
     expect(result.AND).toEqual([
-      { type: TerritoryKindKey.Classical },
+      { kind: { key: TerritoryKindKey.Classical } },
       { entrances: { some: { kind: EntranceKind.Residential, isPMR: true } } },
       { entrances: { some: notPmr } },
     ])
@@ -160,7 +160,7 @@ describe('computeFilters — pmr', () => {
   it('restricts not to territories with residential entrances, none of them PMR', () => {
     const result = computeFilters(new URLSearchParams({ pmr: 'not' }))
     expect(result.AND).toEqual([
-      { type: TerritoryKindKey.Classical },
+      { kind: { key: TerritoryKindKey.Classical } },
       { entrances: { some: { kind: EntranceKind.Residential } } },
       { entrances: { none: { kind: EntranceKind.Residential, isPMR: true } } },
     ])
@@ -176,7 +176,7 @@ describe('computeFilters — pmr', () => {
       new URLSearchParams({ pmr: 'full', zip: '75001', access: '2', type: TerritoryKindKey.Classical }),
     )
     expect(result).toMatchObject({
-      type: { equals: TerritoryKindKey.Classical },
+      kind: { key: TerritoryKindKey.Classical },
       entrances: { some: { access: { equals: 2 }, buildings: { some: { zip: { equals: '75001' } } } } },
     })
     expect(result.AND).toHaveLength(3)

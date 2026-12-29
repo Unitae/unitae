@@ -2,6 +2,7 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { data } from 'react-router'
 import { commitSession, getSession } from '~/features/authentication/index.server'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import {
   type AttributionPanelAction,
   attributionPanelActionSchema,
@@ -41,18 +42,31 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async (db, congregationId) => {
     const today = formatLocalDate(new Date())
-    // With the phone territory kind on, phone work is a kind of territory, not a method of attribution.
-    const phoneMethod = !(await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId))
+    // With the Phone type on, phone work has territories of its own. Off, it is done from the door-to-door ones.
+    const phoneTypeActive = await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId)
+    const phoneMethod = (kind: KindKey) => !phoneTypeActive && kind === TerritoryKindKey.Classical
 
     if ('attribution' in query.data) {
       const panel = await getAttributionPanel(db, congregationId, query.data.attribution, today)
       // Not an error status: after a cancel, the panel's loader is revalidated for the attribution just erased.
       if (panel == null) return { ok: false as const, reason: 'not-found' as const }
-      return { ok: true as const, mode: 'edit' as const, today, phoneMethod, ...panel }
+      return {
+        ok: true as const,
+        mode: 'edit' as const,
+        today,
+        phoneMethod: phoneMethod(panel.territory.kind.key),
+        ...panel,
+      }
     }
     const panel = await getAssignPanel(db, congregationId, query.data.territory, today)
     if (panel == null) return { ok: false as const, reason: 'not-found' as const }
-    return { ok: true as const, mode: 'assign' as const, today, phoneMethod, ...panel }
+    return {
+      ok: true as const,
+      mode: 'assign' as const,
+      today,
+      phoneMethod: phoneMethod(panel.territory.kind.key),
+      ...panel,
+    }
   })
 }
 
@@ -136,6 +150,7 @@ const CONFLICTS: Record<string, () => string> = {
   attribution_overlap: () => m.attributions_overlap_error(),
   campaign_mode_active: () => m.attributions_campaign_mode_error(),
   campaign_not_active: () => m.attributions_campaign_not_active_error(),
+  phone_method_not_allowed: () => m.attributions_phone_method_error(),
   territory_occupied: () => m.attributions_territory_occupied_error(),
   attribution_already_returned: () => m.attributions_panel_already_returned(),
   attribution_not_paused: () => m.attributions_panel_not_paused(),

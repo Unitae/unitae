@@ -58,7 +58,7 @@ describe('exportAccountData', () => {
     ] as never)
     mockDb.attribution.findMany.mockResolvedValue([
       {
-        territory: { number: '42', type: 'doors-to-doors' },
+        territory: { number: '42', kind: { key: 'Classical', name: null } },
         type: 'default',
         startDate: new Date(),
         endDate: null,
@@ -114,7 +114,7 @@ describe('exportAccountData', () => {
     expect(result.user).toEqual(fakeAccount)
     expect(result.permissions).toEqual([{ key: 'Admin' }])
     expect(result.publisherActivities).toHaveLength(1)
-    expect(result.attributions).toHaveLength(1)
+    expect(result.attributions).toMatchObject([{ territory: { number: '42', type: 'Classical' } }])
     expect(result.publisherGroup).not.toBeNull()
     expect(result.exportVersion).toBe('2.1')
     expect(result.exportDate).toBeDefined()

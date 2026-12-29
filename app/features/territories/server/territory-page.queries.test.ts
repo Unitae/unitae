@@ -21,7 +21,7 @@ describe('getTerritoryPage', () => {
     mockDb.territory.findFirst.mockResolvedValue({
       id: 3,
       number: 'T03',
-      type: 'Classical',
+      kind: { key: 'Classical', name: null },
       notes: 'Commencer par la rue de la Gare.',
       entrances: [
         {
@@ -63,7 +63,12 @@ describe('getTerritoryPage', () => {
     const page = await getTerritoryPage(mockDb as never, 10, 3)
 
     expect(page).toMatchObject({
-      territory: { id: 3, number: 'T03', type: 'Classical', notes: 'Commencer par la rue de la Gare.' },
+      territory: {
+        id: 3,
+        number: 'T03',
+        kind: { key: 'Classical', name: null },
+        notes: 'Commencer par la rue de la Gare.',
+      },
       buildingOf: { 30: 300 },
       history: [
         {
@@ -93,11 +98,16 @@ describe('findAdjacentTerritories', () => {
       { id: 1, number: 'T1' },
     ])
 
-    expect(await findAdjacentTerritories(mockDb as never, 10, { number: 'T9', type: 'Classical' }, 'fr')).toEqual({
+    expect(
+      await findAdjacentTerritories(mockDb as never, 10, { number: 'T9', kind: { key: 'Classical' } }, 'fr'),
+    ).toEqual({
       prev: { id: 2, number: 'T2' },
       next: { id: 10, number: 'T10' },
     })
-    expect(mockDb.territory.findMany.mock.calls[0]?.[0].where).toEqual({ congregationId: 10, type: 'Classical' })
+    expect(mockDb.territory.findMany.mock.calls[0]?.[0].where).toEqual({
+      congregationId: 10,
+      kind: { key: 'Classical' },
+    })
   })
 
   it('has no neighbour before the first, nor after the last', async () => {
@@ -106,7 +116,9 @@ describe('findAdjacentTerritories', () => {
       { id: 2, number: 'T2' },
     ])
 
-    expect(await findAdjacentTerritories(mockDb as never, 10, { number: 'T1', type: 'Classical' }, 'fr')).toEqual({
+    expect(
+      await findAdjacentTerritories(mockDb as never, 10, { number: 'T1', kind: { key: 'Classical' } }, 'fr'),
+    ).toEqual({
       prev: null,
       next: { id: 2, number: 'T2' },
     })

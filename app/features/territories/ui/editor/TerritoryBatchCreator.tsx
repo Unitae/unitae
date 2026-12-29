@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import type { BaseMap } from '~/features/territories/model/base-map.type'
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
 import { contentOf } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
@@ -33,8 +33,8 @@ export interface BatchActionData {
 }
 
 interface TerritoryBatchCreatorProps {
-  kind: TerritoryKindKey
-  kinds: { kind: TerritoryKindKey; free: number }[]
+  kind: KindKey
+  kinds: { kind: TerritoryKindRef; free: number }[]
   free: number
   withoutPosition: { entrances: EditorEntrance[]; total: number }
   suggestedNumber: string
@@ -180,7 +180,7 @@ export function TerritoryBatchCreator(props: TerritoryBatchCreatorProps) {
 }
 
 /** « 4 entrées · 42 foyers », or that none is chosen yet. */
-function summaryOf(kind: TerritoryKindKey, kept: EditorEntrance[]): string {
+function summaryOf(kind: KindKey, kept: EditorEntrance[]): string {
   if (kept.length === 0) return m.territory_editor_no_entrance()
   return m.territory_editor_new_summary({
     entrances: entrancesCount(kept.length),
@@ -226,7 +226,7 @@ function BatchMapPane({
   zoneUrl,
 }: {
   batch: ReturnType<typeof useTerritoryBatch>
-  kind: TerritoryKindKey
+  kind: KindKey
   free: number
   map: BaseMap
   center: { lat: number; lng: number } | null

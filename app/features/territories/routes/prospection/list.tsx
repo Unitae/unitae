@@ -10,6 +10,7 @@ import {
 import { countBuildingViews, listBuildingPage } from '~/features/territories/server/building-list.queries'
 import { getBuildingSyncFacts, getBuildingSyncStatus } from '~/features/territories/server/building-sync.queries'
 import { getZips } from '~/features/territories/server/buildings.server'
+import { listSurveyedKinds } from '~/features/territories/server/territory-kinds.queries'
 import { BuildingListFooter } from '~/features/territories/ui/BuildingListFooter'
 import { BuildingSelectionBar } from '~/features/territories/ui/BuildingSelectionBar'
 import { BuildingSyncDialog } from '~/features/territories/ui/BuildingSyncDialog'
@@ -90,6 +91,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       total: list.total,
       counts,
       zips: zips.map(row => row.zip).sort(),
+      surveyed: await listSurveyedKinds(db, congregationId),
       view,
       sort,
       validity,
@@ -206,7 +208,14 @@ function BuildingList({ data, onView }: { data: LoaderData; onView: (view: Build
 
   return (
     <>
-      <BuildingToolbar view={view} counts={data.counts} onView={onView} sort={data.sort} zips={data.zips} />
+      <BuildingToolbar
+        view={view}
+        counts={data.counts}
+        onView={onView}
+        sort={data.sort}
+        zips={data.zips}
+        surveyed={data.surveyed}
+      />
       <BuildingViewNote view={view} validity={data.validity} />
       {rows.length === 0 ? (
         <p className="rounded-lg border border-border bg-card px-4 py-5 text-muted-foreground text-sm">

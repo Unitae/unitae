@@ -10,6 +10,7 @@ import {
   MapPin,
   Mic,
   Settings,
+  Shapes,
   Shield,
   UserCog,
   Users,
@@ -25,6 +26,7 @@ export type SettingsEntryKey =
   | 'part-types'
   | 'external-speakers'
   | 'territories'
+  | 'territory-types'
   | 'map'
   | 'users'
   | 'roles'
@@ -47,6 +49,7 @@ export const SETTINGS_ENTRY_DISPLAY: Record<SettingsEntryKey, { label: () => str
   'part-types': { label: m.settings_entry_part_types, icon: BookOpen },
   'external-speakers': { label: m.settings_entry_external_speakers, icon: Mic },
   territories: { label: m.settings_entry_territories, icon: MapIcon },
+  'territory-types': { label: m.settings_entry_territory_types, icon: Shapes },
   map: { label: m.settings_entry_map, icon: MapPin },
   users: { label: m.settings_entry_users, icon: UserCog },
   roles: { label: m.settings_entry_roles, icon: Shield },

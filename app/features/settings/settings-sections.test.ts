@@ -32,6 +32,7 @@ describe('settingsGroups', () => {
           'part-types',
           'external-speakers',
           'territories',
+          'territory-types',
           'map',
         ],
       ],
@@ -56,7 +57,7 @@ describe('settingsGroups', () => {
     expect(keysOf(access([Permission.CanSetPioneerGoals]))).toEqual([['congregation', ['publishers']]])
     expect(keysOf(access([Permission.CanViewUsers]))).toEqual([['access', ['users']]])
     expect(keysOf(access([Permission.CanConfigureTerritorySettings]))).toEqual([
-      ['congregation', ['territories', 'map']],
+      ['congregation', ['territories', 'territory-types', 'map']],
     ])
     expect(keysOf(access([Permission.CanManagePrograms]))).toEqual([['congregation', ['part-types']]])
     expect(keysOf(access([Permission.CanExportCongregationData]))).toEqual([['data', ['data']]])

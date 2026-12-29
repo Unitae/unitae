@@ -233,9 +233,12 @@ describe('territory_types: the old columns and the new ones stay in step', () =>
       const kind = await tx.territoryKind.create({ data: { ...data, key: 'markets', letter: 'M' } })
       const territory = await tx.territory.create({ data: { number: 'M001', kindId: kind.id, congregationId } })
       const entrance = await tx.buildingEntrance.create({ data: { territoryKindId: kind.id, congregationId } })
-      return { type: territory.type, kind: entrance.kind, kept: territory.kindId === kind.id }
+      // The client no longer reads the old column.
+      const [{ type }] = await tx.$queryRaw<{ type: string }[]>`
+        SELECT "type"::text AS type FROM "Territory" WHERE "id" = ${territory.id}`
+      return { type, kind: entrance.kind, kept: territory.kindId === kind.id }
     })
-    expect(seen).toEqual({ type: 'Univ', kind: 'Campus', kept: true })
+    expect(seen).toEqual({ type: 'campus', kind: 'Campus', kept: true })
   })
 
   it('finds another letter for a type written without one when its own is taken', async () => {

@@ -2,13 +2,13 @@ import { Avatar, StatusIcon, Tag } from '@unitae/ui'
 import { Link } from 'react-router'
 import type { AttributionListRow } from '~/features/territories/model/attribution-list'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
+import { kindNameOfOne } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { openRowOnClick, ROW_ACTION_REVEAL } from '~/shared/ui/row-click'
 import { shortDay } from '~/shared/utils/format-day'
 import { cn } from '~/shared/utils/utils'
 import { dueText, holderName, STATE_TONE, stateLabel } from './attribution-labels'
-import { territoryKindLabel } from './my-territory-labels'
 
 const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
 const CELL = 'h-10 whitespace-nowrap border-border border-b px-3.5 group-last:border-b-0'
@@ -130,7 +130,7 @@ function AttributionRow({
           <StatusIcon tone={STATE_TONE[row.state]} />
           <span className="sr-only">{stateLabel(row.state)}</span>
           <TerritoryNumber row={row} canManage={canManage} canViewTerritories={canViewTerritories} onOpen={onOpen} />
-          <span className="text-faint">{territoryKindLabel(row.territory.type)}</span>
+          <span className="text-faint">{kindNameOfOne(row.territory.kind)}</span>
           {tag != null && <Tag>{tag}</Tag>}
         </span>
       </td>

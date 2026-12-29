@@ -78,7 +78,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   return renderPdfResponse(
     <TerritoryDocument
       name={territory.number}
-      type={territory.type}
+      kind={territory.kind}
       entrances={entrances}
       zone={zone == null ? null : { map: zoneMap, withList: withList === true }}
       googleMapKey={apiKey}

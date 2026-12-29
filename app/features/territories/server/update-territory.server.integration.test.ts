@@ -5,6 +5,7 @@ import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { ConflictError, ValidationError } from '~/shared/errors/app-error.server'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -50,17 +51,21 @@ beforeAll(async () => {
 
   await withScope(primaryCongId, async tx => {
     const targetTerritory = await tx.territory.create({
-      data: { number: `UT-TGT-${ts}`, type: TerritoryKindKey.Classical, congregationId: primaryCongId },
+      data: { number: `UT-TGT-${ts}`, kindId: await kindIdOf(tx, primaryCongId), congregationId: primaryCongId },
     })
     targetTerritoryId = targetTerritory.id
 
     const sourceTerritory = await tx.territory.create({
-      data: { number: `UT-SRC-${ts}`, type: TerritoryKindKey.Classical, congregationId: primaryCongId },
+      data: { number: `UT-SRC-${ts}`, kindId: await kindIdOf(tx, primaryCongId), congregationId: primaryCongId },
     })
     sourceTerritoryId = sourceTerritory.id
 
     const phoneTerritory = await tx.territory.create({
-      data: { number: `UT-PHN-${ts}`, type: TerritoryKindKey.Phone, congregationId: primaryCongId },
+      data: {
+        number: `UT-PHN-${ts}`,
+        kindId: await kindIdOf(tx, primaryCongId, TerritoryKindKey.Phone),
+        congregationId: primaryCongId,
+      },
     })
     phoneTerritoryId = phoneTerritory.id
 
@@ -105,7 +110,7 @@ beforeAll(async () => {
 
   await withScope(otherCongId, async tx => {
     const crossCong = await tx.territory.create({
-      data: { number: `UT-XC-${ts}`, type: TerritoryKindKey.Classical, congregationId: otherCongId },
+      data: { number: `UT-XC-${ts}`, kindId: await kindIdOf(tx, otherCongId), congregationId: otherCongId },
     })
     crossCongTerritoryId = crossCong.id
 
@@ -335,9 +340,9 @@ describe('updateTerritory (integration)', () => {
   })
 
   it('saves when the number does not change, even if another territory shares it', async () => {
-    const twin = await withScope(primaryCongId, tx =>
+    const twin = await withScope(primaryCongId, async tx =>
       tx.territory.create({
-        data: { number: `UT-TGT-${ts}`, type: TerritoryKindKey.Classical, congregationId: primaryCongId },
+        data: { number: `UT-TGT-${ts}`, kindId: await kindIdOf(tx, primaryCongId), congregationId: primaryCongId },
       }),
     )
 

@@ -1,4 +1,4 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import {
   closeZone,
   type ZonePoint,
@@ -8,8 +8,7 @@ import {
 } from '~/features/territories/model/territory-zone'
 import { ConflictError, NotFoundError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { entranceKindForTerritoryType } from './buildings.server'
-import type { MapVisibilityContext } from './map-visibility'
+import { entrancesOfKind, type MapVisibilityContext } from './map-visibility'
 import {
   type EntranceMove,
   isMadeByZone,
@@ -57,15 +56,15 @@ export async function saveTerritoryZone(
 
   const territory = await db.territory.findUnique({
     where: { id_congregationId: { id: territoryId, congregationId } },
-    select: { type: true, zone: true },
+    select: { kind: { select: { key: true } }, zone: true },
   })
   if (territory == null) throw new NotFoundError('Territory')
-  if (!(await isMadeByZone(db, congregationId, territory.type))) {
+  if (!(await isMadeByZone(db, congregationId, territory.kind.key))) {
     throw new ConflictError('territory_kind_not_by_zone')
   }
 
   const ring = closeZone(zone)
-  const drawn = await listDrawnTerritories(db, congregationId, territory.type)
+  const drawn = await listDrawnTerritories(db, congregationId, territory.kind.key)
   const overlapped = drawn.filter(other => other.id !== territoryId && zonesOverlap(ring, other.zone))
   if (overlapped.length > 0) throw new ZoneOverlapError(overlapped.map(({ id, number }) => ({ id, number })))
 
@@ -76,11 +75,11 @@ export async function saveTerritoryZone(
 
   const entranceIds = await listEntrancesConcerned(db, {
     territoryId,
-    type: territory.type,
+    type: territory.kind.key,
     zone: ring,
     congregationId,
   })
-  const moves = await placeEntrancesInZones(db, { congregationId, type: territory.type, entranceIds }, ctx)
+  const moves = await placeEntrancesInZones(db, { congregationId, type: territory.kind.key, entranceIds }, ctx)
 
   const entered = moves.filter(move => move.to === territoryId)
   return {
@@ -97,11 +96,11 @@ export async function saveTerritoryZone(
 /** The entrances a zone may move: those around it, and those the territory holds. */
 export async function listEntrancesConcerned(
   db: TransactionClient,
-  target: { territoryId: number | null; type: TerritoryKindKey; zone: ZonePoint[]; congregationId: number },
+  target: { territoryId: number | null; type: KindKey; zone: ZonePoint[]; congregationId: number },
 ): Promise<number[]> {
   const { south, north, west, east } = zoneBounds(target.zone)
   const around = {
-    kind: entranceKindForTerritoryType[target.type],
+    ...entrancesOfKind(target.type),
     latitude: { gte: south, lte: north },
     longitude: { gte: west, lte: east },
   }

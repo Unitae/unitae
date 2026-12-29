@@ -710,8 +710,8 @@ model Territory {
   number         String
   // Its type. The database keeps the old `type` in step with it, for the code that ran before; nothing here reads it.
   kind           TerritoryKind       @relation(fields: [kindId, congregationId], references: [id, congregationId], onDelete: Restrict)
-  kindId         Int                 @default(dbgenerated())
-  type           TerritoryKindKey    @default(Classical)
+  kindId         Int
+  type           TerritoryKindKey    @default(Classical) @ignore
   notes          String              @default("")
   attributions   Attribution[]       @relation("territory")
   campaignScopes CampaignTerritory[]

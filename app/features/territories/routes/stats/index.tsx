@@ -28,6 +28,7 @@ import { countRestingTerritories } from '~/features/territories/server/resting-t
 import { getTerritoriesNeverWorked } from '~/features/territories/server/territories-never-worked.server'
 import { computeTerritoryCoverage } from '~/features/territories/server/territory-coverage.server'
 import { computeTerritoryCoverageTotal } from '~/features/territories/server/territory-coverage-total.server'
+import { listKindRefs } from '~/features/territories/server/territory-kinds.queries'
 import {
   getBeginingDateOfTheocraticYear,
   getCurrentTheocraticYear,
@@ -136,7 +137,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     // Filtered counts derived in JS to avoid a second SQL groupBy (R10).
     const territoryCounts =
       filterParams.territoryKind.length > 0
-        ? allTerritoryCounts.filter(c => filterParams.territoryKind.includes(c.type))
+        ? allTerritoryCounts.filter(({ kind }) => filterParams.territoryKind.includes(kind.key))
         : allTerritoryCounts
 
     const workingTerritoriesCount = activeWorkingTerritoriesCount + delayedWorkingTerritoriesCount
@@ -228,6 +229,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       attributionsByGroup,
       theocraticYear,
       groups,
+      kinds: await listKindRefs(db, congregationId),
     }
   })
 }
@@ -257,6 +259,7 @@ export default function TerritoryStatsPage({ loaderData }: Route.ComponentProps)
         progression={progression}
         coverageOverTime={coverageOverTime}
         groups={groups}
+        kinds={loaderData.kinds}
         theocraticYear={theocraticYear}
       />
       <YearComparisonSection yearOverYear={yearOverYear} theocraticYear={theocraticYear} />

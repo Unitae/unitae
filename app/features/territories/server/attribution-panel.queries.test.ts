@@ -27,7 +27,7 @@ const today = '2026-11-09'
 const territory = {
   id: 3,
   number: 'T03',
-  type: 'Classical',
+  kind: { key: 'Classical', name: null },
   entrances: [
     { homes: 60, phones: 4 },
     { homes: 38, phones: null },
@@ -102,7 +102,7 @@ describe('getAttributionPanel', () => {
       territory: {
         id: 3,
         number: 'T03',
-        type: 'Classical',
+        kind: { key: 'Classical', name: null },
         quantity: { homes: 98, phones: 4, entrances: 2, buildings: null },
       },
       publisher: { id: 11, firstname: 'Pascal', lastname: 'DURAND', leftDay: null, anonymized: false },

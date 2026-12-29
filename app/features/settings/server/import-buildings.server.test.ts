@@ -74,7 +74,13 @@ describe('importBuildingEntrances — where the entrance is', () => {
     writeNdjsonFile(zip, 'building-entrances', [{ id: 7, kind: 'Residential', shopKind: '', notes: '' }])
     writeNdjsonFile(zip, 'building-entrance-links', links)
     const create = vi.fn(async (_: { data: { latitude: number | null; longitude: number | null } }) => ({ id: 70 }))
-    await importBuildingEntrances(zip, { buildingEntrance: { create } } as never, { set: vi.fn() } as never, 42)
+    await importBuildingEntrances(
+      zip,
+      { buildingEntrance: { create } } as never,
+      { set: vi.fn() } as never,
+      42,
+      new Map(),
+    )
     const { latitude, longitude } = create.mock.calls[0][0].data
     return [latitude, longitude]
   }
@@ -98,7 +104,13 @@ describe('importBuildingEntrances — where the entrance is', () => {
     )
     writeNdjsonFile(zip, 'building-entrance-links', [...ids.map(id => link(id, 1)), ...ids.map(id => link(id, id))])
     const create = vi.fn(async (_: object) => ({ id: 1 }))
-    await importBuildingEntrances(zip, { buildingEntrance: { create } } as never, { set: vi.fn() } as never, 42)
+    await importBuildingEntrances(
+      zip,
+      { buildingEntrance: { create } } as never,
+      { set: vi.fn() } as never,
+      42,
+      new Map(),
+    )
     expect(create).toHaveBeenCalledTimes(100_000)
   }, 10_000)
 })

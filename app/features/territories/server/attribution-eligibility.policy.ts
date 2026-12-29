@@ -1,4 +1,5 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { findMembersWithAnyRole } from '~/shared/auth/permissions.server'
 import { ConflictError, NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -18,7 +19,7 @@ import { getKindAllowedRoleIds } from './territory-kinds.queries'
  */
 export async function assertPublisherAllowedForKind(
   db: TransactionClient,
-  kindKey: TerritoryKindKey,
+  kindKey: KindKey,
   publisherId: number,
   congregationId: number,
 ): Promise<void> {
@@ -56,10 +57,32 @@ export async function assertPublisherAllowedForAttribution(
 ): Promise<void> {
   const attribution = await db.attribution.findFirst({
     where: { id: attributionId, congregationId },
-    select: { publisherId: true, territory: { select: { type: true } } },
+    select: { publisherId: true, territory: { select: { kind: { select: { key: true } } } } },
   })
   if (attribution == null) return
   if (attribution.publisherId === publisherId) return
 
-  await assertPublisherAllowedForKind(db, attribution.territory.type, publisherId, congregationId)
+  await assertPublisherAllowedForKind(db, attribution.territory.kind.key, publisherId, congregationId)
+}
+
+/** Phone work is done from the homes of a door-to-door territory: no other type can go out by phone. */
+export function assertMethodFitsKind(method: TerritoryAttributionKind, kindKey: KindKey): void {
+  if (method === TerritoryAttributionKind.Phone && kindKey !== TerritoryKindKey.Classical) {
+    throw new ConflictError('phone_method_not_allowed')
+  }
+}
+
+/** Same check for an edit. One already by phone stays so, whatever its territory: other types once offered it. */
+export async function assertMethodAllowedForAttribution(
+  db: TransactionClient,
+  attributionId: number,
+  method: TerritoryAttributionKind,
+  congregationId: number,
+): Promise<void> {
+  const attribution = await db.attribution.findFirst({
+    where: { id: attributionId, congregationId },
+    select: { type: true, territory: { select: { kind: { select: { key: true } } } } },
+  })
+  if (attribution == null || attribution.type === method) return
+  assertMethodFitsKind(method, attribution.territory.kind.key)
 }

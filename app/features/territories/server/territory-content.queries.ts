@@ -1,4 +1,4 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { aggregateEntrance } from '~/features/territories/server/buildings.server'
 import { computeTerritoryQuantity } from '~/features/territories/server/compute-territory-quantity'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -7,7 +7,7 @@ import { formatLocalDate } from '~/shared/utils/date.server'
 export type TerritoryContent = {
   id: number
   number: string
-  kind: TerritoryKindKey
+  kind: KindKey
   entranceCount: number
   quantity: number
   homes: number
@@ -26,6 +26,7 @@ export async function getTerritoryContent(
   const territory = await db.territory.findFirst({
     where: { id: territoryId, congregationId },
     include: {
+      kind: { select: { key: true } },
       entrances: {
         where: { buildings: { some: { active: true } } },
         include: { buildings: { where: { active: true } } },
@@ -49,9 +50,9 @@ export async function getTerritoryContent(
   return {
     id: territory.id,
     number: territory.number,
-    kind: territory.type,
+    kind: territory.kind.key,
     entranceCount: aggregated.length,
-    quantity: computeTerritoryQuantity(territory.type, aggregated),
+    quantity: computeTerritoryQuantity(territory.kind.key, aggregated),
     homes,
     phones,
     liberals,

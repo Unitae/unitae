@@ -1236,7 +1236,7 @@
     "settings_territories_card_overlays_perimeter_delete_confirm_description": "Without territory boundaries, new addresses won’t be automatically classified as “in territory”. Existing addresses are unchanged.",
     "settings_territories_meta_title": "Territories - Settings - Unitae",
     "settings_territories_title": "Territories",
-    "settings_territories_subtitle": "Where the addresses come from, how long assignments last, who receives which kind of territory.",
+    "settings_territories_subtitle": "Where the addresses come from, and what the territory pages and cards show.",
     "settings_territories_prospection_title": "Building survey",
     "settings_territories_bano_url_label": "BANO file",
     "settings_territories_bano_url_placeholder": "https://…/bano-75.csv",
@@ -1245,18 +1245,11 @@
     "settings_territories_zips_placeholder": "Postal code",
     "settings_territories_zips_hint": "Only the addresses of these postal codes.",
     "settings_territories_prospection_validity_label": "Building survey validity",
-    "settings_territories_attributions_title": "Assignment duration",
-    "settings_territories_attribution_default_duration_label": "House-to-house, campus and hotels",
-    "settings_territories_attribution_phone_duration_label": "Telephone",
-    "settings_territories_attribution_commerce_duration_label": "Businesses",
     "settings_territories_attribution_duration_days_unit": "days",
-    "settings_territories_types_title": "Territory kinds",
-    "settings_territories_kinds_hint": "For each kind, choose how its territories are made and who can receive them. By entrance: you pick the addresses one by one. By zone: you draw a zone on the map, and the surveyed buildings inside it belong to the territory automatically. With no role chosen, any publisher can receive the territory.",
     "settings_territories_kind_roles_default": "Any publisher",
-    "settings_territories_kind_mode_label": "How territories of the kind {kind} are made",
     "settings_territories_kind_mode_entrance": "By entrance",
     "settings_territories_kind_mode_zone": "By zone",
-    "settings_territories_kind_mode_no_map": "Making a kind of territory by zone takes a base map, and this instance has none.",
+    "settings_territories_kind_mode_no_map": "Drawing zones takes a base map, and your installation has none.",
     "settings_territories_kind_zones_missing": [
         {
             "declarations": [
@@ -1265,8 +1258,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "One territory of this kind has no zone yet. It keeps its list of entrances until you draw one.",
-                "countPlural=*": "{count} territories of this kind have no zone yet. They keep their list of entrances until you draw one."
+                "countPlural=one": "One territory has no zone yet. Until you draw one, it keeps its list of entrances.",
+                "countPlural=*": "{count} territories have no zone yet. Until you draw one, they keep their list of entrances."
             }
         }
     ],
@@ -1278,8 +1271,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "One territory of this kind already has a zone. When you save, its list of entrances will be replaced by the entrances inside its zone.",
-                "countPlural=*": "{count} territories of this kind already have a zone. When you save, their list of entrances will be replaced by the entrances inside their zone."
+                "countPlural=one": "One territory of this type already has a zone. When you save, its list of entrances will be replaced by the entrances inside its zone.",
+                "countPlural=*": "{count} territories of this type already have a zone. When you save, their list of entrances will be replaced by the entrances inside their zone."
             }
         }
     ],
@@ -1493,11 +1486,6 @@
     "publishers_emergency_roster_all_groups": "Whole congregation",
     "publishers_emergency_roster_link": "Emergency roster (PDF)",
     "publishers_view_no_attributions": "No active territory assignments",
-    "publishers_view_territory_classical": "Door to door",
-    "publishers_view_territory_commerces": "Business",
-    "publishers_view_territory_phone": "Phone",
-    "publishers_view_territory_hotel": "Hotels",
-    "publishers_view_territory_univ": "Universities",
     "publishers_form_firstname": "First name",
     "publishers_form_lastname": "Last name",
     "publishers_form_birth_date": "Date of birth",
@@ -2907,9 +2895,10 @@
     "territories_type_phone_singular": "Phone",
     "territories_type_hotel": "Hotels",
     "territories_type_hotel_singular": "Hotel",
+    "territories_type_laundromat": "Laundromats",
+    "territories_type_laundromat_singular": "Laundromat",
     "territories_type_university": "Universities",
     "territories_type_university_singular": "University",
-    "territories_type_classical_capitalized": "Door to door",
     "territories_content_phones": [
         {
             "declarations": [
@@ -2946,19 +2935,6 @@
             "match": {
                 "countPlural=one": "{count} business",
                 "countPlural=*": "{count} businesses"
-            }
-        }
-    ],
-    "territories_content_hotels": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} hotel",
-                "countPlural=*": "{count} hotels"
             }
         }
     ],
@@ -3164,8 +3140,6 @@
     "prospection_filter_type_homes": "Homes",
     "prospection_filter_type_phones": "Phones",
     "prospection_filter_type_shops": "Shops",
-    "prospection_filter_type_hotel": "A hotel",
-    "prospection_filter_type_campus": "A campus",
     "prospection_filter_access": "Access",
     "prospection_filter_access_all": "Any access",
     "prospection_filter_position": "Position",
@@ -3231,8 +3205,6 @@
             }
         }
     ],
-    "prospection_content_hotel": "Hotel",
-    "prospection_content_campus": "Campus",
     "prospection_reason_never": "Never surveyed",
     "prospection_reason_stale": [
         {
@@ -3435,10 +3407,7 @@
             }
         }
     ],
-    "prospection_info_hotel": "A hotel is present in this building.",
-    "prospection_info_campus": "A university residence is present in this building.",
-    "prospection_info_laundromat": "A laundromat is present in this building.",
-    "prospection_info_other_entrance": "An entrance of type {type} is present in this building.",
+    "prospection_info_other_entrance": "This building has a “{type}” entrance.",
     "prospection_info_access_intercom": "accessible by intercom",
     "prospection_info_access_digicode": "accessible by keypad",
     "prospection_info_access_doorbell": "accessible by outdoor doorbell",
@@ -3453,6 +3422,7 @@
     "prospection_entrance_residential_title": "Residential entrance",
     "prospection_entrance_door_to_door_badge": "Door to door",
     "prospection_entrance_delete_title": "Delete this entrance",
+    "prospection_entrance_own_description": "You can put this building in a “{type}” territory.",
     "prospection_entrance_access_type_label": "Access type",
     "prospection_entrance_access_intercom": "Intercom",
     "prospection_entrance_access_digicode": "Keypad",
@@ -3466,7 +3436,6 @@
     "prospection_entrance_notes_visibility": "shown on the territory",
     "prospection_entrance_commerce_category": "Main business category",
     "prospection_entrance_commerce_select": "Choose a category",
-    "prospection_entrance_simple_description": "This entrance indicates the presence of a {kind} in this building.",
     "prospection_shared_entrance_checkbox": "This building shares its access with other buildings",
     "building_header_description": "This information is used to organise the territory. Notes for publishers are printed on the territory card.",
     "building_header_territory": "Territory",
@@ -3525,7 +3494,7 @@
     "building_shared_unlink": "Remove {address}",
     "building_commerce_notes_placeholder": "Opening hours, best time to call…",
     "building_section_add_title": "Add an entrance",
-    "building_section_add_description": "A business can appear several times; the other kinds only once.",
+    "building_section_add_description": "You can add several businesses, but only one entrance of each other type.",
     "building_section_address_title": "Address",
     "building_section_address_description": "The address as it appears in lists and on the territory.",
     "building_section_position_title": "Position",
@@ -3882,11 +3851,6 @@
     "entrance_kind_hotel": "Hotel",
     "entrance_kind_laundromat": "Laundromat",
     "entrance_kind_campus": "Student residence",
-    "territory_kind_label_classical": "Door to door",
-    "territory_kind_label_univ": "University",
-    "territory_kind_label_commerces": "Businesses",
-    "territory_kind_label_phone": "Phone",
-    "territory_kind_label_hotel": "Hotel",
     "board_sections_edit_meta_title": "Edit an information board section - Unitae",
     "board_documents_edit_meta_title": "Edit an information board document - Unitae",
     "territory_doc_phone_abbr": "{count} ph.",
@@ -4273,7 +4237,7 @@
     "permission_desc_can_manage_territory_attributions": "Can assign, return and edit territory assignments",
     "permission_desc_can_manage_territory_campaigns": "Can run territory campaigns",
     "permission_desc_can_plan_territory_splits": "Can use the territory split tool",
-    "permission_desc_can_configure_territory_settings": "Can configure territory kinds and card overlays",
+    "permission_desc_can_configure_territory_settings": "Can configure territory types and card overlays",
     "permission_desc_can_view_prospection": "Can view buildings and building survey lists",
     "permission_desc_can_record_prospection": "Can record visits and edit building details",
     "permission_desc_can_manage_buildings": "Can add, archive, delete and sync buildings",
@@ -5412,6 +5376,7 @@
         }
     ],
     "attributions_territory_occupied_error": "This territory is already being worked — it stays outside the campaign.",
+    "attributions_phone_method_error": "Only door-to-door territories can be assigned by phone.",
     "attributions_assign_column_content": "Content",
     "attributions_assign_column_last": "Last assignment",
     "attributions_assign_column_returned": "Returned",
@@ -6125,6 +6090,171 @@
     "settings_entry_schedule_templates": "Schedule templates",
     "settings_entry_part_types": "Part types",
     "settings_entry_territories": "Territories",
+    "settings_territory_types_meta_title": "Territory types - Settings - Unitae",
+    "settings_territory_types_subtitle": "Choose the types of territories your congregation uses, and who can receive them.",
+    "settings_territory_types_new": "New type",
+    "settings_territory_types_new_title": "New territory type",
+    "settings_territory_types_new_subtitle": "For example hotels, markets or student residences.",
+    "settings_territory_types_group_base": "Built-in types",
+    "settings_territory_types_group_base_hint": "These are the types Unitae comes with.",
+    "settings_territory_types_group_own": "Your congregation’s types",
+    "settings_territory_types_group_own_hint": "To manage other types of territories in Unitae, create them here.",
+    "settings_territory_types_group_own_empty": "Is there a hotel, a market or a student residence in your area? Create a type to make territories of them.",
+    "settings_territory_types_col_type": "Type",
+    "settings_territory_types_col_letter": "Letter",
+    "settings_territory_types_col_mode": "Mode",
+    "settings_territory_types_col_duration": "Duration",
+    "settings_territory_types_col_roles": "For whom",
+    "settings_territory_types_off": "off",
+    "settings_territory_types_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} day",
+                "countPlural=*": "{count} days"
+            }
+        }
+    ],
+    "settings_territory_types_built_in": "This type comes with Unitae, so it can’t be renamed.",
+    "settings_territory_types_territories": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} territory",
+                "countPlural=*": "{count} territories"
+            }
+        }
+    ],
+    "settings_territory_types_name_label": "Name of the type",
+    "settings_territory_types_name_placeholder": "Senior residences",
+    "settings_territory_types_name_required": "Give this type a name to be able to save.",
+    "settings_territory_types_name_too_long": "{max} characters at most.",
+    "settings_territory_types_name_taken": "There is already a type called “{name}”.",
+    "settings_territory_types_letter_label": "Letter",
+    "settings_territory_types_letter_hint": "It comes before each number, as in D001 for door to door.",
+    "settings_territory_types_letter_invalid": "One or two letters, without accents or digits.",
+    "settings_territory_types_letter_taken": "{letter} is already used by the type “{name}”. Try another letter, or two, such as {suggestion}.",
+    "settings_territory_types_letter_locked": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One territory already uses the letter {letter}, so it can no longer change.",
+                "countPlural=*": "{count} territories already use the letter {letter}, so it can no longer change."
+            }
+        }
+    ],
+    "settings_territory_types_numbers_new": "The territories will be called {first}, {second}, {third}…",
+    "settings_territory_types_numbers": "The territories are called {first}, {second}, {third}…",
+    "settings_territory_types_mode_label": "How do you want to make these territories?",
+    "settings_territory_types_mode_entrance": "You choose the addresses one by one.",
+    "settings_territory_types_mode_zone": "You simply draw the zone on the map.",
+    "settings_territory_types_mode_zone_surveyed": "You draw the zone on the map, and the surveyed buildings inside it are added on their own.",
+    "settings_territory_types_no_addresses": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Your territory has none yet: the buildings have to be surveyed first. The zone you drew is kept.",
+                "countPlural=*": "Your {count} territories have none yet: the buildings have to be surveyed first. The zones you drew are kept."
+            }
+        }
+    ],
+    "settings_territory_types_survey_label": "Survey the buildings for this type of territory?",
+    "settings_territory_types_survey_on": "The survey will ask whether a building has one.",
+    "settings_territory_types_survey_off": "No need for a market or a station: there is no address to write down.",
+    "settings_territory_types_survey_kept": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "You have already recorded one “{entrance}” entrance, so this option stays on.",
+                "countPlural=*": "You have already recorded {count} “{entrance}” entrances, so this option stays on."
+            }
+        }
+    ],
+    "settings_territory_types_entrance_label": "What do you call the building entrance for this type?",
+    "settings_territory_types_entrance_hint": "This is the name shown under “Add an entrance” during the building survey.",
+    "settings_territory_types_entrance_placeholder": "Senior residence",
+    "settings_territory_types_entrance_name_required": "Give this entrance a name to be able to save.",
+    "settings_territory_types_source_title": "Building survey",
+    "settings_territory_types_source_homes": "This type of territory uses the “Residential” data from the building survey.",
+    "settings_territory_types_source_phones": "This type of territory uses the “Residential” data from the building survey, where there are phone numbers.",
+    "settings_territory_types_source_businesses": "This type of territory uses the “Business” data from the building survey.",
+    "settings_territory_types_phone_label": "Use separate territories for the phone",
+    "settings_territory_types_phone_description": "If you stop, Phone territories will no longer be available, but territory servants will be able to assign Door to door territories by phone.",
+    "settings_territory_types_duration_label": "Assignment duration",
+    "settings_territory_types_roles_label": "Who can receive these territories?",
+    "settings_territory_types_create": "Create the type",
+    "settings_territory_types_created": "Territory type created.",
+    "settings_territory_types_saved": "Territory type saved.",
+    "settings_territory_types_removed": "Territory type removed.",
+    "settings_territory_types_gone": "This territory type no longer exists.",
+    "settings_territory_types_remove": "Remove this type",
+    "settings_territory_types_remove_title": "Remove “{name}”?",
+    "settings_territory_types_remove_unused": "You have no territory of this type. Once removed, you will have to create it again if you need it.",
+    "settings_territory_types_remove_out": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One territory is still out. The publisher who has it will no longer see it in “My territories”.",
+                "countPlural=*": "{count} territories are still out. The publishers who have them will no longer see them in “My territories”."
+            }
+        }
+    ],
+    "settings_territory_types_remove_territories": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Your territory will be removed with all its assignments, and the S-13 will no longer count it, even for past years.",
+                "countPlural=*": "Your {count} territories will be removed with all their assignments, and the S-13 will no longer count them, even for past years."
+            }
+        }
+    ],
+    "settings_territory_types_remove_entrances": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "The “{entrance}” entrance recorded during the building survey will be removed too. The building stays.",
+                "countPlural=*": "The {count} “{entrance}” entrances recorded during the building survey will be removed too. The buildings stay."
+            }
+        }
+    ],
+    "settings_territory_types_remove_final": "You won’t be able to undo this.",
+    "settings_territory_types_remove_campaign": "The campaign “{campaign}” covers only these territories. Change its territories, or delete it, before you remove this type.",
+    "settings_entry_territory_types": "Territory types",
+    "settings_territory_types_roles_hint_none": "With no role chosen, any publisher can receive them.",
+    "settings_territory_types_roles_hint_one": "Only someone with this role can receive a territory of this type.",
+    "settings_territory_types_roles_hint_many": "Any one of these roles is enough to receive a territory of this type.",
     "settings_entry_map": "Congregation map",
     "settings_entry_users": "Users",
     "settings_entry_roles": "Roles and permissions",
@@ -6175,8 +6305,6 @@
     "settings_territories_zips_add": "Add",
     "settings_territories_zips_remove": "Remove {zip}",
     "settings_territories_months_unit": "months",
-    "settings_territories_attributions_hint": "After this time, an assignment is overdue. A campaign has its own dates.",
-    "settings_territories_phone_active_label": "Telephone territories",
     "settings_territories_display_title": "Display",
     "settings_territories_display_hint": "What the territory pages and the printed territory cards show.",
     "settings_territories_map_tab_label": "Show the map in My territories for territories based on addresses",
@@ -6598,8 +6726,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "The current zone of territory {list} will be deleted: the archive changes the kind of the territory, or gives this ground to another territory.",
-                "countPlural=*": "The current zones of {count} territories will be deleted: the archive changes the kind of these territories, or gives their ground to another territory. Territories concerned: {list}."
+                "countPlural=one": "The current zone of territory {list} will be deleted: the archive changes the type of the territory, or gives this ground to another territory.",
+                "countPlural=*": "The current zones of {count} territories will be deleted: the archive changes the type of these territories, or gives their ground to another territory. Territories concerned: {list}."
             }
         }
     ],
@@ -6671,8 +6799,11 @@
     "audit_log_action_board_dynamic_document_updated": "Generated document changed",
     "audit_log_action_board_section_visibility_changed": "Section visibility changed",
     "audit_log_action_board_section_deleted": "Board section deleted",
-    "audit_log_action_territory_kind_allowed_roles_changed": "Territory kind roles changed",
-    "audit_log_action_territory_kind_mode_changed": "Way of making a territory kind changed",
+    "audit_log_action_territory_kind_allowed_roles_changed": "Territory type roles changed",
+    "audit_log_action_territory_kind_mode_changed": "Way of making a territory type changed",
+    "audit_log_action_territory_kind_created": "Territory type created",
+    "audit_log_action_territory_kind_updated": "Territory type changed",
+    "audit_log_action_territory_kind_removed": "Territory type removed with its territories",
     "audit_log_action_territory_zone_entrances_changed": "Territory entrances updated from the zones",
     "audit_log_action_entrance_reassigned": "Entrance moved to another territory",
     "audit_log_action_building_entrance_sharing_changed": "Building shared entrances changed",
@@ -6773,7 +6904,7 @@
     "audit_log_entity_building": "Building",
     "audit_log_entity_building_entrance": "Entrance",
     "audit_log_entity_building_sync": "Synchronisation",
-    "audit_log_entity_territory_kind": "Territory kind",
+    "audit_log_entity_territory_kind": "Territory type",
     "audit_log_entity_card_overlay": "Map zone",
     "audit_log_entity_perimeter": "Boundary",
     "audit_log_entity_dynamic_document": "Generated document",
@@ -6886,7 +7017,7 @@
     "org_delete_final": "Deleting cannot be undone. To keep it without showing it, take it out of the organigram instead.",
     "org_reserves_title": "“{name}” still reserves:",
     "org_reserves_section": "the board section “{name}”",
-    "org_reserves_kind": "the territory kind “{name}”",
+    "org_reserves_kind": "the territory type “{name}”",
     "org_reserves_slot": "“{name}” in the template “{template}”",
     "org_reserves_programmes": [
         {
@@ -9264,6 +9395,7 @@
     ],
     "territory_zone_preview_failed": "Couldn’t check which entrances change.",
     "territory_zone_drawn": "Zone drawn",
+    "territories_content_zone_only": "Zone on the map",
     "territory_zone_not_drawn": "Zone to draw",
     "territory_zone_state_enters": "Will be added to the territory when you save",
     "territory_zone_state_leaves": "Will be removed from the territory when you save",

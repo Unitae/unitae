@@ -77,7 +77,7 @@ export async function loadRecordBlocks(db: TransactionClient, rights: PublisherR
       id: attribution.id,
       territoryId: attribution.territoryId,
       number: attribution.territory.number,
-      type: attribution.territory.type,
+      kind: attribution.territory.kind,
       startDate: dayStartIn(attribution.startDate, timeZone),
       lateDate: dayStartIn(attribution.lateDate, timeZone),
       pausedAt: attribution.pausedAt,

@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 vi.mock('~/shared/domain/audit.server', () => ({
   audit: vi.fn(),
@@ -71,8 +72,10 @@ afterAll(async () => {
 
 describe('deleteTerritory (integration)', () => {
   it('deletes a territory from the correct congregation', async () => {
-    const territory = await withScope(primaryCongId, tx =>
-      tx.territory.create({ data: { number: `T-DEL-1-${ts}`, congregationId: primaryCongId } }),
+    const territory = await withScope(primaryCongId, async tx =>
+      tx.territory.create({
+        data: { kindId: await kindIdOf(tx, primaryCongId), number: `T-DEL-1-${ts}`, congregationId: primaryCongId },
+      }),
     )
 
     await withScope(primaryCongId, tx => deleteTerritory(tx, territory.id, primaryCongId, primaryUserId))
@@ -82,8 +85,10 @@ describe('deleteTerritory (integration)', () => {
   })
 
   it('cannot delete a territory belonging to another congregation — compound key guard', async () => {
-    const otherTerritory = await withScope(otherCongId, tx =>
-      tx.territory.create({ data: { number: `T-DEL-OTHER-${ts}`, congregationId: otherCongId } }),
+    const otherTerritory = await withScope(otherCongId, async tx =>
+      tx.territory.create({
+        data: { kindId: await kindIdOf(tx, otherCongId), number: `T-DEL-OTHER-${ts}`, congregationId: otherCongId },
+      }),
     )
 
     // Attempting to delete with wrong congregationId fails due to compound unique key constraint
@@ -97,8 +102,10 @@ describe('deleteTerritory (integration)', () => {
   })
 
   it('throws when deleting a territory that has open attributions — FK constraint', async () => {
-    const territory = await withScope(primaryCongId, tx =>
-      tx.territory.create({ data: { number: `T-DEL-FK-${ts}`, congregationId: primaryCongId } }),
+    const territory = await withScope(primaryCongId, async tx =>
+      tx.territory.create({
+        data: { kindId: await kindIdOf(tx, primaryCongId), number: `T-DEL-FK-${ts}`, congregationId: primaryCongId },
+      }),
     )
 
     await withScope(primaryCongId, tx =>

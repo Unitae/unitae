@@ -1,4 +1,4 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { zoneCorners } from '~/features/territories/model/territory-zone'
 import type { Zoning } from '~/features/territories/model/zoning.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -8,12 +8,12 @@ import { listDrawnTerritories, listKindsMadeByZone } from './zone-membership.ser
 export async function getZoning(
   db: TransactionClient,
   congregationId: number,
-  kinds: TerritoryKindKey[],
+  kinds: KindKey[],
   /** The territory being edited; `null` while it is being created. */
   territoryId: number | null,
-): Promise<Partial<Record<TerritoryKindKey, Zoning>>> {
+): Promise<Partial<Record<KindKey, Zoning>>> {
   const byZone = await listKindsMadeByZone(db, congregationId)
-  const zoning: Partial<Record<TerritoryKindKey, Zoning>> = {}
+  const zoning: Partial<Record<KindKey, Zoning>> = {}
   for (const kind of kinds.filter(candidate => byZone.includes(candidate))) {
     const drawn = (await listDrawnTerritories(db, congregationId, kind)).map(territory => ({
       ...territory,

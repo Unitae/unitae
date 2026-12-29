@@ -12,6 +12,7 @@ vi.mock('~/shared/infra/db.server', () => ({
     building: { update: vi.fn() },
     buildingEntrance: { update: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
     buildingResidentialData: { upsert: vi.fn(), aggregate: vi.fn(), deleteMany: vi.fn(), findUnique: vi.fn() },
+    territoryKind: { findMany: vi.fn() },
     buildingAccess: { deleteMany: vi.fn(), create: vi.fn() },
   },
 }))
@@ -35,6 +36,8 @@ const defaultInput: BuildingProspectionInput = {
   'shared-entrance-buildings': '',
   shopkinds: [],
   'commerce-notes': [],
+  'own-kinds': [],
+  'own-kinds-shown': [],
 }
 
 beforeEach(() => {
@@ -44,6 +47,7 @@ beforeEach(() => {
     _sum: { homes: null, phones: null, liberals: null },
   } as never)
   vi.mocked(db.buildingEntrance.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.territoryKind.findMany).mockResolvedValue([] as never)
 })
 
 describe('setBuildingProspectionData', () => {
@@ -132,5 +136,39 @@ describe('setBuildingProspectionData', () => {
     await setBuildingProspectionData(db, 1, 7, input, 3)
 
     expect(vi.mocked(db.buildingEntrance.create)).toHaveBeenCalledTimes(2)
+  })
+
+  it('only touches the entrances of the types the page showed', async () => {
+    const kind = (id: number, key: string, entrances: { id: number }[]) => ({ id, key, entrances })
+    vi.mocked(db.territoryKind.findMany).mockResolvedValue([
+      kind(1, 'ticked-new', []),
+      kind(2, 'ticked-there', [{ id: 20 }]),
+      kind(3, 'unticked', [{ id: 30 }]),
+    ] as never)
+
+    await setBuildingProspectionData(
+      db,
+      1,
+      7,
+      {
+        ...defaultInput,
+        'has-residential': 'on',
+        'own-kinds': ['ticked-new', 'ticked-there'],
+        'own-kinds-shown': ['ticked-new', 'ticked-there', 'unticked'],
+      },
+      3,
+    )
+
+    expect(vi.mocked(db.territoryKind.findMany).mock.calls[0][0]?.where).toMatchObject({
+      congregationId: 7,
+      isSurveyed: true,
+      key: { in: ['ticked-new', 'ticked-there', 'ticked-new', 'ticked-there', 'unticked'] },
+    })
+    expect(vi.mocked(db.buildingEntrance.create).mock.calls.map(([args]) => args.data.territoryKind)).toEqual([
+      { connect: { id_congregationId: { id: 1, congregationId: 7 } } },
+    ])
+    expect(vi.mocked(db.buildingEntrance.delete).mock.calls.map(([args]) => args.where)).toEqual([
+      { id_congregationId: { id: 30, congregationId: 7 } },
+    ])
   })
 })

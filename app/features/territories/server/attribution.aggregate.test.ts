@@ -79,18 +79,17 @@ describe('attributionsOverlap', () => {
 
 // ——— mocked-db aggregate behavior (campaign layer) ———
 
-vi.mock('~/shared/domain/settings.server', () => ({ getSetting: vi.fn() }))
 vi.mock('~/shared/domain/audit.server', () => ({ AuditAction: {}, audit: vi.fn() }))
 vi.mock('./campaign.queries', () => ({ getActiveCampaign: vi.fn() }))
 
 const mockDb = {
   attribution: { create: vi.fn(), update: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
   territory: { findUniqueOrThrow: vi.fn() },
+  territoryKind: { findFirst: vi.fn() },
 }
 
 const aggregate = await import('./attribution.aggregate')
 const { getActiveCampaign } = await import('./campaign.queries')
-const { getSetting } = await import('~/shared/domain/settings.server')
 
 const baseAssign = {
   publisherId: 1,
@@ -106,13 +105,13 @@ const activeCampaign = { id: 5, name: 'Mémorial', endDate: new Date(2026, 3, 30
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(getSetting).mockResolvedValue(undefined)
+  mockDb.territoryKind.findFirst.mockResolvedValue({ durationDays: 120 })
   vi.mocked(getActiveCampaign).mockResolvedValue(null as never)
   mockDb.attribution.create.mockResolvedValue({ id: 42 } as never)
   mockDb.attribution.update.mockResolvedValue({ id: 42 } as never)
   mockDb.attribution.findMany.mockResolvedValue([])
   mockDb.attribution.findFirst.mockResolvedValue(null as never)
-  mockDb.territory.findUniqueOrThrow.mockResolvedValue({ type: TerritoryKindKey.Classical } as never)
+  mockDb.territory.findUniqueOrThrow.mockResolvedValue({ kind: { key: TerritoryKindKey.Classical } } as never)
 })
 
 describe('assign — layer-aware overlap', () => {

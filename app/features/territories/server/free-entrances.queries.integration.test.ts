@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 import { EntranceKind } from '../model/entrance-kind.type'
 import { TerritoryKindKey } from '../model/territory-kind.type'
 import { countAvailableEntrances, getAvailableEntrancesInBbox } from './buildings.server'
@@ -47,7 +48,11 @@ function shop(name: string, zip: string, street: string, at: [number, number] | 
 }
 
 function territory(number: string) {
-  return scoped(db => db.territory.create({ data: { number, type: TerritoryKindKey.Commerces, congregationId } }))
+  return scoped(async db =>
+    db.territory.create({
+      data: { number, kindId: await kindIdOf(db, congregationId, TerritoryKindKey.Commerces), congregationId },
+    }),
+  )
 }
 
 beforeAll(async () => {

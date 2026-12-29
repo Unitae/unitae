@@ -11,9 +11,9 @@ export const buildingProspectionSchema = z.object({
   doors: z.string().optional(),
   mailboxes: z.string().optional(),
   'residential-notes': z.string().default(''),
-  hotel: z.string().optional(),
-  campus: z.string().optional(),
-  landromat: z.string().optional(),
+  /** The keys of the congregation's types the building has the entrance of, and of all those the page offered. */
+  'own-kinds': z.array(z.string()).default([]),
+  'own-kinds-shown': z.array(z.string()).default([]),
   'shared-entrance-buildings': z.string().default(''),
   // One value per shop, in order. Conform reads an empty field among several as undefined: kept as '' so the
   // shops' categories and notes stay paired.

@@ -1,39 +1,31 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TerritoryKindMode } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import type { KindModes } from '~/features/territories/server/zone-membership.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import { EAST, WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
-import type { TerritorySettingsUpdate } from './territory-settings.server'
 
 const baseMap = vi.hoisted(() => ({ present: true }))
 vi.mock('~/shared/infra/map-tiles.server', () => ({ getMapTiles: () => (baseMap.present ? {} : null) }))
 
-const { lockKindsMadeByZone } = await import('~/features/territories/index.server')
-const { NoBaseMapError, updateTerritorySettings } = await import('./territory-settings.server')
+const { lockKindsMadeByZone } = await import('./zone-membership.server')
+const { NoBaseMapError, updateBuiltInKind } = await import('./save-territory-kind.server')
 
 const { Classical, Phone, Commerces } = TerritoryKindKey
 const ACTOR = 7
-const PAGE: TerritorySettingsUpdate = {
-  zips: [],
-  banoUrl: '',
-  prospectionValidity: 24,
-  phoneActive: false,
-  mapTabActive: false,
-  zoneListActive: true,
-  zoneCardListActive: false,
-  pmrActive: false,
-  durations: { default: 120, commerce: 120, phone: 14 },
-  kindRoles: { Classical: [], Univ: [], Commerces: [], Phone: [], Hotel: [] },
-  kindModes: {},
-}
+type Modes = Partial<Record<TerritoryKindKey, TerritoryKindMode>>
 
 let own: Awaited<ReturnType<typeof zoneFixture>>
 
-const saveModes = (kindModes: KindModes, rest: Partial<TerritorySettingsUpdate> = {}) =>
-  withScope(own.congregationId, tx =>
-    updateTerritorySettings(tx, own.congregationId, ACTOR, { ...PAGE, ...rest, kindModes }),
-  )
+/** Saves each type the way its panel does, one after the other. */
+async function saveIn(tx: TransactionClient, modes: Modes, isActive?: boolean) {
+  for (const key of Object.keys(modes) as TerritoryKindKey[]) {
+    const rules = { mode: modes[key] ?? 'Entrance', durationDays: 120, allowedRoleIds: [], isActive }
+    await updateBuiltInKind(tx, { congregationId: own.congregationId, actorId: ACTOR }, key, rules)
+  }
+}
+const saveModes = (modes: Modes, isActive?: boolean) => withScope(own.congregationId, tx => saveIn(tx, modes, isActive))
 const modeOf = async (key: TerritoryKindKey) =>
   (await withScope(own.congregationId, tx => tx.territoryKind.findFirstOrThrow({ where: { key } }))).mode
 
@@ -89,17 +81,18 @@ describe('making a type of territory by zone', () => {
     expect(await own.entrancesOf(shops.id)).toEqual([stray])
   })
 
-  it('places the entrances by the telephone setting saved with it', async () => {
+  it('places the entrances by whether the Phone type is on', async () => {
     await own.setMode(Classical, 'Zone')
     const west = await own.territoryOf()
     await own.save(west.id, WEST)
     await saveModes({ [Classical]: 'Entrance' })
     const coded = await own.entranceAt(50, 50, { access: TerritoryAccess.Code, isOpenEarly: false })
 
-    await saveModes({ [Classical]: 'Zone' }, { phoneActive: true })
+    await saveModes({ [Phone]: 'Zone' }, true)
+    await saveModes({ [Classical]: 'Zone' })
     expect(await own.entrancesOf(west.id)).toEqual([])
 
-    await saveModes({}, { phoneActive: false })
+    await saveModes({ [Phone]: 'Zone' }, false)
     expect(await own.entrancesOf(west.id)).toEqual([coded])
   })
 
@@ -109,7 +102,6 @@ describe('making a type of territory by zone', () => {
     await expect(saveModes({ [Classical]: 'Zone' })).rejects.toThrow(NoBaseMapError)
 
     expect(await modeOf(Classical)).toBe('Entrance')
-    expect(await withScope(own.congregationId, tx => tx.setting.count())).toBe(0)
   })
 })
 
@@ -134,15 +126,12 @@ describe('making a type of territory by entrance again', () => {
   })
 })
 
-it('leaves a type the page says nothing of as it is, and lets the page be saved without a base map', async () => {
-  baseMap.present = false
-  await saveModes({ [Commerces]: 'Zone' })
-  expect([await modeOf(Classical), await modeOf(Commerces)]).toEqual(['Zone', 'Zone'])
-})
+const everyTypeByEntrance = () =>
+  withScope(own.congregationId, tx => tx.territoryKind.updateMany({ data: { mode: 'Entrance', isSurveyed: true } }))
 
 describe('while someone else is writing', () => {
   it('a change of mode waits for the building being saved', async () => {
-    await Promise.all(Object.values(TerritoryKindKey).map(key => own.setMode(key, 'Entrance')))
+    await everyTypeByEntrance()
     let saved: Promise<unknown> = Promise.resolve()
 
     await withScope(own.congregationId, async tx => {
@@ -157,27 +146,16 @@ describe('while someone else is writing', () => {
   })
 
   it('a building being saved waits for the change of mode, then follows it', async () => {
-    await Promise.all(Object.values(TerritoryKindKey).map(key => own.setMode(key, 'Entrance')))
+    await everyTypeByEntrance()
     let kinds: Promise<unknown> = Promise.resolve()
 
     await withScope(own.congregationId, async tx => {
-      await updateTerritorySettings(tx, own.congregationId, ACTOR, { ...PAGE, kindModes: { [Phone]: 'Zone' } })
+      await saveIn(tx, { [Phone]: 'Zone' })
       kinds = withScope(own.congregationId, other => lockKindsMadeByZone(other, own.congregationId))
       await own.someoneWaits()
     })
 
     expect(await kinds).toEqual([Phone])
-  })
-
-  it('a save that changes no mode waits for nobody when no type is by zone', async () => {
-    await Promise.all(Object.values(TerritoryKindKey).map(key => own.setMode(key, 'Entrance')))
-
-    await withScope(own.congregationId, async tx => {
-      await lockKindsMadeByZone(tx, own.congregationId)
-      await saveModes({ [Classical]: 'Entrance' })
-    })
-
-    expect(await modeOf(Classical)).toBe('Entrance')
   })
 })
 

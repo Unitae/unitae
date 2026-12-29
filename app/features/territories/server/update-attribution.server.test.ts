@@ -11,11 +11,16 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 vi.mock('~/shared/domain/audit.server', () => ({ AuditAction: {}, audit: vi.fn() }))
-vi.mock('./attribution-eligibility.policy', () => ({ assertPublisherAllowedForAttribution: vi.fn() }))
+vi.mock('./attribution-eligibility.policy', () => ({
+  assertMethodAllowedForAttribution: vi.fn(),
+  assertPublisherAllowedForAttribution: vi.fn(),
+}))
 
 const { updateAttribution } = await import('./update-attribution.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
-const { assertPublisherAllowedForAttribution } = await import('./attribution-eligibility.policy')
+const { assertMethodAllowedForAttribution, assertPublisherAllowedForAttribution } = await import(
+  './attribution-eligibility.policy'
+)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -107,6 +112,21 @@ describe('updateAttribution', () => {
         startDate: new Date('2025-01-01'),
       }),
     ).rejects.toThrow('publisher_role_not_allowed')
+    expect(db.attribution.update).not.toHaveBeenCalled()
+  })
+
+  it('updates nothing when the method does not fit the type of the territory', async () => {
+    vi.mocked(assertMethodAllowedForAttribution).mockRejectedValue(new Error('phone_method_not_allowed'))
+
+    await expect(
+      updateAttribution(db as never, 5, 2, 99, {
+        publisherId: 3,
+        notes: '',
+        type: TerritoryAttributionKind.Phone,
+        startDate: new Date('2025-01-01'),
+      }),
+    ).rejects.toThrow('phone_method_not_allowed')
+    expect(assertMethodAllowedForAttribution).toHaveBeenCalledWith(db, 5, TerritoryAttributionKind.Phone, 2)
     expect(db.attribution.update).not.toHaveBeenCalled()
   })
 })

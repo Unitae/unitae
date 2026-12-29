@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { closeZone, type ZonePoint, zoneProblem, zonesOverlap } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { listDrawnTerritories } from './zone-membership.server'
@@ -41,7 +40,7 @@ export async function planZoneRestore(
   const zones = new Map<string, ZonePoint[] | null>()
   const leftOut: string[] = []
   const drawnHere: string[] = []
-  for (const type of Object.values(TerritoryKindKey)) {
+  for (const type of new Set([...(await listDrawnKinds(db, congregationId)), ...records.map(record => record.type)])) {
     const here = await listDrawnTerritories(db, congregationId, type)
     const plan = planType(
       [...archived.values()].filter(record => record.type === type),
@@ -53,6 +52,12 @@ export async function planZoneRestore(
     drawnHere.push(...here.map(({ number }) => number))
   }
   return { zones, leftOut, erased: drawnHere.filter(number => archived.has(number) && zones.get(number) == null) }
+}
+
+/** The types that have a zone here, whatever their mode. */
+async function listDrawnKinds(db: TransactionClient, congregationId: number): Promise<string[]> {
+  const kinds = await db.territoryKind.findMany({ where: { congregationId }, select: { key: true } })
+  return kinds.map(kind => kind.key)
 }
 
 /** The plan for one type: `untouched` are the zones of the territories the archive doesn't have, `own` all those here. */

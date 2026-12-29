@@ -9,6 +9,7 @@ import {
   stoppableDb,
   type Tx,
 } from '~/tests/fixtures/stoppable-repetition'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 // The morning's reminder of a territory due back a week later: who gets one, once, and what it carries. Under the
 // runtime role, rolled back.
@@ -40,7 +41,9 @@ const loan = async (
   due = DUE,
   extra: { startDate?: Date; endDate?: Date; pausedAt?: Date } = {},
 ) => {
-  const territory = await tx.territory.create({ data: { number: `T${++seq}`, congregationId: f.congregationId } })
+  const territory = await tx.territory.create({
+    data: { kindId: await kindIdOf(tx, f.congregationId), number: `T${++seq}`, congregationId: f.congregationId },
+  })
   const attribution = await tx.attribution.create({
     data: {
       publisherId,

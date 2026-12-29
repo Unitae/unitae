@@ -1,6 +1,6 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 import * as attributionAggregate from './attribution.aggregate'
-import { assertPublisherAllowedForKind } from './attribution-eligibility.policy'
+import { assertMethodFitsKind, assertPublisherAllowedForKind } from './attribution-eligibility.policy'
 
 /**
  * Assign a territory to a publisher. Thin delegator kept for verb-noun
@@ -16,10 +16,11 @@ export type CreateAttributionParams = attributionAggregate.CreateAttributionPara
 export async function createAttribution(db: TransactionClient, params: CreateAttributionParams) {
   const territory = await db.territory.findFirst({
     where: { id: params.territoryId, congregationId: params.congregationId },
-    select: { type: true },
+    select: { kind: { select: { key: true } } },
   })
   if (territory != null) {
-    await assertPublisherAllowedForKind(db, territory.type, params.publisherId, params.congregationId)
+    assertMethodFitsKind(params.type, territory.kind.key)
+    await assertPublisherAllowedForKind(db, territory.kind.key, params.publisherId, params.congregationId)
   }
 
   return attributionAggregate.assign(db, params)

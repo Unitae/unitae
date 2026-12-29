@@ -7,7 +7,7 @@ import { SUPPORTED_ARCHIVE_VERSIONS } from '../server/data-transfer.type'
 
 vi.mock('~/shared/infra/db.server', () => {
   const empty = { findMany: async () => [] }
-  const scoped = { territory: empty, setting: empty }
+  const scoped = { territory: empty, territoryKind: empty, setting: empty }
   return {
     unscopedDb: { userAccount: empty },
     withScope: async (_congregationId: number, run: (db: typeof scoped) => Promise<unknown>) => run(scoped),

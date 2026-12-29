@@ -31,7 +31,9 @@ describe('findActiveAttributionsForPublisher', () => {
     expect(result).toEqual(fakeAttributions)
     expect(db.attribution.findMany).toHaveBeenCalledWith({
       where: { publisherId: 42, endDate: null, congregationId: 1 },
-      include: { territory: { omit: { zone: true } } },
+      include: {
+        territory: { omit: { zone: true }, include: { kind: { select: { key: true, name: true } } } },
+      },
       orderBy: [{ startDate: 'asc' }],
     })
   })
@@ -66,6 +68,7 @@ describe('findTerritoryWithHistory', () => {
         id_congregationId: { id: 10, congregationId: 1 },
       },
       include: {
+        kind: { select: { key: true, name: true } },
         entrances: {
           where: { buildings: { some: { active: true } } },
           include: { buildings: { where: { active: true } } },

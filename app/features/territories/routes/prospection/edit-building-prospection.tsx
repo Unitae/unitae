@@ -9,6 +9,7 @@ import { findSurveyWalk } from '~/features/territories/server/building-list.quer
 import { getBuildingDetails } from '~/features/territories/server/get-building-details.server'
 import { getBuildings } from '~/features/territories/server/get-buildings.server'
 import { saveBuildingProspection } from '~/features/territories/server/save-building-prospection.server'
+import { listSurveyedKinds } from '~/features/territories/server/territory-kinds.queries'
 import { unserializeSharedEntranceFormValue } from '~/features/territories/server/unserialize-shared-entrance-form-value.server'
 import ArchiveBuildingToggleButton from '~/features/territories/ui/ArchiveBuildingToggleButton'
 import { BuildingMeta } from '~/features/territories/ui/BuildingMeta'
@@ -81,12 +82,13 @@ export function loader({ params, request, context }: Route.LoaderArgs) {
     })
     const walk = found && from != null ? { ...found, from } : null
 
-    return { building, streetBuildings, rights, walk }
+    const surveyed = await listSurveyedKinds(db, congregationId)
+    return { building, streetBuildings, rights, walk, surveyed }
   })
 }
 
 export default function EditBuildingProspectionPage({ loaderData }: Route.ComponentProps) {
-  const { building, streetBuildings, rights, walk } = loaderData
+  const { building, streetBuildings, rights, walk, surveyed } = loaderData
   const address = `${building.number} ${building.street}`
   const list = walk ? `/territories/buildings?${walk.from}` : '/territories/buildings'
 
@@ -116,7 +118,7 @@ export default function EditBuildingProspectionPage({ loaderData }: Route.Compon
           )
         }
       />
-      <ProspectionForm building={building} streetBuildings={streetBuildings} walk={walk} />
+      <ProspectionForm building={building} streetBuildings={streetBuildings} walk={walk} surveyed={surveyed} />
     </div>
   )
 }

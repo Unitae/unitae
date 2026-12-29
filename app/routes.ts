@@ -105,6 +105,7 @@ export default [
       ]),
       route('territories', 'features/settings/routes/territories/settings.tsx'),
       route('territories/map-area.geojson', 'features/settings/routes/territories/map-area.tsx'),
+      route('territory-types', 'features/settings/routes/territory-types.tsx'),
       route('map', 'features/settings/routes/map.tsx'),
       route('territories/card-overlays', 'features/settings/routes/legacy.tsx', {
         id: 'settings-legacy-card-overlays',

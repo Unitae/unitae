@@ -8,12 +8,12 @@ import {
   parseAssignableSort,
   sortAssignable,
 } from '~/features/territories/model/assignable-territories'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { listAssignableTerritories } from '~/features/territories/server/assignable-territories.queries'
 import { getZips } from '~/features/territories/server/buildings.server'
 import { getActiveCampaign } from '~/features/territories/server/campaign.queries'
 import { resolveSearchPlace } from '~/features/territories/server/search-place.server'
 import { computeFilters } from '~/features/territories/server/territory-filters.server'
+import { listKindRefs } from '~/features/territories/server/territory-kinds.queries'
 import { getBeginingDateOfTheocraticYear } from '~/features/territories/server/theocratic-year.server'
 import { listZonesInUse, territoriesAround } from '~/features/territories/server/zones-in-use.queries'
 import { AssignableTerritoryTable } from '~/features/territories/ui/AssignableTerritoryTable'
@@ -71,6 +71,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       proximity: place.origin != null,
       geocodeNotice: place.notice,
       pmrActive: pmrActive ?? false,
+      kinds: await listKindRefs(db, congregationId),
       zips: zips.map(row => row.zip).sort(),
       filtered: FILTER_PARAMS.some(param => url.searchParams.has(param)),
       // The list of attributions is a right of its own: the way back goes there only for those who may read it.
@@ -139,7 +140,7 @@ export default function AssignTerritory({ loaderData }: Route.ComponentProps) {
           }
           sort={loaderData.sort}
           proximity={loaderData.proximity}
-          kinds={Object.values(TerritoryKindKey)}
+          kinds={loaderData.kinds}
           zips={loaderData.zips}
           pmrActive={loaderData.pmrActive}
         />

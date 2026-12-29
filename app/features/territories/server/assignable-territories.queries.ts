@@ -1,22 +1,22 @@
 import type { Prisma } from '~/database/generated/client'
-import type { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { getTerritoryPmrStatus, type PmrStatus } from '~/features/territories/model/pmr-status'
 import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import type { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { type Availability, territoryAvailability } from '~/features/territories/model/territory-availability'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 import type { LatLng } from '~/shared/utils/distance'
 
 import { distanceOf } from './attribution-list.queries'
+import { kindRefSelect } from './territory-kinds.queries'
 import { NO_ZONES, type ZonesInUse } from './zones-in-use.queries'
 
 export interface AssignableTerritory {
   id: number
   number: string
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   quantity: TerritoryQuantity
   pmr: PmrStatus | null
   /** Its latest attribution; an anonymised publisher keeps no name. */
@@ -60,7 +60,7 @@ export async function listAssignableTerritories(
     select: {
       id: true,
       number: true,
-      type: true,
+      kind: { select: kindRefSelect },
       entrances: {
         select: {
           homes: true,
@@ -100,17 +100,14 @@ export async function listAssignableTerritories(
     return {
       id: territory.id,
       number: territory.number,
-      type: territory.type as TerritoryKindKey,
+      kind: territory.kind,
       quantity: {
         homes: territory.entrances.reduce((sum, entrance) => sum + (entrance.homes ?? 0), 0),
         phones: territory.entrances.reduce((sum, entrance) => sum + (entrance.phones ?? 0), 0),
         entrances: territory.entrances.length,
         buildings: zones.has(territory.id) ? countSurveyedBuildings(territory.entrances) : null,
       },
-      pmr: getTerritoryPmrStatus(
-        territory.type as TerritoryKindKey,
-        territory.entrances as { kind: EntranceKind; isPMR: boolean | null }[],
-      ),
+      pmr: getTerritoryPmrStatus(territory.kind.key, territory.entrances),
       last: last == null ? null : lastOf(last, endDay),
       yearCount: territory._count.attributions,
       availability: territoryAvailability({

@@ -14,6 +14,7 @@ import {
 import { getActiveCampaign } from '~/features/territories/server/campaign.queries'
 import { resolveSearchPlace } from '~/features/territories/server/search-place.server'
 import { computeFilters } from '~/features/territories/server/territory-filters.server'
+import { listKindRefs } from '~/features/territories/server/territory-kinds.queries'
 import { listTerritoryRows } from '~/features/territories/server/territory-list.queries'
 import { listZonesInUse, territoriesAround, zoneToDrawWhere } from '~/features/territories/server/zones-in-use.queries'
 import GeocodeNotice from '~/features/territories/ui/GeocodeNotice'
@@ -93,6 +94,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       pmrActive: pmrActive ?? false,
       filtered: ['search', 'type', 'pmr', 'zone'].some(key => url.searchParams.has(key)),
       zonesToDraw: toDraw == null ? 0 : await db.territory.count({ where: { ...toDraw, congregationId } }),
+      kinds: await listKindRefs(db, congregationId),
       byZone: toDraw != null,
       onlyToDraw,
       households: rows.reduce((sum, row) => sum + row.quantity.homes, 0),
@@ -176,6 +178,7 @@ export default function TerritoryList({ loaderData }: Route.ComponentProps) {
             sort={loaderData.sort}
             proximity={loaderData.proximity}
             pmrActive={loaderData.pmrActive}
+            kinds={loaderData.kinds}
             byZone={loaderData.byZone}
             canViewAttributions={canViewAttributions}
           />

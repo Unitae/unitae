@@ -9,6 +9,7 @@ import { QuickViews } from '~/shared/ui/QuickViews'
 import { SearchInput } from '~/shared/ui/SearchInput'
 import { SortMenu } from '~/shared/ui/SortMenu'
 import type { BuildingSort, BuildingView } from '../model/building-list'
+import { type SurveyedKind, surveyedEntranceName } from '../model/entrance-kind.type'
 import { TerritoryAccess } from '../model/territory-access.type'
 import { TerritoryKindKey } from '../model/territory-kind.type'
 import { accessLabel } from './building-list-labels'
@@ -19,10 +20,12 @@ interface BuildingToolbarProps {
   onView: (view: BuildingView) => void
   sort: BuildingSort
   zips: string[]
+  /** The types of the congregation the survey asks for. */
+  surveyed: SurveyedKind[]
 }
 
 /** Search, the five views, « Filtres » (postcode, contents, access, position) and the order; the filters as chips below. */
-export function BuildingToolbar({ view, counts, onView, sort, zips }: BuildingToolbarProps) {
+export function BuildingToolbar({ view, counts, onView, sort, zips, surveyed }: BuildingToolbarProps) {
   const [params] = useSearchParams()
   const fields: FilterField[] = [
     ...(zips.length > 1
@@ -43,8 +46,7 @@ export function BuildingToolbar({ view, counts, onView, sort, zips }: BuildingTo
         { value: TerritoryKindKey.Classical, label: m.prospection_filter_type_homes() },
         { value: TerritoryKindKey.Phone, label: m.prospection_filter_type_phones() },
         { value: TerritoryKindKey.Commerces, label: m.prospection_filter_type_shops() },
-        { value: TerritoryKindKey.Hotel, label: m.prospection_filter_type_hotel() },
-        { value: TerritoryKindKey.Univ, label: m.prospection_filter_type_campus() },
+        ...surveyed.map(kind => ({ value: kind.key, label: surveyedEntranceName(kind) })),
       ],
     },
     {

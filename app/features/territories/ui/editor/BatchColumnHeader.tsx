@@ -2,8 +2,7 @@ import { type ReactNode, useId } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import { territoryKindLabel } from '~/features/territories/ui/my-territory-labels'
+import { type KindKey, kindNameOfOne, type TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { Button } from '~/shared/ui/button'
@@ -22,9 +21,9 @@ interface BatchColumnHeaderProps {
   numberError: string | null
   /** After a refusal because the number was just taken: the next free one, to take in one press. */
   nextFree: string | null
-  kind: TerritoryKindKey
+  kind: KindKey
   /** The types the tool can create, each with its free entrances (within the filters). */
-  kinds: { kind: TerritoryKindKey; free: number }[]
+  kinds: { kind: TerritoryKindRef; free: number }[]
   zips: string[]
   free: number
   withoutPosition: number
@@ -104,9 +103,9 @@ export function BatchColumnHeader(props: BatchColumnHeaderProps) {
             </SelectTrigger>
             <SelectContent>
               {kinds.map(option => (
-                <SelectItem key={option.kind} value={option.kind}>
+                <SelectItem key={option.kind.key} value={option.kind.key}>
                   <span className="flex w-full items-center justify-between gap-4">
-                    {territoryKindLabel(option.kind)}
+                    {kindNameOfOne(option.kind)}
                     <span className="text-faint tabular-nums">
                       {m.split_tool_free_count({ count: format.format(option.free) })}
                     </span>

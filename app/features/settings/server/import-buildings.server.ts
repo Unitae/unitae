@@ -4,6 +4,7 @@ import { computeEntranceCentroid } from '~/features/territories/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 import type { EntityIdMap } from './data-transfer.type'
+import { type ImportedKinds, surveyedKeyOf } from './import-territory-kinds.server'
 import { readNdjsonFile } from './ndjson-archive'
 
 export async function importBuildings(
@@ -93,6 +94,7 @@ export async function importBuildingEntrances(
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
+  kinds: ImportedKinds,
 ): Promise<void> {
   const records = await readNdjsonFile<{
     id: number
@@ -113,7 +115,7 @@ export async function importBuildingEntrances(
     const centre = computeEntranceCentroid([...(positions.get(record.id)?.values() ?? [])])
     const created = await db.buildingEntrance.create({
       data: {
-        kind: record.kind as EntranceKind,
+        ...kindOf(record.kind, kinds),
         shopKind: record.shopKind,
         homes: record.homes,
         phones: record.phones,
@@ -130,6 +132,15 @@ export async function importBuildingEntrances(
     })
     idMap.set('building-entrances', record.id, created.id)
   }
+}
+
+/** Homes or businesses, or the type of the congregation it was surveyed for, by its key in the archive. */
+function kindOf(kind: string, kinds: ImportedKinds) {
+  const key = surveyedKeyOf(kind)
+  if (key == null) return { kind: kind as EntranceKind }
+  const own = kinds.get(key)
+  if (own == null) throw new Error(`The archive has entrances of a type it doesn’t describe: ${kind}`)
+  return { territoryKindId: own.id }
 }
 
 export async function importBuildingAccesses(

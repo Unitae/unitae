@@ -6,13 +6,13 @@ import { asSystemContent, ensureKindScheduleTemplate } from '~/features/events/i
 import { ResponsibilityScope } from '~/features/events/model/responsibility-scope.type'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
 import { BUILT_IN_ROLE_KEYS } from '~/shared/domain/built-in-roles.server'
 import { PublisherType } from '~/shared/types/publisher-type'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 import { setItemPeople } from '~/tests/helpers/part-people'
 import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 import { EntityIdMap, type ManifestJson } from './data-transfer.type'
 
 // --- Test DB setup (same pattern as db.server.integration.test.ts) ---
@@ -113,7 +113,12 @@ beforeAll(async () => {
     })
 
     const territory = await tx.territory.create({
-      data: { number: `T-${ts}`, type: TerritoryKindKey.Classical, notes: 'Test territory', congregationId: sourceId },
+      data: {
+        number: `T-${ts}`,
+        kindId: await kindIdOf(tx, sourceId),
+        notes: 'Test territory',
+        congregationId: sourceId,
+      },
     })
 
     const building = await tx.building.create({
@@ -649,11 +654,12 @@ async function importFromZip(buffer: Buffer, congregationId: number): Promise<vo
     await mod.importSpeakerCongregations(zip, db, idMap, congregationId)
     await mod.importExternalSpeakers(zip, db, idMap, congregationId)
     await mod.importOurSpeakers(zip, db, idMap, congregationId)
-    await mod.importTerritories(zip, db, idMap, congregationId)
+    const kinds = await mod.importTerritoryKinds(zip, db, idMap, congregationId)
+    await mod.importTerritories(zip, db, idMap, congregationId, kinds)
     await mod.importTerritoryCardOverlays(zip, db, idMap, congregationId)
     await mod.importTerritoryPerimeter(zip, db, congregationId)
     await mod.importBuildings(zip, db, idMap, congregationId)
-    await mod.importBuildingEntrances(zip, db, idMap, congregationId)
+    await mod.importBuildingEntrances(zip, db, idMap, congregationId, kinds)
     await mod.importBuildingAccesses(zip, db, idMap, congregationId)
     await mod.importBuildingResidentialData(zip, db, idMap, congregationId)
     await mod.importTerritoryEntranceLinks(zip, db, idMap, congregationId)
