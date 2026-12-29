@@ -7,11 +7,12 @@ you configure a base map, these maps stay hidden.
 The base map shows on _My territories_ (a publisher's territory), on a territory's page, in the territory editor, in
 _Create in bulk_ and on _Congregation map_, where the zones and the perimeter are drawn. That last map reaches about
 ten kilometres beyond the congregation's area, for whoever configures the territories, so a perimeter can be drawn wider
-than the placed buildings. Without a base map, the editor and _Create in bulk_ find entrances by their address, and
+than the placed buildings. The printed card of a territory made by zone shows its zone on the same base map. Without a
+base map, the editor and _Create in bulk_ find entrances by their address, and
 _Congregation map_ works through GeoJSON import and export.
 
-Only the server still calls Google Maps, when `GOOGLE_MAPS_API_KEY` is set: the map page of PDF territory cards and the
-address proximity search (see [Environment Variables](environment-variables.md#maps)).
+Only the server still calls Google Maps, when `GOOGLE_MAPS_API_KEY` is set: the map page of the PDF cards of
+territories made by entrance, and the address proximity search (see [Environment Variables](environment-variables.md#maps)).
 
 ## The base map file
 
@@ -70,4 +71,6 @@ Several congregations on one instance: cut a region that covers them all (or a w
 
 On-screen territory maps are hidden: the entrance list takes the whole width, and publishers are told nothing.
 Whoever configures the territories sees, in **Settings › Territories**, that the instance has no base map, with the
-area file to hand you.
+area file to hand you. No type of territory can be switched to zones, since there is nothing to draw them on. A type
+that already was keeps its zones and its territories keep following them, their lists of addresses are shown and
+printed in place of the maps, and the type can be switched back to entrances.

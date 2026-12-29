@@ -20,5 +20,6 @@ export { assertAllowedOpenDataUrl, banoUrlWriteError } from './server/open-data-
 export { clearPerimeter, getPerimeter, setPerimeter } from './server/perimeter.server'
 export { getAllowedZips, parseZips, serializeZips } from './server/settings.server'
 export { getKindAllowedRoleIds, listTerritoryKindsWithRoles } from './server/territory-kinds.queries'
-export { seedBuiltInTerritoryKinds, setKindAllowedRoles } from './server/territory-kinds.server'
-export { lockKindsMadeByZone } from './server/zone-membership.server'
+export { seedBuiltInTerritoryKinds, setKindAllowedRoles, setKindModes } from './server/territory-kinds.server'
+export { type KindModes, lockKindModes, lockKindsMadeByZone } from './server/zone-membership.server'
+export { planZoneRestore } from './server/zone-restore.server'

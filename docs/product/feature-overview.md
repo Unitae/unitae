@@ -39,16 +39,16 @@ Manage the congregation's geographic territories and track assignments to publis
 
 - **Personal territory view** — Every member can view their assigned territories at `/me/territories` with HTML entrance cards, PDF download, and interactive map — no special role required
 - **Unified search** — A single search input across every territory list handles publisher names, territory numbers, building addresses, postal codes, and neighbourhoods. Case- and accent-insensitive. Type an address (or `@Bastille`) and, with a Google Maps API key configured, the list is sorted by _Distance_ from that point. See [Search and Filtering](territories.md#search-and-filtering)
-- **Territory types** — Door to door, Universities, Businesses, Phones, Hotels
+- **Territory types** — Door to door, Universities, Businesses, Phones, Hotels; each made from a list of entrances or from zones drawn on the map, whose surveyed entrances join automatically. See [By entrance or by zone](territories.md#by-entrance-or-by-zone)
 - **Map-driven territory editing** — When the instance serves a base map, managers edit a territory by clicking its entrances on the map (free, on the territory, on another one, added, removed — told apart by shape, not colour alone) with an in-place address search, grouping while zoomed out, and an atomic Save that audits each cross-territory reassignment
 - **Attributions** — Assign territories to publishers with start, end, and late dates
 - **Publishing campaigns** — Plan special drives (memorial invitations, convention campaigns) with dates, a territory scope, and configurable start/end behavior for ongoing assignments; while a campaign runs, assignments go into the campaign and a banner announces it. See [Publishing campaigns](territories.md#publishing-campaigns)
 - **Building survey** — Maintain a database of individual buildings with address, entrance type, and survey data
 - **Open data sync** — Automatically import building addresses from the French national address database — see [Open Data Sync](../self-hosting/open-data-sync.md)
-- **Maps** — Territory maps, the territory editor and _Create in bulk_ on a base map served by the instance itself (no third-party service), light and dark; Google Maps only for PDF map pages and the address proximity search (optional, server side)
+- **Maps** — Territory maps, the territory editor and _Create in bulk_ on a base map served by the instance itself (no third-party service), light and dark; the printed map of a territory made by zone comes from it too; Google Maps only for the other PDF map pages and the address proximity search (optional, server side)
 - **Congregation map** — Draw colored zones and the congregation's boundary, printed on every territory card; useful for orienting publishers in unfamiliar areas
 - **Statistics** — Coverage metrics, attribution frequency, overdue rates, monthly evolution
-- **Exports** — S-13 report as PDF or Excel, PDF territory cards (with optional map page)
+- **Exports** — S-13 report as PDF or Excel, PDF territory cards (the map of the zone, or the list with an optional map page)
 
 See [Territories](territories.md) for details.
 
@@ -117,7 +117,7 @@ Configure the congregation and manage users.
 - **General** — The congregation's name, default language, time zone and custom domain
 - **Publishers** — Pioneer goals per service year, and the continuous auxiliary pioneer option
 - **Event types, schedule templates and part types** — What each kind of event is, the schedules it starts with, the parts and duties those schedules hold, and the kinds of part
-- **Territory settings** — Allowed postal codes for open data sync, assignment durations, who may take each territory kind, phone territory toggle
+- **Territory settings** — Allowed postal codes for open data sync, assignment durations, how each territory kind is made (by entrance or by zone) and who may take it, phone territory toggle
 - **Users** — Create, edit, and deactivate user accounts, give them roles, and see each account's state
 - **Roles and permissions** — What each role allows; roles themselves are created and given from the organigram
 - **Import and export, audit log** — A full backup of the congregation and its restoration, and the log of sensitive actions

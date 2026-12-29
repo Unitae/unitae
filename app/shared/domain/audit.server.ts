@@ -90,6 +90,7 @@ export const AuditAction = {
   TerritoryUpdated: 'territory.updated',
   TerritoryDeleted: 'territory.deleted',
   TerritoryKindAllowedRolesChanged: 'territory_kind.allowed_roles.changed',
+  TerritoryKindModeChanged: 'territory_kind.mode.changed',
   EntranceReassigned: 'entrance.reassigned',
   TerritoryZoneEntrancesChanged: 'territory.zone_entrances.changed',
   // Buildings joined or left a shared residential entrance.

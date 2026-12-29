@@ -2,6 +2,7 @@ import { TerritoryKindKey } from '~/features/territories/model/territory-kind.ty
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import type { KindModes } from './zone-membership.server'
 
 /**
  * The keys of the built-in territory kinds, as stored in `TerritoryKind.key`.
@@ -29,6 +30,33 @@ export async function seedBuiltInTerritoryKinds(db: TransactionClient, congregat
       where: { key_congregationId: { key, congregationId } },
       update: { isBuiltIn: true },
       create: { key, isBuiltIn: true, congregationId },
+    })
+  }
+}
+
+/**
+ * Writes the modes `lockKindModes` returned, in the transaction that called it. Zones and entrances stay as they are: a
+ * territory made by zone keeps its list until its zone is drawn, one made by entrance keeps the entrances its zone gave
+ * it. Kinds made by zone again have to follow their old zones: `followZonesEverywhere`, once everything is written.
+ */
+export async function setKindModes(
+  db: TransactionClient,
+  { congregationId, actorId, modes }: { congregationId: number; actorId: number; modes: KindModes },
+): Promise<void> {
+  for (const [key, mode] of Object.entries(modes)) {
+    const kind = await db.territoryKind.findFirst({ where: { key, congregationId }, select: { id: true, mode: true } })
+    if (kind == null) throw new NotFoundError('TerritoryKind')
+    await db.territoryKind.update({
+      where: { id_congregationId: { id: kind.id, congregationId } },
+      data: { mode },
+    })
+    audit({
+      action: AuditAction.TerritoryKindModeChanged,
+      congregationId,
+      actorId,
+      entityType: 'TerritoryKind',
+      entityId: kind.id,
+      metadata: { key, mode: { from: kind.mode, to: mode } },
     })
   }
 }

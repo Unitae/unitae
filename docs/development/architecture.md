@@ -253,6 +253,14 @@ When the Google key is not set, the PDF map page is skipped and proximity search
     An answer is kept with the zone it is about, and the page claims nothing about a zone it has no answer for.
   - The form posts `zone`: the corners, or `unchanged`. The presence of the field says which editor posted;
     `lockGroundMode` refuses it when the type changed its mode since.
+- **By entrance or by zone** — `TerritoryKind.mode`, chosen in *Settings › Territories*. Whatever the mode, a territory
+  holds its entrances through the same relation, so nothing downstream asks how it was made.
+  - `zone-membership.server.ts` places entrances. A write that can move one (survey, building, import, sync) first takes
+    `lockKindsMadeByZone`: a shared lock on the modes, then an exclusive one on the zones when a type is by zone.
+  - A save of the settings takes `lockKindModes`: the modes exclusively, and only when one changes. Then
+    `setKindModes` writes them and `followZonesEverywhere` places the entrances of the types that became by zone.
+  - An import plans the zones it restores before writing any (`zone-restore.server.ts`, `planZoneRestore`). Its
+    validation runs the same plan, to name the zones that will be left out.
 - **`app/features/territories/ui/map/maplibre-base.ts`** — what the territory maps share: MapLibre is told its worker's
   address (`setWorkerUrl`, since bundling moves it away from its module), the base style (`useBaseStyle`, light or dark
   with the page) and what counts as the base map failing (`tileFailed`).

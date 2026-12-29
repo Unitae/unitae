@@ -34,6 +34,7 @@ Pour retirer des entrées sans les donner tout de suite, ouvrez le territoire, c
 
 ## Bon à savoir
 
+- Cet article concerne les territoires faits d’une liste d’entrées. Pour un type fait par zone, ce sont les zones que vous redessinez : voyez comment créer un territoire.
 - Une entrée peut être sur un territoire de chaque type, jamais sur deux territoires du même type.
 - Un territoire sorti peut perdre des entrées : la fiche de l’entrée nomme le proclamateur qui l’a. Sa carte déjà imprimée les montre encore : téléchargez-la de nouveau.
 - Un territoire vidé de ses entrées reste dans la liste. Supprimez-le s’il n’a jamais été attribué : un territoire déjà attribué se garde, son historique compte pour la S-13.

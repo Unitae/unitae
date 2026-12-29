@@ -5,7 +5,7 @@ title: What does the Settings › Territories page control?
 summary: Territory kinds, address source, assignment durations and display.
 module: settings
 permission: CanConfigureTerritorySettings
-keywords: settings, territories, kinds, telephone, BANO, addresses, survey, duration, assignments, display, map, PMR, accessibility, postal codes
+keywords: settings, territories, kinds, telephone, BANO, addresses, survey, duration, assignments, display, map, PMR, accessibility, postal codes, zone, by zone, by entrance
 related: phone-territories, bano
 order: 0
 ---
@@ -24,7 +24,14 @@ Once the given time has passed, an assignment is late. Each kind has its own tim
 
 ## Territory kinds
 
-For each kind, the roles that may receive it. With no role chosen, any publisher may receive it. On the **Phone** row, the switch turns the telephone kind on; it is off by default.
+For each kind, choose how its territories are made:
+
+- **By entrance**: you pick the addresses of each territory one by one. This is the usual way.
+- **By zone**: you draw the zone of each territory on the map. The surveyed buildings inside it that suit the kind belong to the territory automatically, including those surveyed later. This needs a base map on the instance.
+
+You can change your mind at any time, and nothing is deleted. After a switch to zones, each territory keeps its list of entrances until you draw its zone. After a switch back to entrances, each territory keeps the entrances it had, and its zone is set aside. If you choose zones again later, the territories that already have a zone take back the entrances inside it, in place of their list.
+
+Then choose the roles that may receive each kind. With no role chosen, any publisher may receive it. On the **Phone** row, the switch turns the telephone kind on; it is off by default.
 
 ## Display
 

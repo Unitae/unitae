@@ -81,7 +81,7 @@ describe('ARCHIVE_VERSION', () => {
 
   // 2.28, 2.29 and 2.31 were never written; every other version from 2.30 on is still read.
   it('reads a 2.30, a 2.32 and a 2.33 archive, and lists no version never written', () => {
-    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-15)).toEqual([
+    expect(SUPPORTED_ARCHIVE_VERSIONS.slice(-16)).toEqual([
       '2.36',
       '2.37',
       '2.38',
@@ -97,12 +97,13 @@ describe('ARCHIVE_VERSION', () => {
       '2.48',
       '2.49',
       '2.50',
+      '2.51',
     ])
     for (const never of ['2.28', '2.29', '2.31']) expect(SUPPORTED_ARCHIVE_VERSIONS).not.toContain(never)
   })
 
-  it('is the current 2.50 schema version', () => {
-    expect(ARCHIVE_VERSION).toBe('2.50')
+  it('is the current 2.51 schema version', () => {
+    expect(ARCHIVE_VERSION).toBe('2.51')
   })
 
   it('still imports 2.22 archives, whose template items all belong to a kind', () => {

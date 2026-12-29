@@ -1,6 +1,7 @@
 import type JsZip from 'jszip'
 import { Prisma } from '~/database/generated/client'
-import type { TerritoryAttributionKind, TerritoryKindKey } from '~/features/territories'
+import { type TerritoryAttributionKind, TerritoryKindKey } from '~/features/territories'
+import { type KindModes, planZoneRestore } from '~/features/territories/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
@@ -15,41 +16,57 @@ export async function importTerritories(
   idMap: EntityIdMap,
   congregationId: number,
 ): Promise<void> {
-  const records = await readNdjsonFile<{ id: number; number: string; type: string; notes: string }>(zip, 'territories')
+  const records = await readTerritories(zip)
+  const { zones, leftOut } = await planZoneRestore(db, congregationId, records)
+  if (leftOut.length > 0) logger.warn('Zones left out of the import', { congregationId, territories: leftOut })
+
   for (const record of records) {
     const existing = await db.territory.findFirst({ where: { number: record.number, congregationId } })
+    const zone = zones.get(record.number) ?? Prisma.DbNull
+    const data = { type: record.type as TerritoryKindKey, notes: record.notes, zone }
     if (existing) {
-      if (existing.type !== record.type && existing.zone != null) {
-        logger.warn('Zone dropped: the archive changes the type of its territory', {
+      if (existing.zone != null && zone === Prisma.DbNull) {
+        logger.warn('Zone dropped: the archive changes the type of its territory, or gives its ground to another', {
           congregationId,
           territoryId: existing.id,
           from: existing.type,
           to: record.type,
         })
       }
-      await db.territory.update({
-        where: { id_congregationId: { id: existing.id, congregationId } },
-        data: {
-          type: record.type as TerritoryKindKey,
-          notes: record.notes,
-          // Its zone was only checked against the zones of its former type.
-          ...(existing.type === record.type ? {} : { zone: Prisma.DbNull }),
-        },
-      })
+      await db.territory.update({ where: { id_congregationId: { id: existing.id, congregationId } }, data })
       idMap.set('territories', record.id, existing.id)
     } else {
-      const created = await db.territory.create({
-        data: { number: record.number, type: record.type as TerritoryKindKey, notes: record.notes, congregationId },
-      })
+      const created = await db.territory.create({ data: { number: record.number, ...data, congregationId } })
       idMap.set('territories', record.id, created.id)
     }
   }
 }
 
+function readTerritories(zip: JsZip) {
+  // `zone`: from archive 2.51 on.
+  return readNdjsonFile<{ id: number; number: string; type: string; notes: string; zone?: unknown }>(zip, 'territories')
+}
+
+/** The territories whose zone the import will leave out, by number, to say so before it starts. */
+export async function listZonesLeftOut(zip: JsZip, db: TransactionClient, congregationId: number): Promise<string[]> {
+  return (await planZoneRestore(db, congregationId, await readTerritories(zip))).leftOut
+}
+
+/** How the archive's territory types are made (from archive 2.51 on); a type it says nothing of stays as it is. */
+export async function readArchivedModes(zip: JsZip): Promise<KindModes> {
+  const records = await readNdjsonFile<{ key: string; mode?: unknown }>(zip, 'territory-kinds')
+  return Object.fromEntries(
+    records.flatMap(({ key, mode }) => {
+      const known = Object.values(TerritoryKindKey).some(kind => kind === key)
+      return known && (mode === 'Zone' || mode === 'Entrance') ? [[key, mode]] : []
+    }),
+  )
+}
+
 /**
  * Kinds are seeded per congregation before an import runs, so the archive's rows
  * are matched by key rather than created — only a kind the target congregation
- * does not have yet (a future custom kind) is inserted.
+ * does not have yet (a future custom kind) is inserted. Their modes are written apart (`readArchivedModes`).
  */
 export async function importTerritoryKinds(
   zip: JsZip,

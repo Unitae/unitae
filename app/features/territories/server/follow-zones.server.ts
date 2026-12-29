@@ -1,4 +1,4 @@
-import type { Prisma } from '~/database/generated/client'
+import { Prisma } from '~/database/generated/client'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
@@ -48,7 +48,8 @@ export async function followZones<T>(
 
 /**
  * Puts the entrances of every kind made by zone where the zones say they belong, or those `where` picks: a setting
- * changed what the zones take, or an archive was imported. In batches, to keep each statement small.
+ * changed what the zones take, a kind is made by zone again, or an archive was imported. `only` leaves the other kinds as
+ * they are. In batches, to keep each statement small.
  */
 export async function followZonesEverywhere(
   db: TransactionClient,
@@ -56,10 +57,17 @@ export async function followZonesEverywhere(
     congregationId,
     actorId,
     where = {},
+    only,
     batchSize = 1000,
-  }: ZoneFollower & { where?: Prisma.BuildingEntranceWhereInput; batchSize?: number },
+  }: ZoneFollower & { where?: Prisma.BuildingEntranceWhereInput; only?: TerritoryKindKey[]; batchSize?: number },
 ): Promise<void> {
-  const kinds = await lockKindsMadeByZone(db, congregationId)
+  const byZone = await lockKindsMadeByZone(db, congregationId)
+  // A kind none of whose zones is drawn takes nothing, and leaves its lists alone.
+  const drawn = await db.territory.groupBy({
+    by: ['type'],
+    where: { congregationId, type: { in: only ?? byZone }, zone: { not: Prisma.DbNull } },
+  })
+  const kinds = byZone.filter(kind => drawn.some(({ type }) => type === kind))
   if (kinds.length === 0) return
 
   const entranceKinds = [...new Set(kinds.map(kind => entranceKindForTerritoryType[kind]))]

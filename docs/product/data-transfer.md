@@ -21,6 +21,7 @@ The archive contains all congregation data:
 - Members (publisher profiles) and login accounts (without passwords — recipients must reset their password after import)
 - Roles, role memberships, and the permissions that each role grants
 - Territories, buildings, and building entrances with prospection data
+- The zone of each territory that has one, and whether each territory type is made by entrance or by zone
 - Territory map overlays and the congregation perimeter
 - Publishing campaigns, the territories each one covers, and territory assignments, paused ones included
 - Publisher groups, activity records, and pioneer enrolments
@@ -57,6 +58,8 @@ The export produces a single `.unitae` file that bundles your congregation's dat
 - **Login accounts**: Skipped if the email already exists in a different congregation. Updated if in the same congregation.
 - **Member profiles**: Always inserted with fresh identifiers; the relationships to attributions, activity reports, and assignments are rewired automatically.
 - **Territories**: Updated with the imported data if the number matches.
+- **Territory zones**: The archive's zones replace the ones here. A territory whose archive holds no zone keeps its own. A zone that would overlap that of a territory missing from the archive is left out, and a warning names it before the import starts. Territories of a type made by zone then hold the entrances inside their zone, whatever list the archive had.
+- **How each type is made** (by entrance or by zone): As in the archive. An archive made before zones existed changes nothing here.
 - **Campaigns**: One the congregation already has (same name and dates) stays as it is, and the imported territory assignments join it. Only one campaign may run at a time: a running one that cannot go on beside another is restored as ended, and its end options apply to its assignments. Left out are one that never started, when it could not run beside another or its dates are past, and one whose chosen territories did not come back. The import does not list any of this.
 - **Event types**: Updated in place when the key matches; their repetitions come with the archive's repetitions.
 

@@ -53,7 +53,7 @@ How the territory module behaves:
 
 - **Allowed postal codes** for the open-data sync (which addresses get imported).
 - **Durations**: how long an assignment lasts by default, for the commerce and phone kinds, and how long a building survey stays valid.
-- **Territory kinds**: which roles may take each kind.
+- **Territory kinds**: whether the territories of each kind are made by entrance or by zone (see [Territories](territories.md#by-entrance-or-by-zone)), and which roles may take each kind.
 - **Phone territories** toggle: show or hide the _Phones_ kind.
 
 Permission required: _Can configure territory kinds and card overlays_.

@@ -34,6 +34,7 @@ Para remover entradas sem as entregar já a outro território, abra o territóri
 
 ## Bom saber
 
+- Este artigo trata dos territórios feitos de uma lista de entradas. Para um tipo feito por zona, são as zonas que volta a desenhar: veja como criar um território.
 - Uma entrada pode estar num território de cada tipo, nunca em dois territórios do mesmo tipo.
 - Um território atribuído pode perder entradas: a ficha da entrada indica o publicador que o tem. O cartão já impresso continua a mostrá-las: transfira-o de novo.
 - Um território sem entradas continua na lista. Elimine-o se nunca foi atribuído: um território que já foi atribuído mantém-se, porque o seu histórico conta para o S-13.

@@ -2,7 +2,8 @@ import type { Job } from 'bullmq'
 import { backfillCongregationEnrolments } from '~/features/publishers/index.server'
 import {
   followZonesEverywhere,
-  lockKindsMadeByZone,
+  lockKindModes,
+  setKindModes,
   settleEndedCampaignLoans,
 } from '~/features/territories/index.server'
 import {
@@ -53,6 +54,7 @@ import {
   importTerritoryKindAllowedRoles,
   importTerritoryKinds,
   importTerritoryPerimeter,
+  readArchivedModes,
 } from './import-territories.server'
 import { importCongregationUserPermissions, importMembers, importUserAccounts } from './import-user-accounts.server'
 import { migrateLegacyUsersNdjson } from './migrate-legacy-users-ndjson.server'
@@ -168,7 +170,7 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       }
 
       // Before anything is written: someone saving a building meanwhile would otherwise block the import, and it them.
-      await lockKindsMadeByZone(db, congregationId)
+      const modes = await lockKindModes(db, congregationId, await readArchivedModes(zip))
 
       await importSettings(zip, db, congregationId)
       await progress()
@@ -221,6 +223,7 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await progress()
 
       await importTerritoryKinds(zip, db, idMap, congregationId)
+      await setKindModes(db, { congregationId, actorId: userId, modes })
       await progress()
 
       await importTerritoryKindAllowedRoles(zip, db, idMap, congregationId)
@@ -248,7 +251,7 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await progress()
 
       await importBuildingEntranceLinks(zip, db, idMap, congregationId)
-      // The zones already drawn here take what the archive brought.
+      // Every zone, the archive's and those already drawn here, takes the entrances inside it.
       await followZonesEverywhere(db, { congregationId, actorId: userId })
       await progress()
 

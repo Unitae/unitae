@@ -1,3 +1,4 @@
+import { Prisma, type TerritoryKindMode } from '~/database/generated/client'
 import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
@@ -6,6 +7,9 @@ export interface TerritoryKindWithRoles {
   key: string
   name: string | null
   isBuiltIn: boolean
+  mode: TerritoryKindMode
+  /** Its territories that have a zone, even one its mode doesn't use now, and those that have none. */
+  zones: { drawn: number; missing: number }
   allowedRoleIds: number[]
 }
 
@@ -25,18 +29,30 @@ export async function listTerritoryKindsWithRoles(
       key: true,
       name: true,
       isBuiltIn: true,
+      mode: true,
       allowedRoles: { select: { roleId: true } },
     },
     orderBy: { id: 'asc' },
   })
+
+  const all = await countByType(db, { congregationId })
+  const drawn = await countByType(db, { congregationId, zone: { not: Prisma.DbNull } })
 
   return kinds.map(kind => ({
     id: kind.id,
     key: kind.key,
     name: kind.name,
     isBuiltIn: kind.isBuiltIn,
+    mode: kind.mode,
+    zones: { drawn: drawn.get(kind.key) ?? 0, missing: (all.get(kind.key) ?? 0) - (drawn.get(kind.key) ?? 0) },
     allowedRoleIds: kind.allowedRoles.map(row => row.roleId),
   }))
+}
+
+async function countByType(db: TransactionClient, where: Prisma.TerritoryWhereInput): Promise<Map<string, number>> {
+  // biome-ignore lint/style/useNamingConvention: Prisma aggregation key
+  const rows = await db.territory.groupBy({ by: ['type'], where, _count: true })
+  return new Map(rows.map(row => [row.type, row._count]))
 }
 
 /**

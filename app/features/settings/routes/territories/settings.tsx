@@ -3,9 +3,13 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { FormSection } from '@unitae/ui'
 import { data, redirect } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
-import { KIND_ROLES_FIELD_PREFIX, territorySettingsSchema } from '~/features/settings/schemas/territory-settings.schema'
+import {
+  KIND_MODE_FIELD_PREFIX,
+  KIND_ROLES_FIELD_PREFIX,
+  territorySettingsSchema,
+} from '~/features/settings/schemas/territory-settings.schema'
 import { loadTerritorySettings } from '~/features/settings/server/load-territory-settings.server'
-import { updateTerritorySettings } from '~/features/settings/server/territory-settings.server'
+import { NoBaseMapError, updateTerritorySettings } from '~/features/settings/server/territory-settings.server'
 import { DurationInput } from '~/features/settings/ui/DurationInput'
 import { SettingsField } from '~/features/settings/ui/SettingsField'
 import { SettingsForm } from '~/features/settings/ui/SettingsForm'
@@ -24,8 +28,10 @@ import {
 } from '~/features/territories/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
+import { TERRITORY_SETTINGS_TX_TIMEOUT_MS } from '~/shared/constants/limits'
 import { listRoles } from '~/shared/domain/roles.server'
 import { getSetting } from '~/shared/domain/settings.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import { getMapTiles } from '~/shared/infra/map-tiles.server'
 import { Permission } from '~/shared/types/permission'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
@@ -214,7 +220,12 @@ export default function TerritorySettingsPage({ loaderData, actionData }: Route.
         </FormSection>
 
         <FormSection title={m.settings_territories_types_title()} description={m.settings_territories_kinds_hint()}>
-          <TerritoryKindSettingsList kinds={kinds} roles={roles} phoneTypeActivated={phoneTypeActivated} />
+          <TerritoryKindSettingsList
+            kinds={kinds}
+            roles={roles}
+            phoneTypeActivated={phoneTypeActivated}
+            hasMapTiles={loaderData.hasMapTiles}
+          />
         </FormSection>
 
         <TerritoryDisplaySection {...loaderData} />
@@ -239,7 +250,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data(submission.reply({ fieldErrors: { 'bano-url': [banoUrlError] } }), { status: 400 })
   }
 
-  await withScopeFromContext(context, (db, congregationId) =>
+  const save = (db: TransactionClient, congregationId: number) =>
     updateTerritorySettings(db, congregationId, currentUser.id, {
       zips: parseZips(value.zips),
       banoUrl: value['bano-url'],
@@ -257,8 +268,19 @@ export async function action({ request, context }: Route.ActionArgs) {
       kindRoles: Object.fromEntries(
         Object.values(TerritoryKindKey).map(key => [key, value[`${KIND_ROLES_FIELD_PREFIX}${key}`]]),
       ) as Record<TerritoryKindKey, number[]>,
-    }),
-  )
+      kindModes: Object.fromEntries(
+        Object.values(TerritoryKindKey).flatMap(key => {
+          const mode = value[`${KIND_MODE_FIELD_PREFIX}${key}`]
+          return mode == null ? [] : [[key, mode]]
+        }),
+      ),
+    })
+  try {
+    await withScopeFromContext(context, save, { timeout: TERRITORY_SETTINGS_TX_TIMEOUT_MS })
+  } catch (error) {
+    if (!(error instanceof NoBaseMapError)) throw error
+    return data(submission.reply({ formErrors: [m.settings_territories_kind_mode_no_map()] }), { status: 409 })
+  }
 
   return redirectWithToast(request, '/settings/territories', m.settings_saved())
 }

@@ -1251,8 +1251,39 @@
     "settings_territories_attribution_commerce_duration_label": "Businesses",
     "settings_territories_attribution_duration_days_unit": "days",
     "settings_territories_types_title": "Territory kinds",
-    "settings_territories_kinds_hint": "Who can receive each kind. With no role chosen, any publisher.",
+    "settings_territories_kinds_hint": "For each kind, choose how its territories are made and who can receive them. By entrance: you pick the addresses one by one. By zone: you draw a zone on the map, and the surveyed buildings inside it belong to the territory automatically. With no role chosen, any publisher can receive the territory.",
     "settings_territories_kind_roles_default": "Any publisher",
+    "settings_territories_kind_mode_label": "How territories of the kind {kind} are made",
+    "settings_territories_kind_mode_entrance": "By entrance",
+    "settings_territories_kind_mode_zone": "By zone",
+    "settings_territories_kind_mode_no_map": "Making a kind of territory by zone takes a base map, and this instance has none.",
+    "settings_territories_kind_zones_missing": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One territory of this kind has no zone yet. It keeps its list of entrances until you draw one.",
+                "countPlural=*": "{count} territories of this kind have no zone yet. They keep their list of entrances until you draw one."
+            }
+        }
+    ],
+    "settings_territories_kind_zones_back": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "One territory of this kind already has a zone. When you save, its list of entrances will be replaced by the entrances inside its zone.",
+                "countPlural=*": "{count} territories of this kind already have a zone. When you save, their list of entrances will be replaced by the entrances inside their zone."
+            }
+        }
+    ],
+    "settings_territories_kind_zones_off": "Each territory keeps the entrances it has today, and you can pick them one by one again. The zones already drawn are kept, in case you come back to this choice.",
     "settings_users_meta_title": "Users - Settings - Unitae",
     "settings_users_subtitle": "The accounts that sign in to the app, and what each can do there.",
     "settings_users_search_placeholder": "Name or email…",
@@ -6546,6 +6577,19 @@
     "import_warning_v1_0": "The archive predates version 1.1: congregation roles, visiting speakers, the congregation map, its boundary and role restrictions will not be imported.",
     "import_warning_permission_rename": "The archive predates the renaming of rights: they will be converted automatically.",
     "import_warning_account_elsewhere": "The address {email} cannot receive an account here: this account will be skipped.",
+    "import_warning_zones": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "The zone of territory {list} will not be imported: it can’t be used, or it overlaps the zone of another territory.",
+                "countPlural=*": "The zones of {count} territories will not be imported: they can’t be used, or they overlap the zone of another territory. Territories concerned: {list}."
+            }
+        }
+    ],
     "import_warning_preset_eligibility": "This archive stores eligibility (who can do a part) on the part type. That setting no longer exists and will not be imported: the eligibility set on each part is kept.",
     "import_warning_preset_merge": "The “Spiritual gems”, “Digging for spiritual gems” and “Midweek talk” types are merged into one “Midweek talk” type. The parts concerned stay linked, but a custom name or message saved on those three types is replaced by the default texts.",
     "import_warning_legacy_users": "Archive {version}: {rows} into {members} and {accounts}.",
@@ -6615,6 +6659,7 @@
     "audit_log_action_board_section_visibility_changed": "Section visibility changed",
     "audit_log_action_board_section_deleted": "Board section deleted",
     "audit_log_action_territory_kind_allowed_roles_changed": "Territory kind roles changed",
+    "audit_log_action_territory_kind_mode_changed": "Way of making a territory kind changed",
     "audit_log_action_territory_zone_entrances_changed": "Territory entrances updated from the zones",
     "audit_log_action_entrance_reassigned": "Entrance moved to another territory",
     "audit_log_action_building_entrance_sharing_changed": "Building shared entrances changed",
@@ -7565,9 +7610,9 @@
     "external_speakers_ours_row_changed": "Not up to date · {date}",
     "my_territories_map_unavailable": "The base map isn’t responding.",
     "my_territories_map_retry": "Retry",
-    "settings_map_tiles_title": "On-screen map",
+    "settings_map_tiles_title": "Base map",
     "settings_map_tiles_missing": "No base map on this instance",
-    "settings_map_tiles_missing_description": "On-screen maps are hidden. Your host can add one, cut to the congregation’s area: give them this file.",
+    "settings_map_tiles_missing_description": "Maps are hidden in the app, and territory cards print without the map of their zone. Your host can add a base map, cut to the congregation’s area: give them this file.",
     "settings_map_tiles_download_area": "Download the area to cover",
     "settings_map_tiles_no_area": "No area yet: place buildings, or import the congregation’s perimeter in Congregation map.",
     "settings_map_tiles_docs": "How to add a base map",
