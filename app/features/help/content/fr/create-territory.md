@@ -16,7 +16,7 @@ Un territoire se compose d’un numéro, d’un type et des entrées qui le form
 
 1. Dans la barre latérale, ouvrez **Territoires**, puis cliquez sur **Nouveau territoire**.
 2. Renseignez le **Numéro**.
-3. Choisissez le **Type** : **Porte à porte**, **Commerces**, ou l’un de ceux que votre assemblée a créés. Le type **Téléphones** n’est proposé que s’il est activé.
+3. Choisissez le **Type** : **Porte à porte**, **Commerces**, ou l’un de ceux que votre assemblée a créés. Le type **Téléphone** n’est proposé que s’il est activé.
 
    ![Les champs Numéro et Type, au-dessus de la carte du nouveau territoire](capture:territory-new-header)
 

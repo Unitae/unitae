@@ -5,9 +5,13 @@
 -- 2. The type of each territory, and of each entrance surveyed for a type of the congregation, by foreign key.
 -- 3. The backfill. Hotels and universities become types of the congregation, removed where nothing used them. A
 --    laundromat type is created only where laundromats were surveyed.
--- 4. Triggers that keep the old columns ("Territory"."type", "BuildingEntrance"."kind") and the new ones in step, so
---    the code running before this migration goes on working. New code writes the foreign keys only. The old columns
---    and these triggers go together, in a later migration.
+-- 4. Triggers that keep the old values and the foreign keys in step, so that territories and surveys saved by the code
+--    running before this migration get their type. That code can't save its territory settings where a type was
+--    removed: it refuses, and nothing is lost.
+--
+-- New code writes a type by its foreign key, and "BuildingEntrance"."kind" only for homes and businesses. A later
+-- migration drops "Territory"."type". "BuildingEntrance"."kind" stays, and so must its trigger as long as new code
+-- leaves it out for the types of a congregation.
 --
 -- "TerritoryKind"."key" holds the names the client gives the enum ('Hotel'), the old columns its stored values ('hotel').
 
@@ -42,8 +46,7 @@ CREATE FUNCTION "territory_kind_legacy_entrance"(kind_key TEXT) RETURNS "Entranc
   END)::"EntranceKind"
 $$;
 
--- What a type written without a letter gets: the letter its territories always had, then two letters if another type
--- took it. Code from before this migration writes types so.
+-- What a type written without a letter gets: a letter of its own, or two if another type took it. Code from before this migration writes types so.
 CREATE FUNCTION "territory_kind_defaults"() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   base TEXT;
@@ -148,6 +151,12 @@ WHERE k."key" IN ('Hotel', 'Univ')
   AND NOT EXISTS (SELECT 1 FROM "Territory" t WHERE t."kindId" = k."id")
   AND NOT EXISTS (SELECT 1 FROM "BuildingEntrance" e WHERE e."territoryKindId" = k."id");
 
+-- Every congregation has the built-in types: one created before types had rows of their own may lack some.
+INSERT INTO "TerritoryKind" ("key", "congregationId", "updatedAt")
+SELECT built_in."key", c."id", CURRENT_TIMESTAMP
+FROM "Congregation" c CROSS JOIN (VALUES ('Classical'), ('Commerces'), ('Phone')) AS built_in("key")
+ON CONFLICT ("key", "congregationId") DO NOTHING;
+
 -- The loan length each type has today, read as the app reads it: a setting that is no positive number counts for
 -- nothing, and the old setting in months holds until the one in days is saved.
 UPDATE "TerritoryKind" k SET "durationDays" = COALESCE(
@@ -176,6 +185,10 @@ ALTER TABLE "TerritoryKind"
   ADD CONSTRAINT "TerritoryKind_durationDays_check" CHECK ("durationDays" > 0),
   -- The territories of a type made by entrance are made from its own entrance: without one it could hold nothing.
   ADD CONSTRAINT "TerritoryKind_isSurveyed_check" CHECK ("isBuiltIn" OR "isSurveyed" OR "mode" = 'zone');
+
+-- An entrance is a home, a business, or that of a type of the congregation, never two of them.
+ALTER TABLE "BuildingEntrance" ADD CONSTRAINT "BuildingEntrance_kind_check"
+  CHECK (("territoryKindId" IS NULL) = ("kind" IN ('residential', 'commerce')));
 
 ALTER TABLE "Territory" ADD CONSTRAINT "Territory_kindId_congregationId_fkey"
   FOREIGN KEY ("kindId", "congregationId") REFERENCES "TerritoryKind"("id", "congregationId")

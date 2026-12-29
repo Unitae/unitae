@@ -16,7 +16,7 @@ A territory is made of a number, a type and the entrances that make it up.
 
 1. In the sidebar, open **Territories**, then click **New territory**.
 2. Fill in the **Number**.
-3. Choose the **Type**: **Door to door**, **Businesses**, or one of those your congregation created. The **Phones** type is offered only when it is turned on.
+3. Choose the **Type**: **Door to door**, **Businesses**, or one of those your congregation created. The **Phone** type is offered only when it is turned on.
 
    ![The Number and Type fields, above the map of the new territory](capture:territory-new-header)
 

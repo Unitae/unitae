@@ -39,10 +39,11 @@ If a type made by zone was never surveyed, its territories have no addresses yet
 
 ## Remove a type
 
-Open one of your congregation’s types, then click the bin at the bottom of the panel. Before you confirm, the page tells you everything that will be removed with it:
+Open one of your congregation’s types, then click the bin at the bottom of the panel. Before you confirm, the page gives you the numbers. These go with the type:
 
 - its territories, even those that are still out: the publishers who have them will no longer see them in **My territories**;
 - all the assignments of these territories: the S-13 will no longer count them, even for past years;
-- its entrances recorded during the building survey. The buildings stay.
+- its entrances recorded during the building survey. The buildings stay;
+- the campaigns that have ended and covered only these territories.
 
 You won’t be able to undo this. If a campaign that hasn’t ended covers only territories of this type, the removal is refused: change the territories of the campaign first, or delete it.

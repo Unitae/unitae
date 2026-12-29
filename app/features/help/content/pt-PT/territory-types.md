@@ -39,10 +39,11 @@ Se nunca foi feito o levantamento para um tipo feito por zona, os seus territór
 
 ## Eliminar um tipo
 
-Abra um tipo da sua congregação e clique no caixote do lixo, no fundo do painel. Antes de confirmar, a página indica tudo o que será eliminado com ele:
+Abra um tipo da sua congregação e clique no caixote do lixo, no fundo do painel. Antes de confirmar, a página indica-lhe os números. Com o tipo desaparecem:
 
 - os seus territórios, mesmo os que ainda estão atribuídos: os publicadores que os têm deixarão de os ver em **Os meus territórios**;
 - todas as designações desses territórios: o S-13 deixará de as contar, mesmo para os anos anteriores;
-- as suas entradas anotadas durante o levantamento. Os edifícios mantêm-se.
+- as suas entradas anotadas durante o levantamento. Os edifícios mantêm-se;
+- as campanhas já terminadas que abrangiam apenas esses territórios.
 
 Não poderá voltar atrás. Se uma campanha que ainda não terminou abranger apenas territórios deste tipo, não é possível eliminá-lo: altere primeiro os territórios da campanha, ou elimine-a.

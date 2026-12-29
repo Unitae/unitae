@@ -22,10 +22,10 @@ Vous avez le choix entre deux façons de prêcher par téléphone. Au départ, i
 3. Réglez la **Durée d’attribution** et les rôles qui peuvent recevoir ces territoires. Sans rôle, on peut les donner à tous les proclamateurs.
 4. Cliquez sur **Enregistrer**.
 
-Le type **Téléphones** apparaît ensuite dans **Nouveau territoire**. Ses territoires sont faits des entrées résidentielles qui ont des numéros de téléphone.
+Le type apparaît ensuite dans **Nouveau territoire**, sous le nom **Téléphone**. Ses territoires sont faits des entrées résidentielles qui ont des numéros de téléphone.
 
 ## Sans territoires à part
 
-Tant que l’interrupteur est désactivé, les territoires **Téléphones** ne sont plus proposés. Quand vous attribuez un territoire **Porte à porte**, vous choisissez alors s’il sort en porte à porte ou en mode **Téléphone**. Les commerces et les types de votre assemblée ne sortent pas en mode téléphone.
+Tant que l’interrupteur est désactivé, les territoires **Téléphone** ne sont pas proposés. Quand vous attribuez un territoire **Porte à porte**, vous choisissez alors s’il sort en porte à porte ou en mode **Téléphone**. Les commerces et les types de votre assemblée ne sortent pas en mode téléphone.
 
 La **Durée d’attribution** du type **Téléphones** sert dans les deux cas : c’est aussi le délai d’un territoire sorti en mode téléphone.

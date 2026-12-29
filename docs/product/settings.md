@@ -59,7 +59,7 @@ Permission required: _Can configure territory types and card overlays_.
 
 ## Territory types
 
-The list of the congregation's territory types, each opening beside the list (or on its own page on a phone): the three built-in ones, then those the congregation created. A type holds its name and letter, whether its territories are made by entrance or by zone, its entrance in the building survey, how long an assignment lasts, and the roles that may receive it. The _Phones_ type has a switch; a custom type can be removed, with everything that belongs to it. See [Territories › Custom types](territories.md#custom-types).
+The list of the congregation's territory types, each opening in a panel beside the list (over it on a phone): the three built-in ones, then those the congregation created. A type holds its name and letter, whether its territories are made by entrance or by zone, its entrance in the building survey, how long an assignment lasts, and the roles that may receive it. The _Phones_ type has a switch; a custom type can be removed, with everything that belongs to it. See [Territories › Custom types](territories.md#custom-types).
 
 Permission required: _Can configure territory types and card overlays_.
 

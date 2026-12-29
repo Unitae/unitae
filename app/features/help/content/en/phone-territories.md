@@ -22,10 +22,10 @@ There are two ways to work by phone. At first, there are **no separate territori
 3. Set the **Assignment duration** and the roles that can receive these territories. With no role chosen, any publisher can receive them.
 4. Click **Save**.
 
-The **Phones** type then appears under **New territory**. Its territories are made of the residential entrances that have phone numbers.
+The type then appears under **New territory**, as **Phone**. Its territories are made of the residential entrances that have phone numbers.
 
 ## Without separate territories
 
-As long as the switch is off, **Phones** territories are not offered. When you assign a **Door to door** territory, you then choose whether it goes out door to door or by **Phone**. Businesses and your congregation’s own types can’t be assigned by phone.
+As long as the switch is off, **Phone** territories are not offered. When you assign a **Door to door** territory, you then choose whether it goes out door to door or by **Phone**. Businesses and your congregation’s own types can’t be assigned by phone.
 
 The **Assignment duration** of the **Phones** type applies either way: it is also how long a territory assigned by phone stays out.

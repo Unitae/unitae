@@ -39,10 +39,11 @@ Si un type fait par zone n’a jamais été prospecté, ses territoires n’ont 
 
 ## Supprimer un type
 
-Ouvrez un type de votre assemblée, puis cliquez sur la corbeille en bas du panneau. Avant de confirmer, la page vous dit tout ce qui sera supprimé avec lui :
+Ouvrez un type de votre assemblée, puis cliquez sur la corbeille en bas du panneau. Avant de confirmer, la page vous donne les chiffres. Avec le type disparaissent :
 
 - ses territoires, même ceux qui sont encore sortis : les proclamateurs qui les ont ne les verront plus dans **Mes territoires** ;
 - toutes les attributions de ces territoires : le S-13 ne les comptera plus, même pour les années passées ;
-- ses entrées notées pendant la prospection. Les bâtiments, eux, restent.
+- ses entrées notées pendant la prospection. Les bâtiments, eux, restent ;
+- les campagnes terminées qui ne portaient que sur ces territoires.
 
 Vous ne pourrez pas revenir en arrière. Si une campagne qui n’est pas terminée ne porte que sur des territoires de ce type, la suppression est refusée : changez d’abord les territoires de la campagne, ou supprimez-la.

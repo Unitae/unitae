@@ -35,6 +35,7 @@ const BEFORE = [
   'ALTER TABLE "BuildingEntrance" DISABLE TRIGGER USER',
   'ALTER TABLE "TerritoryKind" ALTER COLUMN "letter" DROP NOT NULL',
   'ALTER TABLE "TerritoryKind" DROP CONSTRAINT "TerritoryKind_isSurveyed_check"',
+  'ALTER TABLE "BuildingEntrance" DROP CONSTRAINT "BuildingEntrance_kind_check"',
   'ALTER TABLE "Territory" ALTER COLUMN "kindId" DROP NOT NULL',
   // As while the file runs: the types' own trigger exists by the time the backfill creates one.
   'ALTER TABLE "TerritoryKind" ENABLE TRIGGER USER',
@@ -156,8 +157,8 @@ const replay = rolledBack(async tx => {
 })
 
 describe('territory_types: the backfill', () => {
-  it('reads five statements from the shipped file', () => {
-    expect(BACKFILL).toHaveLength(5)
+  it('reads six statements from the shipped file', () => {
+    expect(BACKFILL).toHaveLength(6)
   })
 
   it('gives every territory and every entrance of a type its type', async () => {
@@ -196,9 +197,15 @@ describe('territory_types: the backfill', () => {
     expect(once.unused.Phone.durationDays).toBe(14)
   })
 
-  it('creates the type of a territory whose congregation had no types', async () => {
+  it('gives a congregation that had no types the built-in ones, and that of its territory', async () => {
     const { once } = await replay
-    expect(once.unseeded).toEqual({ Univ: { letter: 'U', durationDays: 120, isBuiltIn: false, isSurveyed: true } })
+    const builtIn = { isBuiltIn: true, isSurveyed: false }
+    expect(once.unseeded).toEqual({
+      Classical: { ...builtIn, letter: 'D', durationDays: 120 },
+      Commerces: { ...builtIn, letter: 'C', durationDays: 120 },
+      Phone: { ...builtIn, letter: 'P', durationDays: 14 },
+      Univ: { letter: 'U', durationDays: 120, isBuiltIn: false, isSurveyed: true },
+    })
   })
 
   it('changes nothing when run again', async () => {
@@ -224,6 +231,46 @@ describe('territory_types: the old columns and the new ones stay in step', () =>
     expect(seen.territories).toEqual(['D001 Commerces'])
     expect(seen.entrances).toEqual(['Hotel', null])
     expect(Object.keys(seen.types).sort()).toEqual(['Commerces', 'Hotel'])
+  })
+
+  it('completes the five types the former setup writes', async () => {
+    const seen = await rolledBack(async tx => {
+      const id = await congregation(tx)
+      for (const key of OLD_KINDS) {
+        await tx.$executeRaw`INSERT INTO "TerritoryKind" ("key", "congregationId", "updatedAt") VALUES (${key}, ${id}, now())`
+      }
+      return types(tx, id)
+    })
+    const [builtIn, own] = [
+      { isBuiltIn: true, isSurveyed: false, durationDays: 120 },
+      { isBuiltIn: false, isSurveyed: true, durationDays: 120 },
+    ]
+    expect(seen).toEqual({
+      Classical: { ...builtIn, letter: 'D' },
+      Commerces: { ...builtIn, letter: 'C' },
+      Phone: { ...builtIn, letter: 'P', durationDays: 14 },
+      Hotel: { ...own, letter: 'H' },
+      Univ: { ...own, letter: 'U' },
+    })
+  })
+
+  it('follows an entrance whose kind is changed the old way, and a territory whose type is changed the new way', async () => {
+    const seen = await rolledBack(async tx => {
+      const id = await congregation(tx)
+      await oldEntrance(tx, id, 'residential')
+      const steps = []
+      for (const kind of ['hotel', 'residential']) {
+        await tx.$executeRaw`UPDATE "BuildingEntrance" SET "kind" = ${kind}::"EntranceKind" WHERE "congregationId" = ${id}`
+        steps.push(...(await typeOfEachEntrance(tx, id)))
+      }
+      await oldTerritory(tx, id, 'D001', 'hotel')
+      const phone = await tx.territoryKind.create({ data: { key: 'Phone', letter: 'P', congregationId: id } })
+      await tx.territory.updateMany({ where: { congregationId: id }, data: { kindId: phone.id } })
+      const [{ type }] = await tx.$queryRaw<{ type: string }[]>`
+        SELECT "type"::text AS type FROM "Territory" WHERE "congregationId" = ${id}`
+      return { steps, type }
+    })
+    expect(seen).toEqual({ steps: ['Hotel', null], type: 'phones' })
   })
 
   it('gives the old columns a value that is neither homes nor businesses for a type they never knew', async () => {
@@ -267,5 +314,30 @@ describe('territory_types: the old columns and the new ones stay in step', () =>
       await tx.territory.create({ data: { number: 'M001', kindId: kind.id, congregationId } })
     })
     await expect(refused).rejects.toThrow(constraint)
+  })
+
+  it.each([
+    ['two types with the same letter', { letter: 'M' }, 'letter'],
+    ['a letter that is not a capital', { letter: 'm' }, 'TerritoryKind_letter_check'],
+    ['a loan of no day', { letter: 'N', durationDays: 0 }, 'TerritoryKind_durationDays_check'],
+  ])('refuses %s', async (_, over, constraint) => {
+    const refused = rolledBack(async tx => {
+      const own = { isBuiltIn: false, isSurveyed: true, congregationId: await congregation(tx) }
+      await tx.territoryKind.create({ data: { ...own, key: 'markets', letter: 'M' } })
+      await tx.territoryKind.create({ data: { ...own, key: 'ports', ...over } })
+    })
+    await expect(refused).rejects.toThrow(constraint)
+  })
+
+  it('refuses an entrance that is a home and that of a type at once, should its trigger ever go', async () => {
+    const refused = rolledBack(async tx => {
+      const congregationId = await congregation(tx)
+      const kind = await tx.territoryKind.create({
+        data: { key: 'markets', letter: 'M', isBuiltIn: false, isSurveyed: true, congregationId },
+      })
+      await tx.$executeRaw`ALTER TABLE "BuildingEntrance" DISABLE TRIGGER "BuildingEntrance_kind_in_step"`
+      await tx.buildingEntrance.create({ data: { territoryKindId: kind.id, congregationId } })
+    })
+    await expect(refused).rejects.toThrow('BuildingEntrance_kind_check')
   })
 })

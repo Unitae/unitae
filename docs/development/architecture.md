@@ -255,12 +255,12 @@ When the Google key is not set, the PDF map page is skipped and proximity search
     `lockGroundMode` refuses it when the type changed its mode since.
 - **Territory types** — `TerritoryKind`, one row per type and congregation, managed in *Settings › Territory types*.
   - A `Territory` points at its type (`kindId`), and so does a `BuildingEntrance` surveyed for a custom type
-    (`territoryKindId`, null for homes and businesses). There is no separate table for the entrances' names: a type has
-    at most one entrance, so `isSurveyed` and `entranceName` sit on the type.
+    (`territoryKindId`, null for homes and businesses). There is no separate table for the entrances' names: a building
+    has at most one entrance of a type, so `isSurveyed` and `entranceName` sit on the type.
   - Code never asks which custom type it has. It asks what the type does: which entrances it takes, what it counts,
     whether it is built in. Only `Classical`, `Phone` and `Commerces` are known by their key.
-  - A null `name` is a name from the message catalogue: the built-in types, and the hotels and universities every
-    congregation had before types could be created, until someone renames them.
+  - A null `name` is a name from the message catalogue: the built-in types, and the hotels, universities and
+    laundromats a congregation had before types could be created, until someone renames them.
   - Removing a type deletes its attributions, territories and entrances in one transaction, in that order, and writes
     one audit entry with the counts. It is the only path that deletes an attributed territory: `deleteTerritory`
     still refuses one.
@@ -270,8 +270,8 @@ When the Google key is not set, the PDF map page is skipped and proximity search
   holds its entrances through the same relation, so nothing downstream asks how it was made.
   - `zone-membership.server.ts` places entrances. A write that can move one (survey, building, import, sync) first takes
     `lockKindsMadeByZone`: a shared lock on the modes, then an exclusive one on the zones when a type is by zone.
-  - A save of the settings takes `lockKindModes`: the modes exclusively, and only when one changes. Then
-    `setKindModes` writes them and `followZonesEverywhere` places the entrances of the types that became by zone.
+  - Creating, saving or removing a type takes `lockKinds`: the modes, then the zones, exclusively. An import takes it
+    too. When a saved type becomes by zone, `followZonesEverywhere` places its entrances.
   - An import plans the zones it restores before writing any (`zone-restore.server.ts`, `planZoneRestore`). Its
     validation runs the same plan, to name the zones that will be left out.
 - **`app/features/territories/ui/map/maplibre-base.ts`** — what the territory maps share: MapLibre is told its worker's
