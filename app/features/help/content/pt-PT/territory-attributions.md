@@ -17,13 +17,13 @@ Uma designação de território entrega um território a um publicador até à d
 1. Na barra lateral, abra **Designações de território** e clique em **Atribuir um território**.
 2. A lista mostra os territórios **Disponível**, primeiro os atribuídos há mais tempo. **Todos** acrescenta os que estão em descanso, que também podem ser atribuídos. Escreva `@` seguido de um endereço para os ordenar por distância; isso exige a chave do Google Maps da instância, sem a qual a pesquisa fica só por texto.
 3. Na linha do território, clique em **Atribuir**.
-4. Escolha o **Publicador** e o dia em que o território foi **Atribuído em**. A data de devolução segue o prazo definido para a congregação.
+4. Escolha o **Publicador** e o dia em que o território foi **Atribuído em**. A data de devolução segue a duração definida para este tipo de território.
 
    ![O painel Atribuir: o publicador, o dia de saída e a data de devolução](capture:territory-assign-panel)
 
 5. Clique em **Atribuir**, seguido do número.
 
-Se os tipos de território estiverem reservados a certas funções, só os publicadores com uma delas podem receber esse tipo. Durante uma campanha, cada designação é feita para a campanha, de casa em casa, e um território que ainda esteja atribuído fora dela não pode ser atribuído.
+Se um tipo de território estiver reservado a certas funções, só os publicadores com uma delas o podem receber. Um território **De casa em casa** também pode ser atribuído por **Telefone**, exceto se a sua congregação tiver territórios à parte para o telefone. Durante uma campanha, cada designação é feita para a campanha, de casa em casa, e um território que ainda esteja atribuído fora dela não pode ser atribuído.
 
 ## Registar a devolução
 

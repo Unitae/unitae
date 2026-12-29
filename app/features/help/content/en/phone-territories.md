@@ -1,24 +1,31 @@
 ---
 
 slug: phone-territories
-title: How do I turn on “telephone” territories?
-summary: A separate kind, to turn on before you use it.
+title: How do I set up territories for phone witnessing?
+summary: Separate territories, or door-to-door territories assigned by phone.
 module: territories
 permission: CanConfigureTerritorySettings
-keywords: telephone, phone, phones, call, calls, kind, turn on, off
-related: create-territory, bano, territories-settings
+keywords: telephone, phone, phones, call, calls, type, turn on, off, by phone
+related: territory-types, create-territory, territory-attributions
 order: 2
 ---
 
-Telephone territories are **turned off by default**. While they are off, the **Phone** type does not appear when you create a territory.
+There are two ways to work by phone. At first, there are **no separate territories**: **Door to door** territories can be assigned by phone. If you prefer, you can make territories kept for the phone.
 
-## Turn the kind on
+## Make separate territories
 
-1. In the sidebar, open **Settings**, then **Territories**.
-2. Under **Territory kinds**, on the **Phone** row, turn the switch on.
+1. In the sidebar, open **Settings**, then **Territory types**.
+2. Click **Phones**, then turn on **Use separate territories for the phone**.
 
-   ![The “Phone” row of the territory kinds, with its switch](capture:settings-phone-switch)
+   ![The “Use separate territories for the phone” switch](capture:settings-phone-switch)
 
-3. Choose the roles that may receive these territories. With no role chosen, any publisher may receive them.
+3. Set the **Assignment duration** and the roles that can receive these territories. With no role chosen, any publisher can receive them.
+4. Click **Save**.
 
-The kind then appears under **New territory**.
+The **Phones** type then appears under **New territory**. Its territories are made of the residential entrances that have phone numbers.
+
+## Without separate territories
+
+As long as the switch is off, **Phones** territories are not offered. When you assign a **Door to door** territory, you then choose whether it goes out door to door or by **Phone**. Businesses and your congregation’s own types can’t be assigned by phone.
+
+The **Assignment duration** of the **Phones** type applies either way: it is also how long a territory assigned by phone stays out.
