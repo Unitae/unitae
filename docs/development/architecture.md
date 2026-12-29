@@ -447,7 +447,7 @@ The full list lives in the `AuditAction` map in `app/shared/domain/audit.server.
 |---|---|
 | Authentication | Login, logout, failed login |
 | User management | User created/updated/anonymized, role assignments synced and changed |
-| Roles | Role created/updated/deleted, role-permission set changed, allowed-roles changed (event parts, service parts, territory kinds) |
+| Roles | Role created/updated/deleted, role-permission set changed, allowed-roles changed (event parts, service parts, territory types) |
 | Calendar feed | Personal token created and revoked |
 | Consent | Granted, withdrawn |
 | Passwords | Reset requested, changed |

@@ -27,11 +27,11 @@ Types are managed in **Settings › Territory types**. A type has:
 
 Creating a type changes nothing on buildings already surveyed: the new entrance is there to fill in at the next survey.
 
-**Removing a type** removes everything that belongs to it: its territories, all their assignments, and its entrances in the building survey. The S-13 no longer counts those assignments, past years included. A territory still out is removed too, and leaves its holder's _My territories_. The buildings stay. The dialog says all of this, with the numbers, before anything is removed, and it cannot be undone. Built-in types cannot be removed.
+**Removing a type** removes everything that belongs to it: its territories, all their assignments, and its entrances in the building survey. The S-13 no longer counts those assignments, past years included. A territory still out is removed too, and leaves its holder's _My territories_. The buildings stay. The dialog says all of this, with the numbers, before anything is removed, and it cannot be undone. The removal is refused while a campaign that has not ended covers only territories of this type, since a campaign left without territories would cover them all; an ended one that nothing else refers to goes with the type. Built-in types cannot be removed.
 
 ### Phones
 
-With the type turned on, a congregation makes separate territories for phone witnessing. With it off, they are set aside, and door-to-door territories can be assigned with the _Phones_ [assignment type](#assignment-types) instead. Its assignment duration applies in both cases.
+With the type turned on, a congregation makes separate territories for phone witnessing. With it off, which is how a congregation starts, they are set aside, and door-to-door territories can be assigned with the _Phones_ [assignment type](#assignment-types) instead. No other type can. Its assignment duration applies in both cases.
 
 ### By entrance or by zone
 

@@ -21,7 +21,7 @@ Permission required: _Can edit congregation settings_, or _Can set annual pionee
 
 ## Event types
 
-What each kind of event is: the midweek meeting, a cleaning week, the Memorial. One list of every type, each opening beside the list (or on its own page on a phone). A type holds:
+What each kind of event is: the midweek meeting, a cleaning week, the Memorial. One list of every type, each opening in a panel beside the list (over it on a phone). A type holds:
 
 - **Information**: name, colour, and its length, a time of day or whole days. Its days and hours are not kept here: they are the type's [repetitions](events.md#repetitions), set on **Meetings › Recurring events**.
 - **Default times**, prefilled on new events.
@@ -53,7 +53,7 @@ How the territory module behaves:
 
 - **Allowed postal codes** for the open-data sync (which addresses get imported).
 - **Building survey validity**: how long a survey stays valid.
-- **Phone territories** toggle: show or hide the _Phones_ kind.
+- **Display**: whether _My territories_ shows the map or the list of addresses, whether the printed card of a zone lists its addresses, and whether accessible entrances are marked.
 
 Permission required: _Can configure territory types and card overlays_.
 
