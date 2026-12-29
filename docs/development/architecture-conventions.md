@@ -306,7 +306,7 @@ React Router's `dot-server` bundler plugin fails on any client-reachable import 
 
 ### Consumer patterns
 
-- **Server file (`*.server.ts` / `*.aggregate.ts` / etc.)** — imports from either barrel.
+- **Server file (`*.server.ts` / `*.aggregate.ts` / etc.)** — imports from either barrel. Code the background worker reaches is the exception: the worker runs without Vite and loads everything a barrel exports, so a barrel that brings a Vite-only import (`?url`, a stylesheet, `import.meta.glob`) stops it at start. `territories/index.ts` does, through its maps. Take the value from `index.server.ts`, or use `import type`. `app/workers/worker-imports.test.ts` checks it.
 - **Client component / hook (`ui/*.tsx`, plain `*.ts`)** — imports only from `index.ts`.
 - **Route file (`routes/*.tsx`)** — imports client-safe things from `index.ts` and server functions from `index.server.ts` on separate import lines; React Router auto-splits the loader/action graph from the component graph.
 
