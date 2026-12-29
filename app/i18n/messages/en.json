@@ -3371,7 +3371,7 @@
     "prospection_edit_prospection_add_entrance": "Add an entrance…",
     "prospection_edit_prospection_submit": "Update survey",
     "prospection_edit_prospection_success": "Survey data has been successfully updated",
-    "prospection_entrance_gone": "One of the entrances you added no longer exists in the survey, because its territory type was changed or removed. Nothing was saved: remove it from this page, then save again.",
+    "prospection_entrance_gone": "One of the entrances on this page no longer exists in the survey, because its territory type was changed or removed. Nothing was saved: remove it from this page, then save again.",
     "prospection_edit_prospection_error": "Error updating building survey data",
     "prospection_delete_building_title": "Delete the building?",
     "prospection_delete_building_description": "The building at {address} will be deleted, with its survey data. This cannot be undone.",
@@ -6715,8 +6715,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Territory {list} already exists here with another type. It will take the type it has in the archive, and keep its assignments.",
-                "countPlural=*": "{count} territories already exist here with another type. They will take the type they have in the archive, and keep their assignments. Territories concerned: {list}."
+                "countPlural=one": "Territory {list} already exists here with another type. It will take the type it has in the archive. It will keep its assignments, but its list of entrances will be replaced by the one in the archive.",
+                "countPlural=*": "{count} territories already exist here with another type. They will take the type they have in the archive. They will keep their assignments, but their list of entrances will be replaced by the one in the archive. Territories concerned: {list}."
             }
         }
     ],

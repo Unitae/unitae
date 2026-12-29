@@ -3379,7 +3379,7 @@
     "prospection_edit_prospection_add_entrance": "Ajouter une entrée…",
     "prospection_edit_prospection_submit": "Mettre à jour la prospection",
     "prospection_edit_prospection_success": "Les données de prospection ont été correctement mise à jour",
-    "prospection_entrance_gone": "L’une des entrées que vous avez ajoutées n’existe plus dans la prospection, car son type de territoire a été modifié ou supprimé. Rien n’a été enregistré : retirez-la de cette page, puis enregistrez à nouveau.",
+    "prospection_entrance_gone": "L’une des entrées de cette page n’existe plus dans la prospection, car son type de territoire a été modifié ou supprimé. Rien n’a été enregistré : retirez-la de cette page, puis enregistrez à nouveau.",
     "prospection_edit_prospection_error": "Erreur lors de la mise à jour des données de prospection du bâtiment",
     "prospection_delete_building_title": "Supprimer le bâtiment ?",
     "prospection_delete_building_description": "Le bâtiment au {address} sera supprimé, avec ses données de prospection. Ce n’est pas réversible.",
@@ -6715,8 +6715,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Le territoire {list} existe déjà ici avec un autre type. Il prendra le type qu’il a dans l’archive et gardera ses attributions.",
-                "countPlural=*": "{count} territoires existent déjà ici avec un autre type. Ils prendront le type qu’ils ont dans l’archive et garderont leurs attributions. Territoires concernés : {list}."
+                "countPlural=one": "Le territoire {list} existe déjà ici avec un autre type. Il prendra le type qu’il a dans l’archive. Il gardera ses attributions, mais sa liste d’entrées sera remplacée par celle de l’archive.",
+                "countPlural=*": "{count} territoires existent déjà ici avec un autre type. Ils prendront le type qu’ils ont dans l’archive. Ils garderont leurs attributions, mais leur liste d’entrées sera remplacée par celle de l’archive. Territoires concernés : {list}."
             }
         }
     ],

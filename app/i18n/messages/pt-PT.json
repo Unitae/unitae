@@ -3371,7 +3371,7 @@
     "prospection_edit_prospection_add_entrance": "Adicionar uma entrada…",
     "prospection_edit_prospection_submit": "Atualizar levantamento",
     "prospection_edit_prospection_success": "Os dados do levantamento foram atualizados com êxito",
-    "prospection_entrance_gone": "Uma das entradas que adicionou já não existe no levantamento, porque o seu tipo de território foi alterado ou eliminado. Nada foi guardado: retire-a desta página e guarde novamente.",
+    "prospection_entrance_gone": "Uma das entradas desta página já não existe no levantamento, porque o seu tipo de território foi alterado ou eliminado. Nada foi guardado: retire-a desta página e guarde novamente.",
     "prospection_edit_prospection_error": "Erro ao atualizar os dados do levantamento do edifício",
     "prospection_delete_building_title": "Eliminar o edifício?",
     "prospection_delete_building_description": "O edifício em {address} será eliminado, juntamente com os dados do levantamento. Esta ação não pode ser desfeita.",
@@ -6715,8 +6715,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "O território {list} já existe aqui com outro tipo. Passará a ter o tipo que tem no arquivo e manterá as suas designações.",
-                "countPlural=*": "{count} territórios já existem aqui com outro tipo. Passarão a ter o tipo que têm no arquivo e manterão as suas designações. Territórios em causa: {list}."
+                "countPlural=one": "O território {list} já existe aqui com outro tipo. Passará a ter o tipo que tem no arquivo. Manterá as suas designações, mas a sua lista de entradas será substituída pela do arquivo.",
+                "countPlural=*": "{count} territórios já existem aqui com outro tipo. Passarão a ter o tipo que têm no arquivo. Manterão as suas designações, mas a sua lista de entradas será substituída pela do arquivo. Territórios em causa: {list}."
             }
         }
     ],
