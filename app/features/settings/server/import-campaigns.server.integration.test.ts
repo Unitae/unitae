@@ -548,6 +548,8 @@ describe('buildings brought into a congregation with zones', () => {
 
       await restore({
         ...files,
+        // Says nothing of how types are made: the congregation's own way holds.
+        'territory-kinds': [],
         territories: [...files.territories, { id: 900, number: 'Z1', type: 'Classical', notes: '' }],
         buildings: [
           { id: 1, number: '1', latitude: inside.lat, longitude: inside.lng, ...building, ...survey },

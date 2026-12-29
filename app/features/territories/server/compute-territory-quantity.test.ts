@@ -10,6 +10,7 @@ function makeEntrance(overrides: { homes?: number; phones?: number } = {}): Aggr
     createdAt: new Date(),
     updatedAt: new Date(),
     kind: EntranceKind.Residential,
+    territoryKindId: null,
     shopKind: '',
     notes: '',
     access: null,

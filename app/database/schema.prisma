@@ -150,28 +150,28 @@ model Congregation {
   consentRecords               ConsentRecord[]
   auditLogs                    AuditLog[]
 
-  eventTemplates                  EventTemplate[]
-  scheduleTemplates               ScheduleTemplate[]
-  eventKindScheduleTemplates      EventKindScheduleTemplate[]
-  eventKindFields                 EventKindField[]
-  recurrenceRules                 RecurrenceRule[]
-  eventFieldValues                EventFieldValue[]
-  eventAudiences                  EventAudience[]
-  workbooks                       Workbook[]
-  schedules                       Schedule[]
-  templateItems                   TemplateItem[]
-  templateItemAllowedRoles        TemplateItemAllowedRole[]
-  items                           Item[]
-  itemAllowedRoles                ItemAllowedRole[]
-  scheduleTemplateRooms           ScheduleTemplateRoom[]
-  scheduleRooms                   ScheduleRoom[]
-  templateItemRooms               TemplateItemRoom[]
-  itemRooms                       ItemRoom[]
-  partPresets                     PartPreset[]
-  externalSpeakers                ExternalSpeaker[]
-  speakerCongregations            SpeakerCongregation[]
-  ourSpeakers                     OurSpeaker[]
-  attendances                     Attendance[]
+  eventTemplates             EventTemplate[]
+  scheduleTemplates          ScheduleTemplate[]
+  eventKindScheduleTemplates EventKindScheduleTemplate[]
+  eventKindFields            EventKindField[]
+  recurrenceRules            RecurrenceRule[]
+  eventFieldValues           EventFieldValue[]
+  eventAudiences             EventAudience[]
+  workbooks                  Workbook[]
+  schedules                  Schedule[]
+  templateItems              TemplateItem[]
+  templateItemAllowedRoles   TemplateItemAllowedRole[]
+  items                      Item[]
+  itemAllowedRoles           ItemAllowedRole[]
+  scheduleTemplateRooms      ScheduleTemplateRoom[]
+  scheduleRooms              ScheduleRoom[]
+  templateItemRooms          TemplateItemRoom[]
+  itemRooms                  ItemRoom[]
+  partPresets                PartPreset[]
+  externalSpeakers           ExternalSpeaker[]
+  speakerCongregations       SpeakerCongregation[]
+  ourSpeakers                OurSpeaker[]
+  attendances                Attendance[]
 
   emergencyContacts EmergencyContact[]
 
@@ -230,14 +230,14 @@ model Member {
   // Domain status. `isPublisher = false` means ministry-school student. Whether a publisher is a
   // pioneer is NOT stored here — it is their PioneerEnrolment stints, so that a standing status and
   // the period it covers cannot disagree.
-  isPublisher Boolean   @default(false)
+  isPublisher    Boolean   @default(false)
   // When a student last became a publisher: their monthly reports are expected from that month. Null for
   // someone added as a publisher, whose reports are expected from `createdAt`.
   publisherSince DateTime?
-  baptismDate DateTime?
-  isAnointed  Boolean   @default(false)
-  isHelder    Boolean   @default(false)
-  isServant   Boolean   @default(false)
+  baptismDate    DateTime?
+  isAnointed     Boolean   @default(false)
+  isHelder       Boolean   @default(false)
+  isServant      Boolean   @default(false)
 
   // Group
   publisherGroupId Int?
@@ -268,13 +268,13 @@ model Member {
   account UserAccount?
 
   // Domain relations (FK target Member.id)
-  attributions                Attribution[]       @relation("publisher")
-  activities                  PublisherActivity[] @relation("publisherActivity")
-  pioneerEnrolments           PioneerEnrolment[]
-  itemsAsAssignee             Item[]              @relation("itemAssignee")
-  itemsAsAssistant            Item[]              @relation("itemAssistant")
-  itemRoomsAsAssignee         ItemRoom[]          @relation("itemRoomAssignee")
-  itemRoomsAsAssistant        ItemRoom[]          @relation("itemRoomAssistant")
+  attributions         Attribution[]       @relation("publisher")
+  activities           PublisherActivity[] @relation("publisherActivity")
+  pioneerEnrolments    PioneerEnrolment[]
+  itemsAsAssignee      Item[]              @relation("itemAssignee")
+  itemsAsAssistant     Item[]              @relation("itemAssistant")
+  itemRoomsAsAssignee  ItemRoom[]          @relation("itemRoomAssignee")
+  itemRoomsAsAssistant ItemRoom[]          @relation("itemRoomAssistant")
 
   // Identity-role assignments (built-in roles like brother/elder/pioneer plus
   // any custom role the user may add later that expresses identity)
@@ -363,7 +363,7 @@ model UserAccount {
   twoFactorEnabledAt DateTime?
   // The last TOTP time step accepted for this account: a code of that step or an earlier one is refused (no replay).
   // null means no code of the current secret has been accepted yet: a new or cleared secret starts with null.
-  twoFactorLastStep Int?
+  twoFactorLastStep  Int?
 
   // Its pushes, on all its devices, say only "Unitae" and "New notification"; the bell and the e-mail
   // keep the detail.
@@ -426,8 +426,8 @@ model Role {
   allowedForItems                  ItemAllowedRole[]
   allowedForBoardSections          BoardSectionVisibilityRole[]
   allowedForTerritoryKinds         TerritoryKindAllowedRole[]
-  scheduleTemplateResponsibilities ScheduleTemplate[]               @relation("scheduleTemplateResponsible")
-  eventKindResponsibilities        EventTemplate[]                  @relation("eventKindResponsible")
+  scheduleTemplateResponsibilities ScheduleTemplate[]           @relation("scheduleTemplateResponsible")
+  eventKindResponsibilities        EventTemplate[]              @relation("eventKindResponsible")
   audienceOf                       EventAudience[]
 
   // Organigram: reporting structure, and nothing else.
@@ -656,13 +656,27 @@ model BoardDynamicDocumentView {
 model TerritoryKind {
   id        Int     @id @default(autoincrement())
   key       String
-  // null for built-ins — the label comes from i18n, as it does for Role
+  // Null: the name comes from i18n, by `key`. The built-in types, and the hotels, universities and laundromats every
+  // congregation knew before it could create types, until someone renames them.
   name      String?
   isBuiltIn Boolean @default(true)
+
+  // One or two capitals that start the number suggested for its territories. The database gives one to a type written
+  // without it (20270104090000_territory_types).
+  letter       String @default(dbgenerated())
+  // How long an attribution runs. The Phone type's also holds for phone work on door-to-door territories.
+  durationDays Int    @default(120)
+
+  // Whether the building survey asks for its own entrance, at most one per building. Never for a built-in type, whose
+  // territories are made from homes or businesses. `entranceName` null: from i18n, as `name`.
+  isSurveyed   Boolean @default(false)
+  entranceName String?
 
   mode TerritoryKindMode @default(Entrance)
 
   allowedRoles TerritoryKindAllowedRole[]
+  territories  Territory[]
+  entrances    BuildingEntrance[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
@@ -671,6 +685,7 @@ model TerritoryKind {
   updatedAt DateTime @updatedAt
 
   @@unique([key, congregationId])
+  @@unique([letter, congregationId])
   @@unique([id, congregationId])
   @@index([congregationId])
 }
@@ -693,6 +708,9 @@ model TerritoryKindAllowedRole {
 model Territory {
   id             Int                 @id @default(autoincrement())
   number         String
+  // Its type. The database keeps the old `type` in step with it, for the code that ran before; nothing here reads it.
+  kind           TerritoryKind       @relation(fields: [kindId, congregationId], references: [id, congregationId], onDelete: Restrict)
+  kindId         Int                 @default(dbgenerated())
   type           TerritoryKindKey    @default(Classical)
   notes          String              @default("")
   attributions   Attribution[]       @relation("territory")
@@ -710,6 +728,7 @@ model Territory {
 
   @@unique([id, congregationId])
   @@index([congregationId])
+  @@index([kindId])
 }
 
 model TerritoryPerimeter {
@@ -831,8 +850,12 @@ model BuildingEntrance {
   territories Territory[]
   buildings   Building[]
 
-  kind     EntranceKind @default(Residential)
-  shopKind String       @default("")
+  // Homes or businesses. An entrance surveyed for a type of the congregation names that type instead, and the database
+  // gives `kind` an old value that is neither.
+  kind            EntranceKind   @default(Residential)
+  territoryKind   TerritoryKind? @relation(fields: [territoryKindId, congregationId], references: [id, congregationId], onDelete: Restrict)
+  territoryKindId Int?
+  shopKind        String         @default("")
 
   // Materialized aggregates for residential entrances (sum of BuildingResidentialData)
   homes    Int?
@@ -862,6 +885,7 @@ model BuildingEntrance {
 
   @@unique([id, congregationId])
   @@index([congregationId, latitude, longitude])
+  @@index([territoryKindId])
 }
 
 model BuildingAccess {
@@ -1074,23 +1098,23 @@ model PioneerEnrolment {
 // How a meeting takes place. A property of the event, not an answer to a question: a repetition copies its own onto each event
 // the job makes, and an event may change it for itself.
 enum EventFormat {
-  OnSite  @map("on-site")
-  Hybrid  @map("hybrid")
-  Remote  @map("remote")
+  OnSite @map("on-site")
+  Hybrid @map("hybrid")
+  Remote @map("remote")
 }
 
 model Event {
-  id          Int      @id @default(autoincrement())
+  id          Int          @id @default(autoincrement())
   name        String
-  description String   @default("")
+  description String       @default("")
   startDate   DateTime
   endDate     DateTime
   // Whole days: startDate is its first day at 00:00 and endDate its last day at 23:59, in the congregation's
   // zone, and no hours show. Copied from its kind at creation; a single event may run longer than its kind.
-  allDay      Boolean  @default(false)
+  allDay      Boolean      @default(false)
   // For its `audience` only (and whoever prepares it or is assigned on it), not for the whole congregation. Apart from
   // the rows: an audience whose groups, roles and people are all gone stays private.
-  restricted  Boolean  @default(false)
+  restricted  Boolean      @default(false)
   // How it takes place, or null when not set or not applicable. The repetition's own is copied onto each event the job
   // makes; an event may change it for itself.
   format      EventFormat?
@@ -1098,14 +1122,14 @@ model Event {
   template   EventTemplate? @relation("templateEvents", fields: [templateId], references: [id])
   templateId Int?
 
-  items             Item[]
+  items       Item[]
   // Its programme and duty schedules, each published on its own.
-  schedules         Schedule[]
-  attendance        Attendance?
+  schedules   Schedule[]
+  attendance  Attendance?
   // Its answers to its kind's questions.
-  fieldValues       EventFieldValue[]
+  fieldValues EventFieldValue[]
   // Who it is for when « restricted ».
-  audience          EventAudience[]
+  audience    EventAudience[]
 
   // Who prepared it: null for a meeting the job created that nobody has prepared yet, a restored event whose author did
   // not come, or once its author's account is deleted. `origin` says who created it, so losing the author changes
@@ -1149,20 +1173,20 @@ model Event {
 }
 
 model EventTemplate {
-  id          Int     @id @default(autoincrement())
+  id          Int    @id @default(autoincrement())
   name        String
   key         String
-  description String  @default("")
-  color       String  @default("#cfcfcf")
+  description String @default("")
+  color       String @default("#cfcfcf")
 
   // How its events count in attendance: 'none' | 'midweek' | 'weekend' | 'separate' (kept apart from averages and
   // the S-88, e.g. the Mémorial). Constrained in SQL by EventTemplate_attendanceKind_check.
-  attendanceKind String  @default("none")
+  attendanceKind   String  @default("none")
   // Its events last whole days, `durationDays` of them by default, with no hours. Constrained in SQL:
   // EventTemplate_durationDays_check (1 to 31, more than one only for whole days) and
   // EventTemplate_attendance_one_day_check (a kind lasting several days is never counted).
-  wholeDays      Boolean @default(false)
-  durationDays   Int     @default(1)
+  wholeDays        Boolean @default(false)
+  durationDays     Int     @default(1)
   // Whether a midweek kind proposes its workbook on creation: a meeting of it whose programme qualifies is offered
   // « Cahier à valider » in the programmes list. Nothing is applied automatically. Never read on another kind.
   proposesWorkbook Boolean @default(false)
@@ -1220,8 +1244,8 @@ model ExternalSpeaker {
   speakerCongregation   SpeakerCongregation? @relation(fields: [speakerCongregationId], references: [id], onDelete: SetNull)
   speakerCongregationId Int?
 
-  items      Item[]
-  itemRooms  ItemRoom[]
+  items     Item[]
+  itemRooms ItemRoom[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1365,8 +1389,8 @@ model PartPreset {
   // the isSystemTemplate convention on EventTemplate.
   isSystem Boolean @default(false)
 
-  templateItems        TemplateItem[]
-  items                Item[]
+  templateItems TemplateItem[]
+  items         Item[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id])
   congregationId Int
@@ -1402,7 +1426,7 @@ model TemplateItem {
   // Its schedule template (its type's, or one it shares): a template item goes with it.
   scheduleTemplate   ScheduleTemplate @relation(fields: [scheduleTemplateId], references: [id], onDelete: Cascade)
   scheduleTemplateId Int
-  preset             PartPreset?       @relation(fields: [presetId], references: [id], onDelete: SetNull)
+  preset             PartPreset?      @relation(fields: [presetId], references: [id], onDelete: SetNull)
   presetId           Int?
 
   items        Item[]
@@ -1449,7 +1473,7 @@ model Item {
   speakerLabel String?
   readerLabel  String?
 
-  event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId    Int
   // Through (scheduleId, eventId): the schedule goes with the item (NOT NULL).
   schedule   Schedule @relation(fields: [scheduleId, eventId], references: [id, eventId], onDelete: Cascade)
@@ -1528,10 +1552,10 @@ model ScheduleTemplate {
   responsibleRole   Role? @relation("scheduleTemplateResponsible", fields: [responsibleRoleId], references: [id], onDelete: SetNull)
   responsibleRoleId Int?
 
-  items        TemplateItem[]
-  eventKinds   EventKindScheduleTemplate[]
-  schedules    Schedule[]
-  rooms        ScheduleTemplateRoom[]
+  items      TemplateItem[]
+  eventKinds EventKindScheduleTemplate[]
+  schedules  Schedule[]
+  rooms      ScheduleTemplateRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
@@ -1580,19 +1604,19 @@ model Schedule {
 
   // Copied from its template when made from one; otherwise null, with `key` 'programme' or 'services' for the catalogue.
   // Never both null (Schedule_label_check).
-  name   String?
-  key    String?
+  name             String?
+  key              String?
   // 'programme' | 'duty'. Constrained in SQL by Schedule_kind_check.
-  kind   String
-  order  Int     @default(0)
+  kind             String
+  order            Int       @default(0)
   // 'draft' | 'published'. Constrained in SQL by Schedule_status_check.
-  status String  @default("draft")
+  status           String    @default("draft")
   // When the midweek workbook's proposal was applied to this programme; null until then. Only the programmes list's
   // workbook link reads it: re-filling from the planning page stays possible.
   workbookFilledAt DateTime?
 
-  items        Item[]
-  rooms        ScheduleRoom[]
+  items Item[]
+  rooms ScheduleRoom[]
 
   congregation   Congregation @relation(fields: [congregationId], references: [id], onDelete: Cascade)
   congregationId Int
@@ -2041,8 +2065,8 @@ model RecurrenceRule {
   // Copied onto each event it creates: its answers to the kind's questions (by question id) and who holds each of
   // the in-form schedules' duties (by template item id). Read and written by the repetition form, the job and a change
   // from a date; see app/features/events/model/rule-values.ts for the shape.
-  fieldValues    Json    @default("{}")
-  assignees      Json    @default("{}")
+  fieldValues    Json         @default("{}")
+  assignees      Json         @default("{}")
   // Local days `YYYY-MM-DD`, inclusive; no end while open-ended.
   validFrom      String
   validUntil     String?
@@ -2050,7 +2074,7 @@ model RecurrenceRule {
   // events; ending the repetition or changing it from a date can move it back.
   generatedUntil String?
   // The audience copied onto each event it creates, `restricted` apart from the rows as on an event.
-  restricted     Boolean @default(false)
+  restricted     Boolean      @default(false)
   // How the events it creates take place, copied on each one the job makes (null: not set).
   format         EventFormat?
 
@@ -2116,10 +2140,10 @@ model Workbook {
   congregationId Int
 
   // `YYYY-MM`: the issue's first month, as read from the workbook.
-  issue    String
-  language String
+  issue       String
+  language    String
   // The `WorkbookWeek[]` of the read (model/workbook.type.ts), validated on save.
-  weeks    Json
+  weeks       Json
   // The ISO Mondays (`YYYY-MM-DD`) of the weeks the read could not make out: a meeting in one of them is told the
   // workbook could not be read for it, rather than that no week covers it. Replaced with `weeks` on each save.
   unreadWeeks String[] @default([])
