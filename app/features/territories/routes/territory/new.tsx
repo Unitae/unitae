@@ -21,6 +21,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { TERRITORY_SAVE_LOCK_TIMEOUT_MS } from '~/shared/constants/limits'
 import { LimitService } from '~/shared/domain/limits.server'
 import { Permission } from '~/shared/types/permission'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
@@ -98,16 +99,20 @@ export async function action({ request, context }: Route.ActionArgs) {
   let territory: { id: number; number: string }
   try {
     // Outside the transaction: a refused creation leaves no half-made territory behind.
-    territory = await withScopeFromContext(context, async db => {
-      await new LimitService(db, congregation).errorIfWouldGoOverLimit('territories')
-      return createTerritory(db, {
-        number,
-        type,
-        ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
-        congregationId: congregation.id,
-        actorId,
-      })
-    })
+    territory = await withScopeFromContext(
+      context,
+      async db => {
+        await new LimitService(db, congregation).errorIfWouldGoOverLimit('territories')
+        return createTerritory(db, {
+          number,
+          type,
+          ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
+          congregationId: congregation.id,
+          actorId,
+        })
+      },
+      { lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS },
+    )
   } catch (error) {
     // Answered as data, not a redirect: the editor keeps the entrances chosen and says what to fix.
     const refusal = editorRefusal(error, number)
@@ -119,6 +124,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (refusal?.kind === 'zone') {
       return data<EditorActionData>({ formError: refusal.message, overlap: refusal.overlap }, { status: 409 })
     }
+    if (refusal?.kind === 'busy') return data<EditorActionData>({ formError: refusal.message }, { status: 409 })
     return handleAppError(error, session, '/territories/territory/new')
   }
 

@@ -28,9 +28,10 @@ import {
 } from '~/features/territories/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
-import { TERRITORY_SETTINGS_TX_TIMEOUT_MS } from '~/shared/constants/limits'
+import { TERRITORY_SAVE_LOCK_TIMEOUT_MS, TERRITORY_SETTINGS_TX_TIMEOUT_MS } from '~/shared/constants/limits'
 import { listRoles } from '~/shared/domain/roles.server'
 import { getSetting } from '~/shared/domain/settings.server'
+import { LockTimeoutError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { getMapTiles } from '~/shared/infra/map-tiles.server'
 import { Permission } from '~/shared/types/permission'
@@ -276,10 +277,17 @@ export async function action({ request, context }: Route.ActionArgs) {
       ),
     })
   try {
-    await withScopeFromContext(context, save, { timeout: TERRITORY_SETTINGS_TX_TIMEOUT_MS })
+    await withScopeFromContext(context, save, {
+      timeout: TERRITORY_SETTINGS_TX_TIMEOUT_MS,
+      lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS,
+    })
   } catch (error) {
-    if (!(error instanceof NoBaseMapError)) throw error
-    return data(submission.reply({ formErrors: [m.settings_territories_kind_mode_no_map()] }), { status: 409 })
+    const refusal =
+      error instanceof NoBaseMapError
+        ? m.settings_territories_kind_mode_no_map()
+        : error instanceof LockTimeoutError && m.territory_save_busy()
+    if (!refusal) throw error
+    return data(submission.reply({ formErrors: [refusal] }), { status: 409 })
   }
 
   return redirectWithToast(request, '/settings/territories', m.settings_saved())

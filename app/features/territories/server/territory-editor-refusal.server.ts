@@ -1,7 +1,7 @@
 import type { ZoneProblem } from '~/features/territories/model/territory-zone'
 import { listInWords, zoneProblemLabel } from '~/features/territories/model/zone-problem-label'
 import * as m from '~/i18n/paraglide/messages'
-import { ConflictError, ValidationError } from '~/shared/errors/app-error.server'
+import { ConflictError, LockTimeoutError, ValidationError } from '~/shared/errors/app-error.server'
 
 import { EntranceTakenError, type TakenEntrance } from './territory-entrances.server'
 import { ZoneOverlapError } from './territory-zone.server'
@@ -12,11 +12,12 @@ export type EditorRefusal =
   | { kind: 'number-taken'; message: string }
   | { kind: 'entrance-taken'; message: string; entrances: TakenEntrance[] }
   | { kind: 'zone'; message: string; overlap: boolean }
+  | { kind: 'busy'; message: string }
 
 /**
  * What the territory editor says when a save is refused: the number belongs to another territory, entrances were put on
- * another territory of the type in the meantime, the zone can't be saved, or the type is no longer made the way the
- * page shows. Anything else is not a refusal (null): the caller rethrows it.
+ * another territory of the type in the meantime, the zone can't be saved, the type is no longer made the way the page
+ * shows, or another save, such as an import, holds the territories. Anything else is not a refusal (null): the caller rethrows it.
  * Catch the error outside the transaction, so that nothing written before the refusal stays.
  */
 export function editorRefusal(error: unknown, number: string): EditorRefusal | null {
@@ -34,6 +35,7 @@ export function editorRefusal(error: unknown, number: string): EditorRefusal | n
   if (error instanceof ConflictError && error.message === 'territory_number_taken') {
     return { kind: 'number-taken', message: m.territory_editor_number_taken({ number }) }
   }
+  if (error instanceof LockTimeoutError) return { kind: 'busy', message: m.territory_save_busy() }
   const zone = zoneRefusal(error)
   return zone == null
     ? null

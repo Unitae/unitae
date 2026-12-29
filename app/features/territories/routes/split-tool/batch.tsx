@@ -26,6 +26,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { TERRITORY_SAVE_LOCK_TIMEOUT_MS } from '~/shared/constants/limits'
 import { LimitService } from '~/shared/domain/limits.server'
 import { AppError } from '~/shared/errors/app-error.server'
 import { Permission } from '~/shared/types/permission'
@@ -92,10 +93,14 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   try {
     // Only free entrances: the editor's rule refuses one another territory of the type took meanwhile.
-    const territory = await withScopeFromContext(context, async db => {
-      await new LimitService(db, congregation).errorIfWouldGoOverLimit('territories')
-      return createTerritory(db, { number, type, entranceIds: entrances, congregationId: congregation.id, actorId })
-    })
+    const territory = await withScopeFromContext(
+      context,
+      async db => {
+        await new LimitService(db, congregation).errorIfWouldGoOverLimit('territories')
+        return createTerritory(db, { number, type, entranceIds: entrances, congregationId: congregation.id, actorId })
+      },
+      { lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS },
+    )
     return data<BatchActionData>({
       created: { id: territory.id, number: territory.number },
       nextNumber: await nextNumber(),
@@ -109,7 +114,8 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (refusal?.kind === 'entrance-taken') {
       return data<BatchActionData>({ formError: refusal.message, taken: refusal.entrances }, { status: 409 })
     }
-    if (refusal?.kind === 'zone') return data<BatchActionData>({ formError: refusal.message }, { status: 409 })
+    if (refusal?.kind === 'zone' || refusal?.kind === 'busy')
+      return data<BatchActionData>({ formError: refusal.message }, { status: 409 })
     if (error instanceof AppError) {
       return data<BatchActionData>({ formError: appErrorToClientMessage(error) }, { status: error.statusCode })
     }

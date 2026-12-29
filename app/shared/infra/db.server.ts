@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '~/database/generated/client'
+import { LockTimeoutError } from '~/shared/errors/app-error.server'
 import { discardAfterCommit, holdAfterCommit, runAfterCommit } from '~/shared/infra/after-commit.server'
 
 const poolMax = Number.parseInt(process.env.DB_POOL_MAX ?? '10', 10)
@@ -14,7 +15,13 @@ const db = new PrismaClient({ adapter })
 // Unscoped = same client, no SET LOCAL → RLS allows all rows (for login, setup, health)
 const unscopedDb = db
 
-type TransactionOptions = Parameters<typeof db.$transaction>[1]
+type TransactionOptions = Parameters<typeof db.$transaction>[1] & {
+  /**
+   * How long a statement may wait for something another transaction holds. Past it, everything is undone and
+   * LockTimeoutError is thrown. For a page that has a person's work to keep: left out, a wait lasts until `timeout`.
+   */
+  lockTimeoutMs?: number
+}
 
 /**
  * Runs a callback inside a PostgreSQL transaction with tenant-scoped RLS.
@@ -34,7 +41,7 @@ type TransactionOptions = Parameters<typeof db.$transaction>[1]
 async function withScope<T>(
   congregationId: number,
   fn: (tx: TransactionClient, congregationId: number) => Promise<T>,
-  options?: TransactionOptions,
+  { lockTimeoutMs, ...options }: TransactionOptions = {},
 ): Promise<T> {
   // What must wait for the commit (an instant e-mail, see after-commit.server.ts) is held on the transaction, run once
   // it commits, and dropped when it rolls back.
@@ -47,6 +54,9 @@ async function withScope<T>(
       // statement stays injection-proof even if congregationId ever stops being a number.
       // `set_config(..., true)` is the transaction-local equivalent of `SET LOCAL`.
       await tx.$executeRawUnsafe('SELECT set_config($1, $2, true)', 'app.congregation_id', String(congregationId))
+      if (lockTimeoutMs != null) {
+        await tx.$executeRawUnsafe('SELECT set_config($1, $2, true)', 'lock_timeout', String(lockTimeoutMs))
+      }
       // congregationId is also handed to the callback so service helpers can scope
       // their `where` clauses by it (defence-in-depth over RLS) without re-reading context.
       return fn(tx, congregationId)
@@ -55,8 +65,15 @@ async function withScope<T>(
     return value
   } catch (error) {
     if (scoped != null) discardAfterCommit(scoped)
+    if (lockTimeoutMs != null && isLockTimeout(error)) throw new LockTimeoutError({ cause: error })
     throw error
   }
+}
+
+/** PostgreSQL's `lock_not_available`, which Prisma wraps under a different code for a raw query and for a model's. */
+function isLockTimeout(error: unknown): boolean {
+  const { meta } = (error ?? {}) as { meta?: { driverAdapterError?: { cause?: { originalCode?: string } } } }
+  return meta?.driverAdapterError?.cause?.originalCode === '55P03'
 }
 
 type TransactionClient = Parameters<Parameters<typeof db.$transaction>[0]>[0]
