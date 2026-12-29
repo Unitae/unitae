@@ -11,4 +11,6 @@ export interface NeighbourZone {
 export interface Zoning {
   zone: ZonePoint[] | null
   neighbours: NeighbourZone[]
+  /** False for a type whose buildings are never surveyed: its zones hold no entrance, and none is spoken of. */
+  surveyed: boolean
 }

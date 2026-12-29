@@ -51,6 +51,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
   const kind = territory.kind.key
   const editor = useZoneEditor({ mode, territory, saved, zoning, offered: props.offered ?? '' })
   const { zone, selected, stage } = editor
+  const { surveyed } = zoning
   const controls = useRef<ZoneDrawingControls | null>(null)
   const closeZone = () => controls.current?.closeZone()
   const mapShown = map != null && editor.view === 'map'
@@ -62,7 +63,8 @@ export function ZoneEditor(props: ZoneEditorProps) {
 
   const refusal = useRefusal(result, editor)
 
-  const buildings = editor.buildings == null ? [] : [m.territory_zone_surveyed_count({ count: editor.buildings })]
+  const buildings =
+    editor.buildings == null || !surveyed ? [] : [m.territory_zone_surveyed_count({ count: editor.buildings })]
   const listTitle = zone == null || !editor.known ? m.territory_editor_entrances() : m.territory_zone_inside()
   return (
     <div
@@ -119,7 +121,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
               corner={editor.corner}
               controls={controls}
               refreshKey={editor.version}
-              legend={<ZoneLegend number={mode === 'edit' ? territory.number : null} />}
+              legend={<ZoneLegend number={mode === 'edit' ? territory.number : null} surveyed={surveyed} />}
               bar={<ZoneMapBar editor={editor} onClose={closeZone} onUndoPoint={() => controls.current?.undoPoint()} />}
               card={
                 selected && (
@@ -172,7 +174,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
             onKind={next => props.onKind?.(next, editor.number)}
             notes={editor.notes}
             onNotes={editor.setNotes}
-            content={editor.content}
+            content={surveyed ? editor.content : null}
             extent={buildings}
             help={props.help}
           />
@@ -182,6 +184,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
             mode={mode}
             number={territory.number}
             drawable={map != null}
+            surveyed={surveyed}
             onClose={closeZone}
           />
           <ZoneEntranceList
@@ -190,7 +193,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
             kind={kind}
             selectedId={selected?.id ?? null}
             hotId={editor.hotId}
-            empty={zone == null || !editor.known ? null : m.territory_zone_inside_empty()}
+            empty={zone == null || !editor.known || !surveyed ? null : m.territory_zone_inside_empty()}
             onPick={editor.pick}
             onHover={editor.setHotId}
           />

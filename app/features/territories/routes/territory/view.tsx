@@ -83,6 +83,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       pmr,
       map: holderMap,
       zone,
+      surveyed: page.surveyed,
       zoneToDraw: page.made.by === 'zone' && zone == null,
       showPhone: phoneTypeActive ?? false,
       adjacent,
@@ -202,10 +203,11 @@ export default function TerritoryView({ loaderData }: Route.ComponentProps) {
         map={loaderData.map == null ? null : { ...loaderData.map, number: territory.number, zone }}
         view={view}
         onViewChange={setView}
-        whenEmpty={zone != null ? m.territory_zone_inside_empty() : undefined}
+        whenEmpty={zone != null && loaderData.surveyed ? m.territory_zone_inside_empty() : undefined}
         before={
           canViewAttributions && (
             <TerritoryAttribution
+              kind={territory.kind.key}
               current={current}
               last={loaderData.last}
               availability={loaderData.availability}

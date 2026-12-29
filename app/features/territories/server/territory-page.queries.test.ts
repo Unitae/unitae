@@ -89,6 +89,25 @@ describe('getTerritoryPage', () => {
   })
 })
 
+describe('whether its buildings are surveyed', () => {
+  it.each([
+    ['a built-in type', { isBuiltIn: true, isSurveyed: false }, true],
+    ['a type of the congregation that is', { isBuiltIn: false, isSurveyed: true }, true],
+    ['one that is a zone and nothing else', { isBuiltIn: false, isSurveyed: false }, false],
+  ])('%s', async (_, flags, surveyed) => {
+    const kind = { key: 'k', name: 'Marchés', ...flags }
+    mockDb.territory.findFirst.mockResolvedValue({
+      id: 3,
+      number: 'M1',
+      kind,
+      notes: '',
+      entrances: [],
+      attributions: [],
+    })
+    expect(await getTerritoryPage(mockDb as never, 10, 3)).toMatchObject({ surveyed })
+  })
+})
+
 describe('findAdjacentTerritories', () => {
   it('finds the neighbours of a territory of the same kind in the order people count', async () => {
     mockDb.territory.findMany.mockResolvedValue([

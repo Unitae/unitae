@@ -33,6 +33,8 @@ export interface TerritoryHistoryEntry {
 export interface TerritoryPage {
   territory: { id: number; number: string; kind: TerritoryKindRef; notes: string }
   made: TerritoryZoneState
+  /** False for a type whose buildings are never surveyed: its territories are a zone and nothing else. */
+  surveyed: boolean
   /** The surveyed buildings its entrances lead to. */
   surveyedBuildings: number
   /** Its entrances as its holder reads them, with their kind and PMR access; `buildingOf` gives their building. */
@@ -56,7 +58,7 @@ export async function getTerritoryPage(
     select: {
       id: true,
       number: true,
-      kind: { select: kindRefSelect },
+      kind: { select: { ...kindRefSelect, isBuiltIn: true, isSurveyed: true } },
       notes: true,
       zone: true,
       entrances: {
@@ -123,10 +125,11 @@ export async function getTerritoryPage(
     territory: {
       id: territory.id,
       number: territory.number,
-      kind: territory.kind,
+      kind: { key: territory.kind.key, name: territory.kind.name },
       notes: territory.notes,
     },
     made: await readZoneState(db, congregationId, territory),
+    surveyed: territory.kind.isBuiltIn || territory.kind.isSurveyed,
     surveyedBuildings: countSurveyedBuildings(territory.entrances),
     entrances: territory.entrances as unknown as TerritoryPage['entrances'],
     buildingOf,

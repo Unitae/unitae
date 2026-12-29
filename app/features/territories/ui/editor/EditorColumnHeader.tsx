@@ -24,7 +24,8 @@ interface EditorColumnHeaderProps {
   onKind: (kind: KindKey) => void
   notes: string
   onNotes: (notes: string) => void
-  content: { before: number; after: number }
+  /** Null for a type that holds no entrance: nothing is counted. */
+  content: { before: number; after: number } | null
   /** How much it covers, after what it holds: "13 entrances", "4 streets". */
   extent: string[]
   /** The page's « ? », at the end of the title row on a phone; the top bar carries it from md. */
@@ -98,7 +99,6 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
     )
   }
 
-  const delta = content.after - content.before
   const type = props.kinds.find(option => option.key === kind)
   return (
     <section className="flex flex-col gap-3 border-border border-b px-5 py-4.5">
@@ -131,26 +131,7 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
           {numberError}
         </p>
       )}
-      <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-faint text-sm tabular-nums">
-        <span>
-          <span className="font-medium text-foreground">{contentText(kind, content.after)}</span>
-          {delta !== 0 && (
-            <>
-              {' ('}
-              <span className="font-medium text-brand-text">
-                {m.territory_editor_delta({
-                  delta: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
-                  before: String(content.before),
-                })}
-              </span>
-              {')'}
-            </>
-          )}
-        </span>
-        {props.extent.map(text => (
-          <span key={text}>{text}</span>
-        ))}
-      </div>
+      {content != null && <Content kind={kind} content={content} extent={props.extent} />}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${numberId}-notes`}>
           {m.territory_editor_notes_label()}
@@ -165,5 +146,33 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
         />
       </div>
     </section>
+  )
+}
+
+/** What the territory holds, how much the draft changes it, and how much it covers. */
+function Content(props: { kind: KindKey; content: { before: number; after: number }; extent: string[] }) {
+  const { before, after } = props.content
+  const delta = after - before
+  return (
+    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-faint text-sm tabular-nums">
+      <span>
+        <span className="font-medium text-foreground">{contentText(props.kind, after)}</span>
+        {delta !== 0 && (
+          <>
+            {' ('}
+            <span className="font-medium text-brand-text">
+              {m.territory_editor_delta({
+                delta: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
+                before: String(before),
+              })}
+            </span>
+            {')'}
+          </>
+        )}
+      </span>
+      {props.extent.map(text => (
+        <span key={text}>{text}</span>
+      ))}
+    </div>
   )
 }

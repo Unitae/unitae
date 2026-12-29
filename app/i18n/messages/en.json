@@ -5470,8 +5470,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Due back on {date}: {count} day, the congregation’s setting. It can be changed afterwards in the assignment.",
-                "countPlural=*": "Due back on {date}: {count} days, the congregation’s setting. It can be changed afterwards in the assignment."
+                "countPlural=one": "Due back on {date}: {count} day, the length chosen in Settings. It can be changed afterwards in the assignment.",
+                "countPlural=*": "Due back on {date}: {count} days, the length chosen in Settings. It can be changed afterwards in the assignment."
             }
         }
     ],
@@ -9288,6 +9288,7 @@
     ],
     "territory_zone_intro_list": "This type of territory is now drawn as a zone. Until you draw the zone of {number}, its list of entrances stays the same.",
     "territory_zone_intro_new": "Draw the zone on the map: the surveyed buildings inside it will be part of the territory.",
+    "territory_zone_intro_plain": "Draw the zone on the map.",
     "territory_zone_from_entrances": "Draw around its entrances",
     "territory_zone_draw": "Draw",
     "territory_zone_reshape": "Edit shape",

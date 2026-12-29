@@ -5470,8 +5470,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "À rentrer le {date} : {count} jour, le délai réglé pour l’assemblée. Il se change ensuite dans l’attribution.",
-                "countPlural=*": "À rentrer le {date} : {count} jours, le délai réglé pour l’assemblée. Il se change ensuite dans l’attribution."
+                "countPlural=one": "À rentrer le {date} : {count} jour, le délai choisi dans les réglages. Il se change ensuite dans l’attribution.",
+                "countPlural=*": "À rentrer le {date} : {count} jours, le délai choisi dans les réglages. Il se change ensuite dans l’attribution."
             }
         }
     ],
@@ -9288,6 +9288,7 @@
     ],
     "territory_zone_intro_list": "Ce type de territoire se dessine maintenant par zone. Tant que la zone de {number} n’est pas dessinée, sa liste d’entrées ne change pas.",
     "territory_zone_intro_new": "Dessinez la zone sur la carte : les bâtiments prospectés qui s’y trouvent feront partie du territoire.",
+    "territory_zone_intro_plain": "Dessinez la zone sur la carte.",
     "territory_zone_from_entrances": "Entourer ses entrées",
     "territory_zone_draw": "Dessiner",
     "territory_zone_reshape": "Modifier la forme",

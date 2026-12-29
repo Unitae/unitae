@@ -5470,8 +5470,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Devolver em {date}: {count} dia, conforme as definições da congregação. Pode alterar a data depois na designação.",
-                "countPlural=*": "Devolver em {date}: {count} dias, conforme as definições da congregação. Pode alterar a data depois na designação."
+                "countPlural=one": "Devolver em {date}: {count} dia, o prazo escolhido nas definições. Pode alterar a data depois na designação.",
+                "countPlural=*": "Devolver em {date}: {count} dias, o prazo escolhido nas definições. Pode alterar a data depois na designação."
             }
         }
     ],
@@ -9288,6 +9288,7 @@
     ],
     "territory_zone_intro_list": "Este tipo de território desenha-se agora por zona. Enquanto a zona de {number} não for desenhada, a sua lista de entradas não muda.",
     "territory_zone_intro_new": "Desenhe a zona no mapa: os edifícios analisados que nela se encontram farão parte do território.",
+    "territory_zone_intro_plain": "Desenhe a zona no mapa.",
     "territory_zone_from_entrances": "Delimitar as suas entradas",
     "territory_zone_draw": "Desenhar",
     "territory_zone_reshape": "Alterar a forma",

@@ -56,7 +56,8 @@ export function MyTerritoryRow({ territory, timeZone }: { territory: MyTerritory
             <span className="tabular-nums">
               {[
                 kindNameOfOne(territory.kind),
-                territoryQuantityLabel(territory.kind.key, territory),
+                // A zone with nothing surveyed in it has nothing to count.
+                territory.entrances > 0 && territoryQuantityLabel(territory.kind.key, territory),
                 territoryEntrancesLabel(territory.kind.key, territory.entrances),
               ]
                 .filter(Boolean)
