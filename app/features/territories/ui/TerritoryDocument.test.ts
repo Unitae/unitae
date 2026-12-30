@@ -1,5 +1,6 @@
 import { type ComponentProps, createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { PositionMap } from '~/features/territories/model/position-map'
 import type { PrintMap } from '~/features/territories/model/print-map'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
@@ -7,7 +8,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { renderPdfBuffer } from '~/shared/infra/pdf.server'
 import type { Entrance } from '~/shared/types/entrance'
 import { readPdf } from '~/tests/helpers/pdf-text'
-import { TerritoryDocument, ZONE_MAP_SIZE } from './TerritoryDocument'
+import { POSITION_MAP_SIZE, TerritoryDocument, ZONE_MAP_SIZE } from './TerritoryDocument'
 
 const MAP: PrintMap = {
   ...ZONE_MAP_SIZE,
@@ -17,7 +18,33 @@ const MAP: PrintMap = {
   strokeScale: 1,
 }
 
-const CENTER = { lat: 45.7, lng: 4.8 }
+const POSITION: PositionMap = {
+  ...POSITION_MAP_SIZE,
+  shapes: {
+    park: '',
+    water: '',
+    river: '',
+    street: 'M0 50L270 50',
+    rail: '',
+    boundary: 'M0 90L270 90',
+    road: '',
+    mainRoad: '',
+    motorway: 'M0 9L270 9',
+  },
+  areas: [
+    { color: '#C2175B', path: 'M20 20L200 20L200 300Z' },
+    { color: null, path: 'M30 30L200 30L200 300Z' },
+  ],
+  marker: [100, 200],
+  names: [{ name: 'Gerland', x: 60, y: 100, size: 7, rank: 'district' }],
+  reach: 'town',
+}
+
+// The box of each shape, as the PDF gives them back.
+const STREET = '0 50 270 50'
+const MOTORWAY = '0 9 270 9'
+const ZONE = '20 20 200 300'
+const MARKER = '0 0 23 32'
 
 /** By its words, not its sentences: the PDF hyphenates them. */
 const SURVEY = /b[âa]timent|prospect/i
@@ -58,18 +85,16 @@ const print = (props: Partial<ComponentProps<typeof TerritoryDocument>>, options
     name: 'T24',
     kind: { key: TerritoryKindKey.Classical, name: null },
     entrances: [entrance],
-    googleMapId: undefined,
-    googleMapKey: undefined,
     ...props,
   })
   return renderPdfBuffer(document as never, options)
 }
 const render = async (props: Partial<ComponentProps<typeof TerritoryDocument>>) => readPdf(await print(props))
 
-async function firstPageOf(buffer: Awaited<ReturnType<typeof print>>) {
+async function pageOf(buffer: Awaited<ReturnType<typeof print>>, number = 1) {
   const { getDocument, OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const pdf = await getDocument({ data: new Uint8Array(buffer), disableFontFace: true }).promise
-  const page = await pdf.getPage(1)
+  const page = await pdf.getPage(number)
   const { fnArray, argsArray } = await page.getOperatorList()
   return {
     OPS,
@@ -78,9 +103,9 @@ async function firstPageOf(buffer: Awaited<ReturnType<typeof print>>) {
   }
 }
 
-/** On the first page: how many clips each text is under, and the box of each shape, in the order they are drawn. */
-async function drawnOn(buffer: Awaited<ReturnType<typeof print>>) {
-  const { OPS, steps } = await firstPageOf(buffer)
+/** How many clips each text is under, and the box of each shape, in the order they are drawn. */
+async function drawnOn(buffer: Awaited<ReturnType<typeof print>>, page?: number) {
+  const { OPS, steps } = await pageOf(buffer, page)
   const clips = new Map<string, number>()
   const boxes: string[] = []
   const saved: number[] = []
@@ -97,11 +122,12 @@ async function drawnOn(buffer: Awaited<ReturnType<typeof print>>) {
   return { clips, boxes }
 }
 
-/** On the first page: how opaque its see-through fills are, and the texts that are turned. */
-async function lookOf(buffer: Awaited<ReturnType<typeof print>>) {
-  const { OPS, items, steps } = await firstPageOf(buffer)
+/** How opaque its see-through fills are, and the texts that are turned. */
+async function lookOf(buffer: Awaited<ReturnType<typeof print>>, page?: number) {
+  const { OPS, items, steps } = await pageOf(buffer, page)
   const states = steps.flatMap(({ step, args }) => (step === OPS.setGState ? (args[0] as [string, number][]) : []))
   return {
+    fills: steps.flatMap(({ step, args }) => (step === OPS.setFillRGBColor ? [String(args[0])] : [])),
     opacities: states.filter(([key]) => key === 'ca').map(([, value]) => value),
     turned: items.flatMap(item => ('str' in item && Math.abs(item.transform[1]) > 1 ? [item.str] : [])),
   }
@@ -111,7 +137,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('TerritoryDocument, for a territory made by zone', () => {
   it('prints the map alone, under the usual header', async () => {
-    const pages = await render({ zone: { map: MAP, withList: false, center: CENTER } })
+    const pages = await render({ zone: { map: MAP, withList: false } })
 
     expect(pages).toHaveLength(1)
     expect(pages[0].text).toContain('T24')
@@ -123,7 +149,7 @@ describe('TerritoryDocument, for a territory made by zone', () => {
 
   // react-pdf clips its children again once turned: steep names lost their first letters.
   it('draws the streets and the zone, and writes the street names out of their clip', async () => {
-    const { clips, boxes } = await drawnOn(await print({ zone: { map: MAP, withList: false, center: CENTER } }))
+    const { clips, boxes } = await drawnOn(await print({ zone: { map: MAP, withList: false } }))
     const credits = [...clips.keys()].find(text => text.includes('OpenStreetMap')) ?? ''
 
     expect(clips.get('Rue Henri Gorjus')).toBe(1)
@@ -133,7 +159,7 @@ describe('TerritoryDocument, for a territory made by zone', () => {
   })
 
   it('shows the streets through the zone, and turns their names with them', async () => {
-    const card = await print({ zone: { map: MAP, withList: false, center: CENTER } })
+    const card = await print({ zone: { map: MAP, withList: false } })
     const { boxes } = await drawnOn(card)
     const { opacities, turned } = await lookOf(card)
 
@@ -144,7 +170,7 @@ describe('TerritoryDocument, for a territory made by zone', () => {
   })
 
   it('says on the map what the card went out for, and that a demo is one', async () => {
-    const printed = { zone: { map: MAP, withList: false, center: CENTER }, attributionCampaign: true }
+    const printed = { zone: { map: MAP, withList: false }, attributionCampaign: true }
     const [page] = await readPdf(await print(printed, { demo: true }))
 
     expect(page.text).toContain(m.territory_doc_watermark_campaign())
@@ -158,7 +184,7 @@ describe('TerritoryDocument, for a territory made by zone', () => {
         kind,
         name: 'Centre-ville, gare nord et quartier neuf',
         owner: 'Marc D.',
-        zone: { map: MAP, withList: false, center: CENTER },
+        zone: { map: MAP, withList: false },
       })
 
       expect(pages).toHaveLength(1)
@@ -167,27 +193,18 @@ describe('TerritoryDocument, for a territory made by zone', () => {
   )
 
   it('ends with the territory of the congregation', async () => {
-    const asked = vi.fn(async (_address: unknown) => new Response(new Uint8Array(), { status: 404 }))
-    vi.stubGlobal('fetch', asked)
-    const google = { googleMapKey: 'key', googleMapId: 'id' }
-    const zone = { map: MAP, withList: false, center: { lat: 45.71, lng: 4.81 } }
-    const perimeter = [CENTER, { lat: 45.8, lng: 4.8 }, { lat: 45.8, lng: 4.9 }]
+    const zone = { map: MAP, withList: false }
+    const pages = await render({ zone, position: POSITION, entrances: [noted, entrance] })
 
-    const pages = await render({ ...google, zone, perimeter, entrances: [noted, entrance] })
     expect(pages.map(page => page.text.includes(m.territory_doc_map_position()))).toEqual([false, false, true])
-    // The middle of the zone, not its first address.
-    expect(decodeURIComponent(String(asked.mock.calls[0]?.[0]))).toContain('45.71,4.81')
-
-    // Like the card of a list of entrances, with the position alone when nothing is drawn.
-    expect(await render({ ...google, zone })).toHaveLength(2)
-    expect(await render({ zone, perimeter })).toHaveLength(1)
+    expect(await render({ zone })).toHaveLength(1)
   })
 
   it('gives the addresses that have a note on a second page, without what is known of them', async () => {
     const pages = await render({
       entrances: [entrance, noted],
       owner: 'Marc D.',
-      zone: { map: MAP, withList: false, center: CENTER },
+      zone: { map: MAP, withList: false },
     })
 
     expect(pages).toHaveLength(2)
@@ -202,26 +219,26 @@ describe('TerritoryDocument, for a territory made by zone', () => {
 
   it('adds no page of notes for a blank one, nor when the list already gives them', async () => {
     const blank = { ...entrance, notes: ' \n ' } as Entrance
-    expect(await render({ entrances: [blank], zone: { map: MAP, withList: false, center: CENTER } })).toHaveLength(1)
+    expect(await render({ entrances: [blank], zone: { map: MAP, withList: false } })).toHaveLength(1)
 
-    const pages = await render({ entrances: [noted], zone: { map: MAP, withList: true, center: CENTER } })
+    const pages = await render({ entrances: [noted], zone: { map: MAP, withList: true } })
     expect(pages).toHaveLength(2)
     expect(pages[1].text).toContain(m.territory_doc_access_doorbell())
   })
 
   it('adds the list of addresses on a second page when the congregation wants it', async () => {
-    const pages = await render({ zone: { map: MAP, withList: true, center: CENTER } })
+    const pages = await render({ zone: { map: MAP, withList: true } })
 
     expect(pages).toHaveLength(2)
     expect(pages[1].text).toContain('Rue Voltaire')
   })
 
   it('adds no blank list to an empty zone', async () => {
-    expect(await render({ entrances: [], zone: { map: MAP, withList: true, center: CENTER } })).toHaveLength(1)
+    expect(await render({ entrances: [], zone: { map: MAP, withList: true } })).toHaveLength(1)
   })
 
   it('prints the list in place of a map it cannot draw', async () => {
-    const pages = await render({ zone: { map: null, withList: false, center: CENTER } })
+    const pages = await render({ zone: { map: null, withList: false } })
 
     expect(pages).toHaveLength(1)
     expect(pages[0].text).toContain('Rue Voltaire')
@@ -230,18 +247,18 @@ describe('TerritoryDocument, for a territory made by zone', () => {
   it('says that the map is missing when there is no address to print in its place', async () => {
     // By its words: the PDF hyphenates sentences.
     const notice = m.territory_zone_no_map_view().split(' ')[1]
-    const [empty] = await render({ entrances: [], zone: { map: null, withList: false, center: CENTER } })
+    const [empty] = await render({ entrances: [], zone: { map: null, withList: false } })
     expect(empty.text).toContain(notice)
 
-    const [listed] = await render({ zone: { map: null, withList: false, center: CENTER } })
+    const [listed] = await render({ zone: { map: null, withList: false } })
     expect(listed.text).not.toContain(notice)
     const [byEntrance] = await render({ entrances: [] })
     expect(byEntrance.text).not.toContain(notice)
   })
 
   it('says nothing of the building survey, which is not for the publisher', async () => {
-    const [page] = await render({ zone: { map: MAP, withList: false, center: CENTER } })
-    const [empty] = await render({ entrances: [], zone: { map: null, withList: false, center: CENTER } })
+    const [page] = await render({ zone: { map: MAP, withList: false } })
+    const [empty] = await render({ entrances: [], zone: { map: null, withList: false } })
 
     for (const { text } of [page, empty]) expect(text).not.toMatch(SURVEY)
   })
@@ -288,7 +305,7 @@ describe('TerritoryDocument, for a territory made of entrances', () => {
     ['one long paragraph', 'Un long mot. '.repeat(200)],
     ['many short lines', 'ab\n'.repeat(30)],
   ])('prints in full, clear of the holder, a note longer than a page: %s', async (_, note) => {
-    for (const zone of [undefined, { map: MAP, withList: false, center: CENTER }]) {
+    for (const zone of [undefined, { map: MAP, withList: false }]) {
       const pages = await render({ entrances: many(note, 1), owner: 'Marc D.', ...(zone && { zone }) })
 
       expect(pages.map(page => page.text).join(' ')).toContain('fin0.')
@@ -301,20 +318,50 @@ describe('TerritoryDocument, for a territory made of entrances', () => {
     }
   })
 
-  it('ends with a Google map when there is a position or a drawn territory to show', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(new Uint8Array(), { status: 404 })),
-    )
-    const google = { googleMapKey: 'key', googleMapId: 'id' }
-    const nowhere = {
-      ...entrance,
-      buildings: [{ ...entrance.buildings[0], latitude: null, longitude: null }],
-    } as Entrance
-    const perimeter = [CENTER, { lat: 45.8, lng: 4.8 }, { lat: 45.8, lng: 4.9 }]
+  it('ends with a map of the congregation, credited, when it could be drawn', async () => {
+    const pages = await render({ position: POSITION })
+    expect(pages).toHaveLength(2)
+    expect(pages[1].text).toContain('Gerland')
+    expect(pages[1].text).toContain('OpenStreetMap')
+    expect(pages[1].text).toContain(m.territory_doc_map_position())
+    expect(await render({ position: null })).toHaveLength(1)
+  })
 
-    expect(await render(google)).toHaveLength(2)
-    expect(await render({ ...google, entrances: [nowhere], perimeter })).toHaveLength(2)
-    expect(await render({ ...google, entrances: [nowhere] })).toHaveLength(1)
+  it('draws the roads, then the zones one can see them through, then the marker, explained under the map', async () => {
+    const card = await print({ position: POSITION })
+    const { boxes } = await drawnOn(card, 2)
+    const { fills, opacities } = await lookOf(card, 2)
+    const order = [STREET, MOTORWAY, ZONE, MARKER].map(box => boxes.indexOf(box))
+
+    expect(order).not.toContain(-1)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(boxes.filter(box => box === MARKER)).toHaveLength(2)
+    expect(fills).toContain('#c2175b')
+    const [zone, boundary] = opacities.filter(opacity => opacity > 0 && opacity < 0.5)
+    expect(zone).toBeGreaterThan(boundary)
+    expect(boundary).toBeGreaterThan(0)
+  })
+
+  it('explains no marker when there is none', async () => {
+    const card = await print({ position: { ...POSITION, marker: null } })
+
+    expect((await drawnOn(card, 2)).boxes).not.toContain(MARKER)
+    expect((await readPdf(card))[1].text).not.toContain(m.territory_doc_map_position())
+  })
+
+  it('borders the streets of a district only: a town has too many', async () => {
+    const streets = async (reach: PositionMap['reach']) => {
+      const { boxes } = await drawnOn(await print({ position: { ...POSITION, reach } }), 2)
+      return boxes.filter(box => box === STREET).length
+    }
+    expect(await streets('town')).toBe(1)
+    expect(await streets('district')).toBe(2)
+  })
+
+  it('says on the last page too that a demo is one, without a page more', async () => {
+    const pages = await readPdf(await print({ position: POSITION }, { demo: true }))
+
+    expect(pages).toHaveLength(2)
+    for (const page of pages) expect(page.text).toContain(m.demo_banner_label())
   })
 })

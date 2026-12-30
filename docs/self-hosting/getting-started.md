@@ -196,7 +196,7 @@ S3_SECRET_KEY=your-secret-key
 
 ### Maps
 
-Set `UNITAE_MAP_TILES` to a base map file to show the territory maps (_My territories_, a territory's page, the territory editor, _Create in bulk_) and to make territories from zones drawn on it: see [Maps](maps.md) for cutting one to your area. With Docker Compose, put it in `maps/` and uncomment the `./maps` volume of the `web` service in `compose.yaml`. Set `GOOGLE_MAPS_API_KEY` for the map images in PDF territory cards and the drawing on _Congregation map_; the key needs the **Maps JavaScript API** and **Maps Static API** enabled.
+Set `UNITAE_MAP_TILES` to a base map file to show the territory maps (_My territories_, a territory's page, the territory editor, _Create in bulk_) and to make territories from zones drawn on it: see [Maps](maps.md) for cutting one to your area. With Docker Compose, put it in `maps/` and uncomment the `./maps` volume of the `web` service in `compose.yaml`. The maps of the PDF territory cards come from it too. Set `GOOGLE_MAPS_API_KEY` to sort territories by distance from an address; the key needs the **Geocoding API** enabled.
 
 ## Related
 

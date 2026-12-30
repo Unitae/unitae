@@ -1,11 +1,9 @@
-import path from 'node:path'
-import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import { formatAccessSequence } from '~/features/territories/model/access-format'
-import type { CardOverlay } from '~/features/territories/model/card-overlay'
+import type { PositionMap } from '~/features/territories/model/position-map'
 import type { PrintMap } from '~/features/territories/model/print-map'
 import { shopKindLabels as getShopKindLabels, type ShopKind } from '~/features/territories/model/shop-kind.type'
-import { buildTerritoryStaticMapUrl } from '~/features/territories/model/static-map-url'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import {
@@ -14,16 +12,18 @@ import {
   TerritoryKindKey,
   type TerritoryKindRef,
 } from '~/features/territories/model/territory-kind.type'
+import { PositionMarkerKey, PrintedPositionMap } from '~/features/territories/ui/PrintedPositionMap'
 import { PrintedZoneMap } from '~/features/territories/ui/PrintedZoneMap'
 import * as m from '~/i18n/paraglide/messages'
 import type { Entrance } from '~/shared/types/entrance'
 import { PdfDemoMark } from '~/shared/ui/pdf-demo-mark'
 import { registerPdfFonts } from '~/shared/ui/pdf-fonts'
 
-const publicDir = path.join(process.cwd(), 'public')
 registerPdfFonts()
 
 const CARD_SIZE = { width: 270, height: 425 }
+/** The map of the last page; the marker is explained under it. */
+export const POSITION_MAP_SIZE = { width: CARD_SIZE.width, height: 380 }
 /** What the card leaves the map of a zone, between a header of three lines at most and its footer. */
 export const ZONE_MAP_SIZE = { width: 250, height: 325 }
 
@@ -91,19 +91,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 11,
   },
-  map: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   footerMap: {
-    backgroundColor: '#ffffff',
+    height: CARD_SIZE.height - POSITION_MAP_SIZE.height,
     paddingHorizontal: 20,
-    paddingVertical: 15,
-    color: '#e6b32f',
-    position: 'absolute',
-    bottom: 0,
+    color: '#8a6410',
     fontSize: 10,
-    width: '100%',
     fontFamily: 'Fira Sans',
     flexDirection: 'row',
     gap: 5,
@@ -127,8 +119,6 @@ export interface ZoneCard {
   map: PrintMap | null
   /** The congregation wants the list of addresses after the map. Without it, only those with a note follow. */
   withList: boolean
-  /** Where the zone is, for the page that shows the congregation's territory. */
-  center: { lat: number; lng: number }
 }
 
 interface TerritoryDocumentProps {
@@ -137,10 +127,8 @@ interface TerritoryDocumentProps {
   entrances: Entrance[]
   /** Null for a territory made of a list of entrances, or whose zone is still to draw. */
   zone?: ZoneCard | null
-  googleMapId: string | undefined
-  googleMapKey: string | undefined
-  overlays?: CardOverlay[]
-  perimeter?: { lat: number; lng: number }[] | null
+  /** Where it is in the congregation's territory; null when there is nothing to show, or no map to show it on. */
+  position?: PositionMap | null
   showPhone?: boolean
   owner?: string
   restitutionDate?: Date
@@ -153,10 +141,7 @@ export function TerritoryDocument({
   kind,
   entrances = [],
   zone = null,
-  googleMapKey,
-  googleMapId,
-  overlays = [],
-  perimeter = null,
+  position = null,
   showPhone = false,
   owner,
   restitutionDate,
@@ -179,9 +164,6 @@ export function TerritoryDocument({
   )
 
   const watermark = <DocumentWaterMark type={attributionType} isCampaign={attributionCampaign} />
-
-  const marker = zone?.center ?? positionOf(entrances[0])
-  const hasMapPage = marker != null || isTerritoryDrawn(overlays, perimeter)
 
   return (
     <Document>
@@ -214,39 +196,22 @@ export function TerritoryDocument({
           ))}
         </ListPages>
       )}
-      {hasMapPage && googleMapKey != null && googleMapKey !== '' && (
-        <Page size={CARD_SIZE} style={styles.map}>
-          <Image
-            src={buildTerritoryStaticMapUrl({
-              apiKey: googleMapKey,
-              mapId: googleMapId,
-              size: '300x450',
-              scale: 2,
-              marker,
-              overlays,
-              perimeter,
-            })}
-          />
+      {position != null && (
+        <Page size={CARD_SIZE}>
+          <PrintedPositionMap map={position} />
           <View style={styles.footerMap}>
-            <Image src={path.join(publicDir, 'marker-google.jpg')} style={{ height: 20 }} />
-            <Text>{m.territory_doc_map_position()}</Text>
+            {position.marker != null && (
+              <>
+                <PositionMarkerKey />
+                <Text>{m.territory_doc_map_position()}</Text>
+              </>
+            )}
           </View>
           <PdfDemoMark />
         </Page>
       )}
     </Document>
   )
-}
-
-/** Whether the congregation drew its territory: its zones, or the boundary in their place. */
-function isTerritoryDrawn(overlays: CardOverlay[], perimeter: { lat: number; lng: number }[] | null): boolean {
-  return overlays.length > 0 || (perimeter != null && perimeter.length >= 3)
-}
-
-function positionOf(entrance: Entrance | undefined): { lat: number; lng: number } | null {
-  const building = entrance?.buildings[0]
-  if (building?.latitude == null || building.longitude == null) return null
-  return { lat: building.latitude, lng: building.longitude }
 }
 
 /** Addresses, over as many pages as they take: who has the territory and until when is at the bottom of each. */

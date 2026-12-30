@@ -17,6 +17,9 @@ const { congregationContext, currentAccountContext, permissionsContext, holder, 
   zones: {
     made: { by: 'entrance' } as unknown,
     map: null as unknown,
+    overlays: [] as unknown[],
+    perimeter: [] as unknown[],
+    entrances: [] as unknown[],
     list: false,
     inScope: false,
     drawnInScope: false,
@@ -43,7 +46,7 @@ vi.mock('~/features/territories/server/attributions.server', () => ({
       id: TERRITORY_ID,
       number: 'T01',
       type: 'doors-to-doors',
-      entrances: [],
+      entrances: zones.entrances,
       attributions: [
         {
           endDate: null,
@@ -57,10 +60,21 @@ vi.mock('~/features/territories/server/attributions.server', () => ({
     }),
 }))
 
-vi.mock('~/features/territories/server/card-overlays.server', () => ({ listCardOverlays: () => Promise.resolve([]) }))
-vi.mock('~/features/territories/server/perimeter.server', () => ({ getPerimeterPaths: () => Promise.resolve([]) }))
+vi.mock('~/features/territories/server/card-overlays.server', () => ({
+  listCardOverlays: () => Promise.resolve(zones.overlays),
+}))
+vi.mock('~/features/territories/server/perimeter.server', () => ({
+  getPerimeterPaths: () => Promise.resolve(zones.perimeter),
+}))
+vi.mock('~/features/territories/server/position-map.server', () => ({
+  drawPositionMap: vi.fn(() => {
+    zones.drawnInScope ||= zones.inScope
+    return Promise.resolve({ width: 270 })
+  }),
+}))
 vi.mock('~/features/territories/ui/TerritoryDocument', () => ({
   TerritoryDocument: () => null,
+  POSITION_MAP_SIZE: { width: 270, height: 380 },
   ZONE_MAP_SIZE: { width: 250, height: 325 },
 }))
 vi.mock('~/features/territories/server/zones-in-use.queries', () => ({
@@ -68,14 +82,13 @@ vi.mock('~/features/territories/server/zones-in-use.queries', () => ({
 }))
 vi.mock('~/features/territories/server/print-map.server', () => ({
   drawZoneMap: vi.fn(() => {
-    zones.drawnInScope = zones.inScope
+    zones.drawnInScope ||= zones.inScope
     return Promise.resolve(zones.map)
   }),
 }))
 vi.mock('~/shared/domain/settings.server', () => ({
   getBoolSetting: (_db: unknown, key: string) => Promise.resolve(key === 'zone-card-list-active' && zones.list),
 }))
-vi.mock('~/shared/utils/env.server', () => ({ getOptionalEnv: () => undefined }))
 vi.mock('~/shared/infra/pdf.server', () => ({
   renderPdfResponse: vi.fn(() => new Response('%PDF', { headers: { 'Content-Type': 'application/pdf' } })),
   sanitizeFilename: (value: string) => value,
@@ -94,6 +107,7 @@ const context = {
 const { loader } = await import('./pdf-download')
 const { overwriteGetLocale } = await import('~/i18n/paraglide/runtime')
 const { drawZoneMap } = await import('~/features/territories/server/print-map.server')
+const { drawPositionMap } = await import('~/features/territories/server/position-map.server')
 const { renderPdfResponse } = await import('~/shared/infra/pdf.server')
 
 const ZONE = [
@@ -106,7 +120,15 @@ const CENTER = { lat: expect.closeTo(45.76, 5), lng: expect.closeTo(4.85, 5) }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  Object.assign(zones, { made: { by: 'entrance' }, map: null, list: false, drawnInScope: false })
+  Object.assign(zones, {
+    made: { by: 'entrance' },
+    map: null,
+    overlays: [],
+    perimeter: [],
+    entrances: [],
+    list: false,
+    drawnInScope: false,
+  })
 })
 
 const download = () =>
@@ -144,7 +166,7 @@ describe('territory PDF download', () => {
     zones.list = true
     overwriteGetLocale(() => 'pt-PT')
 
-    expect(await printedZone()).toEqual({ map: { width: 250 }, withList: true, center: CENTER })
+    expect(await printedZone()).toEqual({ map: { width: 250 }, withList: true })
     expect(drawZoneMap).toHaveBeenCalledWith(ZONE, { width: 250, height: 325 }, 'pt-PT')
     // Tiles may come from afar: no database connection waits for them.
     expect(zones.drawnInScope).toBe(false)
@@ -153,7 +175,7 @@ describe('territory PDF download', () => {
   it('prints no list unless the congregation asks for it, and passes on that the map could not be drawn', async () => {
     zones.made = { by: 'zone', zone: ZONE }
 
-    expect(await printedZone()).toEqual({ map: null, withList: false, center: CENTER })
+    expect(await printedZone()).toEqual({ map: null, withList: false })
   })
 
   it('keeps the usual card while the zone is still to draw, and for a type made by entrance', async () => {
@@ -165,5 +187,42 @@ describe('territory PDF download', () => {
     zones.made = { by: 'entrance' }
     expect(await printedZone()).toBeNull()
     expect(drawZoneMap).not.toHaveBeenCalled()
+  })
+  const printedPosition = async () => {
+    holder.memberId = MEMBER_ID
+    await download()
+    const [document] = vi.mocked(renderPdfResponse).mock.calls[0]
+    return (document.props as { position: unknown }).position
+  }
+
+  it("ends with the congregation's territory, the marker in the middle of the zone", async () => {
+    zones.made = { by: 'zone', zone: ZONE }
+    zones.overlays = [{ id: 1, name: null, color: '#C2175B', paths: ZONE }]
+    overwriteGetLocale(() => 'pt-PT')
+
+    expect(await printedPosition()).toEqual({ width: 270 })
+    expect(drawPositionMap).toHaveBeenCalledWith(
+      { marker: CENTER, areas: [{ color: '#C2175B', points: ZONE }] },
+      { width: 270, height: 380 },
+      'pt-PT',
+    )
+    expect(zones.drawnInScope).toBe(false)
+  })
+
+  it('puts the marker at an address, over the boundary, for a territory made by entrance', async () => {
+    zones.entrances = [{ id: 1, kind: 'Residential', buildings: [{ id: 1, latitude: 45.76, longitude: 4.85 }] }]
+    zones.perimeter = ZONE
+    await printedPosition()
+
+    expect(drawPositionMap).toHaveBeenCalledWith(
+      { marker: { lat: 45.76, lng: 4.85 }, areas: [{ color: null, points: ZONE }] },
+      expect.anything(),
+      expect.anything(),
+    )
+  })
+
+  it('has no such page when neither the territory nor the congregation is anywhere', async () => {
+    expect(await printedPosition()).toBeNull()
+    expect(drawPositionMap).not.toHaveBeenCalled()
   })
 })

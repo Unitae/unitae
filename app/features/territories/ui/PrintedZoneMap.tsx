@@ -1,13 +1,11 @@
 import { ClipPath, Defs, G, Path, Rect, Svg, Text } from '@react-pdf/renderer'
 import { hexColors } from '@unitae/tokens'
-import { MAP_ATTRIBUTION } from '@unitae/tokens/map-style'
 
-import { CREDITS_HEIGHT, LABEL_SIZE, type PrintMap } from '~/features/territories/model/print-map'
+import { LABEL_SIZE, type PrintMap } from '~/features/territories/model/print-map'
+import { PrintedMapCredits } from '~/features/territories/ui/PrintedMapCredits'
 import { PDF_FONT_FAMILY } from '~/shared/ui/pdf-fonts'
 
 const colors = hexColors.light
-const CREDITS = MAP_ATTRIBUTION.map(({ label }) => label).join(' · ')
-const CREDITS_WIDTH = 104
 const BUILDING = { fill: colors['map-building'] }
 const line = (stroke: string, strokeWidth: number) => ({ stroke, strokeWidth, fill: 'none' })
 
@@ -66,23 +64,7 @@ export function PrintedZoneMap({ map }: { map: PrintMap }) {
             </Text>
           </G>
         ))}
-        <Rect
-          x={width - CREDITS_WIDTH}
-          y={height - CREDITS_HEIGHT}
-          width={CREDITS_WIDTH}
-          height={CREDITS_HEIGHT}
-          fill="#ffffff"
-          fillOpacity={0.85}
-        />
-        <Text
-          x={width - 3}
-          y={height - 3.2}
-          textAnchor="end"
-          style={{ fontFamily: PDF_FONT_FAMILY, fontSize: 6 }}
-          fill={colors['fg-muted']}
-        >
-          {CREDITS}
-        </Text>
+        <PrintedMapCredits width={width} height={height} />
       </G>
     </Svg>
   )

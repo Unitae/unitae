@@ -45,8 +45,8 @@ Manage the congregation's geographic territories and track assignments to publis
 - **Publishing campaigns** — Plan special drives (memorial invitations, convention campaigns) with dates, a territory scope, and configurable start/end behavior for ongoing assignments; while a campaign runs, assignments go into the campaign and a banner announces it. See [Publishing campaigns](territories.md#publishing-campaigns)
 - **Building survey** — Maintain a database of individual buildings with address, entrance type, and survey data
 - **Open data sync** — Automatically import building addresses from the French national address database — see [Open Data Sync](../self-hosting/open-data-sync.md)
-- **Maps** — Territory maps, the territory editor and _Create in bulk_ on a base map served by the instance itself (no third-party service), light and dark; the printed map of a territory made by zone comes from it too; Google Maps only for the last page of the PDF cards and the address proximity search (optional, server side)
-- **Congregation map** — Draw colored zones and the congregation's boundary, printed on every territory card; useful for orienting publishers in unfamiliar areas
+- **Maps** — Territory maps, the territory editor and _Create in bulk_ on a base map served by the instance itself (no third-party service), light and dark; the maps of the PDF cards come from it too; Google Maps only for the address proximity search (optional, server side)
+- **Congregation map** — Draw colored zones and the congregation's boundary, printed on every territory card when the instance has a base map; useful for orienting publishers in unfamiliar areas
 - **Statistics** — Coverage metrics, attribution frequency, overdue rates, monthly evolution
 - **Exports** — S-13 report as PDF or Excel, PDF territory cards (the list, or the map of the zone with the addresses that have a note, then an optional map page)
 
