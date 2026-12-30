@@ -396,7 +396,7 @@ Statistics follow the **service year** (September to August).
 ## Exports
 
 - **S-13 report** — Standard territory record, as PDF or Excel
-- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the congregation's zones or boundary on a Google map, when the instance has a key. The holder and the due date are at the bottom of every page of a list, and an address is never parted from its note by the end of a page
+- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the territory's position on a Google map, over the congregation's zones or boundary, when the instance has a key. The holder and the due date are at the bottom of every page of a list, and an address is never parted from its note by the end of a page
 
 ## Permissions
 

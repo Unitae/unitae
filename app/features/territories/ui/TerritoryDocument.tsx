@@ -181,8 +181,7 @@ export function TerritoryDocument({
   const watermark = <DocumentWaterMark type={attributionType} isCampaign={attributionCampaign} />
 
   const marker = zone?.center ?? positionOf(entrances[0])
-  // After the map of a zone, the position alone would only show the same streets again.
-  const hasMapPage = isTerritoryDrawn(overlays, perimeter) || (zoneMap == null && marker != null)
+  const hasMapPage = marker != null || isTerritoryDrawn(overlays, perimeter)
 
   return (
     <Document>

@@ -166,7 +166,7 @@ describe('TerritoryDocument, for a territory made by zone', () => {
     },
   )
 
-  it('ends with the territory of the congregation, when it is drawn', async () => {
+  it('ends with the territory of the congregation', async () => {
     const asked = vi.fn(async (_address: unknown) => new Response(new Uint8Array(), { status: 404 }))
     vi.stubGlobal('fetch', asked)
     const google = { googleMapKey: 'key', googleMapId: 'id' }
@@ -178,9 +178,9 @@ describe('TerritoryDocument, for a territory made by zone', () => {
     // The middle of the zone, not its first address.
     expect(decodeURIComponent(String(asked.mock.calls[0]?.[0]))).toContain('45.71,4.81')
 
-    // Nothing drawn: the position alone would show the streets of the first page again.
-    expect(await render({ ...google, zone })).toHaveLength(1)
-    expect(await render({ ...google, zone: { ...zone, map: null } })).toHaveLength(2)
+    // Like the card of a list of entrances, with the position alone when nothing is drawn.
+    expect(await render({ ...google, zone })).toHaveLength(2)
+    expect(await render({ zone, perimeter })).toHaveLength(1)
   })
 
   it('gives the addresses that have a note on a second page, without what is known of them', async () => {

@@ -27,7 +27,7 @@ O cartão de território é um PDF para imprimir e entregar ao publicador. Pode 
 - **No fundo de cada página da lista**: o nome do publicador e a data de devolução, quando o território está atribuído. Caso contrário, as linhas ficam para preencher à mão.
 - **O mapa**: a última página situa o território num mapa, com as zonas e os limites desenhados em **Definições › Mapa da congregação**. Só aparece se a instância tiver uma chave do Google Maps, e se o território tiver um marcador, uma sobreposição ou um perímetro para desenhar.
 
-Estas são as páginas de um território feito de uma lista de endereços. Para um território baseado numa zona, a primeira página mostra o mapa da zona em vez das entradas. Seguem-se os endereços sobre os quais é bom saber algo, cada um com a sua nota. Se a congregação tiver escolhido imprimir a lista de endereços em **Definições › Territórios**, segue-se a lista completa. Substitui o mapa quando este não está disponível.
+Estas são as páginas de um território feito de uma lista de endereços. Para um território baseado numa zona, a primeira página mostra o mapa da zona em vez das entradas. Seguem-se os endereços sobre os quais é bom saber algo, cada um com a sua nota. Se a congregação tiver escolhido imprimir a lista de endereços em **Definições › Territórios**, segue-se a lista completa. Substitui o mapa quando este não está disponível. A última página é a mesma.
 
 Um cartão atribuído para uma campanha, ou para trabalho por telefone, tem essa indicação em marca de água.
 
