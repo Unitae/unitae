@@ -2,7 +2,6 @@ import type { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
 
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { joinRoad, type ZoneSide } from '~/features/territories/model/zone-road'
-import type { NeighbourZone } from '~/features/territories/model/zoning.type'
 import { pointsLaid, roundedPosition } from '../card-overlay-draw'
 
 // The points of a road laid in a zone that is still being drawn. terra-draw only takes points one click at a time, so
@@ -74,7 +73,7 @@ export function createRoadLaying(draw: TerraDraw, polygon: TerraDrawPolygonMode)
   }
 
   return {
-    /** True while the page lays a road: its points go where the road is, not to a neighbour near it. */
+    /** True while the page lays points itself: they go exactly there, not to a neighbour near them. */
     isLaying: () => laying,
     endsOnRoad,
     /** The side between the last two points laid; null before the second. */
@@ -83,10 +82,10 @@ export function createRoadLaying(draw: TerraDraw, polygon: TerraDrawPolygonMode)
       return to == null ? null : [from, to]
     },
     /** Puts a road in place of the last side, its two corners included. */
-    layRoad(road: ZonePoint[], neighbours: readonly NeighbourZone[]) {
+    layRoad(road: ZonePoint[]) {
       const before = pointsOf()
       if (before.length < 2) return
-      changeTo(joinRoad(before.slice(0, -2), road, neighbours))
+      changeTo(joinRoad(before.slice(0, -2), road))
       roads.push({ count: pointsLaid(draw), before })
     },
     straighten,

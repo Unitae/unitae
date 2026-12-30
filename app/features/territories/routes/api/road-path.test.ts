@@ -17,7 +17,10 @@ const SIDE = { from: { lat: 45.75, lng: 4.83 }, to: { lat: 45.76, lng: 4.84 } }
 let granted: Set<string>
 const ask = (body: unknown) =>
   action({
-    request: new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(body) }),
+    request: new Request('http://localhost/x', {
+      method: 'POST',
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }),
     context: { get: () => granted },
   } as never)
 
@@ -41,6 +44,8 @@ describe('the road beside an edge', () => {
   it.each([
     ['another shape', { from: SIDE.from }],
     ['a place off the map', { ...SIDE, to: { lat: 95, lng: 4 } }],
+    ['a longitude past the edge of the map', { ...SIDE, to: { lat: 45, lng: 200 } }],
+    ['what is not JSON', '{no'],
   ])('refuses %s', async (_what, body) => {
     expect(await ask(body)).toMatchObject({ init: { status: 400 } })
   })

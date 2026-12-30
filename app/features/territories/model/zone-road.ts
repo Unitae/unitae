@@ -21,7 +21,7 @@ const SAME_PLACE_METRES = 0.25
  * The points an edge takes along a road. Its corners move onto the road, except one stuck to a neighbouring zone:
  * moving it would open a gap, or an overlap, between the two.
  */
-export function roadEdge([from, to]: ZoneSide, path: ZonePoint[], neighbours: readonly NeighbourZone[]): ZonePoint[] {
+export function edgeAlong([from, to]: ZoneSide, path: ZonePoint[], neighbours: readonly NeighbourZone[]): ZonePoint[] {
   let points = path
   if (isStuck(from, neighbours))
     points = [from, ...(metresBetween(from, points[0]) <= SAME_PLACE_METRES ? points.slice(1) : points)]
@@ -42,24 +42,22 @@ export function withSide(zone: ZonePoint[], index: number, points: ZonePoint[]):
   return [...corners.slice(0, index + 1), ...points.slice(1, -1), ...corners.slice(index + 1)]
 }
 
-/** The points laid so far with a road after them: joined where the two meet, unless the corner is a neighbour's. */
-export function joinRoad(laid: ZonePoint[], road: ZonePoint[], neighbours: readonly NeighbourZone[]): ZonePoint[] {
+/** The points laid so far with a road after them, joined where the two meet. */
+export function joinRoad(laid: ZonePoint[], road: ZonePoint[]): ZonePoint[] {
   const line = [...laid, ...road]
-  return laid.length === 0 || isStuck(road[0], neighbours) ? line : trimJoint(line, laid.length)
+  return laid.length === 0 ? line : trimJoint(line, laid.length)
 }
 
-/** The zone with a road in place of one of its sides, joined to the sides before and after it. */
-export function withRoad(
-  zone: ZonePoint[],
-  index: number,
-  road: ZonePoint[],
-  neighbours: readonly NeighbourZone[],
-): ZonePoint[] {
+/**
+ * The zone with a road in place of one of its sides, joined to the sides before and after it. What is trimmed runs over
+ * itself and holds no ground, so a corner stuck to a neighbour goes too: the zone could not be saved with it.
+ */
+export function withRoad(zone: ZonePoint[], index: number, road: ZonePoint[]): ZonePoint[] {
   return [road[0], road[road.length - 1]].reduce(
     (ring, corner) => {
       const at = ring.indexOf(corner)
-      if (at < 0 || isStuck(corner, neighbours)) return ring
-      // The corner in the middle, so that both sides of it are at hand; the ring starts where it did when nothing moves.
+      if (at < 0) return ring
+      // The corner in the middle, so that both sides of it are at hand; the ring starts where it did if nothing moves.
       const middle = Math.floor(ring.length / 2)
       const turned = ring.map((_, i) => ring[(at - middle + i + ring.length) % ring.length])
       const trimmed = trimJoint(turned, middle)

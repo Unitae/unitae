@@ -70,7 +70,7 @@ export function ZoneLayer({ zone }: { zone: ZonePoint[] }) {
   )
 }
 
-/** The side picked, and the road it would follow: dashed over a light band, to be told from the streets and the zone. */
+/** The side picked, and the road it would follow: dashed over a light band, apart from the streets and the zone. */
 export function RoadLayer({ side, road }: { side: ZonePoint[] | null; road: ZonePoint[] | null }) {
   const colors = hexColors[useDarkMode() ? 'dark' : 'light']
   const picked = useMemo(() => lineOf(side), [side])

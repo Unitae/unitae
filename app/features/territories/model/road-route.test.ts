@@ -155,3 +155,155 @@ describe('metresBetween', () => {
     expect(metresBetween(at(0, 0), at(300, 400))).toBeCloseTo(500, 0)
   })
 })
+
+describe('followRoads, at its limits', () => {
+  const block = (h: number) =>
+    road([
+      [0, 0],
+      [0, h],
+      [100, h],
+      [100, 0],
+    ])
+  it('refuses a way more than three times the straight line', () => {
+    expect(followRoads(block(95), at(0, 0), at(100, 0))).not.toBeNull()
+    expect(followRoads(block(105), at(0, 0), at(100, 0))).toBeNull()
+  })
+  it('looks for a road up to 30 m away', () => {
+    const street = road([
+      [0, 0],
+      [200, 0],
+    ])
+    expect(followRoads(street, at(0, 28), at(200, 28))).not.toBeNull()
+    expect(followRoads(street, at(0, 32), at(200, 0))).toBeNull()
+  })
+  it.each([
+    [45, 2],
+    [20, 4],
+  ])('weighs a footpath against streets that go %d m round', (h, points) => {
+    const path = road(
+      [
+        [0, 0],
+        [100, 0],
+      ],
+      true,
+    )
+    expect(metres(followRoads([...block(h), ...path], at(0, 0), at(100, 0)))).toHaveLength(points)
+  })
+  it('keeps to the nearest street, not a straighter one behind', () => {
+    const near: [number, number][] = [
+      [0, 0],
+      [100, 10],
+      [200, 0],
+    ]
+    expect(
+      metres(
+        followRoads(
+          [
+            ...road(near),
+            ...road([
+              [0, -20],
+              [200, -20],
+            ]),
+          ],
+          at(0, 1),
+          at(200, 1),
+        ),
+      ),
+    ).toEqual(near)
+  })
+  it('joins a side street drawn towards the other', () => {
+    const tee = [
+      ...road([
+        [0, 0],
+        [200, 0],
+      ]),
+      ...road([
+        [100, 100],
+        [100, 0.4],
+      ]),
+    ]
+    expect(metres(followRoads(tee, at(0, 0), at(100, 100)))).toHaveLength(3)
+  })
+  it('does not join a street that stops 3 m short', () => {
+    const tee = [
+      ...road([
+        [0, 0],
+        [200, 0],
+      ]),
+      ...road([
+        [100, 3],
+        [100, 100],
+      ]),
+    ]
+    expect(followRoads(tee, at(0, 0), at(100, 100))).toBeNull()
+  })
+  it('cuts a street at several crossings, whatever their order', () => {
+    const town = [
+      road([
+        [200, 0],
+        [0, 0],
+      ]),
+      road([
+        [150, -80],
+        [150, 80],
+      ]),
+      road([
+        [50, -80],
+        [50, 80],
+      ]),
+    ].flat()
+    expect(metres(followRoads(town, at(0, 0), at(50, 80)))).toEqual([
+      [0, 0],
+      [50, 0],
+      [50, 80],
+    ])
+  })
+  it('is as short one way as the other', () => {
+    const place = (i: number, j: number): [number, number] => [
+      i * 60 + 25 * Math.sin(i * 7 + j * 13),
+      j * 60 + 25 * Math.sin(i * 11 + j * 5),
+    ]
+    const rows = Array.from({ length: 7 }, (_, i) => Array.from({ length: 7 }, (_, j) => place(i, j)))
+    const town = [...rows, ...rows.map((_, j) => rows.map(row => row[j]))].flatMap(points => road(points))
+    const length = (path: ZonePoint[] | null) =>
+      (path ?? []).slice(1).reduce((sum, point, i) => sum + metresBetween((path ?? [])[i], point), 0)
+    for (const [a, b] of [
+      [rows[0][0], rows[6][6]],
+      [rows[0][6], rows[6][0]],
+      [rows[0][3], rows[6][3]],
+    ]) {
+      const there = length(followRoads(town, at(...a), at(...b)))
+      expect(there).toBeGreaterThan(300)
+      expect(length(followRoads(town, at(...b), at(...a)))).toBeCloseTo(there, 0)
+    }
+  })
+  it('takes the shortest of many ways', () => {
+    const xs = [0, 90, 130, 260, 300]
+    const grid = [
+      ...xs.map(x =>
+        road([
+          [x, 0],
+          [x, 300],
+        ]),
+      ),
+      ...xs.map(y =>
+        road([
+          [0, y],
+          [300, y],
+        ]),
+      ),
+    ].flat()
+    const diagonal = road([
+      [0, 0],
+      [90, 130],
+      [130, 260],
+      [300, 300],
+    ])
+    expect(metres(followRoads([...grid, ...diagonal], at(0, 0), at(300, 300)))).toEqual([
+      [0, 0],
+      [90, 130],
+      [130, 260],
+      [300, 300],
+    ])
+  })
+})

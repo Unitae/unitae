@@ -102,7 +102,7 @@ export function useZoneDrawing(props: DrawingProps) {
         latest.current.onLaid(0, false)
       }
       const onLaying = () => {
-        // A road is laid point by point: its last one is told, once it is all there.
+        // A road is laid point by point: whoever lays it reports once, when it is all there.
         if (current.draw.getMode() === 'polygon' && !laying.isLaying()) report(running)
       }
       current.draw.on('change', onLaying)
@@ -150,7 +150,7 @@ export function useZoneDrawing(props: DrawingProps) {
   const layRoad = useCallback(
     (points: ZonePoint[]) => {
       if (started.current == null) return
-      started.current.roads.layRoad(points, latest.current.neighbours)
+      started.current.roads.layRoad(points)
       report(started.current)
     },
     [report],
@@ -179,7 +179,8 @@ export function useZoneDrawing(props: DrawingProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [stage, closeZone])
 
-  // A tap on a point picks it, one on a side picks that side, one elsewhere lets it go: without a right click, that is how a point is removed.
+  // A tap picks the point under it, else the side, else nothing. Without a right click, picking a point is how it is
+  // removed.
   useEffect(() => {
     const map = mapRef?.getMap()
     if (map == null || stage !== 'shaping') return

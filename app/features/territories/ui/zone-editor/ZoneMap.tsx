@@ -51,6 +51,7 @@ export interface ZoneDrawingControls {
   lastSide: () => ZoneSide | null
   /** Puts a road in place of that side. */
   layRoad: (points: ZonePoint[]) => void
+  /** Takes the last road back: its side is straight again. */
   straighten: () => void
 }
 

@@ -10,6 +10,7 @@ import {
 } from '~/features/territories/model/road-route'
 import { METRES_PER_DEGREE, type ZonePoint } from '~/features/territories/model/territory-zone'
 import type { RoadAnswer } from '~/features/territories/model/zone-road'
+import logger from '~/shared/infra/logger.server'
 import { getMapTiles, type TileStore } from '~/shared/infra/map-tiles.server'
 import { inTime, roadShape } from './print-map.server'
 
@@ -78,46 +79,72 @@ function roadsOf(tile: VectorTile, column: number, row: number): RoadSegment[] {
   return segments
 }
 
-/** The tiles around two points, as [x, y]. */
-function tilesAround(from: ZonePoint, to: ZonePoint): [number, number][] {
+/** The tiles around two points, as [x, y]; null when they are too many: far north, they are small. */
+function tilesAround(from: ZonePoint, to: ZonePoint): [number, number][] | null {
   const margin = Math.max(MIN_MARGIN_METRES, metresBetween(from, to) / 2) / METRES_PER_DEGREE
   const lngMargin = margin / Math.cos((((from.lat + to.lat) / 2) * Math.PI) / 180)
   const firstColumn = Math.floor(columnOf(Math.min(from.lng, to.lng) - lngMargin))
   const lastColumn = Math.floor(columnOf(Math.max(from.lng, to.lng) + lngMargin))
   const firstRow = Math.floor(rowOf(Math.max(from.lat, to.lat) + margin))
   const lastRow = Math.floor(rowOf(Math.min(from.lat, to.lat) - margin))
-  // Near a pole, tiles are too small to read them all.
-  if (!((lastColumn - firstColumn + 1) * (lastRow - firstRow + 1) <= MOST_TILES)) return []
+  if (!((lastColumn - firstColumn + 1) * (lastRow - firstRow + 1) <= MOST_TILES)) return null
   const tiles: [number, number][] = []
   for (let y = firstRow; y <= lastRow; y++) for (let x = firstColumn; x <= lastColumn; x++) tiles.push([x, y])
   return tiles
 }
 
+type Tiles = Pick<TileStore, 'tile' | 'maxZoom'>
+
+/** The roads of each tile, null for one the base map lacks; null when it stops before the zoom of the small streets. */
+async function readRoads(store: Tiles, around: [number, number][]) {
+  const maxZoom = await store.maxZoom()
+  if (maxZoom < ROADS_ZOOM) {
+    logger.warn('Map tiles: the base map stops before the zoom that holds the small streets, no edge can follow one', {
+      tag: 'map-tiles',
+      maxZoom,
+    })
+    return null
+  }
+  return Promise.all(
+    around.map(async ([x, y]) => {
+      const tile = await store.tile(ROADS_ZOOM, x, y)
+      return {
+        at: [x, y],
+        roads: tile == null ? null : roadsOf(new VectorTile(new PbfReader(await unzip(tile.data))), x, y),
+      }
+    }),
+  )
+}
+
 /**
  * The way along the roads between two points of a zone, from the instance's own base map. Throws when it can't be read;
- * null without one, or when it stops before the zoom that holds the small streets. Reads tiles, maybe from afar: keep
- * it out of a database scope.
+ * null without one, or when it does not cover the place or stops before the zoom that holds the small streets. Reads
+ * tiles, maybe from afar: keep it out of a database scope.
  */
 export async function findRoadPath(
   from: ZonePoint,
   to: ZonePoint,
-  store: Pick<TileStore, 'tile' | 'maxZoom'> | null = getMapTiles(),
+  store: Tiles | null = getMapTiles(),
 ): Promise<RoadAnswer | null> {
-  if (metresBetween(from, to) > MAX_ROAD_SPAN_METRES) return { found: false, why: 'too-far' }
+  const around = metresBetween(from, to) > MAX_ROAD_SPAN_METRES ? null : tilesAround(from, to)
+  if (around == null) return { found: false, why: 'too-far' }
   if (store == null) return null
-  const roads = await inTime(
-    (async () => {
-      if ((await store.maxZoom()) < ROADS_ZOOM) return null
-      const tiles = await Promise.all(
-        tilesAround(from, to).map(async ([x, y]) => {
-          const tile = await store.tile(ROADS_ZOOM, x, y)
-          return tile == null ? [] : roadsOf(new VectorTile(new PbfReader(await unzip(tile.data))), x, y)
-        }),
-      )
-      return tiles.flat()
-    })(),
+  const tiles = await inTime(readRoads(store, around))
+  if (tiles == null) return null
+  const path = followRoads(
+    tiles.flatMap(tile => tile.roads ?? []),
+    from,
+    to,
   )
-  if (roads == null) return null
-  const path = followRoads(roads, from, to)
-  return path == null ? { found: false, why: 'no-road' } : { found: true, path }
+  if (path != null) return { found: true, path }
+  const missing = tiles.filter(tile => tile.roads == null)
+  if (missing.length > 0) {
+    logger.warn('Map tiles: the base map does not cover the whole area around the edge of a zone', {
+      tag: 'map-tiles',
+      zoom: ROADS_ZOOM,
+      missing: missing.map(({ at }) => at.join('/')),
+    })
+  }
+  // Nothing was read: that says nothing of the roads there.
+  return missing.length === tiles.length ? null : { found: false, why: 'no-road' }
 }

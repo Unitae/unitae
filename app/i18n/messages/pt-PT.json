@@ -9317,7 +9317,7 @@
     "territory_zone_road_apply": "Aplicar",
     "territory_zone_road_straighten": "Voltar à linha reta",
     "territory_zone_road_loading": "A procurar a rua…",
-    "territory_zone_road_found": "O limite vai seguir a linha tracejada.",
+    "territory_zone_road_found": "A linha vai seguir o tracejado.",
     "territory_zone_road_none": "Nenhuma rua liga estes dois pontos. A linha continua reta.",
     "territory_zone_road_too_far": "Estes dois pontos estão demasiado longe um do outro para seguir uma rua. Coloque um ponto entre os dois.",
     "territory_zone_road_failed": "Não é possível procurar a rua neste momento. A linha continua reta.",

@@ -29,7 +29,7 @@ Si votre assemblée fait ce type de territoire par zone, vous dessinez sa zone a
 
 1. Sur la carte, cliquez sur **Dessiner**, puis posez un par un les coins de la zone.
 2. Pour fermer la zone, cliquez sur son premier point ou appuyez sur Entrée. Vous pouvez ensuite faire glisser un point pour le déplacer, ou un petit point pour en ajouter un.
-3. Pour qu’un trait suive une rue, cliquez sur **Suivre la rue** juste après l’avoir posé. Une fois la zone fermée, cliquez d’abord sur le trait. La rue s’affiche en pointillés : cliquez sur **Appliquer** pour la garder.
+3. Pour qu’un trait suive une rue, cliquez sur **Suivre la rue** juste après l’avoir posé. Une fois la zone fermée, cliquez d’abord sur le trait, à côté de son petit point. La rue s’affiche en pointillés : cliquez sur **Appliquer** pour la garder.
 4. Le panneau liste les bâtiments prospectés qui feront partie du territoire. Ceux que vous prospecterez plus tard dans la zone s’y ajouteront automatiquement. Si ce type n’a rien à prospecter, comme un marché, le territoire est simplement sa zone.
 5. Cliquez sur **Créer le territoire**.
 

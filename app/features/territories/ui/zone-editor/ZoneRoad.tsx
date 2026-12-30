@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
+import { cn } from '~/shared/utils/utils'
 import type { RoadEdge, RoadSearch } from './use-road-edge'
 
 /** The road shown on the map: take it or leave it. */
@@ -46,10 +47,10 @@ export function RoadButtons({ road }: { road: RoadEdge }) {
   )
 }
 
-/** What came of the search. Always there, so that a screen reader hears it change. */
-export function RoadState({ search }: { search: RoadSearch }) {
+/** What came of the search. Always there, even empty, so that a screen reader hears it change. */
+export function RoadState({ search, className }: { search: RoadSearch; className?: string }) {
   return (
-    <div aria-live="polite" className="px-0.5 text-muted-foreground text-sm leading-relaxed empty:hidden">
+    <div aria-live="polite" className={cn('px-0.5 text-muted-foreground text-sm leading-relaxed', className)}>
       {search.status === 'loading' && m.territory_zone_road_loading()}
       {search.status === 'found' && m.territory_zone_road_found()}
       {search.status === 'no-road' && <Status tone="warning">{m.territory_zone_road_none()}</Status>}

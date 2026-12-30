@@ -64,9 +64,8 @@ export function ZoneSection({ editor, road, mode, number, drawable, surveyed, on
             </p>
           )}
           {zone != null && stage !== 'drawing' && <ZoneState editor={editor} surveyed={surveyed} />}
-          <div className="max-md:hidden">
-            <RoadState search={road.search} />
-          </div>
+          {/* Empty, it takes back the gap it would leave. */}
+          <RoadState search={road.search} className="empty:-mt-2.5 max-md:hidden" />
           <div className="flex flex-wrap gap-2 max-md:hidden">
             <ZoneButtons editor={editor} road={road} onClose={onClose} />
           </div>
@@ -181,7 +180,7 @@ export function ZoneMapBar({
         </p>
       )}
       <ZoneBarState editor={editor} />
-      <RoadState search={road.search} />
+      <RoadState search={road.search} className="empty:-mt-2" />
       <div className="flex flex-wrap gap-2">
         {road.search.status === 'found' ? (
           <RoadChoice road={road} />

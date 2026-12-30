@@ -7,9 +7,9 @@ you configure a base map, these maps stay hidden.
 The base map shows on _My territories_ (a publisher's territory), on a territory's page, in the territory editor, in
 _Create in bulk_ and on _Congregation map_, where the zones and the perimeter are drawn. That last map reaches about
 ten kilometres beyond the congregation's area, for whoever configures the territories, so a perimeter can be drawn wider
-than the placed buildings. The printed card of a territory made by zone shows its zone on the same base map, and an
-edge of such a zone can follow a road read from it (this needs the archive's zoom 15). Without a base map, the editor
-and _Create in bulk_ find entrances by their address, and _Congregation map_ works through GeoJSON import and export.
+than the placed buildings. The printed card of a territory made by zone shows its zone on the same base map. In the
+editor, an edge of a zone can follow a road read from that map, as long as the archive goes down to zoom 15. Without a
+base map, the editor and _Create in bulk_ find entrances by their address, and _Congregation map_ works through GeoJSON import and export.
 
 Only the server still calls Google Maps, when `GOOGLE_MAPS_API_KEY` is set: the map page of the PDF cards of
 territories made by entrance, and the address proximity search (see [Environment Variables](environment-variables.md#maps)).

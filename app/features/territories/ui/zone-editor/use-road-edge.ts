@@ -1,7 +1,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
-import { type RoadAnswer, roadEdge, sideOf, withRoad, type ZoneSide } from '~/features/territories/model/zone-road'
+import { edgeAlong, type RoadAnswer, sideOf, withRoad, type ZoneSide } from '~/features/territories/model/zone-road'
 import type { NeighbourZone } from '~/features/territories/model/zoning.type'
 import { isTyping, type useZoneEditor } from './use-zone-editor'
 import type { ZoneDrawingControls } from './ZoneMap'
@@ -14,7 +14,7 @@ export type RoadSearch =
 
 const IDLE: RoadSearch = { status: 'idle' }
 
-export async function askRoad([from, to]: ZoneSide, signal: AbortSignal): Promise<RoadAnswer> {
+async function askRoad([from, to]: ZoneSide, signal: AbortSignal): Promise<RoadAnswer> {
   const response = await fetch('/territories/api/road-path', {
     method: 'POST',
     signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
@@ -35,9 +35,10 @@ export function useRoadEdge(
   neighbours: NeighbourZone[],
 ) {
   const { stage, zone, laid } = editor
-  const [picked, setPicked] = useState<number | null>(null)
+  /** The side picked, and the zone it is a side of: its index means nothing in another. */
+  const [picked, setPicked] = useState<{ zone: ZonePoint[]; index: number } | null>(null)
   const [search, setSearch] = useState<RoadSearch>(IDLE)
-  /** The zone a road was just put in, and the one before it: to go back to the straight line. */
+  /** The zone a road was just put in, and the one before it (null: the saved one), to go back to the straight line. */
   const [applied, setApplied] = useState<{ after: ZonePoint[]; before: ZonePoint[] | null } | null>(null)
   const asking = useRef<AbortController | null>(null)
 
@@ -46,11 +47,11 @@ export function useRoadEdge(
     setSearch(IDLE)
   }, [])
   const pick = useCallback(
-    (side: number | null) => {
-      setPicked(side)
+    (index: number | null) => {
+      setPicked(zone == null || index == null ? null : { zone, index })
       cancel()
     },
-    [cancel],
+    [cancel, zone],
   )
   // A road is about the zone it was looked for in: any change to that zone drops it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are what the road depends on
@@ -70,7 +71,7 @@ export function useRoadEdge(
     return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [busy, cancel])
 
-  const side = stage === 'shaping' && zone != null && picked != null ? sideOf(zone, picked) : null
+  const side = stage === 'shaping' && picked != null && picked.zone === zone ? sideOf(picked.zone, picked.index) : null
 
   return {
     side,
@@ -88,18 +89,21 @@ export function useRoadEdge(
         const answer = await askRoad(ends, abort.signal)
         if (abort.signal.aborted) return
         setSearch(
-          answer.found ? { status: 'found', points: roadEdge(ends, answer.path, neighbours) } : { status: answer.why },
+          answer.found ? { status: 'found', points: edgeAlong(ends, answer.path, neighbours) } : { status: answer.why },
         )
-      } catch {
-        if (!abort.signal.aborted) setSearch({ status: 'failed' })
+      } catch (failure) {
+        if (abort.signal.aborted) return
+        // biome-ignore lint/suspicious/noConsole: no client error reporter exists, the console is the only trace
+        console.error('looking for a road failed', failure)
+        setSearch({ status: 'failed' })
       }
     },
     cancel,
     apply: () => {
       if (search.status !== 'found') return
       if (stage === 'drawing') controls.current?.layRoad(search.points)
-      else if (zone != null && picked != null) {
-        const after = withRoad(zone, picked, search.points, neighbours)
+      else if (picked != null && picked.zone === zone) {
+        const after = withRoad(zone, picked.index, search.points)
         setApplied({ after, before: editor.changed ? zone : null })
         editor.reshapeTo(after)
       }

@@ -27,7 +27,10 @@ const GREEN =
 const NAMED_ROADS: ReadonlySet<PrintShape> = new Set(['minorRoad', 'majorRoad'])
 /** The scripts and signs the card's font covers, give or take rare letters; others print as wrong ones. */
 const PRINTABLE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Inherited}\p{P}\p{Z}\d°№+´`ʼ]+$/u
-/** A base map kept far away may never answer: the card doesn't wait longer for its map. */
+/**
+ * A base map kept far away may never answer: neither the printed card nor the search for a road waits longer. The zone
+ * editor's own limit (use-road-edge.ts) stays above this one.
+ */
 const READING_TIME_MS = 8000
 
 export function roadShape({

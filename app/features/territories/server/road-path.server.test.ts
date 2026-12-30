@@ -4,6 +4,7 @@ import { EXTENT, type Feature, LINE, tileOf } from '~/tests/helpers/vector-tile-
 
 vi.mock('~/shared/infra/logger.server', () => ({ default: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }))
 
+const { default: logger } = await import('~/shared/infra/logger.server')
 const { findRoadPath } = await import('./road-path.server')
 
 const [COLUMN, ROW] = [16823, 11687]
@@ -110,17 +111,90 @@ describe('findRoadPath', () => {
   it('does not read a world of tiles near a pole', async () => {
     const store = await storeOf({})
     const answer = await findRoadPath({ lat: 84.9, lng: 0 }, { lat: 84.9, lng: 0.19 }, store)
-    expect(answer).toEqual({ found: false, why: 'no-road' })
+    expect(answer).toEqual({ found: false, why: 'too-far' })
     expect(store.tile).not.toHaveBeenCalled()
   })
 
   it('knows nothing without a base map, or with one that lacks the small streets', async () => {
     expect(await findRoadPath(placeIn(0, 0), placeIn(0.5, 0), null)).toBeNull()
-    expect(await findRoadPath(placeIn(0, 0), placeIn(0.5, 0), await storeOf({}, 13))).toBeNull()
+    expect(await findRoadPath(placeIn(0, 0), placeIn(0.5, 0), await storeOf({}, 14))).toBeNull()
   })
 
   it('fails when the base map can’t be read', async () => {
     const store = { maxZoom: async () => 15, tile: () => Promise.reject(new Error('gone')) }
     await expect(findRoadPath(placeIn(0, 0), placeIn(0.5, 0), store)).rejects.toThrow('gone')
+  })
+
+  it('keeps to the street beside a nearer footpath, not beside a nearer pedestrian street', async () => {
+    const both = async (kind_detail: string) => {
+      const store = await storeOf({
+        '0,0': [
+          road(STREET, [
+            [0.25, 0.5],
+            [0.75, 0.5],
+          ]),
+          road({ kind: 'path', kind_detail }, [
+            [0.25, 0.51],
+            [0.75, 0.51],
+          ]),
+        ],
+      })
+      const answer = await findRoadPath(placeIn(0.25, 0.511), placeIn(0.75, 0.511), store)
+      return answer?.found ? answer.path[0].lat : null
+    }
+    expect(await both('footway')).toBeCloseTo(placeIn(0, 0.5).lat, 5)
+    expect(await both('pedestrian')).toBeCloseTo(placeIn(0, 0.51).lat, 5)
+  })
+  it('follows a road that swings into the next tile', async () => {
+    const store = await storeOf({
+      '0,0': [
+        road(STREET, [
+          [0.94, 0.45],
+          [1, 0.45],
+        ]),
+        road(STREET, [
+          [1, 0.55],
+          [0.94, 0.55],
+        ]),
+      ],
+      '1,0': [
+        road(STREET, [
+          [0, 0.45],
+          [0.01, 0.45],
+          [0.01, 0.55],
+          [0, 0.55],
+        ]),
+      ],
+    })
+    expect(await findRoadPath(placeIn(0.94, 0.45), placeIn(0.94, 0.55), store)).toMatchObject({ found: true })
+  })
+  it('reads up to 2 km apart, far north too', async () => {
+    const store = await storeOf({})
+    const side = (m: number) =>
+      [
+        { lat: 69, lng: 25 },
+        { lat: 69 + m / 111320, lng: 25 },
+      ] as const
+    await findRoadPath(...side(1980), store)
+    expect(store.tile).toHaveBeenCalled()
+    expect(await findRoadPath(...side(2020), store)).toEqual({ found: false, why: 'too-far' })
+  })
+  it('gives up on a base map that never answers', async () => {
+    vi.useFakeTimers()
+    try {
+      const store = { maxZoom: async () => 15, tile: () => new Promise<never>(() => undefined) }
+      const asked = expect(findRoadPath(placeIn(0, 0), placeIn(0.5, 0), store)).rejects.toThrow('in time')
+      await vi.advanceTimersByTimeAsync(8000)
+      await asked
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not take a place the base map lacks for one without roads', async () => {
+    expect(await findRoadPath(placeIn(0, 0), placeIn(0.5, 0), await storeOf({}))).toBeNull()
+    const partly = await storeOf({ '0,0': [road({ kind: 'rail' }, BEND)] })
+    expect(await findRoadPath(placeIn(0.25, 0.5), placeIn(0.75, 0.5), partly)).toEqual({ found: false, why: 'no-road' })
+    expect(logger.warn).toHaveBeenCalledTimes(2)
   })
 })
