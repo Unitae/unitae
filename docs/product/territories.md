@@ -80,7 +80,7 @@ Clicking a territory opens a detail page with two tabs:
 
 A territory made by zone always opens on the map of its zone. Its list of addresses is there too, unless the congregation turned it off in **Settings › Territories**; when the map isn't available, the list takes its place.
 
-When entrances of the zone have a note (_Information for publishers_ in the survey), an orange button always stays on the map: _Good to know for 3 addresses_. It opens the notes, each with its address; picking one shows that entrance on the map. On a phone they open by themselves until the holder closes them, and again when a note is added or changed. On a wide screen they are open from the start when the congregation hides the list; beside the list, which already shows them, they stay closed.
+When entrances of the zone have a note (_Information for publishers_ in the survey), the map shows them in a panel, each with its address. Whenever that panel is closed, an orange button takes its place on the map: _Good to know for 3 addresses_. Picking an address shows that entrance on the map. On a phone the notes open by themselves until the holder closes them, and again when a note is added or changed. On a wide screen they are open from the start when the congregation hides the list; beside the list, which already shows them, they stay closed.
 
 A home nobody has recorded anything about yet says so in the list, rather than showing an empty row.
 
