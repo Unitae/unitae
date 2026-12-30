@@ -30,7 +30,11 @@ const PRINTABLE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Scrip
 /** A base map kept far away may never answer: the card doesn't wait longer for its map. */
 const READING_TIME_MS = 8000
 
-function roadShape({ kind, kind_detail: detail, is_tunnel }: VectorTileFeature['properties']): PrintShape | null {
+export function roadShape({
+  kind,
+  kind_detail: detail,
+  is_tunnel,
+}: VectorTileFeature['properties']): PrintShape | null {
   // People live on these, though the base map files them with the footpaths.
   if (detail === 'living_street' || detail === 'pedestrian') return 'minorRoad'
   if (kind === 'highway' || kind === 'major_road' || kind === 'medium_road') {
@@ -106,7 +110,7 @@ async function readTiles(store: Tiles, zone: ZonePoint[], size: PrintSize) {
   return { frame, tiles }
 }
 
-async function inTime<T>(reading: Promise<T>): Promise<T> {
+export async function inTime<T>(reading: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined
   const tooLate = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('The base map did not answer in time')), READING_TIME_MS)

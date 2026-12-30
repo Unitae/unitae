@@ -29,8 +29,9 @@ If your congregation makes this type of territory by zone, you draw its zone ins
 
 1. On the map, click **Draw**, then place the corners of the zone one by one.
 2. To close the zone, click its first point or press Enter. You can then drag a point to move it, or a small point to add one.
-3. The panel lists the surveyed buildings that will belong to the territory. Those surveyed later inside the zone join it automatically. If this type has nothing to survey, like a market, the territory is simply its zone.
-4. Click **Create territory**.
+3. To make an edge follow a road, click **Follow the road** just after placing it. Once the zone is closed, click the edge first. The road shows as a dashed line: click **Apply** to keep it.
+4. The panel lists the surveyed buildings that will belong to the territory. Those surveyed later inside the zone join it automatically. If this type has nothing to survey, like a market, the territory is simply its zone.
+5. Click **Create territory**.
 
 Two zones of the same type can’t cover the same ground: a message names the territory concerned. An address without a position on the map can’t be in a zone: give its building a position in the building survey.
 

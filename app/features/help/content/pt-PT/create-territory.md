@@ -29,8 +29,9 @@ Se a congregação faz este tipo de território por zona, desenha a sua zona em 
 
 1. No mapa, clique em **Desenhar** e coloque um a um os cantos da zona.
 2. Para fechar a zona, clique no primeiro ponto ou prima Enter. Depois, pode arrastar um ponto para o mover, ou um ponto pequeno para adicionar outro.
-3. O painel apresenta os edifícios analisados que farão parte do território. Os que forem analisados mais tarde dentro da zona juntam-se automaticamente. Se este tipo não tiver nada para o levantamento, como um mercado, o território é simplesmente a sua zona.
-4. Clique em **Criar território**.
+3. Para que uma linha siga uma rua, clique em **Seguir a rua** logo depois de a colocar. Com a zona já fechada, clique primeiro na linha. A rua aparece a tracejado: clique em **Aplicar** para a manter.
+4. O painel apresenta os edifícios analisados que farão parte do território. Os que forem analisados mais tarde dentro da zona juntam-se automaticamente. Se este tipo não tiver nada para o levantamento, como um mercado, o território é simplesmente a sua zona.
+5. Clique em **Criar território**.
 
 Duas zonas do mesmo tipo não podem abranger o mesmo terreno: uma mensagem indica o território em causa. Um endereço sem localização no mapa não pode estar em nenhuma zona: indique a localização do seu edifício no levantamento de edifícios.
 

@@ -251,6 +251,11 @@ When the Google key is not set, the PDF map page is skipped and proximity search
   - What the zone would change comes from `POST /territories/api/zone-preview`, which writes nothing. It finds the moves
     with `findEntranceMoves`, the function the save applies, so the page announces what the save does.
     An answer is kept with the zone it is about, and the page claims nothing about a zone it has no answer for.
+  - An edge that follows a road (`use-road-edge.ts`) comes from `POST /territories/api/road-path`.
+    `road-path.server.ts` reads the roads in the base map's zoom 15 tiles, `model/road-route.ts` finds the way.
+    The way is simplified to 0.25 m, under the overlap allowed between two zones, so two that follow one street from
+    different corners can share it. `model/road-joint.ts` cuts what two roads overshoot at their junction.
+    terra-draw takes points one click at a time, so `road-laying.ts` clicks for the person while a zone is drawn.
   - The form posts `zone`: the corners, or `unchanged`. The presence of the field says which editor posted;
     `lockGroundMode` refuses it when the type changed its mode since.
 - **Territory types** — `TerritoryKind`, one row per type and congregation, managed in *Settings › Territory types*.

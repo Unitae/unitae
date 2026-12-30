@@ -15,6 +15,7 @@ import { EditorColumnHeader } from '../editor/EditorColumnHeader'
 import { EditorEntranceCard } from '../editor/EditorEntranceCard'
 import { bboxUrl, EditorSaveBar, PHONE_MAP, RefusalBanner, useTopOnPhone } from '../editor/editor-parts'
 import type { EditorActionData } from '../editor/TerritoryEditor'
+import { useRoadEdge } from './use-road-edge'
 import { useZoneEditor } from './use-zone-editor'
 import { ZoneEntranceList } from './ZoneEntranceList'
 import { ZoneLegend } from './ZoneLegend'
@@ -53,6 +54,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
   const { zone, selected, stage } = editor
   const { surveyed } = zoning
   const controls = useRef<ZoneDrawingControls | null>(null)
+  const road = useRoadEdge(editor, controls, zoning.neighbours)
   const closeZone = () => controls.current?.closeZone()
   const mapShown = map != null && editor.view === 'map'
   const { ref: mapRef, top } = useTopOnPhone(mapShown)
@@ -122,7 +124,14 @@ export function ZoneEditor(props: ZoneEditorProps) {
               controls={controls}
               refreshKey={editor.version}
               legend={<ZoneLegend number={mode === 'edit' ? territory.number : null} surveyed={surveyed} />}
-              bar={<ZoneMapBar editor={editor} onClose={closeZone} onUndoPoint={() => controls.current?.undoPoint()} />}
+              bar={
+                <ZoneMapBar
+                  editor={editor}
+                  road={road}
+                  onClose={closeZone}
+                  onUndoPoint={() => controls.current?.undoPoint()}
+                />
+              }
               card={
                 selected && (
                   <EditorEntranceCard
@@ -138,6 +147,9 @@ export function ZoneEditor(props: ZoneEditorProps) {
               onSelect={editor.setSelected}
               onHover={editor.setHotId}
               onCorner={editor.setCorner}
+              side={road.side}
+              road={road.search.status === 'found' ? road.search.points : null}
+              onSide={road.pick}
               onLaid={editor.setLaid}
               onReshaped={editor.reshaped}
             />
@@ -181,6 +193,7 @@ export function ZoneEditor(props: ZoneEditorProps) {
           <RefusalBanner message={refusal} taken={[]} onDrop={() => undefined} />
           <ZoneSection
             editor={editor}
+            road={road}
             mode={mode}
             number={territory.number}
             drawable={map != null}

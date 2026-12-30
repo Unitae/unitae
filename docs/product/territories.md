@@ -167,6 +167,8 @@ Red is reserved for "this will be removed", so you always know what is destructi
 
 For a type made by zone, the editor draws instead of picking: place the corners one by one, and close the zone on its first point or with Enter. Then drag a point to move it, or a small point between two corners to add one. Near a neighbouring zone of the same type, a point goes to its corner or its side, so the two share an edge.
 
+An edge can follow a road instead of a straight line. While drawing, _Follow the road_ acts on the last edge placed; while reshaping, click an edge first. The road shows as a dashed line until you apply it, and _Back to a straight line_ undoes it. The two corners move onto the road, up to 30 metres away, except a corner shared with a neighbouring zone. Streets come first, then footpaths and service roads when they are clearly shorter; never motorways, tunnels or railways. The edge stays straight when no road joins the two points, or when the way is more than three times the straight line. Two points can be up to 2 kilometres apart. The roads come from the instance's own base map: no other service is asked.
+
 The panel lists what the zone will hold before you save, and the entrances that would leave or change territory. A zone that crosses itself or overlaps another of the same type is refused, naming the territory concerned. A territory that still has a list of entrances from before can start from a shape drawn around them.
 
 ### Pending changes

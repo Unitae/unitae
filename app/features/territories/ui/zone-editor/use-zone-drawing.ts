@@ -2,11 +2,22 @@ import { hexColors } from '@unitae/tokens'
 import { useMap } from '@vis.gl/react-maplibre'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
 import { useCallback, useEffect, useRef } from 'react'
+import type { TerraDraw } from 'terra-draw'
 
 import { METRES_PER_DEGREE, type ZonePoint } from '~/features/territories/model/territory-zone'
 import { snapToNeighbours } from '~/features/territories/model/zone-drawing'
+import { sideAt } from '~/features/territories/model/zone-road'
 import { useDarkMode } from '~/shared/ui/hooks/use-dark-mode'
-import { closeShape, onShapeChange, pointsLaid, seedPolygon, selectShape, startDraw } from '../card-overlay-draw'
+import {
+  closeShape,
+  onShapeChange,
+  pointerReach,
+  pointsLaid,
+  seedPolygon,
+  selectShape,
+  startDraw,
+} from '../card-overlay-draw'
+import { createRoadLaying } from './road-laying'
 import { isTyping } from './use-zone-editor'
 import type { ZoneMapLayerProps } from './ZoneMap'
 
@@ -16,23 +27,29 @@ const SNAP_PIXELS = 10
 const PICK_PIXELS = 22
 const CLOSING_CLICK_MS = 400
 
+type RoadLaying = ReturnType<typeof createRoadLaying>
+
 type DrawingProps = Pick<
   ZoneMapLayerProps,
-  'zone' | 'neighbours' | 'stage' | 'revision' | 'controls' | 'onCorner' | 'onLaid' | 'onReshaped'
+  'zone' | 'neighbours' | 'stage' | 'revision' | 'controls' | 'onCorner' | 'onSide' | 'onLaid' | 'onReshaped'
 > & { loaded: boolean }
 
 /** terra-draw on the zone editor's map, while a zone is drawn or its points are moved. */
 export function useZoneDrawing(props: DrawingProps) {
-  const { stage, revision, loaded, controls, onCorner } = props
+  const { stage, revision, loaded, controls, onCorner, onSide } = props
   const { current: mapRef } = useMap()
   const dark = useDarkMode()
-  const started = useRef<ReturnType<typeof startDraw> | null>(null)
+  const started = useRef<(ReturnType<typeof startDraw> & { roads: RoadLaying }) | null>(null)
   // Read without starting terra-draw again, which would drop the points laid: the zone moves with every point.
   const latest = useRef(props)
   latest.current = props
   const look = useRef({ color: '', surface: '' })
   const colors = hexColors[dark ? 'dark' : 'light']
   look.current = { color: colors.accent, surface: colors.surface }
+
+  const report = useCallback((current: { draw: TerraDraw; roads: RoadLaying }) => {
+    latest.current.onLaid(pointsLaid(current.draw), current.roads.endsOnRoad())
+  }, [])
 
   // Closing a zone goes from drawing it to moving its points on the same terra-draw: only `active` starts it.
   const active = stage !== 'rest'
@@ -61,30 +78,37 @@ export function useZoneDrawing(props: DrawingProps) {
     const start = () => {
       stop()
       let current: ReturnType<typeof startDraw>
+      let roads: RoadLaying | null = null
       try {
         current = startDraw(map, look.current, {
           pageDriven: true,
           snap: point =>
-            snapToNeighbours(point, latest.current.neighbours, SNAP_PIXELS * metresPerPixel(map)) ?? undefined,
+            roads?.isLaying()
+              ? undefined
+              : (snapToNeighbours(point, latest.current.neighbours, SNAP_PIXELS * metresPerPixel(map)) ?? undefined),
         })
       } catch {
         // A new style is still loading (the page switched theme): `style.load` starts it again.
         return
       }
-      started.current = current
+      const laying = createRoadLaying(current.draw, current.polygon)
+      roads = laying
+      const running = { ...current, roads: laying }
+      started.current = running
       const { zone } = latest.current
       if (closed.current && zone != null) seedPolygon(current.draw, zone)
       else {
         current.draw.setMode('polygon')
-        latest.current.onLaid(0)
+        latest.current.onLaid(0, false)
       }
       const onLaying = () => {
-        if (current.draw.getMode() === 'polygon') latest.current.onLaid(pointsLaid(current.draw))
+        // A road is laid point by point: its last one is told, once it is all there.
+        if (current.draw.getMode() === 'polygon' && !laying.isLaying()) report(running)
       }
       current.draw.on('change', onLaying)
       const offShape = onShapeChange(
         current.draw,
-        () => started.current === current,
+        () => started.current === running,
         points => {
           // Just closed: selected at once, so its points can be moved without a click on it first.
           if (!closed.current) {
@@ -111,7 +135,7 @@ export function useZoneDrawing(props: DrawingProps) {
       map.off('style.load', start)
       stop()
     }
-  }, [mapRef, loaded, active, revision])
+  }, [mapRef, loaded, active, revision, report])
 
   const closeZone = useCallback(() => {
     if (started.current != null) closeShape(started.current.polygon)
@@ -119,16 +143,30 @@ export function useZoneDrawing(props: DrawingProps) {
   const undoPoint = useCallback(() => {
     const current = started.current
     if (current == null) return
-    current.polygon.undo()
-    latest.current.onLaid(pointsLaid(current.draw))
-  }, [])
+    current.roads.undoLast()
+    report(current)
+  }, [report])
+  const lastSide = useCallback(() => started.current?.roads.lastSide() ?? null, [])
+  const layRoad = useCallback(
+    (points: ZonePoint[]) => {
+      if (started.current == null) return
+      started.current.roads.layRoad(points, latest.current.neighbours)
+      report(started.current)
+    },
+    [report],
+  )
+  const straighten = useCallback(() => {
+    if (started.current == null) return
+    started.current.roads.straighten()
+    report(started.current)
+  }, [report])
 
   useEffect(() => {
-    controls.current = { closeZone, undoPoint }
+    controls.current = { closeZone, undoPoint, lastSide, layRoad, straighten }
     return () => {
       controls.current = null
     }
-  }, [controls, closeZone, undoPoint])
+  }, [controls, closeZone, undoPoint, lastSide, layRoad, straighten])
 
   // Enter closes the zone, unless it belongs to the field or the button it is pressed on.
   useEffect(() => {
@@ -141,20 +179,24 @@ export function useZoneDrawing(props: DrawingProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [stage, closeZone])
 
-  // A tap on a point picks it, one elsewhere lets it go: without a right click, that is how a point is removed.
+  // A tap on a point picks it, one on a side picks that side, one elsewhere lets it go: without a right click, that is how a point is removed.
   useEffect(() => {
     const map = mapRef?.getMap()
     if (map == null || stage !== 'shaping') return
     const onClick = (event: { point: { x: number; y: number } }) => {
       // The click on the first point that closed the zone arrives here too: it picks nothing.
       if (performance.now() - closedAt.current < CLOSING_CLICK_MS) return
-      onCorner(cornerAt(map, latest.current.zone ?? [], event.point))
+      const zone = latest.current.zone ?? []
+      const corner = cornerAt(map, zone, event.point)
+      onCorner(corner)
+      const corners = zone.map(point => map.project([point.lng, point.lat]))
+      onSide(corner == null ? sideAt(corners, event.point, pointerReach()) : null)
     }
     map.on('click', onClick)
     return () => {
       map.off('click', onClick)
     }
-  }, [mapRef, stage, onCorner])
+  }, [mapRef, stage, onCorner, onSide])
 }
 
 function cornerAt(map: MapLibreGlMap, zone: ZonePoint[], at: { x: number; y: number }): number | null {

@@ -9,7 +9,9 @@ import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { dayOf } from '~/shared/utils/calendar-day'
 import { formatDay } from '~/shared/utils/format-day'
+import type { RoadEdge } from './use-road-edge'
 import type { useZoneEditor } from './use-zone-editor'
+import { RoadButtons, RoadChoice, RoadState } from './ZoneRoad'
 import { zoneChanges } from './zone-changes'
 
 type Editor = ReturnType<typeof useZoneEditor>
@@ -19,6 +21,7 @@ const NAMED = 5
 
 interface ZoneSectionProps {
   editor: Editor
+  road: RoadEdge
   mode: 'new' | 'edit'
   number: string
   /** Without a base map nothing can be drawn. */
@@ -29,7 +32,7 @@ interface ZoneSectionProps {
 }
 
 /** The territory's zone in the column: where it stands, what it would change, and the buttons to draw it. */
-export function ZoneSection({ editor, mode, number, drawable, surveyed, onClose }: ZoneSectionProps) {
+export function ZoneSection({ editor, road, mode, number, drawable, surveyed, onClose }: ZoneSectionProps) {
   const { stage, zone } = editor
   return (
     <section aria-labelledby="editor-zone" className="flex flex-col gap-2.5 border-border border-b px-5 py-4">
@@ -61,8 +64,11 @@ export function ZoneSection({ editor, mode, number, drawable, surveyed, onClose 
             </p>
           )}
           {zone != null && stage !== 'drawing' && <ZoneState editor={editor} surveyed={surveyed} />}
+          <div className="max-md:hidden">
+            <RoadState search={road.search} />
+          </div>
           <div className="flex flex-wrap gap-2 max-md:hidden">
-            <ZoneButtons editor={editor} onClose={onClose} />
+            <ZoneButtons editor={editor} road={road} onClose={onClose} />
           </div>
         </>
       ) : (
@@ -75,13 +81,15 @@ export function ZoneSection({ editor, mode, number, drawable, surveyed, onClose 
 }
 
 /** What fits the stage, in the column; on a phone the map's bar has its own while drawing and reshaping. */
-function ZoneButtons({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+function ZoneButtons({ editor, road, onClose }: { editor: Editor; road: RoadEdge; onClose: () => void }) {
+  if (road.search.status === 'found') return <RoadChoice road={road} />
   if (editor.stage === 'drawing') {
     return (
       <>
         <Button type="button" size="sm" disabled={editor.laid < 3} onClick={onClose}>
           {m.territory_zone_close()}
         </Button>
+        <RoadButtons road={road} />
         <Button type="button" variant="ghost" size="sm" onClick={editor.rest}>
           {m.territory_zone_abandon()}
         </Button>
@@ -95,6 +103,7 @@ function ZoneButtons({ editor, onClose }: { editor: Editor; onClose: () => void 
           {m.territory_zone_finish()}
         </Button>
         {editor.corner != null && <RemoveCorner editor={editor} />}
+        <RoadButtons road={road} />
         <Button type="button" variant="ghost" size="sm" onClick={editor.draw}>
           {m.territory_zone_redraw()}
         </Button>
@@ -144,10 +153,12 @@ function RemoveCorner({ editor }: { editor: Editor }) {
 /** The phone's bar at the bottom of the map: what to do, and the buttons under the thumb. */
 export function ZoneMapBar({
   editor,
+  road,
   onUndoPoint,
   onClose,
 }: {
   editor: Editor
+  road: RoadEdge
   onUndoPoint: () => void
   onClose: () => void
 }) {
@@ -160,7 +171,8 @@ export function ZoneMapBar({
         : null
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-surface p-2.5 text-sm shadow-lg ring-1 ring-border [&_button]:h-11 [&_button]:flex-1">
-      {hint != null && (
+      {/* What came of a road takes the hint's place: the bar must leave the map in sight. */}
+      {hint != null && road.search.status === 'idle' && (
         <p role="status" className="flex flex-wrap gap-x-2 px-0.5 text-muted-foreground">
           {hint}
           {stage === 'drawing' && (
@@ -169,9 +181,13 @@ export function ZoneMapBar({
         </p>
       )}
       <ZoneBarState editor={editor} />
+      <RoadState search={road.search} />
       <div className="flex flex-wrap gap-2">
-        {stage === 'drawing' ? (
+        {road.search.status === 'found' ? (
+          <RoadChoice road={road} />
+        ) : stage === 'drawing' ? (
           <>
+            <RoadButtons road={road} />
             <Button type="button" variant="ghost" onClick={editor.rest}>
               {m.territory_zone_abandon()}
             </Button>
@@ -184,13 +200,14 @@ export function ZoneMapBar({
           </>
         ) : stage === 'shaping' ? (
           <>
-            <RemoveCorner editor={editor} />
+            {(editor.corner != null || !(road.available || road.canStraighten)) && <RemoveCorner editor={editor} />}
+            <RoadButtons road={road} />
             <Button type="button" onClick={editor.rest}>
               {m.territory_zone_finish()}
             </Button>
           </>
         ) : (
-          <ZoneButtons editor={editor} onClose={onClose} />
+          <ZoneButtons editor={editor} road={road} onClose={onClose} />
         )}
       </div>
     </div>
