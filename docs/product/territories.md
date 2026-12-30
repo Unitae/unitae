@@ -339,7 +339,7 @@ Unitae displays:
 
 - **Interactive maps** on the personal territory view, a territory's page, the territory editor and the bulk creation tool — on a base map the instance serves itself (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), with no third-party service
 - **The zone's map** on the printed card of a territory made by zone, drawn by the server from the same base map
-- **Where the territory is**, on a Google map at the end of the PDF cards, when a Google Maps API key is configured — over the congregation's zones, or its boundary when there are none (see [Congregation map](#congregation-map))
+- **Where the territory is**, at the end of the PDF cards, drawn from the same base map in greys — over the congregation's zones, or its boundary when there are none (see [Congregation map](#congregation-map))
 
 Maps are optional — all territory features work without them. See [Environment Variables](../self-hosting/environment-variables.md) for configuration.
 
@@ -396,7 +396,7 @@ Statistics follow the **service year** (September to August).
 ## Exports
 
 - **S-13 report** — Standard territory record, as PDF or Excel
-- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the territory's position on a Google map, over the congregation's zones or boundary, when the instance has a key. The holder and the due date are at the bottom of every page but the Google map, and an address stays on the same page as its note unless the note is very long
+- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the territory's position over the congregation's zones or boundary, when the instance has a base map. The holder and the due date are at the bottom of every page but that last one, and an address stays on the same page as its note unless the note is very long
 
 ## Permissions
 

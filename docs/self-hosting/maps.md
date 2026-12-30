@@ -11,8 +11,10 @@ than the placed buildings. The printed card of a territory made by zone shows it
 editor, an edge of a zone can follow a road read from that map, as long as the archive goes down to zoom 15. Without a
 base map, the editor and _Create in bulk_ find entrances by their address, and _Congregation map_ works through GeoJSON import and export.
 
-Only the server still calls Google Maps, when `GOOGLE_MAPS_API_KEY` is set: the last page of the
-PDF territory cards, which shows where the territory is, and the address proximity search (see [Environment Variables](environment-variables.md#maps)).
+Every PDF territory card ends with the territory's position over the congregation's zones or boundary, drawn from the base
+map too. The page is left out when the map file doesn't cover that whole area: cut it wide enough.
+
+Only the server still calls Google Maps, for the address proximity search, when `GOOGLE_MAPS_API_KEY` is set (see [Environment Variables](environment-variables.md#maps)).
 
 ## The base map file
 

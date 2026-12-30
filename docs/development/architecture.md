@@ -196,23 +196,23 @@ Key structure: `{congregationId}/{feature}/{uuid}.pdf`
 
 ## Maps
 
-Every map on screen is MapLibre on the instance's base map; Google Maps is left to the server:
+Every map, on screen and printed, is drawn from the instance's base map; Google is left to the address search:
 
 - **The base map (MapLibre)** — *My territories*, a territory's page, the territory editor, *Create in bulk* and the
   *Congregation map* drawing. Protomaps vector tiles from one PMTiles
   archive named by `UNITAE_MAP_TILES` (a path or an `https://` URL), painted with `mapStyle()` from
   `@unitae/tokens/map-style`. The browser never reaches the archive: see [The base map](#the-base-map).
-- **Google Maps, server side** — the PDF map page (Static Maps) and the proximity search (Geocoding), behind
-  `GOOGLE_MAPS_API_KEY`. Nothing of Google loads in the browser: the CSP lists none of its map hosts and there is no
+- **The base map (print)** — the zone of a territory made by zone (`print-map.server.ts`) and the last page of every
+  card (`position-map.server.ts`), drawn by the server as vector shapes. Without a base map the card has neither.
+- **Google, server side** — the proximity search (Geocoding), behind `GOOGLE_MAPS_API_KEY`. Nothing of Google loads in the browser: the CSP lists none of its map hosts and there is no
   consent banner.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `UNITAE_MAP_TILES` | No | The base map's PMTiles archive. Without it the maps are hidden: the editor finds entrances by address, *Congregation map* goes through GeoJSON |
-| `GOOGLE_MAPS_API_KEY` | No | Enables static maps in PDF exports and proximity search |
-| `GOOGLE_MAPS_MAP_ID` | No | Styles the PDF map page (requires API key) |
+| `GOOGLE_MAPS_API_KEY` | No | Enables the proximity search |
 
-When the Google key is not set, the PDF map page is skipped and proximity search falls back to text matches.
+When the Google key is not set, proximity search falls back to text matches.
 
 ### The base map
 
@@ -284,9 +284,9 @@ When the Google key is not set, the PDF map page is skipped and proximity search
   with the page) and what counts as the base map failing (`tileFailed`).
 - `server.js` compresses `/map-fonts/` responses (protobuf is not compressible by default).
 
-### Google Maps (server) and the zones map
+### The printed card and the zones map
 
-- **`app/features/territories/ui/TerritoryDocument.tsx`** — uses Google's Static Maps API for the printable territory card. Marker stays yellow on print intentionally; it stands on the first entrance's building, or in the middle of the zone for a territory made by zone. The map page renders the congregation's `TerritoryCardOverlay` zones (each a colored Polygon path) and falls back to the `TerritoryPerimeter` (drawn as a thin gray outline) when no zone is configured. The Static Maps URL is built by the pure `app/features/territories/model/static-map-url.ts` helper — there are zero hardcoded coordinates anywhere in the file (a snapshot test enforces this).
+- **The last page of a territory's card** — where the territory is in the congregation's. `model/position-map.ts` decides what it shows: the marker (the first entrance's building, or the middle of the zone for a territory made by zone) over the congregation's `TerritoryCardOverlay` zones, or its `TerritoryPerimeter` when there are none. `server/position-map.server.ts` reads the tiles and `ui/PrintedPositionMap.tsx` draws them in greys, so that the zones are the colour of the page and the yellow marker stands out. It shares its framing and tile reading with the map of a zone (`print-map.ts`, `print-map.server.ts`), but names places instead of streets, drops from a region its streets and the limits of its villages, and thins its lines so that the file stays light. When the base map doesn't cover the whole area, or doesn't answer within eight seconds, the card ends without the page and the logs say why.
 - **`app/features/territories/ui/CardOverlayMap.tsx`** — no longer Google: the *Congregation map* (`/settings/map`) is the frame, **`CardOverlayMapCanvas.tsx`** the MapLibre map (zones and perimeter as GeoJSON layers, the others faded while one shape is worked on), and **`card-overlay-draw.ts`** starts [Terra Draw](https://terradraw.io/) on it through `terra-draw-maplibre-gl-adapter`. One `TerraDraw` instance drives both "draw new" (`TerraDrawPolygonMode`, whose `undo()` backs *Annuler le dernier point*) and "edit existing" (`TerraDrawSelectMode`); GeoJSON↔`CardOverlayPath` conversion stays in `card-overlay-map-bridge.ts`. The map turns style diffing off so a theme switch fires `style.load`, on which terra-draw is started again (its layers are not in our style). Its bounds are `reachAround(area)` (about 10 km beyond the area), and the tile route serves that reach to `CanConfigureTerritorySettings` holders.
 - **`app/features/territories/ui/ColorPicker.tsx`** — small Popover with a curated 8-swatch palette + a custom-color tile. Used in the new-zone draft form and the per-zone metadata edit dialog.
 

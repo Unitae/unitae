@@ -1094,7 +1094,7 @@
     "privacy_s7_stripe_service": "Traitement des paiements",
     "privacy_s7_google": "Google Maps Platform",
     "privacy_s7_google_location": "États-Unis",
-    "privacy_s7_google_service": "Recherche par adresse et cartes des territoires en PDF",
+    "privacy_s7_google_service": "Recherche par adresse",
     "privacy_s7_transfers": "Les transferts vers les États-Unis sont encadrés par le Data Privacy Framework (DPF) UE-États-Unis ou des clauses contractuelles types.",
     "privacy_s7_instance": "L’exploitant de cette instance choisit son hébergement et ses prestataires (envoi des e-mails, cartes).",
     "privacy_s7_instance_ask_contact": "Il vous en donne la liste sur demande :",
