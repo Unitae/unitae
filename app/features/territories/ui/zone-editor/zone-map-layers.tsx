@@ -70,6 +70,55 @@ export function ZoneLayer({ zone }: { zone: ZonePoint[] }) {
   )
 }
 
+/** The side picked, and the road it would follow: dashed over a light band, apart from the streets and the zone. */
+export function RoadLayer({ side, road }: { side: ZonePoint[] | null; road: ZonePoint[] | null }) {
+  const colors = hexColors[useDarkMode() ? 'dark' : 'light']
+  const picked = useMemo(() => lineOf(side), [side])
+  const way = useMemo(() => lineOf(road), [road])
+  const round = { 'line-cap': 'round', 'line-join': 'round' } as const
+  return (
+    <>
+      <Source id="zone-side" type="geojson" data={picked}>
+        <Layer
+          id="zone-side-line"
+          type="line"
+          layout={round}
+          paint={{ 'line-color': colors.accent, 'line-width': 9, 'line-opacity': 0.4 }}
+        />
+      </Source>
+      <Source id="zone-road" type="geojson" data={way}>
+        <Layer
+          id="zone-road-band"
+          type="line"
+          layout={round}
+          paint={{ 'line-color': colors.surface, 'line-width': 7, 'line-opacity': 0.9 }}
+        />
+        <Layer
+          id="zone-road-line"
+          type="line"
+          paint={{ 'line-color': colors.accent, 'line-width': 3.5, 'line-dasharray': [2, 1] }}
+        />
+      </Source>
+    </>
+  )
+}
+
+function lineOf(points: ZonePoint[] | null) {
+  return {
+    type: 'FeatureCollection' as const,
+    features:
+      points == null
+        ? []
+        : [
+            {
+              type: 'Feature' as const,
+              properties: {},
+              geometry: { type: 'LineString' as const, coordinates: points.map(({ lat, lng }) => [lng, lat]) },
+            },
+          ],
+  }
+}
+
 function polygonOf(zone: ZonePoint[], properties: Record<string, boolean>) {
   return {
     type: 'Feature' as const,

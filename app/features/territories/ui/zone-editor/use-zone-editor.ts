@@ -32,7 +32,9 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
   /** The zone drawn here; null while it is the saved one. */
   const [drawn, setDrawn] = useState<ZonePoint[] | null>(null)
   const [stage, setStage] = useState<ZoneStage>('rest')
-  const [laid, setLaid] = useState(0)
+  const [laid, setLaidCount] = useState(0)
+  /** Whether the last thing laid is a road, which can be made straight again. */
+  const [endsOnRoad, setEndsOnRoad] = useState(false)
   const [corner, setCorner] = useState<number | null>(null)
   // Bumped when the drawing must start afresh: the zone changed otherwise than by its handles, or is drawn again.
   const [revision, setRevision] = useState(0)
@@ -77,8 +79,13 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
     setStage(next)
     setSelected(null)
     setCorner(null)
-    setLaid(0)
+    setLaidCount(0)
+    setEndsOnRoad(false)
     if (next !== 'rest') setView('map')
+  }, [])
+  const setLaid = useCallback((count: number, onRoad: boolean) => {
+    setLaidCount(count)
+    setEndsOnRoad(onRoad)
   }, [])
   /** The map closed the zone, or moved, added or removed one of its points. */
   const reshaped = useCallback((points: ZonePoint[]) => {
@@ -114,6 +121,7 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
     stage,
     laid,
     setLaid,
+    endsOnRoad,
     corner,
     setCorner,
     revision,
@@ -143,6 +151,8 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
       replace(withoutCorner(zone, corner), 'shaping')
     },
     reshaped,
+    /** Puts another zone under the handles, or the saved one (null). */
+    reshapeTo: (points: ZonePoint[] | null) => replace(points, 'shaping'),
     selected,
     setSelected,
     close,

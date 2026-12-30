@@ -1,8 +1,6 @@
-import { promisify } from 'node:util'
-import { gzip } from 'node:zlib'
-import { PbfWriter } from 'pbf'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { printFrame } from '~/features/territories/model/print-map'
+import { EXTENT, type Feature, LINE, POLYGON, tileOf } from '~/tests/helpers/vector-tile-fixture'
 
 vi.mock('~/shared/infra/logger.server', () => ({ default: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }))
 
@@ -17,61 +15,8 @@ const ZONE = [
   { lat: 45.773, lng: 4.8345 },
   { lat: 45.773, lng: 4.8255 },
 ]
-const EXTENT = 4096
 const DRAWN = /^M/
 const CLOSED = /^M.+Z$/
-const LINE = 2
-const POLYGON = 3
-
-interface Feature {
-  layer: string
-  type: number
-  properties: Record<string, string>
-  points: [number, number][]
-}
-
-const zigzag = (n: number) => (n << 1) ^ (n >> 31)
-
-/** A made-up vector tile, written as the format's specification says. */
-async function tileOf(features: Feature[]) {
-  const tile = new PbfWriter()
-  for (const name of new Set(features.map(feature => feature.layer))) {
-    const mine = features.filter(feature => feature.layer === name)
-    const pairs = mine.flatMap(feature => Object.entries(feature.properties))
-    tile.writeMessage(
-      3,
-      (_, layer) => {
-        layer.writeVarintField(15, 2)
-        layer.writeStringField(1, name)
-        let tag = 0
-        for (const { type, properties, points } of mine) {
-          const tags = Object.keys(properties).flatMap(() => [tag, tag++])
-          let last = [0, 0]
-          const moves = points.map(([x, y]) => {
-            const move = [zigzag(x - last[0]), zigzag(y - last[1])]
-            last = [x, y]
-            return move
-          })
-          const geometry = [9, ...moves[0], ((moves.length - 1) << 3) | 2, ...moves.slice(1).flat()]
-          layer.writeMessage(
-            2,
-            (__, feature) => {
-              feature.writePackedVarint(2, tags)
-              feature.writeVarintField(3, type)
-              feature.writePackedVarint(4, type === POLYGON ? [...geometry, 15] : geometry)
-            },
-            null,
-          )
-        }
-        for (const [key] of pairs) layer.writeStringField(3, key)
-        for (const [, value] of pairs) layer.writeMessage(4, (__, v) => v.writeStringField(1, value), null)
-        layer.writeVarintField(5, EXTENT)
-      },
-      null,
-    )
-  }
-  return { data: new Uint8Array(await promisify(gzip)(tile.finish())), encoding: 'gzip' as const }
-}
 
 const whole: [number, number][] = [
   [0, 0],

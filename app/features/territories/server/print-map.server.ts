@@ -27,10 +27,17 @@ const GREEN =
 const NAMED_ROADS: ReadonlySet<PrintShape> = new Set(['minorRoad', 'majorRoad'])
 /** The scripts and signs the card's font covers, give or take rare letters; others print as wrong ones. */
 const PRINTABLE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Inherited}\p{P}\p{Z}\d°№+´`ʼ]+$/u
-/** A base map kept far away may never answer: the card doesn't wait longer for its map. */
+/**
+ * A base map kept far away may never answer: neither the printed card nor the search for a road waits longer. The zone
+ * editor's own limit (use-road-edge.ts) stays above this one.
+ */
 const READING_TIME_MS = 8000
 
-function roadShape({ kind, kind_detail: detail, is_tunnel }: VectorTileFeature['properties']): PrintShape | null {
+export function roadShape({
+  kind,
+  kind_detail: detail,
+  is_tunnel,
+}: VectorTileFeature['properties']): PrintShape | null {
   // People live on these, though the base map files them with the footpaths.
   if (detail === 'living_street' || detail === 'pedestrian') return 'minorRoad'
   if (kind === 'highway' || kind === 'major_road' || kind === 'medium_road') {
@@ -106,7 +113,7 @@ async function readTiles(store: Tiles, zone: ZonePoint[], size: PrintSize) {
   return { frame, tiles }
 }
 
-async function inTime<T>(reading: Promise<T>): Promise<T> {
+export async function inTime<T>(reading: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined
   const tooLate = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('The base map did not answer in time')), READING_TIME_MS)
