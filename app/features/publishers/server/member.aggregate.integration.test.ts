@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import * as m from '~/i18n/paraglide/messages'
 import type { MemberId } from '~/shared/types/branded'
 import { PublisherType } from '~/shared/types/publisher-type'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const RESPONSIBLE_ERROR_RE = /responsible/i
 
@@ -293,7 +294,7 @@ describe('member.aggregate — integration', () => {
     it('refuses as a student someone holding a territory, until it is returned', async () => {
       const holder = await create({ baptismDate: null })
       const territory = await testDb.territory.create({
-        data: { number: `Kind-${ts}`, type: 'Classical', notes: '', congregationId: congId },
+        data: { number: `Kind-${ts}`, kindId: await kindIdOf(testDb, congId), notes: '', congregationId: congId },
       })
       const held = await testDb.attribution.create({
         data: {

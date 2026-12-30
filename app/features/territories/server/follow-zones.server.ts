@@ -1,11 +1,11 @@
 import { Prisma } from '~/database/generated/client'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { AuditAction, auditInTransaction } from '~/shared/domain/audit.server'
 import { getBoolSetting } from '~/shared/domain/settings.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
-import { entranceKindForTerritoryType } from './buildings.server'
+import { entrancesOfKind } from './map-visibility'
 import { type EntranceMove, lockKindsMadeByZone, placeEntrancesInZones } from './zone-membership.server'
 
 interface ZoneFollower {
@@ -59,23 +59,26 @@ export async function followZonesEverywhere(
     where = {},
     only,
     batchSize = 1000,
-  }: ZoneFollower & { where?: Prisma.BuildingEntranceWhereInput; only?: TerritoryKindKey[]; batchSize?: number },
+  }: ZoneFollower & { where?: Prisma.BuildingEntranceWhereInput; only?: KindKey[]; batchSize?: number },
 ): Promise<void> {
   const byZone = await lockKindsMadeByZone(db, congregationId)
   // A kind none of whose zones is drawn takes nothing, and leaves its lists alone.
-  const drawn = await db.territory.groupBy({
-    by: ['type'],
-    where: { congregationId, type: { in: only ?? byZone }, zone: { not: Prisma.DbNull } },
+  const drawn = await db.territoryKind.findMany({
+    where: {
+      congregationId,
+      key: { in: only ?? byZone },
+      territories: { some: { congregationId, zone: { not: Prisma.DbNull } } },
+    },
+    select: { key: true },
   })
-  const kinds = byZone.filter(kind => drawn.some(({ type }) => type === kind))
+  const kinds = byZone.filter(kind => drawn.some(({ key }) => key === kind))
   if (kinds.length === 0) return
 
-  const entranceKinds = [...new Set(kinds.map(kind => entranceKindForTerritoryType[kind]))]
   const moves: EntranceMove[] = []
   let last = 0
   while (true) {
     const batch = await db.buildingEntrance.findMany({
-      where: { AND: [{ congregationId, kind: { in: entranceKinds }, id: { gt: last } }, where] },
+      where: { AND: [{ congregationId, id: { gt: last } }, { OR: kinds.map(entrancesOfKind) }, where] },
       select: { id: true },
       orderBy: { id: 'asc' },
       take: batchSize,
@@ -97,7 +100,7 @@ export function followPhoneTypeSwitch(db: TransactionClient, who: ZoneFollower):
 
 async function place(
   db: TransactionClient,
-  { congregationId, kinds, entranceIds }: { congregationId: number; kinds: TerritoryKindKey[]; entranceIds: number[] },
+  { congregationId, kinds, entranceIds }: { congregationId: number; kinds: KindKey[]; entranceIds: number[] },
 ): Promise<EntranceMove[]> {
   const phoneTypeActive =
     (await getBoolSetting(db, TerritorySettingKey.TerritoryTypePhoneActive, congregationId)) ?? false

@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 
 import type { MemberAbsence } from '~/features/absences'
 import type { RecordAssignment } from '~/features/publishers/model/record-engagements'
-import { TerritoryKindKey } from '~/features/territories'
+import { kindNameOfOne, type TerritoryKindRef } from '~/features/territories'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import { DateChip } from '~/shared/ui/DateChip'
@@ -93,18 +93,10 @@ export interface RecordTerritory {
   id: number
   territoryId: number
   number: string
-  type: string
+  kind: TerritoryKindRef
   startDate: Date
   lateDate: Date | null
   pausedAt: Date | null
-}
-
-const KIND_LABEL: Record<string, () => string> = {
-  [TerritoryKindKey.Classical]: m.publishers_view_territory_classical,
-  [TerritoryKindKey.Commerces]: m.publishers_view_territory_commerces,
-  [TerritoryKindKey.Phone]: m.publishers_view_territory_phone,
-  [TerritoryKindKey.Hotel]: m.publishers_view_territory_hotel,
-  [TerritoryKindKey.Univ]: m.publishers_view_territory_univ,
 }
 
 /** The territories the person holds, each with when it went out and when it is due, as « Mes territoires » says it. */
@@ -136,7 +128,7 @@ export function RecordTerritories({
           <>
             <span className="w-11 font-semibold text-base tabular-nums">{territory.number}</span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="font-medium">{KIND_LABEL[territory.type]?.() ?? territory.type}</span>
+              <span className="font-medium">{kindNameOfOne(territory.kind)}</span>
               <span className="text-faint text-xs">
                 {m.publishers_record_out_since({ date: longDay(territory.startDate, timeZone) })}
               </span>

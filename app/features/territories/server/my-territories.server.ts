@@ -1,6 +1,7 @@
 import { loanStatus } from '~/features/territories/model/loan-status'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { dayStartIn } from '~/shared/utils/date.server'
+import { kindRefSelect } from './territory-kinds.queries'
 
 // `memberId` — Attribution.publisherId is a Member FK, never pass a UserAccount id.
 // Paused attributions are hidden by default — the territory left the
@@ -28,7 +29,7 @@ export async function getUserTerritoriesWithDetails(
         select: {
           id: true,
           number: true,
-          type: true,
+          kind: { select: kindRefSelect },
           entrances: {
             select: {
               id: true,
@@ -77,7 +78,7 @@ export async function getUserTerritoryDetail(db: TransactionClient, memberId: nu
         select: {
           id: true,
           number: true,
-          type: true,
+          kind: { select: kindRefSelect },
           zone: true,
           entrances: {
             select: {

@@ -5,8 +5,8 @@ title: Como crio um território?
 summary: Número, tipo e entradas no mapa.
 module: territories
 permission: CanManageTerritories
-keywords: criar, novo, território, territórios, número, tipo, casa em casa, comércio, hotel, universidade, telefone, entradas, mapa, lote
-related: split-territory, batch-territories, phone-territories, my-territories
+keywords: criar, novo, território, territórios, número, tipo, casa em casa, comércio, hotel, universidade, mercado, telefone, entradas, mapa, lote
+related: territory-types, split-territory, batch-territories, phone-territories
 order: 1
 ---
 
@@ -16,7 +16,7 @@ Um território é composto por um número, um tipo e as entradas que o constitue
 
 1. Na barra lateral, abra **Territórios** e clique em **Novo território**.
 2. Preencha o campo **Número**.
-3. Escolha o **Tipo**: **De casa em casa**, **Estabelecimentos comerciais**, **Hotel** ou **Universidade**. O tipo **Telefone** só aparece se estiver ativado.
+3. Escolha o **Tipo**: **De casa em casa**, **Comércio**, ou um dos que a sua congregação criou. O tipo **Telefone** só aparece se estiver ativado.
 
    ![Os campos Número e Tipo, por cima do mapa do novo território](capture:territory-new-header)
 
@@ -25,11 +25,11 @@ Um território é composto por um número, um tipo e as entradas que o constitue
 
 ## Desenhar uma zona
 
-Se a congregação faz este tipo de território por zona, desenha a sua zona em vez de escolher entradas. Esta escolha é feita para cada tipo em **Definições › Territórios**.
+Se a congregação faz este tipo de território por zona, desenha a sua zona em vez de escolher entradas. Esta escolha é feita para cada tipo em **Definições › Tipos de território**.
 
 1. No mapa, clique em **Desenhar** e coloque um a um os cantos da zona.
 2. Para fechar a zona, clique no primeiro ponto ou prima Enter. Depois, pode arrastar um ponto para o mover, ou um ponto pequeno para adicionar outro.
-3. O painel apresenta os edifícios analisados que farão parte do território. Os que forem analisados mais tarde dentro da zona juntam-se automaticamente.
+3. O painel apresenta os edifícios analisados que farão parte do território. Os que forem analisados mais tarde dentro da zona juntam-se automaticamente. Se este tipo não tiver nada para o levantamento, como um mercado, o território é simplesmente a sua zona.
 4. Clique em **Criar território**.
 
 Duas zonas do mesmo tipo não podem abranger o mesmo terreno: uma mensagem indica o território em causa. Um endereço sem localização no mapa não pode estar em nenhuma zona: indique a localização do seu edifício no levantamento de edifícios.

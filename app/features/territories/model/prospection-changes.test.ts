@@ -102,7 +102,13 @@ describe('countProspectionChanges', () => {
     expect(countProspectionChanges(before, after)).toBe(4)
   })
 
-  it('counts a hotel, campus or laundromat added or removed once each', () => {
-    expect(countProspectionChanges(form([['hotel', 'on']]), form([['landromat', 'on']]))).toBe(2)
+  it('counts the entrance of a type of the congregation added or removed once each', () => {
+    expect(countProspectionChanges(form([['own-kinds', 'hostel']]), form([['own-kinds', 'market']]))).toBe(2)
+    const both = form([
+      ['own-kinds', 'hostel'],
+      ['own-kinds', 'market'],
+    ])
+    expect(countProspectionChanges(form([['own-kinds', 'hostel']]), both)).toBe(1)
+    expect(countProspectionChanges(both, both)).toBe(0)
   })
 })

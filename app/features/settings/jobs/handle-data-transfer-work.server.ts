@@ -1,6 +1,9 @@
 import type { Job } from 'bullmq'
+import { isLocale } from '~/i18n/paraglide/runtime'
 import { deleteFileFromStorage } from '~/shared/infra/file-storage.server'
 import { createLogger } from '~/shared/infra/logger.server'
+import { DEFAULT_LOCALE } from '~/shared/utils/language'
+import { runWithLocale } from '~/shared/utils/locale-scope.server'
 import type { DataTransferJobData } from '../server/data-transfer-queue.server'
 import { runExport } from '../server/export-congregation.server'
 import { runImport } from '../server/import-congregation.server'
@@ -21,6 +24,8 @@ export function handleDataTransferWork(job: Job<DataTransferJobData>): Promise<s
 
 /** The uploaded archive has served once imported. A failed import keeps it, to be started again from the page. */
 async function importThenDelete(job: Job<Extract<DataTransferJobData, { type: 'import' }>>): Promise<void> {
-  await runImport(job)
+  // In the language of the check: the names it compared are the ones this compares.
+  const locale = isLocale(job.data.locale) ? job.data.locale : DEFAULT_LOCALE
+  await runWithLocale(locale, () => runImport(job))
   await deleteFileFromStorage(job.data.storageKey)
 }

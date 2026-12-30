@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { buildingProspectionSchema } from '~/features/territories/schemas/building-prospection.schema'
 import { setSetting } from '~/shared/domain/settings.server'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
+import { createOwnKind, HOSTEL } from '~/tests/helpers/territory-kinds'
 import { at, EAST, WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { deactivateBuildings } from './deactivate-buildings.server'
 import { deleteBuilding } from './delete-building.server'
@@ -16,8 +17,10 @@ import { toggleBuildingActive } from './toggle-building-active.server'
 import { updateBuildingsInEntrance } from './update-buildings-in-entrance.server'
 import { lockZones } from './zone-membership.server'
 
-const { Classical, Phone, Commerces, Hotel, Univ } = TerritoryKindKey
+const { Classical, Phone, Commerces } = TerritoryKindKey
 const ACTOR = 7
+// Built in once: a congregation that used it kept it as a type of its own, under its old key.
+const HOTEL = { key: 'Hotel', letter: 'H' }
 let own: Awaited<ReturnType<typeof zoneFixture>>
 
 type Scoped = Parameters<Parameters<typeof withScope>[1]>[0]
@@ -37,17 +40,20 @@ const survey = (buildingId: number, fields: Record<string, unknown>, sharedWith:
 
 const INTERCOM = { 'has-residential': 'on', access: String(TerritoryAccess.Intercom) }
 
-async function zoneOf(zone: { lat: number; lng: number }[], type: TerritoryKindKey = Classical) {
+async function zoneOf(zone: { lat: number; lng: number }[], type: KindKey = Classical) {
   const { id } = await own.territoryOf(type)
   await own.save(id, zone)
   return id
 }
 
 const everyTypeByEntrance = () =>
-  Promise.all(Object.values(TerritoryKindKey).map(type => own.setMode(type, 'Entrance')))
+  run((tx, congregationId) =>
+    tx.territoryKind.updateMany({ where: { congregationId }, data: { mode: 'Entrance', isSurveyed: true } }),
+  )
 
 beforeAll(async () => {
   own = await zoneFixture('follow')
+  await run((tx, congregationId) => createOwnKind(tx, congregationId, HOTEL))
 })
 beforeEach(() => own.clear())
 afterAll(() => own?.remove())
@@ -106,16 +112,16 @@ describe('a surveyed building', () => {
   })
 
   it.each([
-    [Hotel, 'hotel'],
-    [Univ, 'campus'],
-  ])('joins the %s zone when ticked, and leaves it when unticked', async (type, field) => {
+    ['a type of the congregation', HOSTEL.key],
+    ['a type every congregation used to have', HOTEL.key],
+  ])('joins the zone of %s when ticked, and leaves it when unticked', async (_, type) => {
     const zone = await zoneOf(WEST, type)
     const [building] = await own.buildingsOf(await own.entranceAt(50, 50))
 
-    await survey(building, { ...INTERCOM, [field]: 'on' })
+    await survey(building, { ...INTERCOM, 'own-kinds': [type], 'own-kinds-shown': [type] })
     expect(await own.entrancesOf(zone)).toHaveLength(1)
 
-    await survey(building, INTERCOM)
+    await survey(building, { ...INTERCOM, 'own-kinds-shown': [type] })
     expect(await own.entrancesOf(zone)).toEqual([])
   })
 
@@ -123,11 +129,13 @@ describe('a surveyed building', () => {
     await everyTypeByEntrance()
     const [building] = await own.buildingsOf(await own.entranceAt(50, 50))
 
-    await survey(building, { ...INTERCOM, hotel: 'on' })
+    await survey(building, { ...INTERCOM, 'own-kinds': [HOSTEL.key], 'own-kinds-shown': [HOSTEL.key] })
 
-    const hotel = await run(tx => tx.buildingEntrance.findFirstOrThrow({ where: { kind: EntranceKind.Hotel } }))
-    expect(hotel.latitude).toBeCloseTo(at(50, 50).lat, 9)
-    expect(hotel.longitude).toBeCloseTo(at(50, 50).lng, 9)
+    const hostel = await run(tx =>
+      tx.buildingEntrance.findFirstOrThrow({ where: { territoryKind: { key: HOSTEL.key } } }),
+    )
+    expect(hostel.latitude).toBeCloseTo(at(50, 50).lat, 9)
+    expect(hostel.longitude).toBeCloseTo(at(50, 50).lng, 9)
   })
 
   it('joins a telephone zone once it has numbers', async () => {

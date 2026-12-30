@@ -5,18 +5,31 @@ export function territorySteps(db: TransactionClient): ExportStep[] {
   return [
     {
       name: 'territories',
-      export: () =>
-        db.territory.findMany({
-          select: { id: true, number: true, type: true, notes: true, zone: true },
+      export: async () => {
+        const territories = await db.territory.findMany({
+          select: { id: true, number: true, kind: { select: { key: true } }, notes: true, zone: true },
           // The import numbers them in this order, and the older of two territories has the side their zones share.
           orderBy: { id: 'asc' },
-        }),
+        })
+        return territories.map(({ kind, ...territory }) => ({ ...territory, type: kind.key }))
+      },
     },
     {
       name: 'territory-kinds',
       export: () =>
         db.territoryKind.findMany({
-          select: { id: true, key: true, name: true, isBuiltIn: true, mode: true },
+          select: {
+            id: true,
+            key: true,
+            name: true,
+            letter: true,
+            isBuiltIn: true,
+            mode: true,
+            durationDays: true,
+            isSurveyed: true,
+            entranceName: true,
+          },
+          orderBy: { id: 'asc' },
         }),
     },
     {
@@ -63,11 +76,12 @@ export function territorySteps(db: TransactionClient): ExportStep[] {
     },
     {
       name: 'building-entrances',
-      export: () =>
-        db.buildingEntrance.findMany({
+      export: async () => {
+        const entrances = await db.buildingEntrance.findMany({
           select: {
             id: true,
             kind: true,
+            territoryKind: { select: { key: true } },
             shopKind: true,
             homes: true,
             phones: true,
@@ -78,7 +92,13 @@ export function territorySteps(db: TransactionClient): ExportStep[] {
             isMailboxOpen: true,
             notes: true,
           },
-        }),
+        })
+        // One surveyed for a type of the congregation carries that type's key.
+        return entrances.map(({ territoryKind, kind, ...entrance }) => ({
+          ...entrance,
+          kind: territoryKind?.key ?? kind,
+        }))
+      },
     },
     {
       name: 'building-accesses',

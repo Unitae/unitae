@@ -79,7 +79,7 @@ export async function handleDataAction(request: Request, actor: DataActor): Prom
     }
     const job = await dataTransferQueue.add(
       'import',
-      { type: 'import', congregationId: actor.congregationId, userId: actor.id, storageKey },
+      { type: 'import', congregationId: actor.congregationId, userId: actor.id, storageKey, locale: getLocale() },
       { jobId: crypto.randomUUID() },
     )
     return redirect(`/settings/data?importJob=${job.id}`)

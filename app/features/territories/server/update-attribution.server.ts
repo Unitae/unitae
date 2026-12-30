@@ -1,6 +1,9 @@
 import type { TransactionClient } from '~/shared/infra/db.server'
 import * as attributionAggregate from './attribution.aggregate'
-import { assertPublisherAllowedForAttribution } from './attribution-eligibility.policy'
+import {
+  assertMethodAllowedForAttribution,
+  assertPublisherAllowedForAttribution,
+} from './attribution-eligibility.policy'
 
 /**
  * Update an existing attribution. Thin delegator; the invariants
@@ -19,6 +22,7 @@ export async function updateAttribution(
   actorId: number,
   params: UpdateAttributionParams,
 ) {
+  await assertMethodAllowedForAttribution(db, id, params.type, congregationId)
   await assertPublisherAllowedForAttribution(db, id, params.publisherId, congregationId)
 
   return attributionAggregate.update(db, id, congregationId, actorId, params)

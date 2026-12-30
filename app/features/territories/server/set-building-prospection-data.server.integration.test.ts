@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { createOwnKind, HOSTEL } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -33,14 +34,13 @@ type Input = Parameters<typeof setBuildingProspectionData>[3]
 const save = (tx: Tx, buildingId: number, congregationId: number, input: Input) =>
   setBuildingProspectionData(tx, buildingId, congregationId, input, ACTOR_ID)
 
-function emptyInput(overrides: Partial<Parameters<typeof setBuildingProspectionData>[3]> = {}) {
+function emptyInput(overrides: Partial<Input> = {}): Input {
   return {
     'has-residential': '',
     shopkinds: [],
     'commerce-notes': [],
-    hotel: '',
-    campus: '',
-    landromat: '',
+    'own-kinds': [],
+    'own-kinds-shown': [HOSTEL.key],
     'prospection-date': '',
     homes: '',
     phones: '',
@@ -52,7 +52,7 @@ function emptyInput(overrides: Partial<Parameters<typeof setBuildingProspectionD
     'residential-notes': '',
     'shared-entrance-buildings': '',
     ...overrides,
-  } satisfies Parameters<typeof setBuildingProspectionData>[3]
+  } satisfies Input
 }
 
 beforeAll(async () => {
@@ -67,6 +67,7 @@ beforeAll(async () => {
   otherCongId = otherCong.id
 
   await withScope(primaryCongId, async tx => {
+    await createOwnKind(tx, primaryCongId)
     const b = await tx.building.create({
       data: { number: '10', street: 'Rue Test', zip: '75001', congregationId: primaryCongId },
     })
@@ -171,16 +172,21 @@ describe('setBuildingProspectionData (integration)', () => {
     await withScope(primaryCongId, tx => save(tx, primaryBuildingId, primaryCongId, emptyInput()))
   })
 
-  it('creates hotel entrance when hotel flag is set', async () => {
-    await withScope(primaryCongId, tx => save(tx, primaryBuildingId, primaryCongId, emptyInput({ hotel: 'on' })))
-
-    const hotel = await withScope(primaryCongId, tx =>
-      tx.buildingEntrance.findFirst({ where: { kind: EntranceKind.Hotel } }),
+  it('creates the entrance of a type of the congregation when it is ticked, and removes it when unticked', async () => {
+    await withScope(primaryCongId, tx =>
+      save(tx, primaryBuildingId, primaryCongId, emptyInput({ 'own-kinds': [HOSTEL.key] })),
     )
-    expect(hotel).not.toBeNull()
 
-    // Cleanup
+    const hostels = () =>
+      withScope(primaryCongId, tx =>
+        tx.buildingEntrance.count({
+          where: { territoryKind: { key: HOSTEL.key }, buildings: { some: { id: primaryBuildingId } } },
+        }),
+      )
+    expect(await hostels()).toBe(1)
+
     await withScope(primaryCongId, tx => save(tx, primaryBuildingId, primaryCongId, emptyInput()))
+    expect(await hostels()).toBe(0)
   })
 
   it('upsert of residential data does not touch another congregation building with same buildingId sequence — RLS isolation', async () => {

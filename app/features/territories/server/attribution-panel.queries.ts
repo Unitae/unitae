@@ -3,7 +3,7 @@ import { type AttributionState, attributionState } from '~/features/territories/
 import { restDaysAfter } from '~/features/territories/model/resting-periods'
 import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
@@ -12,6 +12,7 @@ import { findAttributablePublishers } from './attributable-publishers.queries'
 import { resolveDurationDays } from './attribution-duration.queries'
 import { campaignOf, holderOf } from './attribution-list.queries'
 import { getActiveCampaign } from './campaign.queries'
+import { kindRefSelect } from './territory-kinds.queries'
 import { readZoneState } from './zones-in-use.queries'
 
 // The side panel of the attributions page: one attribution to change, or a territory to attribute. Days travel as
@@ -29,14 +30,14 @@ export interface AttributablePerson {
 export interface PanelTerritory {
   id: number
   number: string
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   quantity: TerritoryQuantity
 }
 
 const territorySelect = {
   id: true,
   number: true,
-  type: true,
+  kind: { select: kindRefSelect },
   zone: true,
   entrances: {
     select: {
@@ -56,7 +57,7 @@ async function panelTerritory(
   return {
     id: territory.id,
     number: territory.number,
-    type: territory.type as TerritoryKindKey,
+    kind: territory.kind,
     quantity: {
       homes: territory.entrances.reduce((sum, entrance) => sum + (entrance.homes ?? 0), 0),
       phones: territory.entrances.reduce((sum, entrance) => sum + (entrance.phones ?? 0), 0),
@@ -74,15 +75,11 @@ async function panelTerritory(
 export async function listAttributablePeople(
   db: TransactionClient,
   congregationId: number,
-  {
-    kind,
-    today,
-    alwaysIncludeId,
-  }: { kind: TerritoryKindKey | `${TerritoryKindKey}`; today: string; alwaysIncludeId?: number },
+  { kind, today, alwaysIncludeId }: { kind: KindKey; today: string; alwaysIncludeId?: number },
 ): Promise<AttributablePerson[]> {
   const publishers = await findAttributablePublishers(
     db,
-    kind as TerritoryKindKey,
+    kind,
     congregationId,
     alwaysIncludeId != null ? { alwaysIncludeMemberId: alwaysIncludeId } : undefined,
   )
@@ -156,7 +153,7 @@ export async function getAttributionPanel(
   const lateDay = formatLocalDate(row.lateDate)
   const publisher = holderOf(row.publisher)
   const people = await listAttributablePeople(db, congregationId, {
-    kind: row.territory.type as TerritoryKindKey,
+    kind: row.territory.kind.key,
     today,
     alwaysIncludeId: row.publisher.id,
   })
@@ -226,10 +223,15 @@ export async function getAssignPanel(
   if (territory == null) return null
 
   const campaign = await getActiveCampaign(db, congregationId)
-  const defaultDays = await resolveDurationDays(db, TerritoryAttributionKind.Default, territory.type, congregationId)
-  const phoneDays = await resolveDurationDays(db, TerritoryAttributionKind.Phone, territory.type, congregationId)
+  const defaultDays = await resolveDurationDays(
+    db,
+    TerritoryAttributionKind.Default,
+    territory.kind.key,
+    congregationId,
+  )
+  const phoneDays = await resolveDurationDays(db, TerritoryAttributionKind.Phone, territory.kind.key, congregationId)
   const people = await listAttributablePeople(db, congregationId, {
-    kind: territory.type as TerritoryKindKey,
+    kind: territory.kind.key,
     today,
   })
   const last = territory.attributions[0]

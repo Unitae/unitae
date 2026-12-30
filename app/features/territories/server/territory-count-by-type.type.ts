@@ -1,7 +1,7 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 
 export interface TerritoryCountByType {
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   count: number
 }
 

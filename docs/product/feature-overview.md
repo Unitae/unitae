@@ -39,7 +39,7 @@ Manage the congregation's geographic territories and track assignments to publis
 
 - **Personal territory view** — Every member can view their assigned territories at `/me/territories` with HTML entrance cards, PDF download, and interactive map — no special role required
 - **Unified search** — A single search input across every territory list handles publisher names, territory numbers, building addresses, postal codes, and neighbourhoods. Case- and accent-insensitive. Type an address (or `@Bastille`) and, with a Google Maps API key configured, the list is sorted by _Distance_ from that point. See [Search and Filtering](territories.md#search-and-filtering)
-- **Territory types** — Door to door, Universities, Businesses, Phones, Hotels; each made from a list of entrances or from zones drawn on the map, whose surveyed entrances join automatically. See [By entrance or by zone](territories.md#by-entrance-or-by-zone)
+- **Territory types** — Door to door, Phones and Businesses are built in, and each congregation [creates its own](territories.md#custom-types) (hotels, markets, senior residences…); each made from a list of entrances or from zones drawn on the map, whose surveyed entrances join automatically. See [By entrance or by zone](territories.md#by-entrance-or-by-zone)
 - **Map-driven territory editing** — When the instance serves a base map, managers edit a territory by clicking its entrances on the map (free, on the territory, on another one, added, removed — told apart by shape, not colour alone) with an in-place address search, grouping while zoomed out, and an atomic Save that audits each cross-territory reassignment
 - **Attributions** — Assign territories to publishers with start, end, and late dates
 - **Publishing campaigns** — Plan special drives (memorial invitations, convention campaigns) with dates, a territory scope, and configurable start/end behavior for ongoing assignments; while a campaign runs, assignments go into the campaign and a banner announces it. See [Publishing campaigns](territories.md#publishing-campaigns)
@@ -117,7 +117,8 @@ Configure the congregation and manage users.
 - **General** — The congregation's name, default language, time zone and custom domain
 - **Publishers** — Pioneer goals per service year, and the continuous auxiliary pioneer option
 - **Event types, schedule templates and part types** — What each kind of event is, the schedules it starts with, the parts and duties those schedules hold, and the kinds of part
-- **Territory settings** — Allowed postal codes for open data sync, assignment durations, how each territory kind is made (by entrance or by zone) and who may take it, phone territory toggle
+- **Territory settings** — Allowed postal codes for open data sync, building survey validity, what publishers see and print
+- **Territory types** — Built-in and custom types: letter, by entrance or by zone, entrance to survey, assignment duration, and who may take each one
 - **Users** — Create, edit, and deactivate user accounts, give them roles, and see each account's state
 - **Roles and permissions** — What each role allows; roles themselves are created and given from the organigram
 - **Import and export, audit log** — A full backup of the congregation and its restoration, and the log of sensitive actions

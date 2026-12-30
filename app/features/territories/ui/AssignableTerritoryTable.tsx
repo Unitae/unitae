@@ -1,6 +1,6 @@
 import { StatusIcon, Tag } from '@unitae/ui'
-
 import { isFreeToday } from '~/features/territories/model/assignable-territories'
+import { kindNameOfOne } from '~/features/territories/model/territory-kind.type'
 import type { AssignableTerritory } from '~/features/territories/server/assignable-territories.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -9,7 +9,7 @@ import { shortDay } from '~/shared/utils/format-day'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 import { cn } from '~/shared/utils/utils'
 import { availabilityLabel } from './attribution-labels'
-import { territoryContentLine, territoryKindLabel } from './my-territory-labels'
+import { territoryContentLine } from './my-territory-labels'
 
 const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
 const CELL = 'h-10 whitespace-nowrap border-border border-b px-3.5 group-last:border-b-0'
@@ -74,13 +74,13 @@ export function AssignableTerritoryTable({
                     >
                       {row.number}
                     </button>
-                    <span className="text-faint">{territoryKindLabel(row.type)}</span>
+                    <span className="text-faint">{kindNameOfOne(row.kind)}</span>
                     {pmrActive && row.pmr === 'full' && <Tag>{m.attributions_assign_pmr()}</Tag>}
                     {pmrActive && row.pmr === 'partial' && <Tag>{m.attributions_assign_pmr_partial()}</Tag>}
                   </span>
                 </td>
                 <td className={cn(CELL, 'tabular-nums max-md:hidden', free && 'text-muted-foreground')}>
-                  {territoryContentLine(row.type, row.quantity)}
+                  {territoryContentLine(row.kind.key, row.quantity)}
                 </td>
                 <td className={cn(CELL, free && 'text-muted-foreground')}>
                   {availabilityLabel(row.availability, today)}

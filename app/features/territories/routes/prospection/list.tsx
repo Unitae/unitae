@@ -3,13 +3,16 @@ import { Link, useSearchParams } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
 import {
   type BuildingView,
+  buildingFilterKinds,
   checkDates,
   parseBuildingSort,
   parseBuildingView,
 } from '~/features/territories/model/building-list'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import { countBuildingViews, listBuildingPage } from '~/features/territories/server/building-list.queries'
 import { getBuildingSyncFacts, getBuildingSyncStatus } from '~/features/territories/server/building-sync.queries'
 import { getZips } from '~/features/territories/server/buildings.server'
+import { listSurveyedKinds } from '~/features/territories/server/territory-kinds.queries'
 import { BuildingListFooter } from '~/features/territories/ui/BuildingListFooter'
 import { BuildingSelectionBar } from '~/features/territories/ui/BuildingSelectionBar'
 import { BuildingSyncDialog } from '~/features/territories/ui/BuildingSyncDialog'
@@ -55,7 +58,8 @@ export function loader({ request, context }: Route.LoaderArgs) {
   const canManage = permissions.has(Permission.CanManageBuildings)
 
   return withScopeFromContext(context, async (db, congregationId) => {
-    const params = new URL(request.url).searchParams
+    const surveyed = await listSurveyedKinds(db, congregationId)
+    const params = withKnownKinds(new URL(request.url).searchParams, buildingFilterKinds(surveyed), 'type')
     const validity = Number((await getSetting(db, TerritorySettingKey.ProspectionValidity, congregationId)) ?? '0')
     const now = new Date()
     const dates = checkDates(validity, now)
@@ -90,6 +94,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       total: list.total,
       counts,
       zips: zips.map(row => row.zip).sort(),
+      surveyed,
       view,
       sort,
       validity,
@@ -206,7 +211,14 @@ function BuildingList({ data, onView }: { data: LoaderData; onView: (view: Build
 
   return (
     <>
-      <BuildingToolbar view={view} counts={data.counts} onView={onView} sort={data.sort} zips={data.zips} />
+      <BuildingToolbar
+        view={view}
+        counts={data.counts}
+        onView={onView}
+        sort={data.sort}
+        zips={data.zips}
+        surveyed={data.surveyed}
+      />
       <BuildingViewNote view={view} validity={data.validity} />
       {rows.length === 0 ? (
         <p className="rounded-lg border border-border bg-card px-4 py-5 text-muted-foreground text-sm">

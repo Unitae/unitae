@@ -2,36 +2,21 @@
 
 slug: territories-settings
 title: Que règle la page Réglages › Territoires ?
-summary: Types de territoires, source des adresses, durée des attributions et affichage.
+summary: La source des adresses, et ce que montrent les pages et les cartes de territoire.
 module: settings
 permission: CanConfigureTerritorySettings
-keywords: réglages, paramètres, territoires, types, téléphone, BANO, adresses, prospection, durée, attributions, affichage, carte, PMR, accessibilité, codes postaux, zone, par zone, par entrées
-related: phone-territories, bano
+keywords: réglages, paramètres, territoires, BANO, adresses, prospection, affichage, carte, liste, imprimer, PMR, accessibilité, codes postaux
+related: territory-types, bano
 order: 0
 ---
 
-Cette page règle les territoires de toute l’assemblée. Elle a quatre sections, de haut en bas.
+Cette page règle les territoires de toute l’assemblée. Elle a deux sections : d’où viennent les adresses, puis ce que montrent les pages et les cartes de territoire. La durée des attributions, la façon de faire les territoires et les rôles qui peuvent les recevoir se règlent pour chaque type dans **Réglages › Types de territoires**.
 
 ## Prospection
 
 - **Fichier de la BANO** : l’adresse `https` du fichier CSV de votre département. Vider le champ arrête la synchronisation.
 - **Codes postaux** : les codes dont les adresses sont importées.
 - **Validité d’une prospection** : sa durée, en mois, jusqu’à 120.
-
-## Durée des attributions
-
-Après le délai indiqué, une attribution est en retard. Il y a un délai par type : **Porte à porte, campus et hôtels**, **Commerces** et **Téléphone**, en jours. Une campagne a ses propres dates.
-
-## Types de territoires
-
-Pour chaque type, choisissez comment ses territoires sont faits :
-
-- **Par entrées** : vous choisissez une par une les adresses de chaque territoire. C’est la façon habituelle.
-- **Par zone** : vous dessinez la zone de chaque territoire sur la carte. Les bâtiments prospectés qui s’y trouvent et qui conviennent au type font automatiquement partie du territoire, y compris ceux que vous prospecterez plus tard. Il faut un fond de carte sur l’instance.
-
-Vous pouvez changer d’avis à tout moment, et rien n’est supprimé. Quand vous passez aux zones, chaque territoire garde sa liste d’entrées jusqu’à ce que vous dessiniez sa zone. Quand vous revenez aux entrées, chaque territoire garde celles qu’il avait, et sa zone est mise de côté. Si vous choisissez de nouveau les zones plus tard, les territoires qui en ont déjà une reprennent les entrées qui s’y trouvent, à la place de leur liste.
-
-Choisissez ensuite les rôles qui peuvent recevoir chaque type. Sans rôle choisi, tout proclamateur peut le recevoir. Sur la ligne **Téléphone**, l’interrupteur active le type téléphone, désactivé par défaut.
 
 ## Affichage
 

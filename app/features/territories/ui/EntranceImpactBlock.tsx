@@ -1,4 +1,4 @@
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindGround } from '~/features/territories/model/territory-kind.type'
 import type { BboxEntrance } from '~/features/territories/server/buildings.server'
 import type { TerritoryContent } from '~/features/territories/server/territory-content.queries'
 import {
@@ -15,15 +15,16 @@ function errorLine(reason: ForeignContentErrorReason): string {
 type ImpactSummary = { current: string; afterRemoval: string }
 
 function summariseImpact(content: TerritoryContent, entrance: BboxEntrance): ImpactSummary {
-  if (content.kind === TerritoryKindKey.Phone) {
+  const ground = kindGround(content.kind)
+  if (ground === 'phones') {
     const after = Math.max(0, content.phones - entrance.phones)
     return {
       current: m.territories_map_popup_impact_phones({ count: content.phones }),
       afterRemoval: m.territories_map_popup_impact_after_removal_phones({ count: after }),
     }
   }
-  if (content.kind === TerritoryKindKey.Classical || content.kind === TerritoryKindKey.Univ) {
-    // Mirror computeTerritoryQuantity — Classical/Univ aggregate as `homes || phones` per entrance.
+  if (ground === 'homes') {
+    // As `contentOf` counts them: `homes || phones` per entrance.
     const contribution = entrance.homes || entrance.phones
     const after = Math.max(0, content.quantity - contribution)
     return {
@@ -39,8 +40,8 @@ function summariseImpact(content: TerritoryContent, entrance: BboxEntrance): Imp
 }
 
 function secondaryAggregates(content: TerritoryContent): string[] {
-  const isPhonePrimary = content.kind === TerritoryKindKey.Phone
-  const isHomesPrimary = content.kind === TerritoryKindKey.Classical || content.kind === TerritoryKindKey.Univ
+  const isPhonePrimary = kindGround(content.kind) === 'phones'
+  const isHomesPrimary = kindGround(content.kind) === 'homes'
   const isEntrancePrimary = !isPhonePrimary && !isHomesPrimary
 
   const parts: string[] = []

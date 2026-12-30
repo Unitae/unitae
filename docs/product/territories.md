@@ -4,19 +4,38 @@ The territory module manages the congregation's geographic areas, assigns them t
 
 ## Territory Types
 
-Unitae supports several territory types to match different kinds of field ministry:
+Every congregation has three built-in types:
 
-- **Door to door** — Standard residential territories
-- **Universities** — University or educational institution territories
-- **Businesses** — Commercial area territories
-- **Phones** — Phone witnessing territories (can be toggled on/off in settings)
-- **Hotels** — Hotel territories
+- **Door to door** — Residential territories, made from the homes found by the building survey.
+- **Phones** — Phone witnessing, made from the same homes when they have phone numbers. The only type that can be turned on and off (see [Phones](#phones)).
+- **Businesses** — Shops and offices, made from the businesses found by the building survey.
+
+A congregation creates the others for its own ground: hotels, senior residences, markets, a port. See [Custom types](#custom-types).
 
 Each territory has a number, a type, and optional notes.
 
+### Custom types
+
+Types are managed in **Settings › Territory types**. A type has:
+
+- **A name**, which no other type of the congregation uses. A built-in type keeps its own.
+- **A letter**, or two, which starts the number suggested for its territories: `H001`, `H002`. Two types never share one. It can no longer change once a territory of the type exists. Built-in types keep `D`, `P` and `C`.
+- **How its territories are made**: [by entrance or by zone](#by-entrance-or-by-zone).
+- **An entrance of its own in the building survey.** The person surveying says whether the building has one: yes or no, at most one per building. A type made by entrance always has it, since its territories are made from it. For a type made by zone it is optional and off at first: a market has no address to survey. It can't be turned off while buildings have one.
+- **An assignment duration**, after which an assignment is overdue.
+- **The roles that may receive it.** With no role chosen, any publisher may.
+
+Creating a type changes nothing on buildings already surveyed: the new entrance is there to fill in at the next survey.
+
+**Removing a type** removes everything that belongs to it: its territories, all their assignments, and its entrances in the building survey. The S-13 no longer counts those assignments, past years included. A territory still out is removed too, and leaves its holder's _My territories_. The buildings stay. Before anything is removed, the dialog gives the numbers of territories, of those still out and of surveyed entrances. It cannot be undone. The removal is refused while a campaign that has not ended covers only territories of this type, since a campaign left without territories would cover them all; an ended one that nothing else refers to goes with the type. Built-in types cannot be removed.
+
+### Phones
+
+With the type turned on, a congregation makes separate territories for phone witnessing. With it off, which is how a congregation starts, they are set aside, and door-to-door territories can be assigned with the _Phones_ [assignment type](#assignment-types) instead. No other type can. Its assignment duration applies in both cases.
+
 ### By entrance or by zone
 
-In **Settings › Territories**, each type is made one of two ways:
+In **Settings › Territory types**, each type is made one of two ways:
 
 - **By entrance** (the default) — A territory is a list of entrances, picked one by one.
 - **By zone** — A territory is a zone drawn on the map. Every entrance inside it that is active, surveyed and fit for the type belongs to it automatically, including those surveyed later; entrances are never added or removed by hand. This needs a base map (see [Maps](../self-hosting/maps.md)).
@@ -25,7 +44,7 @@ Everything else works the same for both: assignments, campaigns, statistics and 
 
 - One zone per territory, in one piece. Two zones of the same type cannot overlap; zones of different types can. An entrance on the edge two zones share goes to the older territory.
 - An entrance without coordinates is in no zone.
-- Changing how a type is made deletes nothing. Switched to zones, each territory keeps its entrances until its zone is drawn. Switched back, each territory keeps the entrances it had and its zone is set aside; choosing zones again gives the territories that have one the entrances inside it.
+- Changing how a type is made deletes nothing. Switched to zones, each territory keeps its entrances until its zone is drawn. Switched back, each territory keeps the entrances it had and its zone is set aside; choosing zones again gives the territories that have one the entrances inside it. A custom type whose entrance was never surveyed has no addresses to go back to: the page says so, and asks for the name of the entrance to survey.
 - A type made by zone is drawn one territory at a time: _Create in bulk_ does not offer it.
 
 These zones are the territories themselves. The coloured zones of the [Congregation map](#congregation-map) are landmarks printed on the cards, and hold no entrance.
@@ -39,7 +58,7 @@ Every authenticated member can view their own assigned territories at `/me/terri
 The personal list shows all territories currently attributed to the member as a card grid:
 
 - **Territory number** and **type badge** (color-coded)
-- **Quantity label** — e.g., _42 households_, _12 phones_, _8 businesses_
+- **Quantity label** — e.g., _42 households_, _12 phones_, _8 businesses_, _3 entrances_ for a custom type
 - **Status badge** — On time / due soon (the week before the due date, when its reminder comes) / overdue (from the due date on), as on the home page
 - **Assignment indicators** — A pill with a phone icon appears for _Phones_ assignments, and an assignment that belongs to a campaign shows the **campaign's name** with a megaphone icon (see [Publishing campaigns](#publishing-campaigns)); the two are independent, so a phone assignment inside a campaign shows both. _Door to door_ — the default — shows no extra indicator. This mirrors the watermark on the printed territory card.
 - **Due date** — Displayed as relative time
@@ -52,9 +71,10 @@ A week before a territory's due date, at 9:00 AM, its holder gets a reminder (no
 Clicking a territory opens a detail page with two tabs:
 
 - **Territory** — Address cards adapted to the territory type:
-  - _Door to door / Universities_: address, access sequence (intercom → keypad → doorbell), household count, open-morning and mailbox flags, notes
+  - _Door to door_: address, access sequence (intercom → keypad → doorbell), household count, open-morning and mailbox flags, notes
   - _Phones_: address, phone count, notes
   - _Businesses_: address, shop type label, notes
+  - Custom types: address, notes
   - PDF download button for offline use
 - **Map** — The territory's entrances as numbered pins (the numbers of the list) on the base map the instance serves (when it has one and the congregation turned the map on). Pointing at an entrance raises its pins; picking one opens its card on the map. Nothing asks for consent: no third-party service is called. Without a base map the list takes the whole width. See [Maps](../self-hosting/maps.md).
 
@@ -107,9 +127,9 @@ The admin territory detail page is the read-only counterpart to the editor. It i
 
 Cards, top to bottom:
 
-- **Information** — Territory number, type, and the right kind of quantity for that type (households / phones / businesses / hotels / campuses).
+- **Information** — Territory number, type, and the right kind of quantity for that type (households / phones / businesses, or entrances for a custom type).
 - **Notes** — Only shown when the territory has notes; gets its own card so longer notes stay readable.
-- **Entrances** — One row per address. Each row shows the address and a kind-appropriate label (shop type for _Businesses_ territories, household count elsewhere) and links to the building detail in a new tab.
+- **Entrances** — One row per address. Each row shows the address and a kind-appropriate label (shop type for _Businesses_, household count for _Door to door_ and _Phones_, the name of its entrance for a custom type) and links to the building detail in a new tab.
 - **Current assignment** — Either an empty state with an _Assign a territory_ button, or the current assignment shown with the publisher's initials, name and dates, and a progress bar tracking how much of the loan period has elapsed (the bar turns red when overdue). Edit and cancel buttons appear for managers.
 - **History** — Table of past assignments with publisher name, start/end dates, duration, and type — or a friendly empty state when there is no history yet.
 
@@ -180,7 +200,7 @@ An **assignment** is when a territory is given to a publisher for a period of ti
 The _Assignment type_ field is the **method** of working the territory:
 
 - **Door to door** — Standard territory assignment
-- **Phones** — Phone witnessing assignment
+- **Phones** — Phone witnessing assignment. Offered for door-to-door territories, while the [_Phones_ type](#phones) is off
 
 Campaign membership is a separate, orthogonal layer: an assignment belongs to a campaign when it is created while that campaign is active (see [Publishing campaigns](#publishing-campaigns)). A campaign assignment shows the campaign's name with a megaphone icon; since method and campaign are independent, a phone assignment inside a campaign shows both indicators.
 
@@ -254,7 +274,7 @@ Each building record includes:
 - **Coordinates** — Latitude and longitude (for map display)
 - **Access type** — How you get into the building (intercom, keypad, exterior doorbell)
 - **Door-to-door section** — Number of households, number of phones, number of self-employed professionals
-- **Other information** — Whether the address contains businesses, university residences, hotels, laundromats, or is accessible for persons with reduced mobility
+- **Other information** — Whether the address contains businesses, or the entrance of one of the congregation's [custom types](#custom-types), and whether it is accessible for persons with reduced mobility
 - **Prospecting date** — When the building was last surveyed
 - **Notes** — Additional information about the building
 
@@ -286,9 +306,8 @@ The split tool helps administrators create new territories from surveyed buildin
 | ---------------- | ---------------------------------------------------------- |
 | **Door to door** | Intercom, doorbell, or early-opening access code entrances |
 | **Businesses**   | Commercial building entrances                              |
-| **Universities** | Campus or university entrances                             |
 | **Phones**       | Buildings with phone numbers or late-opening access codes  |
-| **Hotels**       | Hotel entrances                                            |
+| **Custom types** | The entrance of that type                                  |
 
 Types [made by zone](#by-entrance-or-by-zone) are not offered.
 
@@ -385,7 +404,7 @@ Territories are governed by these permissions (the labels are the ones the app s
 | `CanManageTerritoryAttributions`           | Can assign, return and edit territory assignments                 |
 | `CanManageTerritoryCampaigns`              | Can run territory campaigns                                       |
 | `CanPlanTerritorySplits`                   | Can use the territory split tool                                  |
-| `CanConfigureTerritorySettings`            | Can configure territory kinds and card overlays                   |
+| `CanConfigureTerritorySettings`            | Can configure territory types and card overlays                   |
 | `CanViewProspection`                       | Can view buildings and building survey lists                      |
 | `CanRecordProspection`                     | Can record visits and edit building details                       |
 | `CanManageBuildings`                       | Can add, archive, delete and sync buildings                       |

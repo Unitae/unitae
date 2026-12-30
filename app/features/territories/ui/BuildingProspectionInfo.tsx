@@ -1,15 +1,18 @@
 import { Callout, Panel } from '@unitae/ui'
 import type { Building, BuildingEntrance } from '~/database/generated/client'
-import {
-  EntranceKind,
-  entranceKindLabels as getEntranceKindLabels,
-} from '~/features/territories/model/entrance-kind.type'
+import { EntranceKind, type SurveyedKind, surveyedEntranceName } from '~/features/territories/model/entrance-kind.type'
 import { shopKindLabels as getShopKindLabels, type ShopKind } from '~/features/territories/model/shop-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
 
-type BuildingWithEntrances = Building & { entrances: BuildingEntrance[] }
+type Entrance = BuildingEntrance & { territoryKind: SurveyedKind | null }
+type BuildingWithEntrances = Building & { entrances: Entrance[] }
+
+function entranceName(entrance: Entrance): string {
+  if (entrance.territoryKind != null) return surveyedEntranceName(entrance.territoryKind)
+  return entrance.kind === EntranceKind.Commerce ? m.entrance_kind_commerce() : m.entrance_kind_residential()
+}
 
 function getAccessLabels(): Record<number, string> {
   return {
@@ -22,9 +25,7 @@ function getAccessLabels(): Record<number, string> {
 export default function BuildingProspectionInfo({ building }: { building: BuildingWithEntrances }) {
   const residentialEntrance = building.entrances.find(e => e.kind === EntranceKind.Residential)
   const commerceEntrances = building.entrances.filter(e => e.kind === EntranceKind.Commerce)
-  const otherEntrances = building.entrances.filter(
-    e => e.kind !== EntranceKind.Residential && e.kind !== EntranceKind.Commerce,
-  )
+  const ownEntrances = building.entrances.filter(e => e.territoryKind != null)
   const allNotes = building.entrances.filter(e => e.notes.length > 0)
   const hasProspectionData = building.prospectionDate != null || building.entrances.length > 0
 
@@ -45,8 +46,10 @@ export default function BuildingProspectionInfo({ building }: { building: Buildi
 
         {commerceEntrances.length > 0 && <CommerceSummary entrances={commerceEntrances} />}
 
-        {otherEntrances.map(entrance => (
-          <OtherEntranceSummary key={entrance.id} entrance={entrance} />
+        {ownEntrances.map(entrance => (
+          <p key={entrance.id} className="m-0">
+            {m.prospection_info_other_entrance({ type: entranceName(entrance) })}
+          </p>
         ))}
 
         {allNotes.length > 0 && (
@@ -54,8 +57,7 @@ export default function BuildingProspectionInfo({ building }: { building: Buildi
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-foreground">
               {allNotes.map(entrance => (
                 <li key={entrance.id}>
-                  <span className="font-medium">{getEntranceKindLabels()[entrance.kind] ?? entrance.kind} :</span>{' '}
-                  {entrance.notes}
+                  <span className="font-medium">{entranceName(entrance)} :</span> {entrance.notes}
                 </li>
               ))}
             </ul>
@@ -139,22 +141,4 @@ function CommerceSummary({ entrances }: { entrances: BuildingEntrance[] }) {
   )
 
   return <p>{m.prospection_info_commerce_multiple({ count: entrances.length, labels: labels.join(', ') })}</p>
-}
-
-function OtherEntranceSummary({ entrance }: { entrance: BuildingEntrance }) {
-  const kindLabel = getEntranceKindLabels()[entrance.kind]?.toLowerCase() ?? entrance.kind
-
-  if (entrance.kind === EntranceKind.Hotel) {
-    return <p>{m.prospection_info_hotel()}</p>
-  }
-
-  if (entrance.kind === EntranceKind.Campus) {
-    return <p>{m.prospection_info_campus()}</p>
-  }
-
-  if (entrance.kind === EntranceKind.Laundromat) {
-    return <p>{m.prospection_info_laundromat()}</p>
-  }
-
-  return <p>{m.prospection_info_other_entrance({ type: kindLabel })}</p>
 }

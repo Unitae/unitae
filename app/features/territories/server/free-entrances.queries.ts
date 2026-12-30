@@ -1,9 +1,9 @@
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { entranceKindForTerritoryType } from './buildings.server'
 import {
   availableForCreateWhere,
+  entrancesOfKind,
   type FreeEntranceFilters,
   freeEntranceFilterWhere,
   type MapVisibilityContext,
@@ -20,13 +20,13 @@ const WITHOUT_POSITION_LIMIT = 100
 export async function listFreeEntrancesWithoutPosition(
   db: TransactionClient,
   congregationId: number,
-  kind: TerritoryKindKey,
+  kind: KindKey,
   ctx: MapVisibilityContext,
   filters: FreeEntranceFilters = {},
 ): Promise<{ entrances: EditorEntrance[]; total: number }> {
   const where = {
     congregationId,
-    kind: entranceKindForTerritoryType[kind],
+    ...entrancesOfKind(kind),
     AND: [
       availableForCreateWhere(kind, ctx),
       freeEntranceFilterWhere(filters),

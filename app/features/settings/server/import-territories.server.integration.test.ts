@@ -5,7 +5,8 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { EAST, WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { EntityIdMap } from './data-transfer.type'
 import { territorySteps } from './export-congregation-territories.server'
-import { importTerritories, listZonesLost, readArchivedModes } from './import-territories.server'
+import { importTerritories, listZonesLost } from './import-territories.server'
+import { importTerritoryKinds } from './import-territory-kinds.server'
 import { writeNdjsonFile } from './ndjson-archive'
 
 let own: Awaited<ReturnType<typeof zoneFixture>>
@@ -16,10 +17,18 @@ beforeAll(async () => {
 beforeEach(() => own.clear())
 afterAll(() => own?.remove())
 
+/** The types then the territories, as the import job runs them. */
+const restore = (zip: JsZip) =>
+  withScope(own.congregationId, async tx => {
+    const idMap = new EntityIdMap()
+    const kinds = await importTerritoryKinds(zip, tx, idMap, own)
+    await importTerritories(zip, tx, idMap, own.congregationId, kinds)
+  })
+
 function importOne(number: string, type: TerritoryKindKey) {
   const zip = new JsZip()
   writeNdjsonFile(zip, 'territories', [{ id: 1, number, type, notes: 'from the archive' }])
-  return withScope(own.congregationId, tx => importTerritories(zip, tx, new EntityIdMap(), own.congregationId))
+  return restore(zip)
 }
 
 describe('importTerritories over a territory that has a zone', () => {
@@ -63,14 +72,20 @@ describe('an archive with zones', () => {
     const zip = await exported()
     await own.clear()
 
-    await withScope(own.congregationId, tx => importTerritories(zip, tx, new EntityIdMap(), own.congregationId))
+    await restore(zip)
 
     const restored = await withScope(own.congregationId, tx => tx.territory.findMany({ orderBy: { id: 'asc' } }))
     expect(restored.map(({ number, zone }) => [number, zone])).toEqual([
       [west.number, [...WEST, WEST[0]]],
       [listed.number, null],
     ])
-    expect(await readArchivedModes(zip)).toMatchObject({ Classical: 'Zone', Phone: 'Entrance' })
+    const kinds = await withScope(own.congregationId, tx =>
+      tx.territoryKind.findMany({ where: { key: { in: ['Classical', 'Phone'] } }, orderBy: { key: 'asc' } }),
+    )
+    expect(kinds.map(({ key, mode }) => [key, mode])).toEqual([
+      ['Classical', 'Zone'],
+      ['Phone', 'Entrance'],
+    ])
   })
 
   it('names the territories whose zone will be left out, before anything is imported', async () => {
@@ -86,15 +101,5 @@ describe('an archive with zones', () => {
     expect(await lost()).toEqual({ leftOut: [], erased: [] })
     await own.save(territory.id, WEST)
     expect(await lost()).toEqual({ leftOut: [territory.number], erased: [] })
-  })
-
-  it('says nothing of the modes when it was made before they existed, nor of a type or mode it can’t know', async () => {
-    const zip = new JsZip()
-    writeNdjsonFile(zip, 'territory-kinds', [
-      { id: 1, key: 'Classical' },
-      { id: 2, key: 'Markets', mode: 'Zone' },
-      { id: 3, key: 'Phone', mode: 'Other' },
-    ])
-    expect(await readArchivedModes(zip)).toEqual({})
   })
 })

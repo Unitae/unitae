@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -35,8 +36,12 @@ beforeAll(async () => {
   })
   congId = cong.id
   await withScope(congId, async tx => {
-    territoryId = (await tx.territory.create({ data: { number: '14', congregationId: congId } })).id
-    otherTerritoryId = (await tx.territory.create({ data: { number: '15', congregationId: congId } })).id
+    territoryId = (
+      await tx.territory.create({ data: { kindId: await kindIdOf(tx, congId), number: '14', congregationId: congId } })
+    ).id
+    otherTerritoryId = (
+      await tx.territory.create({ data: { kindId: await kindIdOf(tx, congId), number: '15', congregationId: congId } })
+    ).id
   })
 })
 

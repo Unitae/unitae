@@ -12,9 +12,9 @@ A `.unitae` archive is a ZIP with three top-level entries:
 | `data/<entity>.ndjson` | One file per entity type, in newline-delimited JSON. Each line is one row. Every file is written, empty when there are no rows (`audit-logs` only with `includeAuditLogs`): a restore tells a newer archive by a file being there |
 | `files/`               | Uploaded user files (board PDFs, territory cards). Only present when the export was created with `includeFiles: true`                                                                                                             |
 
-The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.51`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
+The archive version is a constant at the top of `app/features/settings/server/data-transfer.type.ts` (`ARCHIVE_VERSION`, currently `2.52`). The list of versions an import accepts is `SUPPORTED_ARCHIVE_VERSIONS` in the same file; a version outside it is reported as a warning and skipped. Bump the constant when the on-disk shape changes, and add the previous value to the list when its archives still import.
 
-### Events in the current archive (2.51)
+### Events in the current archive (2.52)
 
 | File | Carries |
 | --- | --- |
@@ -35,7 +35,7 @@ The archive version is a constant at the top of `app/features/settings/server/da
 
 Items are keyed by the item's own id, and a restore maps each id through the archive's id map.
 
-### Campaigns in the current archive (2.51)
+### Campaigns in the current archive (2.52)
 
 | File | Carries |
 | --- | --- |
@@ -55,6 +55,7 @@ archive without it restores the rule given here. Versions 2.28, 2.29 and 2.31 we
 
 | Version | Added | An archive of an older version restores as |
 | --- | --- | --- |
+| 2.52 | `letter`, `durationDays`, `isSurveyed` and `entranceName` on each type in `territory-kinds.ndjson`; `type` on a territory and `kind` on an entrance name any type by its `key` | Up to 2.51, as the migration converted a congregation: hotels, universities and laundromats become types of its own where the archive uses them, with letters H, U and L, and are left out where it does not; the durations come from the archived settings |
 | 2.51 | `zone` on each territory in `territories.ndjson`, and `mode` (`Entrance` or `Zone`) on each type in `territory-kinds.ndjson` | Up to 2.50, both as they are here: a territory keeps its zone, a type the way it is made |
 | 2.50 | `publisherSince` on each person in `members.ndjson`: when a student became a publisher | Up to 2.49, null: a former student's reports are expected from the restore, like everyone else's |
 | 2.49 | `speakerLabel` and `readerLabel`, a part's own names for its two roles, on each part in `programme-template-parts.ndjson` and `programme-part-assignments.ndjson` | Up to 2.48, null: a part of no kind shows the default names, any other its kind's, as always |
@@ -131,7 +132,8 @@ The validator scans for natural-key collisions before any write. Decisions per e
 | --------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | User accounts   | matching `email`                              | Update in place (link to imported member when present)                                                                                        | Skip with warning      |
 | Members         | (none — fresh ids per import)                 | Always insert                                                                                                                                 | n/a                    |
-| Territories     | matching `number`                             | Update in place; one whose type changes loses its zone. Then the zones take the entrances of kinds made by zone                                                                                                                               | n/a (RLS-scoped)       |
+| Territories     | matching `number`                             | Update in place; one whose type changes loses its zone and its entrances, and the validator names it. Then the zones take the entrances of types made by zone                                                                                                                               | n/a (RLS-scoped)       |
+| Territory types | matching `key`, else a custom one of the same name, at the import: the validator does not list them | Matched in the language of the person importing, in the check and in the job. Everything set on it comes from the archive, except its letter, and its name when another type here has it; roles are added to those here; it stays surveyed if it was. One that arrives takes the archive's letter, or two letters when another type has it. Types are restored before the territories and entrances | n/a (RLS-scoped) |
 | Campaigns | matching name and dates, at the import: the validator does not list them | Kept as it is; the archive's loans join it | n/a (RLS-scoped) |
 | Event templates | matching compound key `(key, congregationId)` | Update in place (name, description, colour and how it counts in attendance only when the archive carries them; its repetitions come with the repetitions, 2.34) | n/a                    |
 

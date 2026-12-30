@@ -5,6 +5,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { IMPORT_PROGRESS_CAP } from '~/shared/constants/limits'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 import { at, EAST, WEST } from '~/tests/helpers/zone-fixture'
 import { ARCHIVE_VERSION } from './data-transfer.type'
 
@@ -33,9 +34,9 @@ vi.mock('~/features/territories/index.server', async importOriginal => {
   const original = await importOriginal<typeof import('~/features/territories/index.server')>()
   return {
     ...original,
-    lockKindModes: (...args: Parameters<typeof original.lockKindModes>) => {
+    lockKinds: (...args: Parameters<typeof original.lockKinds>) => {
       steps.push('lock')
-      return original.lockKindModes(...args)
+      return original.lockKinds(...args)
     },
   }
 })
@@ -103,7 +104,9 @@ async function inWorld(run: (world: World) => Promise<void>): Promise<void> {
         const ana = await tx.member.create({ data: { firstname: 'Ana', lastname: 'Dias', congregationId } })
         const territories = new Map<string, number>()
         for (const number of ['1', '2', '3']) {
-          const { id } = await tx.territory.create({ data: { number, type: 'Classical', congregationId } })
+          const { id } = await tx.territory.create({
+            data: { number, kindId: await kindIdOf(tx, congregationId), congregationId },
+          })
           territories.set(number, id)
         }
         const territory = (number: string) => territories.get(number) as number
@@ -538,7 +541,12 @@ describe('buildings brought into a congregation with zones', () => {
     await inWorld(async ({ tx, targetId, files, restore }) => {
       await tx.territoryKind.create({ data: { key: 'Classical', mode: 'Zone', congregationId: targetId } })
       const drawn = await tx.territory.create({
-        data: { number: 'Z1', type: 'Classical', zone: [...WEST, WEST[0]], congregationId: targetId },
+        data: {
+          number: 'Z1',
+          kindId: await kindIdOf(tx, targetId),
+          zone: [...WEST, WEST[0]],
+          congregationId: targetId,
+        },
       })
       const [inside, outside] = [at(50, 50), at(500, 500)]
       const building = { street: 'Rue des Lilas', zip: '69001', active: true, inTerritory: true, inOpenData: false }
@@ -548,6 +556,8 @@ describe('buildings brought into a congregation with zones', () => {
 
       await restore({
         ...files,
+        // Says nothing of how types are made: the congregation's own way holds.
+        'territory-kinds': [],
         territories: [...files.territories, { id: 900, number: 'Z1', type: 'Classical', notes: '' }],
         buildings: [
           { id: 1, number: '1', latitude: inside.lat, longitude: inside.lng, ...building, ...survey },
@@ -609,6 +619,7 @@ describe('buildings brought into a congregation with zones', () => {
       const kinds = await tx.territoryKind.findMany({ where: { congregationId: targetId }, orderBy: { key: 'asc' } })
       expect(kinds.map(({ key, mode }) => [key, mode])).toEqual([
         ['Classical', 'Zone'],
+        ['Commerces', 'Entrance'],
         ['Phone', 'Zone'],
       ])
       const drawn = await tx.territory.findFirstOrThrow({
@@ -625,7 +636,7 @@ describe('buildings brought into a congregation with zones', () => {
       const ring = (zone: typeof WEST) => [...zone, zone[0]]
       await tx.territoryKind.create({ data: { key: 'Classical', congregationId: targetId } })
       const own = await tx.territory.create({
-        data: { number: '1', type: 'Classical', zone: ring(WEST), congregationId: targetId },
+        data: { number: '1', kindId: await kindIdOf(tx, targetId), zone: ring(WEST), congregationId: targetId },
       })
       const entranceAt = async (metres: number) => {
         const { lat: latitude, lng: longitude } = at(metres, 50)
@@ -665,10 +676,12 @@ describe('buildings brought into a congregation with zones', () => {
   it('are checked before the import, which names the zones that will be left out or erased', async () => {
     await inWorld(async ({ tx, targetId, files }) => {
       const zone = [...WEST, WEST[0]]
-      await tx.territory.create({ data: { number: 'Z1', type: 'Classical', zone, congregationId: targetId } })
+      await tx.territory.create({
+        data: { number: 'Z1', kindId: await kindIdOf(tx, targetId), zone, congregationId: targetId },
+      })
       // Territory 3 has a zone here, and the archive makes it another type.
       await tx.territory.create({
-        data: { number: '3', type: 'Classical', zone: [...EAST, EAST[0]], congregationId: targetId },
+        data: { number: '3', kindId: await kindIdOf(tx, targetId), zone: [...EAST, EAST[0]], congregationId: targetId },
       })
       const zip = new JsZip()
       zip.file('manifest.json', JSON.stringify({ version: ARCHIVE_VERSION, entityCounts: {} }))

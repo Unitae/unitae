@@ -9,8 +9,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { getTerritoryPmrStatus, PMR_STATUSES } from '~/features/territories/model/pmr-status'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { createTestCongregation } from '~/tests/factories'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 vi.mock('~/shared/domain/audit.server', () => ({
   audit: vi.fn(),
@@ -41,7 +42,7 @@ type Entrance = { kind: EntranceKind; isPMR: boolean | null }
 const residential = (isPMR: boolean | null): Entrance => ({ kind: EntranceKind.Residential, isPMR })
 
 // One territory per branch of getTerritoryPmrStatus, plus the edge cases.
-const FIXTURES: { name: string; type: TerritoryKindKey; entrances: Entrance[] }[] = [
+const FIXTURES: { name: string; type: KindKey; entrances: Entrance[] }[] = [
   { name: 'all-pmr', type: TerritoryKindKey.Classical, entrances: [residential(true), residential(true)] },
   { name: 'pmr-and-not', type: TerritoryKindKey.Classical, entrances: [residential(true), residential(false)] },
   { name: 'pmr-and-unknown', type: TerritoryKindKey.Classical, entrances: [residential(true), residential(null)] },
@@ -66,7 +67,11 @@ beforeAll(async () => {
   await withScope(congregationId, async tx => {
     for (const [index, fixture] of FIXTURES.entries()) {
       const territory = await tx.territory.create({
-        data: { number: `P${String(index).padStart(2, '0')}`, type: fixture.type, congregationId },
+        data: {
+          number: `P${String(index).padStart(2, '0')}`,
+          kindId: await kindIdOf(tx, congregationId, fixture.type),
+          congregationId,
+        },
       })
       nameById.set(territory.id, fixture.name)
       for (const entrance of fixture.entrances) {
@@ -82,6 +87,7 @@ afterAll(async () => {
   await withScope(congregationId, async tx => {
     await tx.buildingEntrance.deleteMany({})
     await tx.territory.deleteMany({})
+    await tx.territoryKind.deleteMany({})
   })
   await testDb.congregation.delete({ where: { id: congregationId } })
   await testDb.$disconnect()

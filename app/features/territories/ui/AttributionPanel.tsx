@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { type ReactNode, type Ref, useEffect, useState } from 'react'
 import { Link, useFetcher } from 'react-router'
 
+import { kindNameOfOne } from '~/features/territories/model/territory-kind.type'
 import type { AssignPanelData, AttributionPanelData } from '~/features/territories/server/attribution-panel.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -20,7 +21,7 @@ import {
 } from './AttributionDialogs'
 import { AttributionAssignForm, AttributionEditForm } from './AttributionPanelForm'
 import { holderName } from './attribution-labels'
-import { territoryContentLine, territoryKindLabel } from './my-territory-labels'
+import { territoryContentLine } from './my-territory-labels'
 
 const FORM_ID = 'attribution-form'
 
@@ -181,7 +182,7 @@ function PanelDescription({ data }: { data: Loaded }) {
   const { territory } = data
   return (
     <span className="tabular-nums">
-      {territoryKindLabel(territory.type)} · {territoryContentLine(territory.type, territory.quantity)} ·{' '}
+      {kindNameOfOne(territory.kind)} · {territoryContentLine(territory.kind.key, territory.quantity)} ·{' '}
       <Link
         to={`/territories/territory/${territory.id}/view`}
         className="text-brand-text underline-offset-4 hover:underline"

@@ -10,6 +10,7 @@ function makeEntrance(overrides: { homes?: number; phones?: number } = {}): Aggr
     createdAt: new Date(),
     updatedAt: new Date(),
     kind: EntranceKind.Residential,
+    territoryKindId: null,
     shopKind: '',
     notes: '',
     access: null,
@@ -56,9 +57,9 @@ describe('computeTerritoryQuantity', () => {
     expect(computeTerritoryQuantity(TerritoryKindKey.Classical, entrances)).toBe(30)
   })
 
-  it('retourne la somme des foyers pour un territoire universitaire', () => {
+  it('counts the entrances of a type of the congregation, whatever homes they have', () => {
     const entrances = [makeEntrance({ homes: 5 }), makeEntrance({ homes: 15 })]
-    expect(computeTerritoryQuantity(TerritoryKindKey.Univ, entrances)).toBe(20)
+    expect(computeTerritoryQuantity('9b7c5e10-campus', entrances)).toBe(2)
   })
 
   it('utilise les téléphones en fallback quand les foyers sont absents pour un territoire classique', () => {
@@ -77,9 +78,9 @@ describe('computeTerritoryQuantity', () => {
     expect(computeTerritoryQuantity(TerritoryKindKey.Commerces, entrances)).toBe(3)
   })
 
-  it("retourne le nombre d'allées pour un territoire hôtels", () => {
+  it('counts the entrances of a territory of a congregation’s own type', () => {
     const entrances = [makeEntrance(), makeEntrance()]
-    expect(computeTerritoryQuantity(TerritoryKindKey.Hotel, entrances)).toBe(2)
+    expect(computeTerritoryQuantity('6f1d2a34-hostel', entrances)).toBe(2)
   })
 
   it("retourne 0 quand il n'y a pas d'allées", () => {

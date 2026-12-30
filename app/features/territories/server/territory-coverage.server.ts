@@ -1,5 +1,5 @@
 import type { AttributionCategory } from '~/features/territories/model/attribution-category'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { buildAttributionCategoryWhere } from './attribution-category-where.server'
 import { buildAttributionDateOverlapWhere } from './attribution-date-overlap.server'
@@ -7,13 +7,13 @@ import { buildAttributionDateOverlapWhere } from './attribution-date-overlap.ser
 export async function computeTerritoryCoverage(
   db: TransactionClient,
   congregationId: number,
-  territoryKind: TerritoryKindKey[],
+  territoryKind: KindKey[],
   attributionKind: AttributionCategory[],
   startDate: Date,
   endDate: Date,
   groupId?: number,
 ) {
-  const kindWhere = territoryKind.length > 0 ? { type: { in: territoryKind } } : {}
+  const kindWhere = territoryKind.length > 0 ? { kind: { key: { in: territoryKind } } } : {}
   const groupWhere = groupId != null ? { publisher: { publisherGroupId: groupId } } : {}
 
   const total = await db.territory.count({
@@ -25,7 +25,7 @@ export async function computeTerritoryCoverage(
   const count = await db.attribution.count({
     where: {
       congregationId,
-      ...(territoryKind.length > 0 ? { territory: { type: { in: territoryKind } } } : {}),
+      ...(territoryKind.length > 0 ? { territory: { kind: { key: { in: territoryKind } } } } : {}),
       ...buildAttributionCategoryWhere(attributionKind),
       ...buildAttributionDateOverlapWhere(startDate, endDate),
       ...groupWhere,

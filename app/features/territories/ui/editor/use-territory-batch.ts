@@ -8,7 +8,7 @@ import {
   draftRows,
   draftSubmission,
 } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { EditorMapFocus } from './EditorMap'
 import { type MapEntrance, ownMapEntrance } from './editor-map-entrance'
@@ -26,7 +26,7 @@ export function useTerritoryBatch({
   suggestedNumber,
   filterKey,
 }: {
-  kind: TerritoryKindKey
+  kind: KindKey
   suggestedNumber: string
   /** The filters as one string: another one fetches the zones again. */
   filterKey: string

@@ -177,17 +177,25 @@ export const HELP_SHOTS: HelpShot[] = [
     ],
   },
   {
-    // phone-territories: « sur la ligne Téléphone, activez l’interrupteur ».
+    // phone-territories: « Cliquez sur Téléphones, puis activez Utiliser des territoires différents… ».
     id: 'settings-phone-switch',
     account: MARC,
-    path: '/settings/territories',
+    path: '/settings/territory-types',
+    prepare: async (page, locale) => {
+      await page
+        .getByRole('button', { name: m.territories_type_phone({}, { locale }) })
+        .first()
+        .click()
+      await settledPanel(page)
+    },
+    // The whole row is the switch's label: its title and what it does, then the switch.
     frame: (page, locale) => [
-      closest(
-        page.getByRole('switch', { name: m.settings_territories_phone_active_label({}, { locale }) }),
-        'contains(@class, "border-t")',
-      ),
+      sidePanel(page)
+        .locator('label')
+        .filter({ hasText: m.settings_territory_types_phone_label({}, { locale }) }),
     ],
-    margin: -1,
+    margin: 8,
+    viewport: { width: 1600, height: 900 },
   },
   {
     // password: « Sur la ligne Mot de passe, cliquez sur Changer le mot de passe… ».

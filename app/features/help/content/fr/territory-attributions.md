@@ -17,13 +17,13 @@ Une attribution confie un territoire à un proclamateur jusqu’à son échéanc
 1. Dans la barre latérale, ouvrez **Attributions**, puis cliquez sur **Attribuer un territoire**.
 2. La liste montre les territoires **Disponibles**, les moins récemment attribués d’abord. **Tous** ajoute ceux au repos, qu’on peut attribuer aussi. Tapez `@` suivi d’une adresse pour les trier par proximité : il faut pour cela la clé Google Maps de l’instance, sans laquelle la recherche reste textuelle.
 3. Sur la ligne du territoire, cliquez sur **Attribuer**.
-4. Choisissez le **Proclamateur** et le jour où le territoire est **Sorti le**. L’échéance suit le délai réglé pour l’assemblée.
+4. Choisissez le **Proclamateur** et le jour où le territoire est **Sorti le**. L’échéance suit la durée réglée pour ce type de territoire.
 
    ![Le panneau Attribuer : le proclamateur, le jour de sortie et l’échéance](capture:territory-assign-panel)
 
 5. Cliquez sur **Attribuer**, suivi du numéro.
 
-Si les types de territoires sont réservés à certains rôles, seuls les proclamateurs qui en ont un peuvent recevoir ce type. Pendant une campagne, chaque attribution se fait pour elle, en porte à porte, et un territoire encore sorti en dehors d’elle ne peut pas être attribué.
+Si un type de territoire est réservé à certains rôles, seuls les proclamateurs qui en ont un peuvent le recevoir. Un territoire **Porte à porte** peut aussi sortir en mode **Téléphone**, sauf si votre assemblée fait des territoires à part pour le téléphone. Pendant une campagne, chaque attribution se fait pour elle, en porte à porte, et un territoire encore sorti en dehors d’elle ne peut pas être attribué.
 
 ## Rentrer un territoire
 

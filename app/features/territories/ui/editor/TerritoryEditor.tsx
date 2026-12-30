@@ -4,7 +4,7 @@ import { Form } from 'react-router'
 
 import type { BaseMap } from '~/features/territories/model/base-map.type'
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { UnsavedChangesDialog } from '~/shared/ui/UnsavedChangesDialog'
 import { cn } from '~/shared/utils/utils'
@@ -38,20 +38,20 @@ export interface EditorActionData {
 
 interface TerritoryEditorProps {
   mode: 'new' | 'edit'
-  territory: { id: number | null; number: string; type: TerritoryKindKey; notes: string }
+  territory: { id: number | null; number: string; kind: TerritoryKindRef; notes: string }
   saved: EditorEntrance[]
   /** The types a new territory can take. */
-  kinds: TerritoryKindKey[]
+  kinds: TerritoryKindRef[]
   /** Those of them made by zone: choosing one leaves this editor for the zone's, with the number if one was typed. */
-  kindsByZone?: TerritoryKindKey[]
-  onKindByZone?: (kind: TerritoryKindKey, number: string) => void
+  kindsByZone?: KindKey[]
+  onKindByZone?: (kind: KindKey, number: string) => void
   /** The instance's base map; without one, entrances are found by their address instead. */
   map: BaseMap | null
   center: { lat: number; lng: number } | null
   cancelTo: string
   result: EditorActionData | undefined
   /** Creating: the next free number of each type. */
-  suggestions?: Partial<Record<TerritoryKindKey, string>>
+  suggestions?: Partial<Record<KindKey, string>>
   /** The page's « ? »: the top bar shows it from md, the column's title row on a phone. */
   help?: ReactNode
 }

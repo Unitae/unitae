@@ -1,4 +1,5 @@
 import type { PublisherGroup } from '~/database/generated/client'
+import type { TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import type { MonthlyCount } from '~/features/territories/server/compute-attributions-per-month.server'
 import type { CoverageByType } from '~/features/territories/server/compute-coverage-by-territory-type.server'
 import type { DurationStats } from '~/features/territories/server/compute-duration-stats.server'
@@ -34,6 +35,7 @@ interface AnalysisSectionProps {
     neverWorked: NeverWorkedResult
   }
   groups: PublisherGroup[]
+  kinds: TerritoryKindRef[]
   theocraticYear: number
 }
 
@@ -43,12 +45,13 @@ export default function AnalysisSection({
   progression,
   coverageOverTime,
   groups,
+  kinds,
   theocraticYear,
 }: AnalysisSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       <ZoneHeading eyebrow={m.stats_scope_filtered()} title={m.stats_analysis_heading()} />
-      <StatsFilterRow theocraticYear={theocraticYear} groups={groups} />
+      <StatsFilterRow theocraticYear={theocraticYear} groups={groups} kinds={kinds} />
       <AnalysisTiles
         coverage={coverage}
         totalCoverage={totalCoverage}

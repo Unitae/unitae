@@ -31,6 +31,13 @@ describe('editorRefusal', () => {
     expect(refusal?.message).toContain('10 Rue des Coteaux (T11)')
   })
 
+  it('says the type is gone', () => {
+    expect(editorRefusal(new NotFoundError('TerritoryKind'), 'T13')).toEqual({
+      kind: 'kind-gone',
+      message: m.settings_territory_types_gone(),
+    })
+  })
+
   it('says the number is taken', () => {
     const refusal = editorRefusal(new ConflictError('territory_number_taken'), 'T13')
 

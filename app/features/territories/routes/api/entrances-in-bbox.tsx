@@ -41,14 +41,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       if (params.mode === 'edit') {
         const territory = await db.territory.findFirst({
           where: { id: params.territoryId, congregationId },
-          select: { type: true },
+          select: { kind: { select: { key: true } } },
         })
         if (territory == null) {
           return data({ error: 'territory_not_found' }, { status: 404 })
         }
-        return getEntrancesInBbox(db, congregationId, params.territoryId, territory.type, params.bbox, {
+        return getEntrancesInBbox(db, congregationId, params.territoryId, territory.kind.key, params.bbox, {
           phoneTypeActive,
-          byZone: await isMadeByZone(db, congregationId, territory.type),
+          byZone: await isMadeByZone(db, congregationId, territory.kind.key),
         })
       }
 

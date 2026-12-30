@@ -1,7 +1,7 @@
 import { daysBetween } from '~/shared/utils/calendar-day'
 
 import type { TerritoryAttributionKind } from './territory-attribution-kind.type'
-import type { TerritoryKindKey } from './territory-kind.type'
+import type { TerritoryKindRef } from './territory-kind.type'
 
 /** Where an open attribution stands: without a holder, paused by a campaign, or how close its due day is. */
 export type AttributionState = 'orphaned' | 'paused' | 'overdue' | 'due-soon' | 'on-time'
@@ -43,7 +43,7 @@ export interface AttributionListRow {
   startDay: string
   lateDay: string
   state: AttributionState
-  territory: { id: number; number: string; type: TerritoryKindKey }
+  territory: { id: number; number: string; kind: TerritoryKindRef }
   /** An anonymised publisher keeps no name: `firstname` and `lastname` come back null. */
   publisher: {
     id: number

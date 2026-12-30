@@ -1,11 +1,6 @@
 import type { Job } from 'bullmq'
 import { backfillCongregationEnrolments } from '~/features/publishers/index.server'
-import {
-  followZonesEverywhere,
-  lockKindModes,
-  setKindModes,
-  settleEndedCampaignLoans,
-} from '~/features/territories/index.server'
+import { followZonesEverywhere, lockKinds, settleEndedCampaignLoans } from '~/features/territories/index.server'
 import {
   IMPORT_PROGRESS_CAP,
   IMPORT_TOTAL_STEPS,
@@ -52,10 +47,9 @@ import {
   importTerritories,
   importTerritoryCardOverlays,
   importTerritoryKindAllowedRoles,
-  importTerritoryKinds,
   importTerritoryPerimeter,
-  readArchivedModes,
 } from './import-territories.server'
+import { importTerritoryKinds } from './import-territory-kinds.server'
 import { importCongregationUserPermissions, importMembers, importUserAccounts } from './import-user-accounts.server'
 import { migrateLegacyUsersNdjson } from './migrate-legacy-users-ndjson.server'
 import { loadArchive, readManifest } from './ndjson-archive'
@@ -115,9 +109,9 @@ export {
   importTerritories,
   importTerritoryCardOverlays,
   importTerritoryKindAllowedRoles,
-  importTerritoryKinds,
   importTerritoryPerimeter,
 } from './import-territories.server'
+export { importTerritoryKinds } from './import-territory-kinds.server'
 export { importCongregationUserPermissions, importMembers, importUserAccounts } from './import-user-accounts.server'
 export { migrateLegacyUsersNdjson } from './migrate-legacy-users-ndjson.server'
 export { validateImport } from './validate-congregation-import.server'
@@ -170,7 +164,7 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       }
 
       // Before anything is written: someone saving a building meanwhile would otherwise block the import, and it them.
-      const modes = await lockKindModes(db, congregationId, await readArchivedModes(zip))
+      await lockKinds(db, congregationId)
 
       await importSettings(zip, db, congregationId)
       await progress()
@@ -219,11 +213,10 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await speakers.importOurSpeakers(zip, db, idMap, congregationId)
       await progress()
 
-      await importTerritories(zip, db, idMap, congregationId)
+      const kinds = await importTerritoryKinds(zip, db, idMap, { congregationId, actorId: userId })
       await progress()
 
-      await importTerritoryKinds(zip, db, idMap, congregationId)
-      await setKindModes(db, { congregationId, actorId: userId, modes })
+      await importTerritories(zip, db, idMap, congregationId, kinds)
       await progress()
 
       await importTerritoryKindAllowedRoles(zip, db, idMap, congregationId)
@@ -238,7 +231,7 @@ export async function runImport(job: Job<ImportJobData>): Promise<void> {
       await importBuildings(zip, db, idMap, congregationId)
       await progress()
 
-      await importBuildingEntrances(zip, db, idMap, congregationId)
+      await importBuildingEntrances(zip, db, idMap, congregationId, kinds)
       await progress()
 
       await importBuildingAccesses(zip, db, idMap, congregationId)

@@ -23,11 +23,13 @@ interface ZoneSectionProps {
   number: string
   /** Without a base map nothing can be drawn. */
   drawable: boolean
+  /** False for a type whose buildings are never surveyed: only the zone is spoken of. */
+  surveyed: boolean
   onClose: () => void
 }
 
 /** The territory's zone in the column: where it stands, what it would change, and the buttons to draw it. */
-export function ZoneSection({ editor, mode, number, drawable, onClose }: ZoneSectionProps) {
+export function ZoneSection({ editor, mode, number, drawable, surveyed, onClose }: ZoneSectionProps) {
   const { stage, zone } = editor
   return (
     <section aria-labelledby="editor-zone" className="flex flex-col gap-2.5 border-border border-b px-5 py-4">
@@ -51,10 +53,14 @@ export function ZoneSection({ editor, mode, number, drawable, onClose }: ZoneSec
         <>
           {zone == null && stage === 'rest' && (
             <p className="text-muted-foreground text-sm leading-relaxed">
-              {mode === 'new' ? m.territory_zone_intro_new() : m.territory_zone_intro_list({ number })}
+              {surveyed
+                ? mode === 'new'
+                  ? m.territory_zone_intro_new()
+                  : m.territory_zone_intro_list({ number })
+                : m.territory_zone_intro_plain()}
             </p>
           )}
-          {zone != null && stage !== 'drawing' && <ZoneState editor={editor} />}
+          {zone != null && stage !== 'drawing' && <ZoneState editor={editor} surveyed={surveyed} />}
           <div className="flex flex-wrap gap-2 max-md:hidden">
             <ZoneButtons editor={editor} onClose={onClose} />
           </div>
@@ -221,7 +227,7 @@ function stoppedBy({ problem, touched }: Editor): string | null {
   return m.territory_zone_overlaps({ list: listInWords(touched.map(neighbour => neighbour.number)) })
 }
 
-function ZoneState({ editor }: { editor: Editor }) {
+function ZoneState({ editor, surveyed }: { editor: Editor; surveyed: boolean }) {
   const { answer, status } = editor
   const stopped = stoppedBy(editor)
   const changes = answer == null ? null : zoneChanges(answer.preview, answer.zone)
@@ -232,7 +238,9 @@ function ZoneState({ editor }: { editor: Editor }) {
       ) : (
         <Line tone="success">{m.territory_zone_no_overlap()}</Line>
       )}
-      {status === 'loading' && answer == null && <Line tone="neutral">{m.territory_zone_preview_loading()}</Line>}
+      {status === 'loading' && answer == null && surveyed && (
+        <Line tone="neutral">{m.territory_zone_preview_loading()}</Line>
+      )}
       {status === 'failed' && (
         <Line tone="warning">
           <PreviewFailed onRetry={editor.refresh} />

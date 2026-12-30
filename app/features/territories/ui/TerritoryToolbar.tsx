@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router'
 
 import { pmrStatusLabels } from '~/features/territories/model/pmr-status'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindNameOfOne, type TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import { type TerritorySort, type TerritoryView, ZONE_TO_DRAW } from '~/features/territories/model/territory-list'
 import * as m from '~/i18n/paraglide/messages'
 import { FilterChipBar } from '~/shared/ui/filters/FilterChipBar'
@@ -11,7 +11,6 @@ import { ListToolbar } from '~/shared/ui/ListToolbar'
 import { QuickViews } from '~/shared/ui/QuickViews'
 import { SearchInput } from '~/shared/ui/SearchInput'
 import { SortMenu } from '~/shared/ui/SortMenu'
-import { territoryKindLabel } from './my-territory-labels'
 
 interface TerritoryToolbarProps {
   view: TerritoryView
@@ -20,6 +19,7 @@ interface TerritoryToolbarProps {
   sort: TerritorySort
   proximity: boolean
   pmrActive: boolean
+  kinds: TerritoryKindRef[]
   /** A type is made by zone: the list can keep the territories whose zone is still to draw. */
   byZone: boolean
   /** The views and the « Dernière attribution » order read the attributions: a right of its own. */
@@ -28,14 +28,14 @@ interface TerritoryToolbarProps {
 
 /** Search, the quick views, « Filtres » (kind, PMR access) and the order on one row; the active filters below. */
 export function TerritoryToolbar(props: TerritoryToolbarProps) {
-  const { view, counts, onView, sort, proximity, pmrActive, byZone, canViewAttributions } = props
+  const { view, counts, onView, sort, proximity, pmrActive, kinds, byZone, canViewAttributions } = props
   const [params] = useSearchParams()
   const fields: FilterField[] = [
     {
       param: 'type',
       label: m.attributions_assign_filter_kind(),
       allLabel: m.attributions_assign_filter_kind_all(),
-      options: Object.values(TerritoryKindKey).map(kind => ({ value: kind, label: territoryKindLabel(kind) })),
+      options: kinds.map(kind => ({ value: kind.key, label: kindNameOfOne(kind) })),
     },
     ...(pmrActive
       ? [

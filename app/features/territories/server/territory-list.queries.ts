@@ -1,17 +1,17 @@
 import type { Prisma } from '~/database/generated/client'
 import { type AttributionListRow, attributionState } from '~/features/territories/model/attribution-list'
-import type { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { getTerritoryPmrStatus, type PmrStatus } from '~/features/territories/model/pmr-status'
 import { countSurveyedBuildings } from '~/features/territories/model/surveyed-buildings'
 import type { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { type Availability, territoryAvailability } from '~/features/territories/model/territory-availability'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 import type { LatLng } from '~/shared/utils/distance'
 
 import { campaignOf, distanceOf, holderOf } from './attribution-list.queries'
+import { kindRefSelect } from './territory-kinds.queries'
 import { NO_ZONES, type ZonesInUse } from './zones-in-use.queries'
 
 /** Who holds a territory and when it comes back, as its row says it. */
@@ -27,7 +27,7 @@ export interface TerritoryHolder {
 export interface TerritoryListRow {
   id: number
   number: string
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   quantity: TerritoryQuantity
   pmr: PmrStatus | null
   /** It was attributed at least once: it cannot be deleted, its history counts for the S-13. */
@@ -82,7 +82,7 @@ export async function listTerritoryRows(
     select: {
       id: true,
       number: true,
-      type: true,
+      kind: { select: kindRefSelect },
       entrances: {
         select: {
           homes: true,
@@ -114,17 +114,14 @@ export async function listTerritoryRows(
     return {
       id: territory.id,
       number: territory.number,
-      type: territory.type as TerritoryKindKey,
+      kind: territory.kind,
       quantity: {
         homes: territory.entrances.reduce((sum, entrance) => sum + (entrance.homes ?? 0), 0),
         phones: territory.entrances.reduce((sum, entrance) => sum + (entrance.phones ?? 0), 0),
         entrances: territory.entrances.length,
         buildings: zones.has(territory.id) ? countSurveyedBuildings(territory.entrances) : null,
       },
-      pmr: getTerritoryPmrStatus(
-        territory.type as TerritoryKindKey,
-        territory.entrances as { kind: EntranceKind; isPMR: boolean | null }[],
-      ),
+      pmr: getTerritoryPmrStatus(territory.kind.key, territory.entrances),
       hasHistory: territory._count.attributions > 0,
       holder: worked == null ? null : holderRow(worked, today),
       availability: availabilityOf(territory.attributions, today, campaignMode),

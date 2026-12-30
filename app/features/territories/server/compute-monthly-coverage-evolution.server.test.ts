@@ -10,7 +10,7 @@ function makeAttribution(territoryId: number, startDate: Date, endDate: Date | n
     id: territoryId,
     territoryId,
     territoryNumber: `T-${territoryId}`,
-    territoryType: TerritoryKindKey.Classical,
+    territoryKind: TerritoryKindKey.Classical,
     type: TerritoryAttributionKind.Default,
     campaignId: null,
     campaignRestPeriodDays: null,
@@ -21,7 +21,7 @@ function makeAttribution(territoryId: number, startDate: Date, endDate: Date | n
 }
 
 describe('computeMonthlyCoverageEvolution', () => {
-  const counts: TerritoryCountByType[] = [{ type: TerritoryKindKey.Classical, count: 10 }]
+  const counts: TerritoryCountByType[] = [{ kind: { key: TerritoryKindKey.Classical, name: null }, count: 10 }]
 
   it("retourne un tableau vide quand il n'y a aucun territoire", () => {
     const result = computeMonthlyCoverageEvolution([], [], new Date(2025, 8, 1), new Date(2025, 10, 30))
@@ -63,7 +63,7 @@ describe('computeMonthlyCoverageEvolution', () => {
   })
 
   it('stops the line at the current month: the months still to come have no coverage yet', () => {
-    const counts: TerritoryCountByType[] = [{ type: TerritoryKindKey.Classical, count: 4 }]
+    const counts: TerritoryCountByType[] = [{ kind: { key: TerritoryKindKey.Classical, name: null }, count: 4 }]
     const attributions = [makeAttribution(1, new Date(2025, 8, 10), null)]
     const today = new Date(2025, 9, 15)
     const result = computeMonthlyCoverageEvolution(

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import type { AssignableSort, AssignableView } from '~/features/territories/model/assignable-territories'
 import { pmrStatusLabels } from '~/features/territories/model/pmr-status'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindNameOfOne, type TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { FilterChipBar } from '~/shared/ui/filters/FilterChipBar'
 import { FiltersPopover } from '~/shared/ui/filters/FiltersPopover'
@@ -13,7 +13,6 @@ import { QuickViews } from '~/shared/ui/QuickViews'
 import { SearchInput } from '~/shared/ui/SearchInput'
 import { SortMenu } from '~/shared/ui/SortMenu'
 import { accessLabel } from './building-list-labels'
-import { territoryKindLabel } from './my-territory-labels'
 
 interface AssignableToolbarProps {
   view: AssignableView
@@ -22,7 +21,7 @@ interface AssignableToolbarProps {
   sort: AssignableSort
   /** A searched place was found: the proximity order is offered. */
   proximity: boolean
-  kinds: TerritoryKindKey[]
+  kinds: TerritoryKindRef[]
   /** The postcodes of the congregation's buildings; the filter only shows when there is a choice. */
   zips: string[]
   pmrActive: boolean
@@ -40,7 +39,7 @@ export function AssignableToolbar(props: AssignableToolbarProps) {
       param: 'type',
       label: m.attributions_assign_filter_kind(),
       allLabel: m.attributions_assign_filter_kind_all(),
-      options: kinds.map(kind => ({ value: kind, label: territoryKindLabel(kind) })),
+      options: kinds.map(kind => ({ value: kind.key, label: kindNameOfOne(kind) })),
     },
     ...(zips.length > 1
       ? [

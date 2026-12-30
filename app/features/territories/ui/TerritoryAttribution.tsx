@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import type { AttributionState } from '~/features/territories/model/attribution-list'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import type { Availability } from '~/features/territories/model/territory-availability'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import type { TerritoryHistoryEntry } from '~/features/territories/server/territory-page.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
@@ -27,6 +28,7 @@ const BAR: Record<AttributionState, string> = {
 }
 
 interface TerritoryAttributionProps {
+  kind: KindKey
   current: CurrentAttribution | null
   /** The latest attribution rentré, to say who had it last. */
   last: TerritoryHistoryEntry | null
@@ -64,6 +66,7 @@ export function TerritoryAttribution(props: TerritoryAttributionProps) {
 }
 
 function Held({
+  kind,
   current,
   today,
   canManage,
@@ -80,7 +83,8 @@ function Held({
       ? current.campaign.name
       : current.type === TerritoryAttributionKind.Phone
         ? m.territory_page_by_phone()
-        : m.territory_page_door_to_door(),
+        : // Only a door-to-door territory goes out one way or the other.
+          kind === TerritoryKindKey.Classical && m.territory_page_door_to_door(),
   ].filter(Boolean)
 
   return (

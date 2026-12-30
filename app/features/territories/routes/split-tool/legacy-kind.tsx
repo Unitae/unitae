@@ -1,16 +1,17 @@
 import { redirect } from 'react-router'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { permissionsContext, requirePermission } from '~/shared/auth/route-context.server'
 import { Permission } from '~/shared/types/permission'
 
 import type { Route } from './+types/legacy-kind'
 
 // The split tool had a page per type; the type is a choice of the one page now.
-const KIND_BY_PATH: Record<string, TerritoryKindKey> = {
+const KIND_BY_PATH: Record<string, KindKey> = {
   phones: TerritoryKindKey.Phone,
-  hotels: TerritoryKindKey.Hotel,
+  // Types of the congregation now, kept under their old keys; one it no longer has leads to the first of the page.
+  hotels: 'Hotel',
   commerces: TerritoryKindKey.Commerces,
-  campus: TerritoryKindKey.Univ,
+  campus: 'Univ',
 }
 
 /** Sends a bookmark of an old per-type page to the same type, filters kept. */

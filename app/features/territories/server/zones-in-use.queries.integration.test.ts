@@ -90,7 +90,12 @@ describe('zoneToDrawWhere', () => {
   })
 
   it('is nothing to filter on when every kind is made of entrances', async () => {
-    for (const kind of Object.values(TerritoryKindKey)) await own.setMode(kind, 'Entrance')
+    await withScope(own.congregationId, tx =>
+      tx.territoryKind.updateMany({
+        where: { congregationId: own.congregationId },
+        data: { mode: 'Entrance', isSurveyed: true },
+      }),
+    )
 
     expect(await toDraw()).toBeNull()
   })

@@ -9,7 +9,7 @@ function makeAttribution(endDate: Date | null, lateDate: Date): StatsAttribution
     id: 1,
     territoryId: 1,
     territoryNumber: 'T-1',
-    territoryType: TerritoryKindKey.Classical,
+    territoryKind: TerritoryKindKey.Classical,
     type: TerritoryAttributionKind.Default,
     campaignId: null,
     campaignRestPeriodDays: null,

@@ -28,4 +28,6 @@ export type DataTransferJobData =
       congregationId: number
       userId: number
       storageKey: string
+      /** The language of whoever imports: types are matched by the name they read. */
+      locale?: string
     }

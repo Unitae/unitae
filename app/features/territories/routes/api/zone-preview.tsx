@@ -1,7 +1,6 @@
 import { data } from 'react-router'
 import { z } from 'zod'
 import { getPhoneTerritoryActive } from '~/features/settings/index.server'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { zoneProblem } from '~/features/territories/model/territory-zone'
 import { previewTerritoryZone } from '~/features/territories/server/territory-zone-preview.queries'
 import { permissionsContext, requirePermission, withScopeFromContext } from '~/shared/auth/route-context.server'
@@ -12,7 +11,7 @@ import type { Route } from './+types/zone-preview'
 const previewSchema = z.object({
   /** The territory being edited, whose type counts; `null` while creating one of this kind. */
   territoryId: z.number().int().positive().nullable(),
-  kind: z.enum(TerritoryKindKey),
+  kind: z.string().min(1),
   zone: z.array(z.object({ lat: z.number(), lng: z.number() })),
 })
 
@@ -32,13 +31,17 @@ export async function action({ request, context }: Route.ActionArgs) {
   return withScopeFromContext(context, async (db, congregationId) => {
     const territory =
       territoryId == null
-        ? { type: kind }
+        ? { kind: { key: kind } }
         : await db.territory.findFirst({
             where: { id: territoryId, congregationId },
-            select: { type: true },
+            select: { kind: { select: { key: true } } },
           })
     if (territory == null) return data({ error: 'territory_not_found' }, { status: 404 })
     const phoneTypeActive = await getPhoneTerritoryActive(db, congregationId)
-    return previewTerritoryZone(db, { territoryId, type: territory.type, zone, congregationId }, { phoneTypeActive })
+    return previewTerritoryZone(
+      db,
+      { territoryId, type: territory.kind.key, zone, congregationId },
+      { phoneTypeActive },
+    )
   })
 }

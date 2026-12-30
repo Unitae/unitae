@@ -1,5 +1,5 @@
 import { Prisma } from '~/database/generated/client'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { type ZonePoint, zoneContains, zoneCorners } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { isMadeByZone, listKindsMadeByZone } from './zone-membership.server'
@@ -16,7 +16,7 @@ export async function listZonesInUse(db: TransactionClient, congregationId: numb
   const kinds = await listKindsMadeByZone(db, congregationId)
   if (kinds.length === 0) return NO_ZONES
   const rows = await db.territory.findMany({
-    where: { congregationId, type: { in: kinds }, zone: { not: Prisma.DbNull } },
+    where: { congregationId, kind: { key: { in: kinds } }, zone: { not: Prisma.DbNull } },
     select: { id: true, zone: true },
   })
   return new Map(rows.map(row => [row.id, zoneCorners(row.zone as ZonePoint[])]))
@@ -37,9 +37,9 @@ export type TerritoryZoneState =
 export async function readZoneState(
   db: TransactionClient,
   congregationId: number,
-  territory: { type: TerritoryKindKey | `${TerritoryKindKey}`; zone: unknown },
+  territory: { kind: { key: KindKey }; zone: unknown },
 ): Promise<TerritoryZoneState> {
-  if (!(await isMadeByZone(db, congregationId, territory.type as TerritoryKindKey))) return { by: 'entrance' }
+  if (!(await isMadeByZone(db, congregationId, territory.kind.key))) return { by: 'entrance' }
   return { by: 'zone', zone: territory.zone == null ? null : zoneCorners(territory.zone as ZonePoint[]) }
 }
 
@@ -49,5 +49,5 @@ export async function zoneToDrawWhere(
   congregationId: number,
 ): Promise<Prisma.TerritoryWhereInput | null> {
   const kinds = await listKindsMadeByZone(db, congregationId)
-  return kinds.length === 0 ? null : { type: { in: kinds }, zone: { equals: Prisma.DbNull } }
+  return kinds.length === 0 ? null : { kind: { key: { in: kinds } }, zone: { equals: Prisma.DbNull } }
 }

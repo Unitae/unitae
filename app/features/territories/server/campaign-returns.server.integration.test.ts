@@ -6,6 +6,7 @@ import {
   stoppableDb,
   type Tx,
 } from '~/tests/fixtures/stoppable-repetition'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 // The notice to each holder whose territories a campaign took back at its end. Under the runtime role, rolled back.
 
@@ -89,7 +90,9 @@ describe('tellCampaignReturns', () => {
             congregationId,
           },
         })
-        const territory = await tx.territory.create({ data: { number: `C${made.id}`, congregationId } })
+        const territory = await tx.territory.create({
+          data: { kindId: await kindIdOf(tx, congregationId), number: `C${made.id}`, congregationId },
+        })
         await tx.attribution.create({
           data: {
             publisherId: holder,
@@ -140,7 +143,11 @@ describe('tellCampaignReturns', () => {
       const other = await campaign('Assemblée')
       const loan = async (campaignId: number, endDate: Date | null = null) => {
         const territory = await tx.territory.create({
-          data: { number: `L${campaignId}-${Math.random()}`, congregationId },
+          data: {
+            kindId: await kindIdOf(tx, congregationId),
+            number: `L${campaignId}-${Math.random()}`,
+            congregationId,
+          },
         })
         await tx.attribution.create({
           data: {

@@ -47,8 +47,8 @@ export function loader({ params, context }: Route.LoaderArgs) {
     // Where the map opens when none of the territory's entrances has a position.
     const placed = territory.entrances.some(entrance => entrance.latitude != null)
     const center = placed || map == null ? null : await getEditorCenter(db, congregationId)
-    const zoning = await getZoning(db, congregationId, [territory.type], id)
-    return { territory, map, center, zoning: zoning[territory.type] ?? null }
+    const zoning = await getZoning(db, congregationId, [territory.kind.key], id)
+    return { territory, map, center, zoning: zoning[territory.kind.key] ?? null }
   })
 }
 
@@ -68,7 +68,7 @@ export default function EditTerritoryPage({ loaderData, actionData }: Route.Comp
     mode: 'edit' as const,
     territory,
     saved: territory.entrances,
-    kinds: [territory.type],
+    kinds: [territory.kind],
     map,
     center,
     cancelTo: view,
@@ -100,7 +100,7 @@ export default function EditTerritoryPage({ loaderData, actionData }: Route.Comp
       {zoning == null ? (
         <TerritoryEditor {...editor} />
       ) : (
-        <ZoneEditor {...editor} zoning={zoning} kindsByZone={[territory.type]} />
+        <ZoneEditor {...editor} zoning={zoning} kindsByZone={[territory.kind.key]} />
       )}
       <DeleteTerritoryDialog
         territory={deleting}

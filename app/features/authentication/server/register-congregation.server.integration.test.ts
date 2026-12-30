@@ -32,5 +32,15 @@ describe('registerCongregation against PostgreSQL', () => {
     expect(await register()).toMatchObject({ userId: expect.any(Number) })
     const account = await unscopedDb.userAccount.findUnique({ where: { email: EMAIL } })
     expect(account?.emailVerifiedAt).toBeNull()
+    const kinds = await unscopedDb.territoryKind.findMany({
+      where: { congregation: { name: NAME } },
+      select: { key: true, letter: true, isBuiltIn: true },
+      orderBy: { letter: 'asc' },
+    })
+    expect(kinds).toEqual([
+      { key: 'Commerces', letter: 'C', isBuiltIn: true },
+      { key: 'Classical', letter: 'D', isBuiltIn: true },
+      { key: 'Phone', letter: 'P', isBuiltIn: true },
+    ])
   })
 })

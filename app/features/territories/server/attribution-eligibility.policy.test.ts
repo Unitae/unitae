@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 
 vi.mock('~/shared/auth/permissions.server', () => ({
   findMembersWithAnyRole: vi.fn(),
@@ -16,9 +17,12 @@ vi.mock('~/shared/infra/db.server', () => ({
   },
 }))
 
-const { assertPublisherAllowedForKind, assertPublisherAllowedForAttribution } = await import(
-  './attribution-eligibility.policy'
-)
+const {
+  assertMethodAllowedForAttribution,
+  assertMethodFitsKind,
+  assertPublisherAllowedForAttribution,
+  assertPublisherAllowedForKind,
+} = await import('./attribution-eligibility.policy')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 const { findMembersWithAnyRole } = await import('~/shared/auth/permissions.server')
 const { getKindAllowedRoleIds } = await import('./territory-kinds.queries')
@@ -67,7 +71,7 @@ describe('assertPublisherAllowedForAttribution', () => {
   it('resolves the kind from the attribution territory before checking', async () => {
     vi.mocked(db.attribution.findFirst).mockResolvedValue({
       publisherId: 2,
-      territory: { type: 'Phone' },
+      territory: { kind: { key: 'Phone' } },
     } as never)
     vi.mocked(getKindAllowedRoleIds).mockResolvedValue([7])
     vi.mocked(findMembersWithAnyRole).mockResolvedValue([5])
@@ -79,7 +83,7 @@ describe('assertPublisherAllowedForAttribution', () => {
   it('rejects a change to a publisher who does not qualify for the territory kind', async () => {
     vi.mocked(db.attribution.findFirst).mockResolvedValue({
       publisherId: 2,
-      territory: { type: 'Phone' },
+      territory: { kind: { key: 'Phone' } },
     } as never)
     vi.mocked(getKindAllowedRoleIds).mockResolvedValue([7])
     vi.mocked(findMembersWithAnyRole).mockResolvedValue([9])
@@ -90,7 +94,7 @@ describe('assertPublisherAllowedForAttribution', () => {
   it('leaves an unchanged publisher alone, so tightening a kind cannot lock an attribution', async () => {
     vi.mocked(db.attribution.findFirst).mockResolvedValue({
       publisherId: 5,
-      territory: { type: 'Phone' },
+      territory: { kind: { key: 'Phone' } },
     } as never)
     vi.mocked(getKindAllowedRoleIds).mockResolvedValue([7])
     vi.mocked(findMembersWithAnyRole).mockResolvedValue([9])
@@ -104,5 +108,51 @@ describe('assertPublisherAllowedForAttribution', () => {
 
     await expect(assertPublisherAllowedForAttribution(db, 11, 5, 4)).resolves.toBeUndefined()
     expect(getKindAllowedRoleIds).not.toHaveBeenCalled()
+  })
+})
+
+describe('assertMethodFitsKind', () => {
+  it('lets door-to-door territories go out by phone', () => {
+    expect(() => assertMethodFitsKind(TerritoryAttributionKind.Phone, 'Classical')).not.toThrow()
+  })
+
+  it.each(['Phone', 'Commerces', '6f1d2a34-hostel'])('refuses phone work on %s, and takes the usual method', kind => {
+    expect(() => assertMethodFitsKind(TerritoryAttributionKind.Phone, kind)).toThrow('phone_method_not_allowed')
+    expect(() => assertMethodFitsKind(TerritoryAttributionKind.Default, kind)).not.toThrow()
+  })
+})
+
+describe('assertMethodAllowedForAttribution', () => {
+  const attributionOf = (type: string, kind: string) =>
+    vi.mocked(db.attribution.findFirst).mockResolvedValue({ type, territory: { kind: { key: kind } } } as never)
+
+  it('refuses a change to phone work on another type than door-to-door', async () => {
+    attributionOf('Default', '6f1d2a34-hostel')
+
+    await expect(assertMethodAllowedForAttribution(db, 11, TerritoryAttributionKind.Phone, 4)).rejects.toThrow(
+      'phone_method_not_allowed',
+    )
+    expect(vi.mocked(db.attribution.findFirst).mock.calls[0][0]?.where).toEqual({ id: 11, congregationId: 4 })
+  })
+
+  it('takes it on a door-to-door territory', async () => {
+    attributionOf('Default', 'Classical')
+
+    await expect(assertMethodAllowedForAttribution(db, 11, TerritoryAttributionKind.Phone, 4)).resolves.toBeUndefined()
+  })
+
+  it('leaves alone one already by phone, and lets it go back to the usual method', async () => {
+    attributionOf('Phone', 'Commerces')
+
+    await expect(assertMethodAllowedForAttribution(db, 11, TerritoryAttributionKind.Phone, 4)).resolves.toBeUndefined()
+    await expect(
+      assertMethodAllowedForAttribution(db, 11, TerritoryAttributionKind.Default, 4),
+    ).resolves.toBeUndefined()
+  })
+
+  it('passes when the attribution is gone, as the publisher check does', async () => {
+    vi.mocked(db.attribution.findFirst).mockResolvedValue(null as never)
+
+    await expect(assertMethodAllowedForAttribution(db, 11, TerritoryAttributionKind.Phone, 4)).resolves.toBeUndefined()
   })
 })

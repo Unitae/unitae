@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { ZONE_UNCHANGED } from '~/features/territories/model/zone-drawing'
 import * as m from '~/i18n/paraglide/messages'
@@ -53,7 +52,8 @@ const zoneField = z
 
 export const createTerritorySchema = z.object({
   number: numberField,
-  type: z.enum(TerritoryKindKey),
+  /** The type's key; one the congregation does not have is refused by the service. */
+  type: z.string().min(1),
   entrances: entrancesField,
   reassignments: reassignmentsField,
   zone: zoneField,

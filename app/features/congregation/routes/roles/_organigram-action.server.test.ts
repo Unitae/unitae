@@ -141,14 +141,14 @@ describe('organigramRefusal', () => {
     const lines = reservationLines({
       sections: [],
       territoryKinds: [
-        { key: 'phone', name: null },
+        { key: 'Phone', name: null },
         { key: 'custom-1', name: 'Marchés' },
       ],
       templateSlots: [{ template: 'Week-end', name: 'Lecteur' }],
       programmeSlots: 3,
     })
     expect(lines).toEqual([
-      'le type de territoire « Téléphone »',
+      'le type de territoire « Téléphones »',
       'le type de territoire « Marchés »',
       '« Lecteur » du modèle « Week-end »',
       '3 parties de programmes à venir',

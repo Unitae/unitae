@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -101,7 +102,7 @@ beforeAll(async () => {
 
     // ── Boundary scenario: attribution on the last day of the filter window ──
     const lastDayTerritory = await tx.territory.create({
-      data: { number: `T-BOUNDARY-${ts}`, type: TerritoryKindKey.Classical, congregationId },
+      data: { number: `T-BOUNDARY-${ts}`, kindId: await kindIdOf(tx, congregationId), congregationId },
     })
     lastDayTerritoryId = lastDayTerritory.id
 
@@ -118,10 +119,10 @@ beforeAll(async () => {
 
     // ── Group-filter scenario: each group has its own attribution ──
     const groupATerritory = await tx.territory.create({
-      data: { number: `T-GA-${ts}`, type: TerritoryKindKey.Classical, congregationId },
+      data: { number: `T-GA-${ts}`, kindId: await kindIdOf(tx, congregationId), congregationId },
     })
     const groupBTerritory = await tx.territory.create({
-      data: { number: `T-GB-${ts}`, type: TerritoryKindKey.Classical, congregationId },
+      data: { number: `T-GB-${ts}`, kindId: await kindIdOf(tx, congregationId), congregationId },
     })
     await tx.attribution.create({
       data: {
@@ -151,7 +152,7 @@ beforeAll(async () => {
     //   2. An in-progress attribution
     // It should count as `active working`, NOT `resting`, NOT `available`.
     const workingResting = await tx.territory.create({
-      data: { number: `T-WR-${ts}`, type: TerritoryKindKey.Classical, congregationId },
+      data: { number: `T-WR-${ts}`, kindId: await kindIdOf(tx, congregationId), congregationId },
     })
     workingPlusRestingTerritoryId = workingResting.id
 
@@ -188,7 +189,7 @@ beforeAll(async () => {
     const oldTerritory = await tx.territory.create({
       data: {
         number: `T-OLD-${ts}`,
-        type: TerritoryKindKey.Classical,
+        kindId: await kindIdOf(tx, congregationId),
         congregationId,
         createdAt: new Date(2024, 0, 1), // before Aug 31, 2025 cutoff
       },
@@ -198,7 +199,7 @@ beforeAll(async () => {
     const recentTerritory = await tx.territory.create({
       data: {
         number: `T-NEW-${ts}`,
-        type: TerritoryKindKey.Classical,
+        kindId: await kindIdOf(tx, congregationId),
         congregationId,
         createdAt: new Date(2026, 0, 1), // after Aug 31, 2025 cutoff
       },
@@ -209,7 +210,11 @@ beforeAll(async () => {
     // Seed enough untouched territories that getTerritoriesNeverWorked must cap.
     for (let i = 0; i < NEVER_WORKED_MAX + 1; i += 1) {
       await tx.territory.create({
-        data: { number: `T-CAP-${ts}-${String(i).padStart(2, '0')}`, type: TerritoryKindKey.Classical, congregationId },
+        data: {
+          number: `T-CAP-${ts}-${String(i).padStart(2, '0')}`,
+          kindId: await kindIdOf(tx, congregationId),
+          congregationId,
+        },
       })
     }
 
@@ -218,7 +223,7 @@ beforeAll(async () => {
     // lateDate falls BEFORE the filter window. The in-window aggregate should only
     // count the in-window late event.
     const overdueTerritory = await tx.territory.create({
-      data: { number: `T-OVERDUE-${ts}`, type: TerritoryKindKey.Classical, congregationId },
+      data: { number: `T-OVERDUE-${ts}`, kindId: await kindIdOf(tx, congregationId), congregationId },
     })
     overdueTerritoryId = overdueTerritory.id
 

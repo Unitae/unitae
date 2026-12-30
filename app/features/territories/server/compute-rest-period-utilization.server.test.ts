@@ -17,7 +17,7 @@ function makeAttribution(
     id,
     territoryId,
     territoryNumber: `T-${territoryId}`,
-    territoryType: TerritoryKindKey.Classical,
+    territoryKind: TerritoryKindKey.Classical,
     type,
     campaignId,
     campaignRestPeriodDays,

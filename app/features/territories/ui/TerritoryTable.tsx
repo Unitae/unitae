@@ -1,5 +1,6 @@
 import { Avatar, StatusIcon, Tag } from '@unitae/ui'
 import { Link } from 'react-router'
+import { kindNameOfOne } from '~/features/territories/model/territory-kind.type'
 
 import type { TerritoryListRow } from '~/features/territories/server/territory-list.queries'
 import * as m from '~/i18n/paraglide/messages'
@@ -7,7 +8,7 @@ import { openRowOnClick } from '~/shared/ui/row-click'
 import { shortDay } from '~/shared/utils/format-day'
 import { cn } from '~/shared/utils/utils'
 import { availabilityLabel, dueText, holderName, STATE_TONE, stateLabel } from './attribution-labels'
-import { territoryContentLine, territoryKindLabel } from './my-territory-labels'
+import { territoryContentLine } from './my-territory-labels'
 import { TerritoryMenu, type TerritoryTarget } from './TerritoryActions'
 
 const HEAD = 'h-10 whitespace-nowrap border-border border-b px-3.5 text-left font-medium text-faint text-sm'
@@ -91,11 +92,13 @@ function TerritoryRow({
           <Link to={territoryHref(row.id, from)} data-row-primary className={OPENER}>
             {row.number}
           </Link>
-          <span className="text-faint">{territoryKindLabel(row.type)}</span>
+          <span className="text-faint">{kindNameOfOne(row.kind)}</span>
           <PmrTag pmr={pmrActive ? row.pmr : null} />
         </span>
       </td>
-      <td className={cn(CELL, 'text-muted-foreground tabular-nums')}>{territoryContentLine(row.type, row.quantity)}</td>
+      <td className={cn(CELL, 'text-muted-foreground tabular-nums')}>
+        {territoryContentLine(row.kind.key, row.quantity)}
+      </td>
       {canViewAttributions && (
         <>
           <td className={cn(CELL, 'text-muted-foreground tabular-nums')}>{whereItStands(row, today)}</td>
@@ -140,10 +143,10 @@ function PhoneRows({ rows, today, from, canViewAttributions }: TerritoryTablePro
                   {row.number}
                 </Link>
                 <span className="text-faint">·</span>
-                <span className="truncate">{holder ? holderName(holder.publisher) : territoryKindLabel(row.type)}</span>
+                <span className="truncate">{holder ? holderName(holder.publisher) : kindNameOfOne(row.kind)}</span>
               </span>
               <span className="text-muted-foreground text-sm tabular-nums">
-                {canViewAttributions ? whereItStands(row, today) : territoryContentLine(row.type, row.quantity)}
+                {canViewAttributions ? whereItStands(row, today) : territoryContentLine(row.kind.key, row.quantity)}
               </span>
             </div>
           </li>

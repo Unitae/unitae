@@ -5,9 +5,10 @@ vi.mock('~/i18n/paraglide/runtime', async importOriginal => ({
   getLocale: () => 'fr',
 }))
 
-const { dueLabel, loanDay, territoryContentLine, territoryEntrancesLabel, territoryExtentLabel } = await import(
-  './my-territory-labels'
-)
+const { dueLabel, loanDay, territoryContentLine, territoryEntrancesLabel, territoryExtentLabel, territoryHoldings } =
+  await import('./my-territory-labels')
+
+const m = await import('~/i18n/paraglide/messages')
 
 // Instants are built in UTC and read in the congregation's zone, so the runner's zone never leaks in.
 const PARIS = 'Europe/Paris'
@@ -50,6 +51,25 @@ describe('what a territory holds', () => {
   it('keeps to its entrances for a list', () => {
     expect(territoryContentLine('Classical', list)).toBe('139 foyers')
     expect(territoryExtentLabel(list)).toBe('7 entrées')
+  })
+})
+
+describe('a territory of a type the congregation created', () => {
+  const none = { homes: 0, phones: 0, entrances: 0, buildings: 0 }
+  const markets = { key: 'markets', name: 'Marchés' }
+
+  it('is only its zone when nothing was surveyed in it, never « 0 entrée »', () => {
+    expect(territoryContentLine('markets', none)).toBe(m.territories_content_zone_only())
+    expect(territoryHoldings(markets, none)).toEqual(['Marchés'])
+  })
+
+  it('counts the entrances surveyed for it, once', () => {
+    expect(territoryContentLine('markets', { ...none, entrances: 2, buildings: null })).toBe('2 entrées')
+    expect(territoryHoldings(markets, { ...none, entrances: 2 })).toEqual(['Marchés', '2 entrées'])
+  })
+
+  it('leaves the built-in types their counts', () => {
+    expect(territoryHoldings({ key: 'Classical', name: null }, none)).toEqual(['Porte à porte', '0 foyer', '0 entrée'])
   })
 })
 

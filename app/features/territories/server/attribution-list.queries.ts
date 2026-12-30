@@ -2,13 +2,14 @@ import type { Prisma } from '~/database/generated/client'
 import { type AttributionListRow, attributionState } from '~/features/territories/model/attribution-list'
 import { restDaysAfter } from '~/features/territories/model/resting-periods'
 import type { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import { distanceToZone, type ZonePoint } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { formatLocalDate } from '~/shared/utils/date.server'
 import { haversineMeters, type LatLng } from '~/shared/utils/distance'
 
 import { closestTerritoryPoint } from './proximity-sort.server'
+import { kindRefSelect } from './territory-kinds.queries'
 import { NO_ZONES, type ZonesInUse } from './zones-in-use.queries'
 
 // Days travel as `YYYY-MM-DD` in the convention they were saved with (server-local, see `parseLocalDate`): shown as
@@ -46,7 +47,7 @@ export async function listOpenAttributions(
       pausedAt: true,
       campaign: { select: { id: true, name: true, endDate: true, restPeriodDays: true } },
       pausedByCampaign: { select: { name: true } },
-      territory: { select: { id: true, number: true, type: true, entrances: placeSelect } },
+      territory: { select: { id: true, number: true, kind: { select: kindRefSelect }, entrances: placeSelect } },
       publisher: { select: { id: true, firstname: true, lastname: true, leftAt: true, anonymizedAt: true } },
     },
     orderBy: [{ startDate: 'asc' }],
@@ -66,7 +67,7 @@ export async function listOpenAttributions(
         paused: row.pausedAt != null,
         gone: publisher.anonymized || publisher.leftDay != null,
       }),
-      territory: { id: row.territory.id, number: row.territory.number, type: row.territory.type as TerritoryKindKey },
+      territory: { id: row.territory.id, number: row.territory.number, kind: row.territory.kind },
       publisher,
       campaign: campaignOf(row.campaign),
       pausedBy: row.pausedByCampaign,

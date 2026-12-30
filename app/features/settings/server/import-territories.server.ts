@@ -1,11 +1,12 @@
 import type JsZip from 'jszip'
 import { Prisma } from '~/database/generated/client'
 import type { TerritoryAttributionKind } from '~/features/territories'
-import { type KindModes, planZoneRestore, TerritoryKindKey } from '~/features/territories/index.server'
+import { planZoneRestore } from '~/features/territories/index.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { createLogger } from '~/shared/infra/logger.server'
 import type { EntityIdMap } from './data-transfer.type'
 import { instantOf } from './import-schedules.server'
+import { type ImportedKinds, matchArchivedKinds } from './import-territory-kinds.server'
 import { readNdjsonFile } from './ndjson-archive'
 
 const logger = createLogger('import-territories')
@@ -15,25 +16,41 @@ export async function importTerritories(
   db: TransactionClient,
   idMap: EntityIdMap,
   congregationId: number,
+  kinds: ImportedKinds,
 ): Promise<void> {
+  const kindOf = (type: string) => {
+    const kind = kinds.get(type)
+    if (kind == null) throw new Error(`The archive has territories of a type it doesn’t describe: ${type}`)
+    return kind
+  }
   const records = await readTerritories(zip)
-  const { zones, leftOut } = await planZoneRestore(db, congregationId, records)
+  const { zones, leftOut } = await planZoneRestore(
+    db,
+    congregationId,
+    records.map(({ number, type, zone }) => ({ number, type: kindOf(type).key, zone })),
+  )
   if (leftOut.length > 0) logger.warn('Zones left out of the import', { congregationId, territories: leftOut })
 
   for (const record of records) {
     const existing = await db.territory.findFirst({ where: { number: record.number, congregationId } })
     const zone = zones.get(record.number) ?? Prisma.DbNull
-    const data = { type: record.type as TerritoryKindKey, notes: record.notes, zone }
+    const kindId = kindOf(record.type).id
+    const data = { kindId, notes: record.notes, zone }
     if (existing) {
       if (existing.zone != null && zone === Prisma.DbNull) {
         logger.warn('Zone dropped: the archive changes the type of its territory, or gives its ground to another', {
           congregationId,
           territoryId: existing.id,
-          from: existing.type,
-          to: record.type,
+          from: existing.kindId,
+          to: kindId,
         })
       }
-      await db.territory.update({ where: { id_congregationId: { id: existing.id, congregationId } }, data })
+      // The entrances of its former type are none of the new one's: those of the archive are linked later.
+      const entrances = existing.kindId === kindId ? {} : { entrances: { set: [] } }
+      await db.territory.update({
+        where: { id_congregationId: { id: existing.id, congregationId } },
+        data: { ...data, ...entrances },
+      })
       idMap.set('territories', record.id, existing.id)
     } else {
       const created = await db.territory.create({ data: { number: record.number, ...data, congregationId } })
@@ -43,53 +60,32 @@ export async function importTerritories(
 }
 
 function readTerritories(zip: JsZip) {
-  // `zone`: from archive 2.51 on.
+  // `type` is the key of its type. `zone`: from archive 2.51 on.
   return readNdjsonFile<{ id: number; number: string; type: string; notes: string; zone?: unknown }>(zip, 'territories')
 }
 
 /** The territories whose zone the import will leave out or erase, by number, to say so before it starts. */
 export async function listZonesLost(zip: JsZip, db: TransactionClient, congregationId: number) {
-  const { leftOut, erased } = await planZoneRestore(db, congregationId, await readTerritories(zip))
+  const keys = await matchArchivedKinds(zip, db, congregationId)
+  const records = (await readTerritories(zip)).map(({ number, type, zone }) => ({
+    number,
+    type: keys.get(type) ?? type,
+    zone,
+  }))
+  const { leftOut, erased } = await planZoneRestore(db, congregationId, records)
   return { leftOut, erased }
 }
 
-/** How the archive's territory types are made (from archive 2.51 on); a type it says nothing of stays as it is. */
-export async function readArchivedModes(zip: JsZip): Promise<KindModes> {
-  const records = await readNdjsonFile<{ key: string; mode?: unknown }>(zip, 'territory-kinds')
-  return Object.fromEntries(
-    records.flatMap(({ key, mode }) => {
-      const known = Object.values(TerritoryKindKey).some(kind => kind === key)
-      return known && (mode === 'Zone' || mode === 'Entrance') ? [[key, mode]] : []
-    }),
-  )
-}
-
-/**
- * Kinds are seeded per congregation before an import runs, so the archive's rows
- * are matched by key rather than created — only a kind the target congregation
- * does not have yet (a future custom kind) is inserted. Their modes are written apart (`readArchivedModes`).
- */
-export async function importTerritoryKinds(
-  zip: JsZip,
-  db: TransactionClient,
-  idMap: EntityIdMap,
-  congregationId: number,
-): Promise<void> {
-  const records = await readNdjsonFile<{ id: number; key: string; name: string | null; isBuiltIn: boolean }>(
-    zip,
-    'territory-kinds',
-  )
-  for (const record of records) {
-    const existing = await db.territoryKind.findFirst({ where: { key: record.key, congregationId } })
-    if (existing) {
-      idMap.set('territory-kinds', record.id, existing.id)
-      continue
-    }
-    const created = await db.territoryKind.create({
-      data: { key: record.key, name: record.name, isBuiltIn: record.isBuiltIn, congregationId },
-    })
-    idMap.set('territory-kinds', record.id, created.id)
-  }
+/** The territories here that the import gives another type: the archive has one of the same number. */
+export async function listTypesChanged(zip: JsZip, db: TransactionClient, congregationId: number): Promise<string[]> {
+  const keys = await matchArchivedKinds(zip, db, congregationId)
+  const typeOf = new Map((await readTerritories(zip)).map(({ number, type }) => [number, keys.get(type) ?? type]))
+  const here = await db.territory.findMany({
+    where: { congregationId, number: { in: [...typeOf.keys()] } },
+    select: { number: true, kind: { select: { key: true } } },
+    orderBy: { number: 'asc' },
+  })
+  return here.filter(({ number, kind }) => typeOf.get(number) !== kind.key).map(({ number }) => number)
 }
 
 export async function importTerritoryKindAllowedRoles(

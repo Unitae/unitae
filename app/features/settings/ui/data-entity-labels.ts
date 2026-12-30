@@ -8,6 +8,7 @@ const ENTITY_LABELS: Record<string, () => string> = {
   'congregation-user-permissions': () => m.data_transfer_entity_permissions(),
   'publisher-groups': () => m.data_transfer_entity_publisher_groups(),
   'publisher-activities': () => m.data_transfer_entity_publisher_activities(),
+  'territory-kinds': () => m.settings_entry_territory_types(),
   territories: () => m.data_transfer_entity_territories(),
   buildings: () => m.data_transfer_entity_buildings(),
   'building-entrances': () => m.data_transfer_entity_building_entrances(),

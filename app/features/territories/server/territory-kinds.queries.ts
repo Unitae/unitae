@@ -1,23 +1,68 @@
-import { Prisma, type TerritoryKindMode } from '~/database/generated/client'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { Prisma } from '~/database/generated/client'
+import type { SurveyedKind } from '~/features/territories/model/entrance-kind.type'
+import { inKindOrder, type TerritoryKind } from '~/features/territories/model/territory-kind'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
+import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-export interface TerritoryKindWithRoles {
-  id: number
-  key: string
-  name: string | null
-  isBuiltIn: boolean
-  mode: TerritoryKindMode
+/** What a page needs to name a type. */
+export const kindRefSelect = { key: true, name: true } satisfies Prisma.TerritoryKindSelect
+
+/** The same, and what the survey calls its entrance. */
+export const surveyedKindSelect = { ...kindRefSelect, entranceName: true } satisfies Prisma.TerritoryKindSelect
+
+const kindSelect = {
+  id: true,
+  key: true,
+  name: true,
+  letter: true,
+  isBuiltIn: true,
+  mode: true,
+  durationDays: true,
+  isSurveyed: true,
+  entranceName: true,
+} satisfies Prisma.TerritoryKindSelect
+
+/** The congregation's types: the built-in ones, then its own. */
+export async function listTerritoryKinds(db: TransactionClient, congregationId: number): Promise<TerritoryKind[]> {
+  return inKindOrder(await db.territoryKind.findMany({ where: { congregationId }, select: kindSelect }))
+}
+
+/** The same types, as a menu names them. */
+export async function listKindRefs(db: TransactionClient, congregationId: number): Promise<TerritoryKindRef[]> {
+  return (await listTerritoryKinds(db, congregationId)).map(({ key, name }) => ({ key, name }))
+}
+
+/** The congregation's types that have an entrance of their own in the survey. */
+export async function listSurveyedKinds(db: TransactionClient, congregationId: number): Promise<SurveyedKind[]> {
+  return await db.territoryKind.findMany({
+    where: { congregationId, isSurveyed: true },
+    select: surveyedKindSelect,
+    orderBy: { id: 'asc' },
+  })
+}
+
+/** One type of the congregation; null when it has none of this key. */
+export function findTerritoryKind(
+  db: TransactionClient,
+  congregationId: number,
+  key: KindKey,
+): Promise<TerritoryKind | null> {
+  return db.territoryKind.findFirst({ where: { key, congregationId }, select: kindSelect })
+}
+
+export interface TerritoryKindWithRoles extends TerritoryKind {
   /** Its territories that have a zone, even one its mode doesn't use now, and those that have none. */
   zones: { drawn: number; missing: number }
+  /** Its territories that a publisher has now, a campaign's pause included. */
+  out: number
+  /** The entrances the survey found for it. */
+  surveyed: number
+  /** The roles that may receive its territories; none means any publisher. */
   allowedRoleIds: number[]
 }
 
-/**
- * Every kind of the congregation with the roles each one requires for
- * attribution. Feeds the settings page; an empty `allowedRoleIds` means the kind
- * carries no restriction.
- */
+/** Every type of the congregation, with what its settings page shows of it. */
 export async function listTerritoryKindsWithRoles(
   db: TransactionClient,
   congregationId: number,
@@ -25,56 +70,53 @@ export async function listTerritoryKindsWithRoles(
   const kinds = await db.territoryKind.findMany({
     where: { congregationId },
     select: {
-      id: true,
-      key: true,
-      name: true,
-      isBuiltIn: true,
-      mode: true,
+      ...kindSelect,
       allowedRoles: { select: { roleId: true } },
+      // biome-ignore lint/style/useNamingConvention: Prisma aggregation key
+      _count: { select: { territories: true, entrances: true } },
     },
-    orderBy: { id: 'asc' },
   })
+  const drawnRows = await db.territory.groupBy({
+    by: ['kindId'],
+    where: { congregationId, zone: { not: Prisma.DbNull } },
+    // biome-ignore lint/style/useNamingConvention: Prisma aggregation key
+    _count: true,
+  })
+  const outRows = await db.territory.groupBy({
+    by: ['kindId'],
+    where: { congregationId, attributions: { some: { endDate: null } } },
+    // biome-ignore lint/style/useNamingConvention: Prisma aggregation key
+    _count: true,
+  })
+  const outOf = new Map(outRows.map(row => [row.kindId, row._count]))
+  const drawnOf = new Map(drawnRows.map(row => [row.kindId, row._count]))
 
-  const all = await countByType(db, { congregationId })
-  const drawn = await countByType(db, { congregationId, zone: { not: Prisma.DbNull } })
-
-  return kinds.map(kind => ({
-    id: kind.id,
-    key: kind.key,
-    name: kind.name,
-    isBuiltIn: kind.isBuiltIn,
-    mode: kind.mode,
-    zones: { drawn: drawn.get(kind.key) ?? 0, missing: (all.get(kind.key) ?? 0) - (drawn.get(kind.key) ?? 0) },
-    allowedRoleIds: kind.allowedRoles.map(row => row.roleId),
-  }))
-}
-
-async function countByType(db: TransactionClient, where: Prisma.TerritoryWhereInput): Promise<Map<string, number>> {
-  // biome-ignore lint/style/useNamingConvention: Prisma aggregation key
-  const rows = await db.territory.groupBy({ by: ['type'], where, _count: true })
-  return new Map(rows.map(row => [row.type, row._count]))
+  return inKindOrder(kinds).map(({ allowedRoles, _count, ...kind }) => {
+    const drawn = drawnOf.get(kind.id) ?? 0
+    return {
+      ...kind,
+      zones: { drawn, missing: _count.territories - drawn },
+      out: outOf.get(kind.id) ?? 0,
+      surveyed: _count.entrances,
+      allowedRoleIds: allowedRoles.map(row => row.roleId),
+    }
+  })
 }
 
 /**
- * Roles a publisher must hold to be attributed a territory of this kind. Empty
- * means no restriction — which is also the answer for a kind that has no row
- * yet, so a congregation that predates seeding keeps working.
- *
- * `kindKey` is the enum rather than `string` precisely because that fallback is
- * fail-open: a mistyped key would find no row and read as "unrestricted", so the
- * compiler has to be the thing that rejects it. Widen this to `string` when
- * congregations can define their own kinds, not before.
+ * Roles a publisher must hold to be attributed a territory of this type; none means any publisher. A type that does not
+ * exist is refused: an empty answer would open it to everyone.
  */
 export async function getKindAllowedRoleIds(
   db: TransactionClient,
-  kindKey: TerritoryKindKey,
+  key: KindKey,
   congregationId: number,
 ): Promise<number[]> {
   const kind = await db.territoryKind.findFirst({
-    where: { key: kindKey, congregationId },
+    where: { key, congregationId },
     select: { allowedRoles: { select: { roleId: true } } },
   })
-  if (kind == null) return []
+  if (kind == null) throw new NotFoundError('TerritoryKind')
 
   return kind.allowedRoles.map(row => row.roleId)
 }

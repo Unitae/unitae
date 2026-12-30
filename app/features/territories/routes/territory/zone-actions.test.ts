@@ -31,12 +31,15 @@ vi.mock('~/shared/domain/limits.server', () => ({
 }))
 const updateTerritory = vi.hoisted(() => vi.fn())
 const createTerritory = vi.hoisted(() => vi.fn())
+const computeNextTerritoryNumber = vi.hoisted(() => vi.fn())
 vi.mock('~/features/territories/server/update-territory.server', () => ({ updateTerritory }))
 vi.mock('~/features/territories/server/create-territory.server', () => ({ createTerritory }))
 
+vi.mock('~/features/territories/server/compute-next-territory-number.server', () => ({ computeNextTerritoryNumber }))
+
 const { ZoneOverlapError } = await import('~/features/territories/server/territory-zone.server')
 const { TERRITORY_SAVE_LOCK_TIMEOUT_MS } = await import('~/shared/constants/limits')
-const { LockTimeoutError } = await import('~/shared/errors/app-error.server')
+const { ConflictError, LockTimeoutError, NotFoundError } = await import('~/shared/errors/app-error.server')
 const m = await import('~/i18n/paraglide/messages')
 const edit = await import('./edit')
 const create = await import('./new')
@@ -119,5 +122,27 @@ describe.each([
     expect(scopes[0]).toEqual({ lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS })
     expect(answer.init.status).toBe(409)
     expect(answer.data).toEqual({ formError: m.territory_save_busy() })
+  })
+})
+
+describe('when the type was removed while the page was open', () => {
+  const post = {
+    new: () => create.action({ request: request(), context, params: {} } as never),
+    'create in bulk': () => batch.action({ request: request(), context, params: {} } as never),
+  }
+
+  it.each(['new', 'create in bulk'] as const)('the %s page says so, and keeps the work', async page => {
+    createTerritory.mockRejectedValue(new NotFoundError('TerritoryKind'))
+    const answer = (await post[page]()) as { data: unknown; init: ResponseInit }
+    expect(answer.init.status).toBe(409)
+    expect(answer.data).toEqual({ formError: m.settings_territory_types_gone() })
+  })
+
+  it('create in bulk still answers a number already taken', async () => {
+    createTerritory.mockRejectedValue(new ConflictError('territory_number_taken'))
+    computeNextTerritoryNumber.mockRejectedValue(new NotFoundError('TerritoryKind'))
+    const answer = (await post['create in bulk']()) as { data: unknown; init: ResponseInit }
+    expect(answer.init.status).toBe(409)
+    expect(answer.data).toEqual({ numberError: m.territory_editor_number_taken({ number: 'T07' }) })
   })
 })

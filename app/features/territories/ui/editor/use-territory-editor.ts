@@ -8,7 +8,7 @@ import {
   draftRows,
   draftSubmission,
 } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { EditorMapFocus } from './EditorMap'
 import { type MapEntrance, ownMapEntrance } from './editor-map-entrance'
@@ -16,12 +16,12 @@ import { useTerritoryDraft } from './use-territory-draft'
 
 export interface TerritoryEditorInput {
   mode: 'new' | 'edit'
-  territory: { id: number | null; number: string; type: TerritoryKindKey; notes: string }
+  territory: { id: number | null; number: string; kind: TerritoryKindRef; notes: string }
   saved: EditorEntrance[]
   /** The entrances a refused save named: they stay listed while they are still in the draft. */
   refused: { id: number; address: string; territoryNumber: string }[]
   /** Creating: the next free number of each type, offered in the field and followed while it is left as offered. */
-  suggestions?: Partial<Record<TerritoryKindKey, string>>
+  suggestions?: Partial<Record<KindKey, string>>
 }
 
 /**
@@ -31,7 +31,7 @@ export interface TerritoryEditorInput {
 export function useTerritoryEditor({ mode, territory, saved, refused, suggestions = {} }: TerritoryEditorInput) {
   const [number, setNumber] = useState(territory.number)
   const [notes, setNotes] = useState(territory.notes)
-  const [kind, setKind] = useState(territory.type)
+  const [kind, setKind] = useState(territory.kind.key)
   const fieldsChanged =
     mode === 'edit' ? Number(number.trim() !== territory.number) + Number(notes !== territory.notes) : 0
   // The number offered is not a change of the person's: only one they typed is.
@@ -70,10 +70,10 @@ export function useTerritoryEditor({ mode, territory, saved, refused, suggestion
   }
 
   /** A number left as offered follows the type; one the person typed stays. */
-  const numberFor = (next: TerritoryKindKey) => offeredNumber(number, kind, next, suggestions)
+  const numberFor = (next: KindKey) => offeredNumber(number, kind, next, suggestions)
 
   /** Creating: another type offers other entrances, so the ones chosen go. */
-  const changeKind = (next: TerritoryKindKey) => {
+  const changeKind = (next: KindKey) => {
     setNumber(numberFor(next))
     setKind(next)
     reset()
@@ -114,9 +114,9 @@ export function useTerritoryEditor({ mode, territory, saved, refused, suggestion
 /** The number to show for the type just chosen: its own offer, unless the person typed one. */
 export function offeredNumber(
   number: string,
-  kind: TerritoryKindKey,
-  next: TerritoryKindKey,
-  suggestions: Partial<Record<TerritoryKindKey, string>>,
+  kind: KindKey,
+  next: KindKey,
+  suggestions: Partial<Record<KindKey, string>>,
 ): string {
   return number === (suggestions[kind] ?? '') ? (suggestions[next] ?? '') : number
 }

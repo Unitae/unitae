@@ -15,7 +15,7 @@ export const SESSION_MAX_AGE_SECONDS_DEV = 60 * 60 * 8
 export const IMPORT_TX_TIMEOUT_MS = 10 * 60 * 1000
 export const IMPORT_TX_MAX_WAIT_MS = 30 * 1000
 
-// Saving the territory settings may place every entrance again: a type switched to zones it already had, or the
+// Saving a territory type may place every entrance again: a type switched to zones it already had, or the
 // telephone type turned on or off.
 export const TERRITORY_SETTINGS_TX_TIMEOUT_MS = 60 * 1000
 

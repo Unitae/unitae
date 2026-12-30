@@ -1,6 +1,7 @@
 import { parseWithZod } from '@conform-to/zod/v4'
 import { data } from 'react-router'
 import { type OrganigramIntent, organigramIntentSchema } from '~/features/congregation/schemas/organigram.schema'
+import { kindName } from '~/features/territories/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import {
   addRoleToOrganigram,
@@ -35,22 +36,12 @@ export type OrganigramRefusal = { ok: false; error: string; reserves?: string[] 
 const refused = (error: string, status = 400, reserves?: string[]) =>
   data<OrganigramRefusal>({ ok: false, error, ...(reserves ? { reserves } : {}) }, { status })
 
-const BUILT_IN_KIND_LABELS: Record<string, () => string> = {
-  classical: m.territory_kind_label_classical,
-  univ: m.territory_kind_label_univ,
-  commerces: m.territory_kind_label_commerces,
-  phone: m.territory_kind_label_phone,
-  hotel: m.territory_kind_label_hotel,
-}
-
 /** Each place a role alone reserves, in words: what the person must give to another role before deleting it. */
 export function reservationLines(found: SoleReservations): string[] {
   const { programmeSlots } = found
   return [
     ...found.sections.map(name => m.org_reserves_section({ name })),
-    ...found.territoryKinds.map(kind =>
-      m.org_reserves_kind({ name: kind.name ?? BUILT_IN_KIND_LABELS[kind.key]?.() ?? kind.key }),
-    ),
+    ...found.territoryKinds.map(kind => m.org_reserves_kind({ name: kindName(kind) })),
     ...found.templateSlots.map(slot => m.org_reserves_slot({ name: slot.name, template: slot.template })),
     ...(programmeSlots === 0 ? [] : [m.org_reserves_programmes({ count: programmeSlots })]),
   ]

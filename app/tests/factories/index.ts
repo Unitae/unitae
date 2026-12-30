@@ -1,5 +1,5 @@
 import type { PrismaClient } from '~/database/generated/client'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 export function createTestCongregation(db: PrismaClient, overrides: Record<string, unknown> = {}) {
   const suffix = Date.now()
@@ -91,9 +91,12 @@ export function createTestMember(db: PrismaClient, congregationId: number, overr
   })
 }
 
-export function createTestTerritory(db: PrismaClient, congregationId: number, overrides: Record<string, unknown> = {}) {
-  const suffix = Date.now()
-  return db.territory.create({
-    data: { number: `T-${suffix}`, type: TerritoryKindKey.Classical, congregationId, ...overrides },
-  })
+/** A door-to-door territory, or one of the type `kindKey` names. */
+export async function createTestTerritory(
+  db: PrismaClient,
+  congregationId: number,
+  { kindKey, ...overrides }: Record<string, unknown> & { kindKey?: string } = {},
+) {
+  const kindId = await kindIdOf(db, congregationId, kindKey)
+  return db.territory.create({ data: { number: `T-${Date.now()}`, kindId, congregationId, ...overrides } })
 }

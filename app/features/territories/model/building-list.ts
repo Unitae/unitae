@@ -1,5 +1,6 @@
 import { EntranceKind } from './entrance-kind.type'
 import { TerritoryAccess } from './territory-access.type'
+import { type KindKey, TerritoryKindKey } from './territory-kind.type'
 
 /**
  * The prospection page's views. Three are work lists, and a building sits in at most one of them, so nothing is
@@ -143,4 +144,9 @@ export function parseBuildingView(params: URLSearchParams): BuildingView {
 export function parseBuildingSort(params: URLSearchParams): BuildingSort {
   const sort = params.get('sort')
   return (BUILDING_SORTS as readonly string[]).includes(sort ?? '') ? (sort as BuildingSort) : 'address'
+}
+
+/** The types the building list can be narrowed to: the built-in ones, and those with an entrance in the survey. */
+export function buildingFilterKinds(surveyed: readonly { key: KindKey }[]): KindKey[] {
+  return [...Object.values(TerritoryKindKey), ...surveyed.map(({ key }) => key)]
 }

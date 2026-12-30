@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
 import type { DraftRow, StreetGroup } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { cn } from '~/shared/utils/utils'
@@ -13,7 +13,7 @@ interface ZoneEntranceListProps {
   /** What the zone holds, or the entrances of a territory that still goes by its list. */
   title: string
   groups: StreetGroup[]
-  kind: TerritoryKindKey
+  kind: KindKey
   selectedId: number | null
   hotId: number | null
   /** What to say of a zone with nothing in it; null when there is no zone to speak of. */
