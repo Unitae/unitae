@@ -8,8 +8,8 @@ import { contentDisposition } from '~/shared/utils/content-disposition'
 import type { Route } from './+types/map-area'
 
 // « Télécharger la zone à couvrir »: an instance without a base map hands its host the congregation's area as GeoJSON
-// — the perimeter when one is drawn and holds the placed buildings, else the rectangle around both — to cut a map file
-// to it.
+// to cut a map file to it: the perimeter when it holds all there is to show, else the rectangle around everything (see
+// `getMapArea`).
 
 const ACCENTS = /[̀-ͯ]/g
 const UNSAFE_FILENAME = /[/\\?%*:|"<>]/g

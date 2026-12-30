@@ -360,9 +360,8 @@ describe('TerritoryDocument, for a territory made of entrances', () => {
 
   it('says on the last page too that a demo is one, without a page more', async () => {
     const pages = await readPdf(await print({ position: POSITION }, { demo: true }))
-    const [, last] = await render({ position: POSITION })
 
     expect(pages).toHaveLength(2)
-    expect(pages[1].text.length).toBeGreaterThan(last.text.length)
+    for (const page of pages) expect(page.text).toContain(m.demo_banner_label())
   })
 })

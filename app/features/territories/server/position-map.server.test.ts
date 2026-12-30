@@ -278,6 +278,16 @@ describe('drawPositionMap', () => {
     expect(await drawPositionMap(position, SIZE, 'fr', (await without([])).store)).not.toBeNull()
   })
 
+  it('needs the tile the marker is on, when there is nothing else to show', async () => {
+    const alone = { marker: MIDDLE, areas: [] }
+    const { store, asked } = await without([])
+    expect(await drawPositionMap(alone, SIZE, 'fr', store)).not.toBeNull()
+    const outcomes = await Promise.all(
+      asked.map(async gone => (await drawPositionMap(alone, SIZE, 'fr', (await without([gone])).store)) != null),
+    )
+    expect(outcomes.filter(drawn => !drawn)).toHaveLength(1)
+  })
+
   it('has no page, and says so in the logs, when the base map cannot be read or shows nothing', async () => {
     const down = { maxZoom: () => Promise.reject(new Error('bucket down')), tile: async () => null }
     expect(await drawPositionMap(TOWN, SIZE, 'fr', down)).toBeNull()

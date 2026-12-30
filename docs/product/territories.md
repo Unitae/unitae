@@ -359,11 +359,11 @@ Open **Settings › Congregation map** to define how your congregation's preachi
 
 A single shape that traces the **complete preaching territory of the congregation**. Whenever an address is added or imported into Unitae, Unitae checks whether it falls inside this boundary and tags the building as _inside_ or _outside_ the congregation's territory. That flag is what the building survey uses to decide which addresses to send publishers to.
 
-If you don't draw any zones (see below), the boundary itself is shown as a dark gray outline on every printed territory card, so a publisher can still see where their territory sits inside the congregation.
+If you don't draw any zones (see below), the boundary itself is shown as a dark gray outline on the last page of every printed territory card, so a publisher can still see where their territory sits inside the congregation.
 
 ### Zones
 
-Named, colored shapes that **subdivide your congregation's territory** — for example one zone per neighborhood, district, or however your congregation is organized. Each zone has a name and a color. Zones are printed on every territory card so that, at a glance, a publisher can spot their assigned territory inside the congregation. When at least one zone is configured, the boundary is no longer drawn separately on the printed card (the zones already cover the same area).
+Named, colored shapes that **subdivide your congregation's territory** — for example one zone per neighborhood, district, or however your congregation is organized. Each zone has a name and a color. Zones are printed on the last page of every territory card so that, at a glance, a publisher can spot their assigned territory inside the congregation. When at least one zone is configured, the boundary is no longer drawn separately on the printed card (the zones already cover the same area).
 
 ### Editing the map
 
