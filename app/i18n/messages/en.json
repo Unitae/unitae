@@ -7787,7 +7787,7 @@
     "my_territories_map_retry": "Retry",
     "settings_map_tiles_title": "Base map",
     "settings_map_tiles_missing": "No base map on this instance",
-    "settings_map_tiles_missing_description": "Maps are hidden in the app, and territory cards print without the map of their zone. Your host can add a base map, cut to the congregation’s area: give them this file.",
+    "settings_map_tiles_missing_description": "Maps are hidden in the app, and territory cards print without their maps. Your host can add a base map, cut to the congregation’s area: give them this file.",
     "settings_map_tiles_download_area": "Download the area to cover",
     "settings_map_tiles_no_area": "No area yet: place buildings, or import the congregation’s perimeter in Congregation map.",
     "settings_map_tiles_docs": "How to add a base map",

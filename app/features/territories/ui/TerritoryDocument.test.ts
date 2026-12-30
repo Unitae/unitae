@@ -40,6 +40,12 @@ const POSITION: PositionMap = {
   reach: 'town',
 }
 
+// The box of each shape, as the PDF gives them back.
+const STREET = '0 50 270 50'
+const MOTORWAY = '0 9 270 9'
+const ZONE = '20 20 200 300'
+const MARKER = '0 0 23 32'
+
 /** By its words, not its sentences: the PDF hyphenates them. */
 const SURVEY = /b[âa]timent|prospect/i
 
@@ -85,10 +91,10 @@ const print = (props: Partial<ComponentProps<typeof TerritoryDocument>>, options
 }
 const render = async (props: Partial<ComponentProps<typeof TerritoryDocument>>) => readPdf(await print(props))
 
-async function firstPageOf(buffer: Awaited<ReturnType<typeof print>>) {
+async function pageOf(buffer: Awaited<ReturnType<typeof print>>, number = 1) {
   const { getDocument, OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const pdf = await getDocument({ data: new Uint8Array(buffer), disableFontFace: true }).promise
-  const page = await pdf.getPage(1)
+  const page = await pdf.getPage(number)
   const { fnArray, argsArray } = await page.getOperatorList()
   return {
     OPS,
@@ -97,9 +103,9 @@ async function firstPageOf(buffer: Awaited<ReturnType<typeof print>>) {
   }
 }
 
-/** On the first page: how many clips each text is under, and the box of each shape, in the order they are drawn. */
-async function drawnOn(buffer: Awaited<ReturnType<typeof print>>) {
-  const { OPS, steps } = await firstPageOf(buffer)
+/** How many clips each text is under, and the box of each shape, in the order they are drawn. */
+async function drawnOn(buffer: Awaited<ReturnType<typeof print>>, page?: number) {
+  const { OPS, steps } = await pageOf(buffer, page)
   const clips = new Map<string, number>()
   const boxes: string[] = []
   const saved: number[] = []
@@ -116,11 +122,12 @@ async function drawnOn(buffer: Awaited<ReturnType<typeof print>>) {
   return { clips, boxes }
 }
 
-/** On the first page: how opaque its see-through fills are, and the texts that are turned. */
-async function lookOf(buffer: Awaited<ReturnType<typeof print>>) {
-  const { OPS, items, steps } = await firstPageOf(buffer)
+/** How opaque its see-through fills are, and the texts that are turned. */
+async function lookOf(buffer: Awaited<ReturnType<typeof print>>, page?: number) {
+  const { OPS, items, steps } = await pageOf(buffer, page)
   const states = steps.flatMap(({ step, args }) => (step === OPS.setGState ? (args[0] as [string, number][]) : []))
   return {
+    fills: steps.flatMap(({ step, args }) => (step === OPS.setFillRGBColor ? [String(args[0])] : [])),
     opacities: states.filter(([key]) => key === 'ca').map(([, value]) => value),
     turned: items.flatMap(item => ('str' in item && Math.abs(item.transform[1]) > 1 ? [item.str] : [])),
   }
@@ -312,13 +319,50 @@ describe('TerritoryDocument, for a territory made of entrances', () => {
   })
 
   it('ends with a map of the congregation, credited, when it could be drawn', async () => {
-    for (const position of [POSITION, { ...POSITION, marker: null, reach: 'region' as const }]) {
-      const pages = await render({ position })
-      expect(pages).toHaveLength(2)
-      expect(pages[1].text).toContain('Gerland')
-      expect(pages[1].text).toContain('OpenStreetMap')
-      expect(pages[1].text).toContain(m.territory_doc_map_position())
-    }
+    const pages = await render({ position: POSITION })
+    expect(pages).toHaveLength(2)
+    expect(pages[1].text).toContain('Gerland')
+    expect(pages[1].text).toContain('OpenStreetMap')
+    expect(pages[1].text).toContain(m.territory_doc_map_position())
     expect(await render({ position: null })).toHaveLength(1)
+  })
+
+  it('draws the roads, then the zones one can see them through, then the marker, explained under the map', async () => {
+    const card = await print({ position: POSITION })
+    const { boxes } = await drawnOn(card, 2)
+    const { fills, opacities } = await lookOf(card, 2)
+    const order = [STREET, MOTORWAY, ZONE, MARKER].map(box => boxes.indexOf(box))
+
+    expect(order).not.toContain(-1)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(boxes.filter(box => box === MARKER)).toHaveLength(2)
+    expect(fills).toContain('#c2175b')
+    const [zone, boundary] = opacities.filter(opacity => opacity > 0 && opacity < 0.5)
+    expect(zone).toBeGreaterThan(boundary)
+    expect(boundary).toBeGreaterThan(0)
+  })
+
+  it('explains no marker when there is none', async () => {
+    const card = await print({ position: { ...POSITION, marker: null } })
+
+    expect((await drawnOn(card, 2)).boxes).not.toContain(MARKER)
+    expect((await readPdf(card))[1].text).not.toContain(m.territory_doc_map_position())
+  })
+
+  it('borders the streets of a district only: a town has too many', async () => {
+    const streets = async (reach: PositionMap['reach']) => {
+      const { boxes } = await drawnOn(await print({ position: { ...POSITION, reach } }), 2)
+      return boxes.filter(box => box === STREET).length
+    }
+    expect(await streets('town')).toBe(1)
+    expect(await streets('district')).toBe(2)
+  })
+
+  it('says on the last page too that a demo is one, without a page more', async () => {
+    const pages = await readPdf(await print({ position: POSITION }, { demo: true }))
+    const [, last] = await render({ position: POSITION })
+
+    expect(pages).toHaveLength(2)
+    expect(pages[1].text.length).toBeGreaterThan(last.text.length)
   })
 })

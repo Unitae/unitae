@@ -8,7 +8,7 @@ import {
 import { PrintedMapCredits } from '~/features/territories/ui/PrintedMapCredits'
 import { PDF_FONT_FAMILY } from '~/shared/ui/pdf-fonts'
 
-// Greys only: on this page the congregation's zones are the colour.
+// The base map in greys only: on this page, the congregation's zones and the marker are the colour.
 const GROUND = '#f1f1f1'
 const PARK = '#e4e4e4'
 const WATER = '#d3d6d9'
@@ -88,7 +88,7 @@ export function PrintedPositionMap({ map }: { map: PositionMap }) {
     { d: shapes.river, paint: line(WATER, 1.2) },
     { d: shapes.rail, paint: line(RAIL, 0.6) },
     { d: shapes.boundary, paint: line(BOUNDARY, 0.5, '2 2') },
-    { d: reach === 'district' ? shapes.street : '', paint: line(CASING, wide.street.border) },
+    { d: wide.street.border > 0 ? shapes.street : '', paint: line(CASING, wide.street.border) },
     { d: shapes.road, paint: line(CASING, wide.road.border) },
     { d: shapes.mainRoad, paint: line(CASING, wide.mainRoad.border) },
     { d: shapes.street, paint: line(ROAD, wide.street.inside) },
@@ -108,9 +108,10 @@ export function PrintedPositionMap({ map }: { map: PositionMap }) {
         <Rect {...frame} fill={GROUND} />
         {/* biome-ignore lint/suspicious/noArrayIndexKey: a fixed list, never reordered */}
         {layers.map(({ d, paint }, i) => (d === '' ? null : <Path key={i} d={d} {...paint} />))}
-        {map.areas.map(({ color, path }) => (
+        {map.areas.map(({ color, path }, i) => (
           <Path
-            key={path}
+            // biome-ignore lint/suspicious/noArrayIndexKey: never reordered, and two zones may have the same outline
+            key={i}
             d={path}
             fill={color ?? AREA}
             fillOpacity={color == null ? 0.1 : 0.32}

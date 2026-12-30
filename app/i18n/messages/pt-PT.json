@@ -7787,7 +7787,7 @@
     "my_territories_map_retry": "Tentar novamente",
     "settings_map_tiles_title": "Mapa-base",
     "settings_map_tiles_missing": "Esta instância não tem mapa-base",
-    "settings_map_tiles_missing_description": "Os mapas estão ocultos na aplicação, e os cartões de território são impressos sem o mapa da sua zona. O anfitrião pode adicionar um mapa-base da região da congregação: envie-lhe este ficheiro.",
+    "settings_map_tiles_missing_description": "Os mapas estão ocultos na aplicação, e os cartões de território são impressos sem os seus mapas. O anfitrião pode adicionar um mapa-base da região da congregação: envie-lhe este ficheiro.",
     "settings_map_tiles_download_area": "Transferir a área a abranger",
     "settings_map_tiles_no_area": "Ainda não há nenhuma área: localize edifícios ou importe os limites da congregação em Mapa da congregação.",
     "settings_map_tiles_docs": "Como adicionar um mapa-base",

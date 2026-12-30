@@ -1,4 +1,4 @@
-import type { CardOverlay, CardOverlayPath } from '~/features/territories/model/card-overlay'
+import type { CardOverlay } from '~/features/territories/model/card-overlay'
 import {
   CREDITS_HEIGHT,
   CREDITS_WIDTH,
@@ -7,6 +7,7 @@ import {
   type PagePoint,
   type PrintSize,
 } from '~/features/territories/model/print-map'
+import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import type { Entrance } from '~/shared/types/entrance'
 
 // The last page of a territory's card: where the territory is in the congregation's. Lengths are in points. Free of
@@ -26,7 +27,7 @@ export const POSITION_SHAPES = [
 ] as const
 export type PositionShape = (typeof POSITION_SHAPES)[number]
 
-export interface PlaceName {
+interface PlaceName {
   name: string
   x: number
   y: number
@@ -56,8 +57,8 @@ export interface PositionMap extends PrintSize {
 
 /** What the page has to show. */
 export interface TerritoryPosition {
-  marker: CardOverlayPath | null
-  areas: { color: string | null; points: CardOverlayPath[] }[]
+  marker: ZonePoint | null
+  areas: { color: string | null; points: ZonePoint[] }[]
 }
 
 /** A place alone is shown with its neighbourhood, and no name of a street is written. */
@@ -65,9 +66,9 @@ export const POSITION_FRAME = { closestZoom: 14, namesStreets: false } satisfies
 
 /** The zones the congregation drew; without any, its boundary: drawing both would thicken every line. */
 export function territoryPosition(
-  marker: CardOverlayPath | null,
+  marker: ZonePoint | null,
   overlays: CardOverlay[],
-  perimeter: CardOverlayPath[] | null,
+  perimeter: ZonePoint[] | null,
 ): TerritoryPosition | null {
   const zones = overlays.map(({ color, paths }) => ({ color, points: paths }))
   const boundary = perimeter != null && perimeter.length >= 3 ? [{ color: null, points: perimeter }] : []
@@ -75,11 +76,12 @@ export function territoryPosition(
   return marker == null && areas.length === 0 ? null : { marker, areas }
 }
 
-/** Where a territory made of entrances is: at its first one. */
-export function firstPlace(entrances: Pick<Entrance, 'buildings'>[]): CardOverlayPath | null {
-  const building = entrances[0]?.buildings[0]
-  if (building?.latitude == null || building.longitude == null) return null
-  return { lat: building.latitude, lng: building.longitude }
+/** Where a territory made of entrances is: at the first address that is placed. */
+export function firstPlace(entrances: Pick<Entrance, 'buildings'>[]): ZonePoint | null {
+  for (const { latitude, longitude } of entrances.flatMap(({ buildings }) => buildings)) {
+    if (latitude != null && longitude != null) return { lat: latitude, lng: longitude }
+  }
+  return null
 }
 
 const SMALLEST_SHAPE = 1.2
@@ -100,7 +102,9 @@ export function thinned(line: PagePoint[]): PagePoint[] | null {
   })
 }
 
-export type PlaceRank = 'city' | 'town' | 'district'
+/** The most important first. */
+const RANKS = ['city', 'town', 'district'] as const
+export type PlaceRank = (typeof RANKS)[number]
 
 /** A place the base map names, before knowing whether there is room for it. */
 export interface Place {
@@ -111,7 +115,6 @@ export interface Place {
   population: number
 }
 
-const RANKS: PlaceRank[] = ['city', 'town', 'district']
 const NAME_SIZE: Record<PlaceRank, number> = { city: 9, town: 7.2, district: 6.6 }
 const MOST_NAMES = 16
 const NAME_MARGIN = { x: 4, y: 3 }

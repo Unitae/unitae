@@ -353,13 +353,13 @@ A single visual language is shared across every on-screen map:
 
 ## Congregation map
 
-Open **Settings › Congregation map** to define how your congregation's preaching territory is drawn on every printed territory card. The page hosts two related things:
+Open **Settings › Congregation map** to define how your congregation's preaching territory is drawn on the last page of every printed territory card, when the instance has a base map. The page hosts two related things:
 
 ### Boundary
 
 A single shape that traces the **complete preaching territory of the congregation**. Whenever an address is added or imported into Unitae, Unitae checks whether it falls inside this boundary and tags the building as _inside_ or _outside_ the congregation's territory. That flag is what the building survey uses to decide which addresses to send publishers to.
 
-If you don't draw any zones (see below), the boundary itself is shown as a light gray outline on every printed territory card, so a publisher can still see where their territory sits inside the congregation.
+If you don't draw any zones (see below), the boundary itself is shown as a dark gray outline on every printed territory card, so a publisher can still see where their territory sits inside the congregation.
 
 ### Zones
 
@@ -396,7 +396,7 @@ Statistics follow the **service year** (September to August).
 ## Exports
 
 - **S-13 report** — Standard territory record, as PDF or Excel
-- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the territory's position over the congregation's zones or boundary, when the instance has a base map. The holder and the due date are at the bottom of every page but that last one, and an address stays on the same page as its note unless the note is very long
+- **Territory cards** — Individual PDF cards per territory. By entrance: the list. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the territory's position over the congregation's zones or boundary, when the instance has a base map. The holder and the due date are at the bottom of every page but that last one, and an address stays on the same page as its note unless the note is very long
 
 ## Permissions
 

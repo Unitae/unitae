@@ -25,7 +25,7 @@ O cartão de território é um PDF para imprimir e entregar ao publicador. Pode 
 
 - **A primeira página**: o número, o tipo, o número de casas ou de entradas e, depois, as entradas do território.
 - **No fundo dessa página, e das seguintes se a lista for longa**: o nome do publicador e a data de devolução, quando o território está atribuído. Caso contrário, as linhas ficam para preencher à mão.
-- **O mapa**: a última página situa o território num mapa, com as zonas e os limites desenhados em **Definições › Mapa da congregação**. Só aparece se a instância tiver um mapa de base, e se houver um endereço, uma zona ou limites para mostrar.
+- **O mapa**: a última página situa o território num mapa, com as zonas desenhadas em **Definições › Mapa da congregação**, ou os limites da congregação quando não há zonas. Só aparece se a instância tiver um mapa-base, e se houver um endereço, uma zona ou limites para mostrar.
 
 Estas são as páginas de um território feito de uma lista de endereços. Para um território baseado numa zona, a primeira página mostra o mapa da zona. Seguem-se os endereços que têm informações para os publicadores, cada um com a sua nota. Se a congregação tiver escolhido imprimir a lista de endereços em **Definições › Territórios**, é a lista completa que se segue ao mapa. Quando o mapa da zona não está disponível, o cartão começa por essa lista. Termina com a mesma página de mapa que os outros.
 

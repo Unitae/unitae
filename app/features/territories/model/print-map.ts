@@ -1,7 +1,7 @@
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 
-// The map printed on the card of a territory made by zone: where the zone sits on the paper, which tiles that takes,
-// and where the street names go. Lengths are in points. Free of server code.
+// The maps printed on a territory's card: where what they show sits on the paper, and which tiles that takes; for the
+// map of a zone, where the street names go too. Lengths are in points. Free of server code.
 
 export type PagePoint = [x: number, y: number]
 
@@ -153,7 +153,7 @@ export interface PrintStreet {
 }
 
 export const LABEL_SIZE = 6.2
-/** The bottom of the map belongs to its credits. */
+/** The credits are in the bottom right corner; the names of the streets keep off the whole strip. */
 export const CREDITS_HEIGHT = 11
 export const CREDITS_WIDTH = 104
 /** A letter's average width, as a share of the text's size. */
@@ -186,7 +186,7 @@ function bend(one: number, other: number): number {
 }
 
 /** The part of a segment that is on the paper; null when there is none, or when its ends are no numbers. */
-function segmentOnPage([x, y]: PagePoint, [toX, toY]: PagePoint, { width, height }: PrintSize) {
+export function segmentOnPage([x, y]: PagePoint, [toX, toY]: PagePoint, { width, height }: PrintSize) {
   let [start, end] = [0, 1]
   for (const [from, move, max] of [
     [x, toX - x, width],

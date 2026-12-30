@@ -12,7 +12,8 @@ editor, an edge of a zone can follow a road read from that map, as long as the a
 base map, the editor and _Create in bulk_ find entrances by their address, and _Congregation map_ works through GeoJSON import and export.
 
 Every PDF territory card ends with the territory's position over the congregation's zones or boundary, drawn from the base
-map too. The page is left out when the map file doesn't cover that whole area: cut it wide enough.
+map too. The page is left out, and the logs say so, when the map file misses a part of them: cut the file again after
+drawing them wider.
 
 Only the server still calls Google Maps, for the address proximity search, when `GOOGLE_MAPS_API_KEY` is set (see [Environment Variables](environment-variables.md#maps)).
 
@@ -37,8 +38,8 @@ a margin). Recent tiles stay in memory, and each congregation's area is read ahe
 You don't need the whole world (about 140 GB): cut out your congregation's area.
 
 1. In **Settings › Territories**, an instance without a base map offers **Download the area to cover**: a GeoJSON
-   file holding the congregation's perimeter, or the rectangle around it and its placed buildings when some lie
-   beyond it.
+   file holding the congregation's perimeter, or the rectangle around it, its placed buildings and its zones when it
+   has zones on _Congregation map_ or some buildings lie beyond the perimeter.
 2. Install the [`pmtiles` command-line tool](https://github.com/protomaps/go-pmtiles/releases) and cut that area out of
    a daily Protomaps build (the dates are listed at [maps.protomaps.com/builds](https://maps.protomaps.com/builds)).
    It reads the build in ranges; nothing else is downloaded:
@@ -61,7 +62,7 @@ You don't need the whole world (about 140 GB): cut out your congregation's area.
 
 Several congregations on one instance: cut a region that covers them all (or a whole country).
 
-## What the map shows
+## What the map shows on screen
 
 - Only the pins are in colour. The base keeps to greys, with water and parks barely tinted; no places, shops,
   transport, shields or house numbers. Light and dark follow the theme chosen in Unitae.
@@ -69,9 +70,13 @@ Several congregations on one instance: cut a region that covers them all (or a w
   (Arabic, Hebrew, Devanagari…) are drawn in Noto Sans, and CJK by the browser itself.
 - The credit "Protomaps · © OpenStreetMap" stays in the corner of every map, as OpenStreetMap's licence requires.
 
+The printed cards have their own drawing: the map of a zone in light colours with the names of its streets, and the last
+page in greys with the names of the towns and neighbourhoods, so that the congregation's zones stand out.
+
 ## Without a base map
 
-On-screen territory maps are hidden: the entrance list takes the whole width, and publishers are told nothing.
+On-screen territory maps are hidden: the entrance list takes the whole width, and publishers are told nothing. The PDF
+territory cards end without the page that shows where the territory is.
 Whoever configures the territories sees, in **Settings › Territories**, that the instance has no base map, with the
 area file to hand you. No type of territory can be switched to zones, since there is nothing to draw them on. A type
 that already was keeps its zones and its territories keep following them, their lists of addresses are shown and

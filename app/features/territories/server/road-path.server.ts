@@ -11,8 +11,8 @@ import {
 import { METRES_PER_DEGREE, type ZonePoint } from '~/features/territories/model/territory-zone'
 import type { RoadAnswer } from '~/features/territories/model/zone-road'
 import logger from '~/shared/infra/logger.server'
-import { getMapTiles, type TileStore } from '~/shared/infra/map-tiles.server'
-import { inTime, roadShape } from './print-map.server'
+import { getMapTiles } from '~/shared/infra/map-tiles.server'
+import { inTime, roadShape, type Tiles } from './print-map.server'
 
 const unzip = promisify(gunzip)
 
@@ -92,8 +92,6 @@ function tilesAround(from: ZonePoint, to: ZonePoint): [number, number][] | null 
   for (let y = firstRow; y <= lastRow; y++) for (let x = firstColumn; x <= lastColumn; x++) tiles.push([x, y])
   return tiles
 }
-
-type Tiles = Pick<TileStore, 'tile' | 'maxZoom'>
 
 /** The roads of each tile, null for one the base map lacks; null when it stops before the zoom of the small streets. */
 async function readRoads(store: Tiles, around: [number, number][]) {

@@ -2,6 +2,7 @@ import type { Bbox } from '~/features/territories/model/bbox.type'
 import type { CardOverlayPath } from '~/features/territories/model/card-overlay'
 import { areaAround } from '~/features/territories/model/map-area'
 import type { TransactionClient } from '~/shared/infra/db.server'
+import { listCardOverlays } from './card-overlays.server'
 import { getPerimeterPaths } from './perimeter.server'
 import { listZonesInUse } from './zones-in-use.queries'
 
@@ -9,16 +10,17 @@ export interface MapArea {
   /** Where the congregation's maps may go, and the tiles the instance serves it. */
   area: Bbox
   /**
-   * The perimeter, for a map file cut to its shape; null when there is none, or when entrances or zones lie beyond it (the
-   * file is then cut to the area's rectangle, so they keep their map).
+   * The perimeter, for a map file cut to its shape; null when there is none, when entrances or territories' zones lie
+   * beyond it, or when the congregation map has zones, which may (the file is then cut to the area's rectangle, so they
+   * keep their map).
    */
   perimeter: CardOverlayPath[] | null
 }
 
 /**
- * The congregation's part of the map: around its perimeter, its placed entrances and its territories' zones together, so
- * that an entrance or a zone beyond the perimeter can still be reached on a map. Null while neither exists (no map can show anything
- * yet). Call inside `withScope`.
+ * The congregation's part of the map: around its perimeter, its placed entrances, its territories' zones and those of the
+ * congregation map together, so that none beyond the perimeter is out of reach. Null while none exists (no map can show
+ * anything yet). Call inside `withScope`.
  */
 export async function getMapArea(db: TransactionClient, congregationId: number): Promise<MapArea | null> {
   const paths = await getPerimeterPaths(db)
@@ -40,9 +42,12 @@ export async function getMapArea(db: TransactionClient, congregationId: number):
         ]
   const zones = await listZonesInUse(db, congregationId)
   const corners = [...placedCorners, ...[...zones.values()].flatMap(cornersOf)]
-  const area = areaAround([...(perimeter ?? []), ...corners])
+  // The zones of the congregation map are printed on every card.
+  const overlays = await listCardOverlays(db)
+  const area = areaAround([...(perimeter ?? []), ...corners, ...overlays.flatMap(({ paths }) => paths)])
   if (area == null) return null
-  return { area, perimeter: perimeter != null && corners.every(within(perimeter)) ? perimeter : null }
+  const holdsAll = overlays.length === 0 && perimeter != null && corners.every(within(perimeter))
+  return { area, perimeter: holdsAll ? perimeter : null }
 }
 
 /** The two opposite corners of the rectangle around a shape. */

@@ -121,10 +121,6 @@ export async function readTiles(store: Tiles, zone: ZonePoint[], size: PrintSize
   return { frame, tiles }
 }
 
-/** The tiles the base map lacks where the zone is, as « x/y ». */
-export const missingUnder = (tiles: TilesRead) =>
-  tiles.filter(({ tile, underZone }) => underZone && tile == null).map(({ at }) => at.join('/'))
-
 export async function* openTiles(tiles: TilesRead) {
   for (const { at, tile } of tiles) {
     if (tile != null) yield { at, tile: new VectorTile(new PbfReader(await unzip(tile.data))) }
@@ -157,14 +153,14 @@ export async function drawZoneMap(
   if (store == null) return null
   try {
     const { frame, tiles } = await inTime(readTiles(store, zone, size))
-    const missing = missingUnder(tiles)
+    const missing = tiles.filter(({ tile, underZone }) => underZone && tile == null)
     if (missing.length > 0) {
       logger.warn(
         'Map tiles: the base map does not cover the whole area of a territory zone, its card prints its list',
         {
           tag: 'map-tiles',
           zoom: frame.zoom,
-          missing,
+          missing: missing.map(({ at }) => at.join('/')),
         },
       )
       return null

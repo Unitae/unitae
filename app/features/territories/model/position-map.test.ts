@@ -26,13 +26,17 @@ describe('territoryPosition', () => {
 })
 
 describe('firstPlace', () => {
-  const at = (latitude: number | null, longitude: number | null) =>
-    ({ buildings: [{ latitude, longitude }] }) as Parameters<typeof firstPlace>[0][number]
+  const at = (...places: [number | null, number | null][]) =>
+    ({ buildings: places.map(([latitude, longitude]) => ({ latitude, longitude })) }) as Parameters<
+      typeof firstPlace
+    >[0][number]
 
-  it('is where the first entrance is, when it is placed', () => {
-    expect(firstPlace([at(45.7, 4.8), at(1, 2)])).toEqual(HERE)
-    expect(firstPlace([at(0, 0)])).toEqual({ lat: 0, lng: 0 })
-    expect(firstPlace([at(45.7, null)])).toBeNull()
+  it('is at the first address that is placed', () => {
+    expect(firstPlace([at([45.7, 4.8]), at([1, 2])])).toEqual(HERE)
+    expect(firstPlace([at([null, null], [45.7, 4.8])])).toEqual(HERE)
+    expect(firstPlace([at([45.7, null]), at(), at([45.7, 4.8])])).toEqual(HERE)
+    expect(firstPlace([at([0, 0])])).toEqual({ lat: 0, lng: 0 })
+    expect(firstPlace([at([45.7, null])])).toBeNull()
     expect(firstPlace([])).toBeNull()
   })
 })

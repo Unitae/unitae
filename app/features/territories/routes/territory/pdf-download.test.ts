@@ -18,6 +18,8 @@ const { congregationContext, currentAccountContext, permissionsContext, holder, 
     made: { by: 'entrance' } as unknown,
     map: null as unknown,
     overlays: [] as unknown[],
+    perimeter: [] as unknown[],
+    entrances: [] as unknown[],
     list: false,
     inScope: false,
     drawnInScope: false,
@@ -44,7 +46,7 @@ vi.mock('~/features/territories/server/attributions.server', () => ({
       id: TERRITORY_ID,
       number: 'T01',
       type: 'doors-to-doors',
-      entrances: [],
+      entrances: zones.entrances,
       attributions: [
         {
           endDate: null,
@@ -61,7 +63,9 @@ vi.mock('~/features/territories/server/attributions.server', () => ({
 vi.mock('~/features/territories/server/card-overlays.server', () => ({
   listCardOverlays: () => Promise.resolve(zones.overlays),
 }))
-vi.mock('~/features/territories/server/perimeter.server', () => ({ getPerimeterPaths: () => Promise.resolve([]) }))
+vi.mock('~/features/territories/server/perimeter.server', () => ({
+  getPerimeterPaths: () => Promise.resolve(zones.perimeter),
+}))
 vi.mock('~/features/territories/server/position-map.server', () => ({
   drawPositionMap: vi.fn(() => {
     zones.drawnInScope ||= zones.inScope
@@ -116,7 +120,15 @@ const CENTER = { lat: expect.closeTo(45.76, 5), lng: expect.closeTo(4.85, 5) }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  Object.assign(zones, { made: { by: 'entrance' }, map: null, overlays: [], list: false, drawnInScope: false })
+  Object.assign(zones, {
+    made: { by: 'entrance' },
+    map: null,
+    overlays: [],
+    perimeter: [],
+    entrances: [],
+    list: false,
+    drawnInScope: false,
+  })
 })
 
 const download = () =>
@@ -195,6 +207,18 @@ describe('territory PDF download', () => {
       'pt-PT',
     )
     expect(zones.drawnInScope).toBe(false)
+  })
+
+  it('puts the marker at an address, over the boundary, for a territory made by entrance', async () => {
+    zones.entrances = [{ id: 1, kind: 'Residential', buildings: [{ id: 1, latitude: 45.76, longitude: 4.85 }] }]
+    zones.perimeter = ZONE
+    await printedPosition()
+
+    expect(drawPositionMap).toHaveBeenCalledWith(
+      { marker: { lat: 45.76, lng: 4.85 }, areas: [{ color: null, points: ZONE }] },
+      expect.anything(),
+      expect.anything(),
+    )
   })
 
   it('has no such page when neither the territory nor the congregation is anywhere', async () => {

@@ -200,8 +200,12 @@ export function TerritoryDocument({
         <Page size={CARD_SIZE}>
           <PrintedPositionMap map={position} />
           <View style={styles.footerMap}>
-            <PositionMarkerKey />
-            <Text>{m.territory_doc_map_position()}</Text>
+            {position.marker != null && (
+              <>
+                <PositionMarkerKey />
+                <Text>{m.territory_doc_map_position()}</Text>
+              </>
+            )}
           </View>
           <PdfDemoMark />
         </Page>

@@ -16,18 +16,13 @@ import {
   type PrintFrame,
   type PrintSize,
   pathOf,
+  segmentOnPage,
   zoneOnPage,
 } from '~/features/territories/model/print-map'
-import {
-  inTime,
-  missingUnder,
-  openTiles,
-  printableName,
-  readTiles,
-  type Tiles,
-} from '~/features/territories/server/print-map.server'
+import { inTime, openTiles, printableName, readTiles, type Tiles } from '~/features/territories/server/print-map.server'
 import logger from '~/shared/infra/logger.server'
 import { getMapTiles } from '~/shared/infra/map-tiles.server'
+import { pointInPolygon } from '~/shared/utils/point-in-polygon.server'
 
 const [POINT, POLYGON] = [1, 3]
 const GREEN = /^(park|forest|wood|cemetery|nature_reserve|national_park|golf_course)$/
@@ -41,6 +36,8 @@ function roadShape({ kind, kind_detail: detail, is_tunnel }: VectorTileFeature['
   if (is_tunnel) return null
   if (kind === 'highway') return 'motorway'
   if (kind === 'major_road' || kind === 'medium_road') return MAIN_ROADS.has(detail) ? 'mainRoad' : 'road'
+  // People live on these, though the base map files them with the footpaths.
+  if (detail === 'living_street' || detail === 'pedestrian') return 'street'
   if (kind === 'minor_road') return detail === 'service' ? null : 'street'
   return kind === 'rail' ? 'rail' : null
 }
@@ -66,10 +63,32 @@ function rankOf({ kind, kind_detail: detail, population_rank }: VectorTileFeatur
 
 const LAYERS = ['landuse', 'water', 'roads', 'boundaries']
 
+/** A lawn or a crossroads is a « locality » too, and rated above the quarters people live in. */
+const populationOf = ({ kind_detail: detail, population_rank }: VectorTileFeature['properties']) =>
+  detail === 'locality' ? 0 : Number(population_rank ?? 0)
+
+/** Whether a tile shows any of a shape, or a place given as a shape of one point. */
+function showsPart(frame: PrintFrame, [column, row]: [number, number], shape: PagePoint[]): boolean {
+  const side = 2 ** frame.zoom
+  const [left, top] = frame.toPage(column / side, row / side)
+  const [right, bottom] = frame.toPage((column + 1) / side, (row + 1) / side)
+  const box = { width: right - left, height: bottom - top }
+  const fromTile = shape.map(([x, y]): PagePoint => [x - left, y - top])
+  return (
+    fromTile.some((point, i) => segmentOnPage(point, fromTile[(i + 1) % fromTile.length], box) != null) ||
+    pointInPolygon([0, 0], fromTile)
+  )
+}
+
 function* featuresOf(tile: VectorTile, name: string) {
   const layer = tile.layers[name]
   for (let i = 0; i < (layer?.length ?? 0); i++) yield layer.feature(i)
 }
+
+type ToPage = PrintFrame['toPage']
+
+const linesOf = (feature: VectorTileFeature, toPage: ToPage) =>
+  feature.loadGeometry().map(line => line.map(({ x, y }): PagePoint => toPage(x / feature.extent, y / feature.extent)))
 
 /** Paints the tiles of a frame, one at a time, and collects the places they name. */
 function createPainter(frame: PrintFrame, reach: MapReach, language: string) {
@@ -88,20 +107,12 @@ function createPainter(frame: PrintFrame, reach: MapReach, language: string) {
   const side = 2 ** frame.zoom
 
   const paint = (tile: VectorTile, column: number, row: number) => {
-    const linesOf = (feature: VectorTileFeature) =>
-      feature
-        .loadGeometry()
-        .map(line =>
-          line.map(
-            ({ x, y }): PagePoint =>
-              frame.toPage((column + x / feature.extent) / side, (row + y / feature.extent) / side),
-          ),
-        )
+    const toPage: ToPage = (x, y) => frame.toPage((column + x) / side, (row + y) / side)
     for (const name of LAYERS) {
       for (const feature of featuresOf(tile, name)) {
         const shape = shapeOf(name, feature, reach)
         if (shape == null) continue
-        const lines = linesOf(feature)
+        const lines = linesOf(feature, toPage)
           .map(thinned)
           .filter(line => line != null)
         shapes[shape] += pathOf(lines, frame, { closed: feature.type === POLYGON })
@@ -111,8 +122,8 @@ function createPainter(frame: PrintFrame, reach: MapReach, language: string) {
       const rank = rankOf(feature.properties)
       const name = printableName(feature.properties, language)
       if (rank == null || name == null) continue
-      const population = Number(feature.properties.population_rank ?? 0)
-      places.push({ name, rank, at: linesOf(feature)[0][0], population })
+      const [[at]] = linesOf(feature, toPage)
+      places.push({ name, rank, at, population: populationOf(feature.properties) })
     }
   }
   return { paint, shapes, places }
@@ -120,9 +131,8 @@ function createPainter(frame: PrintFrame, reach: MapReach, language: string) {
 
 /**
  * The last page of a card, drawn from the instance's own base map: the congregation's zones or boundary, and where the
- * territory is. Null when there is no base map, and, with a warning in the logs, when it can't be read or doesn't cover
- * the congregation's territory: the card then ends without the page. Reads tiles, maybe from afar: keep it out of a
- * database scope.
+ * territory is. Null when there is no base map, and, with a warning in the logs, when it can't be read or misses a part
+ * of what the page shows: the card then ends without it. Reads tiles, maybe from afar: keep it out of a database scope.
  */
 export async function drawPositionMap(
   { marker, areas }: TerritoryPosition,
@@ -134,10 +144,16 @@ export async function drawPositionMap(
   try {
     const shown = [...areas.flatMap(({ points }) => points), ...(marker == null ? [] : [marker])]
     const { frame, tiles } = await inTime(readTiles(store, shown, size, POSITION_FRAME))
-    const missing = missingUnder(tiles)
+    const areasOnPage = areas.map(({ color, points }) => ({ color, line: zoneOnPage(frame, points) }))
+    const markerOnPage = marker == null ? null : zoneOnPage(frame, [marker])[0]
+    // A map file may be cut to the very shape of the congregation's territory: what lies beyond may be missing.
+    const needed = [...areasOnPage.map(({ line }) => line), ...(markerOnPage == null ? [] : [[markerOnPage]])]
+    const missing = tiles
+      .filter(({ at, tile }) => tile == null && needed.some(shape => showsPart(frame, at, shape)))
+      .map(({ at }) => at.join('/'))
     if (missing.length > 0) {
       logger.warn(
-        "Map tiles: the base map does not cover the whole territory of a congregation, its cards don't show it",
+        "Map tiles: the base map does not cover a territory and its congregation's zones or boundary, the card ends without the page that shows them",
         { tag: 'map-tiles', zoom: frame.zoom, missing },
       )
       return null
@@ -147,14 +163,13 @@ export async function drawPositionMap(
     const { paint, shapes, places } = createPainter(frame, reach, locale.split('-')[0])
     for await (const { at, tile } of openTiles(tiles)) paint(tile, ...at)
 
-    const markerOnPage = marker == null ? null : zoneOnPage(frame, [marker])[0]
+    if (places.length === 0 && Object.values(shapes).every(path => path === '')) {
+      throw new Error('The base map shows nothing here')
+    }
     return {
       ...size,
       shapes,
-      areas: areas.map(({ color, points }) => ({
-        color,
-        path: pathOf([zoneOnPage(frame, points)], size, { closed: true }),
-      })),
+      areas: areasOnPage.map(({ color, line }) => ({ color, path: pathOf([line], size, { closed: true }) })),
       marker: markerOnPage,
       names: placeNames(places, size, markerOnPage),
       reach,
