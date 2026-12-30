@@ -44,8 +44,8 @@ interface HolderTerritoryMapProps {
   onShowInList?: (id: number) => void
   /** The map alone on a phone's screen: as tall as what is left, moved with one finger. */
   fillScreen: boolean
-  /** The entrances with a note, whether their notes are open and have room beside the zone; null on a page that has no button for them. */
-  notes: { entrances: HolderEntrance[]; open: boolean; show: () => void; close: () => void; room: boolean } | null
+  /** The entrances with a note, whether their notes are open and have room beside the zone. None on a page without its button. */
+  notes: { entrances: HolderEntrance[]; open: boolean; show: () => void; close: () => void; room: boolean }
 }
 
 /** The territory's buildings on a map, each pin carrying its number, linked to the list when the page has one. */
@@ -67,6 +67,7 @@ export function HolderTerritoryMap({
   notes,
 }: HolderTerritoryMapProps) {
   const { ref, top } = useMapTop(fillScreen)
+  const card = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<MapState>('loading')
   const [attempt, setAttempt] = useState(0)
   const [inBrowser, setInBrowser] = useState(false)
@@ -86,7 +87,7 @@ export function HolderTerritoryMap({
   )
 
   if (pins.length === 0 && zone == null) return null
-  const hasNotes = notes != null && notes.entrances.length > 0
+  const hasNotes = notes.entrances.length > 0
   const selected = entrances.find(entrance => entrance.id === selectedId) ?? null
 
   return (
@@ -111,6 +112,7 @@ export function HolderTerritoryMap({
             // The map alone on a wide page leaves room for its notes, open or not: it never moves under the reader.
             roomForNotes={hasNotes && notes.room}
             selectedPoint={selected?.points[0] ?? null}
+            card={zone == null ? null : card}
             onHover={onHover}
             onSelect={onSelect}
             onReady={() => setState(current => mapStateAfter(current, 'ready'))}
@@ -142,7 +144,7 @@ export function HolderTerritoryMap({
           {m.my_territories_map_unavailable()}
         </MapStatus>
       )}
-      {notes != null && hasNotes && (
+      {hasNotes && (
         <ZoneNotes
           entrances={notes.entrances}
           open={notes.open}
@@ -151,7 +153,7 @@ export function HolderTerritoryMap({
           onSelect={onSelect}
         />
       )}
-      <div aria-live="polite">
+      <div ref={card} aria-live="polite">
         {selected != null && (
           <HolderEntranceCard
             key={selected.id}

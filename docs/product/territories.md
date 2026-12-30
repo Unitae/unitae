@@ -80,9 +80,9 @@ Clicking a territory opens a detail page with two tabs:
 
 A territory made by zone always opens on the map of its zone. Its list of addresses is there too, unless the congregation turned it off in **Settings › Territories**; when the map isn't available, the list takes its place.
 
-When entrances of the zone have a note (_Information for publishers_ in the survey), the map shows them in a panel, each with its address. Whenever that panel is closed, an orange button takes its place on the map: _Good to know for 3 addresses_. Picking an address shows that entrance on the map. On a phone the notes open by themselves until the holder closes them, and again when a note is added or changed. On a wide screen they are open from the start when the congregation hides the list; beside the list, which already shows them, they stay closed.
+When entrances of the zone have a note (_Information for publishers_ in the survey), the map shows them in a panel, each with its address. Whenever that panel is closed, an orange button takes its place on the map: _Good to know for 3 addresses_. Picking an address shows that entrance on the map. On a phone or a tablet (below 1280 px) the notes open by themselves until the holder closes them or picks an address, and again on that device when a note is added, changed or removed. On a wider screen they are open from the start when the congregation hides the list; beside the list, which already shows them, they stay closed.
 
-A home nobody has recorded anything about yet says so in the list, rather than showing an empty row.
+On a _Door to door_ or _Phones_ territory, a home nothing is known about says so in the list and on its card on the map, rather than showing an empty row. The page managers see does the same.
 
 Assignment info (start date, return date with relative time, status, the _Phones_ method pill and the campaign-name pill when applicable) is shown above the tabs.
 
@@ -339,7 +339,7 @@ Unitae displays:
 
 - **Interactive maps** on the personal territory view, a territory's page, the territory editor and the bulk creation tool — on a base map the instance serves itself (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), with no third-party service
 - **The zone's map** on the printed card of a territory made by zone, drawn by the server from the same base map
-- **Map images** in the PDF cards, when a Google Maps API key is configured — overlaid with the congregation's boundary and zones (see [Congregation map](#congregation-map))
+- **Where the territory is**, on a Google map at the end of the PDF cards, when a Google Maps API key is configured — over the congregation's zones, or its boundary when there are none (see [Congregation map](#congregation-map))
 
 Maps are optional — all territory features work without them. See [Environment Variables](../self-hosting/environment-variables.md) for configuration.
 
@@ -396,7 +396,7 @@ Statistics follow the **service year** (September to August).
 ## Exports
 
 - **S-13 report** — Standard territory record, as PDF or Excel
-- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the territory's position on a Google map, over the congregation's zones or boundary, when the instance has a key. The holder and the due date are at the bottom of every page of a list, and an address is never parted from its note by the end of a page
+- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the territory's position on a Google map, over the congregation's zones or boundary, when the instance has a key. The holder and the due date are at the bottom of every page but the Google map, and an address stays on the same page as its note unless the note is very long
 
 ## Permissions
 

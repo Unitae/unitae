@@ -12,7 +12,10 @@ export enum TerritorySettingKey {
   MapTabActive = 'map-tab-active',
   /** The list of addresses on « Mes territoires », for the territories made by zone. On until someone turns it off. */
   ZoneListActive = 'zone-list-active',
-  /** The list of addresses on the printed card, after its map, for the territories made by zone. Off by default. */
+  /**
+   * The list of addresses on the printed card, after its map, for the territories made by zone. Off by default: only
+   * the addresses that have a note are printed.
+   */
   ZoneCardListActive = 'zone-card-list-active',
   PmrActive = 'pmr-active',
 }

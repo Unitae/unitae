@@ -123,7 +123,10 @@ export function entranceFacts(entrance: HolderEntrance, territoryType: string, s
   return facts
 }
 
-/** For a home nobody has told anything about yet: without this, its row would be a number and a blank. */
+/**
+ * For a home whose row would otherwise be a number and a blank: nothing recorded yet, or only phone numbers this page
+ * does not show.
+ */
 export function NothingKnown({
   entrance,
   territoryType,

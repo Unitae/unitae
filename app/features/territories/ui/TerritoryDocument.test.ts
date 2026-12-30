@@ -283,9 +283,38 @@ describe('TerritoryDocument, for a territory made of entrances', () => {
     }
   })
 
-  it('prints in full a note longer than a page', async () => {
-    const text = (await render({ entrances: many('Un long mot. '.repeat(200), 1) })).map(page => page.text).join(' ')
+  // One name per line: few characters, but taller than a page.
+  it.each([
+    ['one long paragraph', 'Un long mot. '.repeat(200)],
+    ['many short lines', 'ab\n'.repeat(30)],
+  ])('prints in full, clear of the holder, a note longer than a page: %s', async (_, note) => {
+    for (const zone of [undefined, { map: MAP, withList: false, center: CENTER }]) {
+      const pages = await render({ entrances: many(note, 1), owner: 'Marc D.', ...(zone && { zone }) })
 
-    expect(text).toContain('fin0.')
+      expect(pages.map(page => page.text).join(' ')).toContain('fin0.')
+      for (const page of pages) {
+        const holder = page.items.find(item => item.str.includes('Marc D.'))?.y ?? Number.NaN
+        const above = page.items.filter(item => item.y > holder + 1)
+        expect(Math.min(...page.items.map(item => item.y))).toBeCloseTo(holder)
+        expect(Math.min(...above.map(item => item.y))).toBeGreaterThan(holder + 10)
+      }
+    }
+  })
+
+  it('ends with a Google map when there is a position or a drawn territory to show', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(new Uint8Array(), { status: 404 })),
+    )
+    const google = { googleMapKey: 'key', googleMapId: 'id' }
+    const nowhere = {
+      ...entrance,
+      buildings: [{ ...entrance.buildings[0], latitude: null, longitude: null }],
+    } as Entrance
+    const perimeter = [CENTER, { lat: 45.8, lng: 4.8 }, { lat: 45.8, lng: 4.9 }]
+
+    expect(await render(google)).toHaveLength(2)
+    expect(await render({ ...google, entrances: [nowhere], perimeter })).toHaveLength(2)
+    expect(await render({ ...google, entrances: [nowhere] })).toHaveLength(1)
   })
 })

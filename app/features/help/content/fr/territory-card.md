@@ -24,10 +24,10 @@ La carte de territoire est un PDF à imprimer et à remettre au proclamateur. El
 ## Ce que contient la carte
 
 - **La première page** : le numéro, le type, le nombre de foyers ou d’entrées, puis les entrées du territoire.
-- **En bas de chaque page de la liste** : le nom du proclamateur et la date où le territoire est à rentrer, s’il est sorti. Sinon, les lignes restent à remplir à la main.
+- **En bas de cette page, et des suivantes si la liste est longue** : le nom du proclamateur et la date où le territoire est à rentrer, s’il est sorti. Sinon, les lignes restent à remplir à la main.
 - **Le plan** : la dernière page situe le territoire sur un plan, avec les zones et le périmètre dessinés dans **Réglages › Carte de l’assemblée**. Elle n’apparaît que si l’instance dispose d’une clé Google Maps, et si le territoire a un repère, un calque ou un périmètre à dessiner.
 
-Ces pages sont celles d’un territoire fait d’une liste d’adresses. Pour un territoire basé sur une zone, la première page montre le plan de la zone à la place des entrées. Les adresses pour lesquelles il y a quelque chose à savoir suivent, avec leur note. Si votre assemblée a choisi d’imprimer la liste des adresses dans **Réglages › Territoires**, elle suit en entier à la place. Elle remplace le plan quand celui-ci n’est pas disponible. La dernière page est la même.
+Ces pages sont celles d’un territoire fait d’une liste d’adresses. Pour un territoire basé sur une zone, la première page montre le plan de la zone. Viennent ensuite les adresses qui ont des informations pour les proclamateurs, chacune avec sa note. Si votre assemblée a choisi d’imprimer la liste des adresses dans **Réglages › Territoires**, c’est la liste entière qui suit le plan. Quand le plan de la zone n’est pas disponible, la carte commence par cette liste. Elle se termine par la même page de plan que les autres.
 
 Une carte sortie pour une campagne, ou en téléphone, porte la mention en filigrane.
 

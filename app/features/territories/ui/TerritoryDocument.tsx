@@ -329,17 +329,23 @@ function TypeInformations({ kind }: { kind: TerritoryKindRef }) {
   )
 }
 
-/** Longer than this, a note could outgrow a page on its own: its block may then run onto the next one. */
-const LONGEST_NOTE_KEPT_WHOLE = 600
+// About what a line of the card holds, and how many lines fit under an address with room to spare. A block kept whole
+// is cut at the bottom of the page when it is taller than one: past this, it may run onto the next page.
+const NOTE_LINE_LENGTH = 32
+const NOTE_LINES_KEPT_WHOLE = 15
 
-/** An address, what is known of it and its note, never parted by the end of a page. */
+function linesOf(notes: string): number {
+  return notes.split('\n').reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / NOTE_LINE_LENGTH)), 0)
+}
+
+/** An address, what is known of it and its note, kept on one page unless the note is very long. */
 function AddressBlock({ entrance, infos = '' }: { entrance: Entrance; infos?: string }) {
   const [first] = entrance.buildings
   const numbers = entrance.buildings.map(building => building.number).join(', ')
   const notes = entrance.notes.trim()
 
   return (
-    <View style={styles.building} wrap={notes.length > LONGEST_NOTE_KEPT_WHOLE}>
+    <View style={styles.building} wrap={linesOf(notes) > NOTE_LINES_KEPT_WHOLE}>
       <Text style={styles.primary}>
         {numbers} {first.street}, {first.zip}
       </Text>

@@ -234,7 +234,7 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 - **Glyphs** — `public/map-fonts/` ships the label glyphs ("Unitae Map", IBM Plex renamed under its licence; see
   `scripts/map-fonts/README.md`); `app/shell/map-fonts.tsx` answers the other ranges with Noto Sans.
 - **`app/features/territories/ui/HolderTerritoryMap.tsx`** — the frame (caption, loading and failure, the entrance
-  card), server-rendered; **`HolderMapCanvas.tsx`** — the map itself on `@vis.gl/react-maplibre`, loaded in the
+  card, the notes of a zone), server-rendered; **`HolderMapCanvas.tsx`** — the map itself on `@vis.gl/react-maplibre`, loaded in the
   browser only, as its own chunk (`holder-map-chunk.ts`; the *My territories* list prefetches it while idle).
 - **`app/features/territories/ui/editor/EditorMap.tsx`** — the editor's frame (status, the picked entrance's card);
   **`EditorMapCanvas.tsx`** — its map, as its own chunk: the zone's entrances (`map/use-bbox-entrances.ts`, fetched on
@@ -286,7 +286,7 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 
 ### Google Maps (server) and the zones map
 
-- **`app/features/territories/ui/TerritoryDocument.tsx`** — uses Google's Static Maps API for the printable territory card. Marker stays yellow on print intentionally. The map page renders the congregation's `TerritoryCardOverlay` zones (each a colored Polygon path) and falls back to the `TerritoryPerimeter` (drawn as a thin gray outline) when no zone is configured. The Static Maps URL is built by the pure `app/features/territories/model/static-map-url.ts` helper — there are zero hardcoded coordinates anywhere in the file (a snapshot test enforces this).
+- **`app/features/territories/ui/TerritoryDocument.tsx`** — uses Google's Static Maps API for the printable territory card. Marker stays yellow on print intentionally; it stands on the first entrance's building, or in the middle of the zone for a territory made by zone. The map page renders the congregation's `TerritoryCardOverlay` zones (each a colored Polygon path) and falls back to the `TerritoryPerimeter` (drawn as a thin gray outline) when no zone is configured. The Static Maps URL is built by the pure `app/features/territories/model/static-map-url.ts` helper — there are zero hardcoded coordinates anywhere in the file (a snapshot test enforces this).
 - **`app/features/territories/ui/CardOverlayMap.tsx`** — no longer Google: the *Congregation map* (`/settings/map`) is the frame, **`CardOverlayMapCanvas.tsx`** the MapLibre map (zones and perimeter as GeoJSON layers, the others faded while one shape is worked on), and **`card-overlay-draw.ts`** starts [Terra Draw](https://terradraw.io/) on it through `terra-draw-maplibre-gl-adapter`. One `TerraDraw` instance drives both "draw new" (`TerraDrawPolygonMode`, whose `undo()` backs *Annuler le dernier point*) and "edit existing" (`TerraDrawSelectMode`); GeoJSON↔`CardOverlayPath` conversion stays in `card-overlay-map-bridge.ts`. The map turns style diffing off so a theme switch fires `style.load`, on which terra-draw is started again (its layers are not in our style). Its bounds are `reachAround(area)` (about 10 km beyond the area), and the tile route serves that reach to `CanConfigureTerritorySettings` holders.
 - **`app/features/territories/ui/ColorPicker.tsx`** — small Popover with a curated 8-swatch palette + a custom-color tile. Used in the new-zone draft form and the per-zone metadata edit dialog.
 

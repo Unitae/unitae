@@ -6330,7 +6330,7 @@
     "settings_territories_zone_list_label": "Mostrar a lista de endereços em Os meus territórios para os territórios baseados em zonas",
     "settings_territories_zone_list_description": "Além do mapa, os publicadores podem consultar a lista de endereços da sua zona. Se o mapa não estiver disponível, a lista é sempre apresentada.",
     "settings_territories_zone_card_list_label": "Imprimir a lista de endereços no cartão de território para os territórios baseados em zonas",
-    "settings_territories_zone_card_list_description": "O cartão de território impresso mostra o mapa da zona e, a seguir, os endereços sobre os quais é bom saber algo. Com esta opção, apresenta a lista de todos os endereços. Se o mapa não estiver disponível, a lista é sempre impressa.",
+    "settings_territories_zone_card_list_description": "O cartão de território impresso mostra o mapa da zona e, a seguir, os endereços que têm informações para os publicadores. Com esta opção, apresenta em vez disso a lista de todos os endereços. Se o mapa não estiver disponível, a lista é sempre impressa.",
     "settings_territories_pmr_label": "Acessibilidade (mobilidade reduzida)",
     "settings_territories_pmr_description": "Nas listas e na página de um território de casa em casa, mostrar as entradas acessíveis a pessoas com mobilidade reduzida.",
     "settings_duration_weeks": [

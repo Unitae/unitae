@@ -29,7 +29,7 @@ interface HolderTerritoryBodyProps {
   onViewChange: (view: HolderView) => void
   /** False leaves the map alone on the page, at any width; without a map the list shows whatever this says. */
   listShown?: boolean
-  /** The holder's loan of a territory made by zone: its notes then have their button over the map. */
+  /** The holder's loan, for a territory made by zone: the notes of its entrances are then offered over the map. */
   notesOfLoan?: number
   /** In place of the entrances when there are none: a zone with nothing surveyed in it yet. */
   whenEmpty?: string
@@ -67,13 +67,15 @@ export function HolderTerritoryBody({
 
   const noted = useMemo(() => entrancesWithNotes(entrances), [entrances])
   const notes = useZoneNotes({ loanId: notesOfLoan, entrances: noted, wide: sideBySide, listShown })
-  // An entrance's card and the notes open in the same place: one at a time.
+  // An entrance's card and the notes open in the same place: one at a time. Notes that open by themselves, because one
+  // has just changed, wait for the card being read to close.
+  const cardOpen = entrances.some(entrance => entrance.id === selectedId)
+  const notesOpen = notes.open && !cardOpen
   const showNotes = () => {
     setSelectedId(null)
     notes.show()
   }
   const closeNotes = notes.close
-  const notesOpen = notes.open
   const selectOnMap = useCallback(
     (id: number) => {
       setSelectedId(id)
@@ -161,7 +163,7 @@ export function HolderTerritoryBody({
           onClose={close}
           onShowInList={listShown ? showInList : undefined}
           fillScreen={sideBySide === false && view === 'map'}
-          notes={notes.offered ? { ...notes, show: showNotes } : null}
+          notes={{ ...notes, open: notesOpen, show: showNotes }}
         />
       </div>
     </div>

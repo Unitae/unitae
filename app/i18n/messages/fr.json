@@ -3931,7 +3931,7 @@
         }
     ],
     "my_territories_notes_close": "Fermer les informations",
-    "my_territories_nothing_known": "Pas encore d’informations sur cette adresse.",
+    "my_territories_nothing_known": "Il n’y a pas encore d’informations sur cette adresse.",
     "my_territories_entrances_label": "Entrées du territoire",
     "my_territories_open_morning": "Ouvert le matin",
     "my_territories_mailbox_open": "Boîte aux lettres accessible",
@@ -6330,7 +6330,7 @@
     "settings_territories_zone_list_label": "Afficher la liste des adresses dans Mes territoires pour les territoires basés sur les zones",
     "settings_territories_zone_list_description": "En plus de la carte, le proclamateur peut consulter la liste des adresses de sa zone. Si la carte n’est pas disponible, la liste s’affiche toujours.",
     "settings_territories_zone_card_list_label": "Imprimer la liste des adresses sur la carte de territoire pour les territoires basés sur les zones",
-    "settings_territories_zone_card_list_description": "La carte de territoire à imprimer montre le plan de la zone, puis les adresses pour lesquelles il y a quelque chose à savoir. Avec cette option, elle donne la liste de toutes les adresses. Si le plan n’est pas disponible, la liste est toujours imprimée.",
+    "settings_territories_zone_card_list_description": "La carte de territoire à imprimer montre le plan de la zone, puis les adresses qui ont des informations pour les proclamateurs. Avec cette option, elle donne à la place la liste de toutes les adresses. Si le plan n’est pas disponible, la liste est toujours imprimée.",
     "settings_territories_pmr_label": "Accessibilité (PMR)",
     "settings_territories_pmr_description": "Montrer, dans les listes et sur la page d’un territoire porte-à-porte, les entrées accessibles aux personnes à mobilité réduite.",
     "settings_duration_weeks": [

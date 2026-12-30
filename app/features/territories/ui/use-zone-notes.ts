@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { notesFingerprint, notesOpenByThemselves } from '~/features/territories/model/entrance-notes'
 import type { HolderEntrance } from '~/features/territories/model/holder-territory'
 
+const NONE: HolderEntrance[] = []
 const closedKey = (loanId: number) => `unitae:zone-notes-closed:${loanId}`
 
 /** Whether the notes of a zone are open over its map. `wide` is undefined until the browser has measured the screen. */
@@ -21,15 +22,15 @@ export function useZoneNotes({
   const [open, setOpen] = useState(false)
   const decidedFor = useRef<string | null>(null)
   const fingerprint = notesFingerprint(entrances)
-  const nothingToOpen = loanId == null || entrances.length === 0
+  const offered = loanId == null ? NONE : entrances
 
   // Once per loan and set of notes: turning the phone must not reopen what was just closed.
   useEffect(() => {
     const subject = `${loanId}:${fingerprint}`
-    if (wide == null || nothingToOpen || decidedFor.current === subject) return
+    if (wide == null || offered.length === 0 || loanId == null || decidedFor.current === subject) return
     decidedFor.current = subject
     setOpen(notesOpenByThemselves({ wide, listShown, closed: readClosed(loanId), fingerprint }))
-  }, [loanId, fingerprint, nothingToOpen, wide, listShown])
+  }, [loanId, fingerprint, offered.length, wide, listShown])
 
   const close = useCallback(() => {
     setOpen(false)
@@ -42,9 +43,8 @@ export function useZoneNotes({
   }, [loanId, fingerprint])
 
   return {
-    /** Whether the page offers them at all. */
-    offered: loanId != null,
-    entrances,
+    /** Those whose notes the page offers: none without a loan. */
+    entrances: offered,
     open,
     /** Whether they have room beside the zone: on a wide page where the map is alone. */
     room: wide === true && !listShown,

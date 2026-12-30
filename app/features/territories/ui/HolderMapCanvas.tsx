@@ -1,9 +1,10 @@
 import { MAP_ATTRIBUTION } from '@unitae/tokens/map-style'
 import { MapAttribution, MapControls, MapPin } from '@unitae/ui'
 import { Map as MapLibreMap, Marker, useMap } from '@vis.gl/react-maplibre'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
+import { offsetClearOfCard } from '~/features/territories/model/card-clearance'
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { baseMapFailed } from '~/features/territories/ui/map/map-state'
 import { useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
@@ -12,7 +13,7 @@ import * as m from '~/i18n/paraglide/messages'
 
 // The territory's map itself, on MapLibre: loaded only in the browser, as its own chunk. Our pins, our controls, our
 // quiet base, tiles and glyphs served by the instance (map/maplibre-base). The frame around it (caption, loading and
-// failure, the entrance card) is HolderTerritoryMap's.
+// failure, the entrance card, a zone's notes) is HolderTerritoryMap's.
 
 export interface HolderMapPin {
   key: string
@@ -50,6 +51,8 @@ interface HolderMapCanvasProps {
   selectedPoint: { lat: number; lng: number } | null
   /** Keeps the zone clear of the notes, which open in the map's corner on a wide screen. */
   roomForNotes: boolean
+  /** Holds the picked entrance's card, which the map keeps its pin clear of; null to leave the map where it is. */
+  card: RefObject<HTMLElement | null> | null
   onHover: (id: number | null) => void
   onSelect: (id: number) => void
   onReady: () => void
@@ -65,6 +68,7 @@ export default function HolderMapCanvas({
   selectedId,
   selectedPoint,
   roomForNotes,
+  card,
   onHover,
   onSelect,
   onReady,
@@ -123,7 +127,7 @@ export default function HolderMapCanvas({
           )
         })}
         <Controls bounds={bounds} padding={padding} />
-        <FollowSelection point={selectedPoint} clearOfCard={zone != null} />
+        <FollowSelection point={selectedPoint} card={card} />
       </MapLibreMap>
       <MapAttribution sources={MAP_ATTRIBUTION} />
     </>
@@ -147,26 +151,35 @@ function Controls({ bounds, padding }: { bounds: LngLatBounds; padding: typeof P
   )
 }
 
-// The corner an entrance's card takes, at the bottom right of the map: about this much, its margins included.
-const CARD_CORNER = { width: 340, height: 220 }
-
 /**
  * Brings the entrance picked in the list, or in the notes of a zone, into view when the map has been moved away from
- * it. On the map of a zone, also when its own card would cover it.
+ * it, or when its own card covers it.
  */
-function FollowSelection({ point, clearOfCard }: { point: { lat: number; lng: number } | null; clearOfCard: boolean }) {
+function FollowSelection({
+  point,
+  card,
+}: {
+  point: { lat: number; lng: number } | null
+  card: RefObject<HTMLElement | null> | null
+}) {
   const { current: map } = useMap()
   const lat = point?.lat
   const lng = point?.lng
   useEffect(() => {
     if (map == null || lat == null || lng == null) return
-    if (clearOfCard) {
-      const { clientWidth, clientHeight } = map.getContainer()
-      const { x, y } = map.project([lng, lat])
-      const covered = x > clientWidth - CARD_CORNER.width && y > clientHeight - CARD_CORNER.height
-      if (covered) return void map.panTo([lng, lat], { offset: [0, -clientHeight / 6] })
-    }
-    if (!map.getBounds().contains([lng, lat])) map.panTo([lng, lat])
-  }, [map, lat, lng, clearOfCard])
+    const frame = map.getContainer().getBoundingClientRect()
+    const box = card?.current?.firstElementChild?.getBoundingClientRect()
+    const offset =
+      box == null
+        ? null
+        : offsetClearOfCard(map.project([lng, lat]), frame, {
+            left: box.left - frame.left,
+            top: box.top - frame.top,
+            right: box.right - frame.left,
+            bottom: box.bottom - frame.top,
+          })
+    if (offset != null) map.panTo([lng, lat], { offset })
+    else if (!map.getBounds().contains([lng, lat])) map.panTo([lng, lat])
+  }, [map, lat, lng, card])
   return null
 }

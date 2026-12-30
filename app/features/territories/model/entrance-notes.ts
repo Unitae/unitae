@@ -5,7 +5,7 @@ export function entrancesWithNotes(entrances: HolderEntrance[]): HolderEntrance[
   return entrances.filter(entrance => entrance.notes !== '')
 }
 
-/** Changes with any note, or the address it is on. Short, and says nothing of the notes: it is kept in the browser. */
+/** Changes when a note is added, changed, removed or moved to another entrance. Short, and says nothing of the notes: it is kept in the browser. */
 export function notesFingerprint(entrances: HolderEntrance[]): string {
   const text = JSON.stringify(
     entrancesWithNotes(entrances)
