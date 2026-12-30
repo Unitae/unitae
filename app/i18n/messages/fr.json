@@ -3803,6 +3803,7 @@
     "territory_doc_unit_phones": "numéros",
     "territory_doc_unit_homes": "foyers",
     "territory_doc_type_commerce": "Commerce",
+    "territory_doc_notes_intro": "À savoir pour ces adresses de la zone :",
     "territory_doc_map_position": "Position du territoire attribué",
     "territory_doc_access_intercom": "Interphone",
     "territory_doc_access_digicode": "Digicode",
@@ -3916,6 +3917,21 @@
     "my_territories_card_close": "Fermer la fiche",
     "my_territories_show_in_list": "Voir dans la liste",
     "my_territories_entrance_note": "À savoir :",
+    "my_territories_notes_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "À savoir pour une adresse",
+                "countPlural=*": "À savoir pour {count} adresses"
+            }
+        }
+    ],
+    "my_territories_notes_close": "Fermer les informations",
+    "my_territories_nothing_known": "Pas encore d’informations sur cette adresse.",
     "my_territories_entrances_label": "Entrées du territoire",
     "my_territories_open_morning": "Ouvert le matin",
     "my_territories_mailbox_open": "Boîte aux lettres accessible",
@@ -6314,7 +6330,7 @@
     "settings_territories_zone_list_label": "Afficher la liste des adresses dans Mes territoires pour les territoires basés sur les zones",
     "settings_territories_zone_list_description": "En plus de la carte, le proclamateur peut consulter la liste des adresses de sa zone. Si la carte n’est pas disponible, la liste s’affiche toujours.",
     "settings_territories_zone_card_list_label": "Imprimer la liste des adresses sur la carte de territoire pour les territoires basés sur les zones",
-    "settings_territories_zone_card_list_description": "La carte de territoire à imprimer montre le plan de la zone. Avec cette option, une seconde page donne la liste des adresses. Si le plan n’est pas disponible, la liste est toujours imprimée.",
+    "settings_territories_zone_card_list_description": "La carte de territoire à imprimer montre le plan de la zone, puis les adresses pour lesquelles il y a quelque chose à savoir. Avec cette option, elle donne la liste de toutes les adresses. Si le plan n’est pas disponible, la liste est toujours imprimée.",
     "settings_territories_pmr_label": "Accessibilité (PMR)",
     "settings_territories_pmr_description": "Montrer, dans les listes et sur la page d’un territoire porte-à-porte, les entrées accessibles aux personnes à mobilité réduite.",
     "settings_duration_weeks": [

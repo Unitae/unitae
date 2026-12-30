@@ -72,7 +72,7 @@ describe('the page of a territory made by zone', () => {
       territory: { id: 1, number: 'T24', kind: { key: TerritoryKindKey.Classical, name: null } },
       streets,
       totals: streets.length > 0 ? TOTALS : { homes: 0, phones: 0, entrances: 0, buildings: 0 },
-      attribution: { ...LOAN, byPhone: false, campaignName: null },
+      attribution: { id: 5, ...LOAN, byPhone: false, campaignName: null },
       showPhone: false,
       map: data.map ?? null,
       listShown: data.map == null || streets.length > 0,
@@ -100,5 +100,24 @@ describe('the page of a territory made by zone', () => {
     expect(page({ streets: STREETS })).toContain(m.territory_zone_no_map_list())
     expect(page({})).toContain(m.territory_zone_no_map_view())
     expect(page({})).not.toContain(m.territory_zone_no_map_list())
+  })
+
+  const streetsWith = (over: Partial<HolderEntranceSource>) =>
+    groupByStreet([toHolderEntrance({ ...surveyed, ...over }, 'fr') ?? []].flat(), 'fr')
+
+  it('offers the notes over the map when there are some, open or not', () => {
+    const title = m.my_territories_notes_title({ count: 1 })
+    expect(page({ map: MAP, streets: streetsWith({ notes: 'Par la cour' }) })).toContain(title)
+    expect(page({ map: MAP, streets: STREETS })).not.toContain(title)
+    // Without a map, the list takes its place and shows them.
+    expect(page({ streets: streetsWith({ notes: 'Par la cour' }) })).not.toContain(title)
+  })
+
+  it('says so when nothing is known of a home, rather than an empty row', () => {
+    const empty = { homes: null, phones: null }
+    const nothing = m.my_territories_nothing_known()
+    expect(page({ streets: streetsWith(empty) })).toContain(nothing)
+    expect(page({ streets: streetsWith({ ...empty, notes: 'Par la cour' }) })).not.toContain(nothing)
+    expect(page({ streets: STREETS })).not.toContain(nothing)
   })
 })

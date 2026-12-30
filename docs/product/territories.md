@@ -80,6 +80,10 @@ Clicking a territory opens a detail page with two tabs:
 
 A territory made by zone always opens on the map of its zone. Its list of addresses is there too, unless the congregation turned it off in **Settings › Territories**; when the map isn't available, the list takes its place.
 
+When entrances of the zone have a note (_Information for publishers_ in the survey), an orange button always stays on the map: _Good to know for 3 addresses_. It opens the notes, each with its address; picking one shows that entrance on the map. On a phone they open by themselves until the holder closes them, and again when a note is added or changed. On a wide screen they are open from the start when the congregation hides the list; beside the list, which already shows them, they stay closed.
+
+A home nobody has recorded anything about yet says so in the list, rather than showing an empty row.
+
 Assignment info (start date, return date with relative time, status, the _Phones_ method pill and the campaign-name pill when applicable) is shown above the tabs.
 
 Members only ever see territories they currently have an active assignment for.
@@ -335,7 +339,7 @@ Unitae displays:
 
 - **Interactive maps** on the personal territory view, a territory's page, the territory editor and the bulk creation tool — on a base map the instance serves itself (`UNITAE_MAP_TILES`, see [Maps](../self-hosting/maps.md)), with no third-party service
 - **The zone's map** on the printed card of a territory made by zone, drawn by the server from the same base map
-- **Map images** in the PDF cards of the other territories, when a Google Maps API key is configured — overlaid with the congregation's boundary and zones (see [Congregation map](#congregation-map))
+- **Map images** in the PDF cards, when a Google Maps API key is configured — overlaid with the congregation's boundary and zones (see [Congregation map](#congregation-map))
 
 Maps are optional — all territory features work without them. See [Environment Variables](../self-hosting/environment-variables.md) for configuration.
 
@@ -392,7 +396,7 @@ Statistics follow the **service year** (September to August).
 ## Exports
 
 - **S-13 report** — Standard territory record, as PDF or Excel
-- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the list when the congregation chose to print it in **Settings › Territories**; the list replaces the map when the map isn't available
+- **Territory cards** — Individual PDF cards per territory. By entrance: the list, with an optional map page. By zone: the map of the zone, followed by the addresses that have a note, each with its note alone. When the congregation chose to print the list in **Settings › Territories**, the whole list follows instead; it also replaces the map when the map isn't available. Both end with the congregation's zones or boundary on a Google map, when the instance has a key. The holder and the due date are at the bottom of every page of a list, and an address is never parted from its note by the end of a page
 
 ## Permissions
 

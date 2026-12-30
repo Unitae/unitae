@@ -3795,6 +3795,7 @@
     "territory_doc_unit_phones": "numbers",
     "territory_doc_unit_homes": "homes",
     "territory_doc_type_commerce": "Business",
+    "territory_doc_notes_intro": "Good to know for these addresses in the zone:",
     "territory_doc_map_position": "Assigned territory location",
     "territory_doc_access_intercom": "Intercom",
     "territory_doc_access_digicode": "Keypad",
@@ -3908,6 +3909,21 @@
     "my_territories_card_close": "Close the details",
     "my_territories_show_in_list": "Show in the list",
     "my_territories_entrance_note": "Good to know:",
+    "my_territories_notes_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Good to know for one address",
+                "countPlural=*": "Good to know for {count} addresses"
+            }
+        }
+    ],
+    "my_territories_notes_close": "Close the information",
+    "my_territories_nothing_known": "No information about this address yet.",
     "my_territories_entrances_label": "Territory entrances",
     "my_territories_open_morning": "Open in the morning",
     "my_territories_mailbox_open": "Mailbox reachable",
@@ -6314,7 +6330,7 @@
     "settings_territories_zone_list_label": "Show the list of addresses in My territories for territories based on zones",
     "settings_territories_zone_list_description": "Besides the map, publishers can read the list of addresses in their zone. If the map isn’t available, the list is always shown.",
     "settings_territories_zone_card_list_label": "Print the list of addresses on the territory card for territories based on zones",
-    "settings_territories_zone_card_list_description": "The printed territory card shows the map of the zone. With this option, a second page gives the list of addresses. If the map isn’t available, the list is always printed.",
+    "settings_territories_zone_card_list_description": "The printed territory card shows the map of the zone, then the addresses with something to know. With this option, it lists every address. If the map isn’t available, the list is always printed.",
     "settings_territories_pmr_label": "Accessibility (reduced mobility)",
     "settings_territories_pmr_description": "Show, in the lists and on a house-to-house territory’s page, the entrances accessible to people with reduced mobility.",
     "settings_duration_weeks": [

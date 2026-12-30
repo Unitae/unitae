@@ -78,6 +78,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
         phones: entrances.reduce((sum, entrance) => sum + entrance.phones, 0),
       },
       attribution: {
+        id: attribution.id,
         startDate: dayStartIn(attribution.startDate, timezone),
         lateDate: dayStartIn(attribution.lateDate, timezone),
         pausedAt: attribution.pausedAt,
@@ -173,6 +174,7 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
         view={view}
         onViewChange={setView}
         listShown={listShown}
+        notesOfLoan={zone == null ? undefined : attribution.id}
       />
     </div>
   )

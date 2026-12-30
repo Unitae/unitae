@@ -2,7 +2,7 @@ import { MapCard } from '@unitae/ui'
 
 import type { HolderEntrance } from '~/features/territories/model/holder-territory'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import { EntranceNote, entranceFacts, shopKindLabel } from '~/features/territories/ui/HolderEntranceList'
+import { EntranceNote, entranceFacts, NothingKnown, shopKindLabel } from '~/features/territories/ui/HolderEntranceList'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 
@@ -40,6 +40,7 @@ export function HolderEntranceCard({
       className="animate-fade-in-up"
     >
       {lead !== '' && <span>{lead}</span>}
+      <NothingKnown entrance={entrance} territoryType={territoryType} showPhone={showPhone} />
       {entrance.notes !== '' && <EntranceNote notes={entrance.notes} />}
       {onShowInList != null && (
         <Button

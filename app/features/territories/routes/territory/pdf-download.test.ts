@@ -102,6 +102,8 @@ const ZONE = [
   { lat: 45.77, lng: 4.86 },
 ]
 
+const CENTER = { lat: expect.closeTo(45.76, 5), lng: expect.closeTo(4.85, 5) }
+
 beforeEach(() => {
   vi.clearAllMocks()
   Object.assign(zones, { made: { by: 'entrance' }, map: null, list: false, drawnInScope: false })
@@ -142,7 +144,7 @@ describe('territory PDF download', () => {
     zones.list = true
     overwriteGetLocale(() => 'pt-PT')
 
-    expect(await printedZone()).toEqual({ map: { width: 250 }, withList: true })
+    expect(await printedZone()).toEqual({ map: { width: 250 }, withList: true, center: CENTER })
     expect(drawZoneMap).toHaveBeenCalledWith(ZONE, { width: 250, height: 325 }, 'pt-PT')
     // Tiles may come from afar: no database connection waits for them.
     expect(zones.drawnInScope).toBe(false)
@@ -151,7 +153,7 @@ describe('territory PDF download', () => {
   it('prints no list unless the congregation asks for it, and passes on that the map could not be drawn', async () => {
     zones.made = { by: 'zone', zone: ZONE }
 
-    expect(await printedZone()).toEqual({ map: null, withList: false })
+    expect(await printedZone()).toEqual({ map: null, withList: false, center: CENTER })
   })
 
   it('keeps the usual card while the zone is still to draw, and for a type made by entrance', async () => {

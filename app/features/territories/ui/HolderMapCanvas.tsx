@@ -26,6 +26,8 @@ export interface HolderMapPin {
 type LngLatBounds = [[number, number], [number, number]]
 
 const PADDING = 48
+// The notes' card (xl:w-85) and its margins, on the right.
+const PADDING_WITH_NOTES = { top: PADDING, bottom: PADDING, left: PADDING, right: 376 }
 const MAX_FIT_ZOOM = 17
 
 function boundsOf(points: ZonePoint[]): LngLatBounds {
@@ -46,6 +48,8 @@ interface HolderMapCanvasProps {
   hoveredId: number | null
   selectedId: number | null
   selectedPoint: { lat: number; lng: number } | null
+  /** Keeps the zone clear of the notes, which open in the map's corner on a wide screen. */
+  roomForNotes: boolean
   onHover: (id: number | null) => void
   onSelect: (id: number) => void
   onReady: () => void
@@ -60,6 +64,7 @@ export default function HolderMapCanvas({
   hoveredId,
   selectedId,
   selectedPoint,
+  roomForNotes,
   onHover,
   onSelect,
   onReady,
@@ -67,6 +72,7 @@ export default function HolderMapCanvas({
 }: HolderMapCanvasProps) {
   const style = useBaseStyle(tiles)
   const bounds = useMemo(() => boundsOf([...(zone ?? []), ...pins]), [zone, pins])
+  const padding = roomForNotes ? PADDING_WITH_NOTES : PADDING
   const ready = useRef(false)
   // The pins arrive with the base map, as the board says, not over an empty frame.
   const [drawn, setDrawn] = useState(false)
@@ -75,7 +81,7 @@ export default function HolderMapCanvas({
     <>
       <MapLibreMap
         mapStyle={style}
-        initialViewState={{ bounds, fitBoundsOptions: { padding: PADDING, maxZoom: MAX_FIT_ZOOM } }}
+        initialViewState={{ bounds, fitBoundsOptions: { padding, maxZoom: MAX_FIT_ZOOM } }}
         maxBounds={[area.swLng, area.swLat, area.neLng, area.neLat]}
         dragRotate={false}
         pitchWithRotate={false}
@@ -116,8 +122,8 @@ export default function HolderMapCanvas({
             </Marker>
           )
         })}
-        <Controls bounds={bounds} />
-        <FollowSelection point={selectedPoint} />
+        <Controls bounds={bounds} padding={padding} />
+        <FollowSelection point={selectedPoint} clearOfCard={zone != null} />
       </MapLibreMap>
       <MapAttribution sources={MAP_ATTRIBUTION} />
     </>
@@ -125,7 +131,7 @@ export default function HolderMapCanvas({
 }
 
 /** Our zoom and « Recentrer », in place of the map's own controls. */
-function Controls({ bounds }: { bounds: LngLatBounds }) {
+function Controls({ bounds, padding }: { bounds: LngLatBounds; padding: typeof PADDING | typeof PADDING_WITH_NOTES }) {
   const { current: map } = useMap()
   return (
     <MapControls
@@ -136,19 +142,31 @@ function Controls({ bounds }: { bounds: LngLatBounds }) {
       }}
       onZoomIn={() => map?.zoomIn()}
       onZoomOut={() => map?.zoomOut()}
-      onRecenter={() => map?.fitBounds(bounds, { padding: PADDING, maxZoom: MAX_FIT_ZOOM })}
+      onRecenter={() => map?.fitBounds(bounds, { padding, maxZoom: MAX_FIT_ZOOM })}
     />
   )
 }
 
-/** Brings the entrance picked in the list into view when the map has been moved away from it. */
-function FollowSelection({ point }: { point: { lat: number; lng: number } | null }) {
+// The corner an entrance's card takes, at the bottom right of the map: about this much, its margins included.
+const CARD_CORNER = { width: 340, height: 220 }
+
+/**
+ * Brings the entrance picked in the list, or in the notes of a zone, into view when the map has been moved away from
+ * it. On the map of a zone, also when its own card would cover it.
+ */
+function FollowSelection({ point, clearOfCard }: { point: { lat: number; lng: number } | null; clearOfCard: boolean }) {
   const { current: map } = useMap()
   const lat = point?.lat
   const lng = point?.lng
   useEffect(() => {
     if (map == null || lat == null || lng == null) return
+    if (clearOfCard) {
+      const { clientWidth, clientHeight } = map.getContainer()
+      const { x, y } = map.project([lng, lat])
+      const covered = x > clientWidth - CARD_CORNER.width && y > clientHeight - CARD_CORNER.height
+      if (covered) return void map.panTo([lng, lat], { offset: [0, -clientHeight / 6] })
+    }
     if (!map.getBounds().contains([lng, lat])) map.panTo([lng, lat])
-  }, [map, lat, lng])
+  }, [map, lat, lng, clearOfCard])
   return null
 }
