@@ -55,6 +55,12 @@ export function zoneBounds(zone: ZonePoint[]) {
   }
 }
 
+/** The middle of a zone's box: where to mark it on a map of the whole congregation. */
+export function zoneCenter(zone: ZonePoint[]): ZonePoint {
+  const { south, north, west, east } = zoneBounds(zone)
+  return { lat: (south + north) / 2, lng: (west + east) / 2 }
+}
+
 function plan(origin: ZonePoint): (point: ZonePoint) => Point {
   const metresPerLng = METRES_PER_DEGREE * Math.cos((origin.lat * Math.PI) / 180)
   return ({ lat, lng }) => [(lng - origin.lng) * metresPerLng, (lat - origin.lat) * METRES_PER_DEGREE]

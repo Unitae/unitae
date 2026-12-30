@@ -15,7 +15,7 @@ Les territoires qui vous sont attribués se trouvent dans **Mes territoires**. C
 ## Voir un territoire
 
 1. Dans la barre latérale, ouvrez **Mes territoires**.
-2. Cliquez sur une ligne pour ouvrir le territoire. Sa page donne la date d’attribution et ses adresses. Si votre assemblée a activé la carte, vous les voyez aussi sur une carte. Un territoire basé sur une zone s’ouvre sur la carte de sa zone.
+2. Cliquez sur une ligne pour ouvrir le territoire. Sa page donne la date d’attribution et ses adresses. Si votre assemblée a activé la carte, vous les voyez aussi sur une carte. Un territoire basé sur une zone s’ouvre sur la carte de sa zone. S’il y a quelque chose à savoir pour certaines adresses, les notes s’affichent sur cette carte, ou un bouton orange permet de les ouvrir.
 3. Sur la ligne, le bouton **PDF** télécharge la carte du territoire. Sur sa page, c’est le bouton **Télécharger le PDF**.
 
    ![Une ligne de Mes territoires : le numéro, les rues, la date à rendre et le bouton PDF](capture:my-territories-row)

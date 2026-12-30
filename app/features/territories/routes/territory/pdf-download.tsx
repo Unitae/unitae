@@ -1,4 +1,5 @@
 import { redirect } from 'react-router'
+import { zoneCenter } from '~/features/territories/model/territory-zone'
 import { findTerritoryWithHistory } from '~/features/territories/server/attributions.server'
 import { aggregateEntrance } from '~/features/territories/server/buildings.server'
 import { listCardOverlays } from '~/features/territories/server/card-overlays.server'
@@ -80,7 +81,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       name={territory.number}
       kind={territory.kind}
       entrances={entrances}
-      zone={zone == null ? null : { map: zoneMap, withList: withList === true }}
+      zone={zone == null ? null : { map: zoneMap, withList: withList === true, center: zoneCenter(zone) }}
       googleMapKey={apiKey}
       googleMapId={mapId}
       overlays={overlays}

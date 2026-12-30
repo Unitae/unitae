@@ -7,6 +7,7 @@ import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { HolderEntranceCard } from '~/features/territories/ui/HolderEntranceCard'
 import { loadHolderMapCanvas, MAPLIBRE_WORKER_URL } from '~/features/territories/ui/holder-map-chunk'
 import { type MapState, mapStateAfter } from '~/features/territories/ui/map/map-state'
+import { ZoneNotes } from '~/features/territories/ui/ZoneNotes'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { cn } from '~/shared/utils/utils'
@@ -43,6 +44,8 @@ interface HolderTerritoryMapProps {
   onShowInList?: (id: number) => void
   /** The map alone on a phone's screen: as tall as what is left, moved with one finger. */
   fillScreen: boolean
+  /** The entrances with a note, whether their notes are open and have room beside the zone. None on a page without its button. */
+  notes: { entrances: HolderEntrance[]; open: boolean; show: () => void; close: () => void; room: boolean }
 }
 
 /** The territory's buildings on a map, each pin carrying its number, linked to the list when the page has one. */
@@ -61,8 +64,10 @@ export function HolderTerritoryMap({
   onClose,
   onShowInList,
   fillScreen,
+  notes,
 }: HolderTerritoryMapProps) {
   const { ref, top } = useMapTop(fillScreen)
+  const card = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<MapState>('loading')
   const [attempt, setAttempt] = useState(0)
   const [inBrowser, setInBrowser] = useState(false)
@@ -82,6 +87,7 @@ export function HolderTerritoryMap({
   )
 
   if (pins.length === 0 && zone == null) return null
+  const hasNotes = notes.entrances.length > 0
   const selected = entrances.find(entrance => entrance.id === selectedId) ?? null
 
   return (
@@ -103,7 +109,10 @@ export function HolderTerritoryMap({
             zone={zone}
             hoveredId={hoveredId}
             selectedId={selectedId}
+            // The map alone on a wide page leaves room for its notes, open or not: it never moves under the reader.
+            roomForNotes={hasNotes && notes.room}
             selectedPoint={selected?.points[0] ?? null}
+            card={zone == null ? null : card}
             onHover={onHover}
             onSelect={onSelect}
             onReady={() => setState(current => mapStateAfter(current, 'ready'))}
@@ -112,7 +121,9 @@ export function HolderTerritoryMap({
         </Suspense>
       )}
 
-      {pins.length > 0 && onShowInList != null && <MapCaption>{m.my_territories_map_caption()}</MapCaption>}
+      {pins.length > 0 && onShowInList != null && !hasNotes && (
+        <MapCaption>{m.my_territories_map_caption()}</MapCaption>
+      )}
       {state === 'loading' && <MapStatus tone="loading">{m.my_territories_map_loading()}</MapStatus>}
       {state === 'failed' && (
         <MapStatus
@@ -133,7 +144,16 @@ export function HolderTerritoryMap({
           {m.my_territories_map_unavailable()}
         </MapStatus>
       )}
-      <div aria-live="polite">
+      {hasNotes && (
+        <ZoneNotes
+          entrances={notes.entrances}
+          open={notes.open}
+          onOpen={notes.show}
+          onClose={notes.close}
+          onSelect={onSelect}
+        />
+      )}
+      <div ref={card} aria-live="polite">
         {selected != null && (
           <HolderEntranceCard
             key={selected.id}

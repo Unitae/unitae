@@ -3795,6 +3795,7 @@
     "territory_doc_unit_phones": "números",
     "territory_doc_unit_homes": "habitações",
     "territory_doc_type_commerce": "Estabelecimentos comerciais",
+    "territory_doc_notes_intro": "Bom saber sobre estes endereços da zona:",
     "territory_doc_map_position": "Localização do território atribuído",
     "territory_doc_access_intercom": "Intercomunicador",
     "territory_doc_access_digicode": "Teclado numérico",
@@ -3908,6 +3909,21 @@
     "my_territories_card_close": "Fechar os detalhes",
     "my_territories_show_in_list": "Mostrar na lista",
     "my_territories_entrance_note": "Bom saber:",
+    "my_territories_notes_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Bom saber sobre um endereço",
+                "countPlural=*": "Bom saber sobre {count} endereços"
+            }
+        }
+    ],
+    "my_territories_notes_close": "Fechar as informações",
+    "my_territories_nothing_known": "Ainda não há informações sobre este endereço.",
     "my_territories_entrances_label": "Entradas do território",
     "my_territories_open_morning": "Aberto de manhã",
     "my_territories_mailbox_open": "Caixa de correio acessível",
@@ -6314,7 +6330,7 @@
     "settings_territories_zone_list_label": "Mostrar a lista de endereços em Os meus territórios para os territórios baseados em zonas",
     "settings_territories_zone_list_description": "Além do mapa, os publicadores podem consultar a lista de endereços da sua zona. Se o mapa não estiver disponível, a lista é sempre apresentada.",
     "settings_territories_zone_card_list_label": "Imprimir a lista de endereços no cartão de território para os territórios baseados em zonas",
-    "settings_territories_zone_card_list_description": "O cartão de território impresso mostra o mapa da zona. Com esta opção, uma segunda página apresenta a lista de endereços. Se o mapa não estiver disponível, a lista é sempre impressa.",
+    "settings_territories_zone_card_list_description": "O cartão de território impresso mostra o mapa da zona e, a seguir, os endereços que têm informações para os publicadores. Com esta opção, apresenta em vez disso a lista de todos os endereços. Se o mapa não estiver disponível, a lista é sempre impressa.",
     "settings_territories_pmr_label": "Acessibilidade (mobilidade reduzida)",
     "settings_territories_pmr_description": "Nas listas e na página de um território de casa em casa, mostrar as entradas acessíveis a pessoas com mobilidade reduzida.",
     "settings_duration_weeks": [

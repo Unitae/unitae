@@ -1,10 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
+import { entrancesWithNotes } from '~/features/territories/model/entrance-notes'
 import type { HolderEntrance, StreetGroup } from '~/features/territories/model/holder-territory'
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { entranceRowId, HolderEntranceList } from '~/features/territories/ui/HolderEntranceList'
 import { HolderTerritoryMap } from '~/features/territories/ui/HolderTerritoryMap'
+import { useZoneNotes } from '~/features/territories/ui/use-zone-notes'
 import { useMediaQuery } from '~/shared/ui/hooks/use-media-query'
 import { cn } from '~/shared/utils/utils'
 
@@ -27,6 +29,8 @@ interface HolderTerritoryBodyProps {
   onViewChange: (view: HolderView) => void
   /** False leaves the map alone on the page, at any width; without a map the list shows whatever this says. */
   listShown?: boolean
+  /** The holder's loan, for a territory made by zone: the notes of its entrances are then offered over the map. */
+  notesOfLoan?: number
   /** In place of the entrances when there are none: a zone with nothing surveyed in it yet. */
   whenEmpty?: string
   /** Above the entrances, in the list's column: the territory's page puts its attribution there. */
@@ -49,6 +53,7 @@ export function HolderTerritoryBody({
   view,
   onViewChange,
   listShown = true,
+  notesOfLoan,
   whenEmpty,
   before,
   after,
@@ -60,13 +65,32 @@ export function HolderTerritoryBody({
   const sideBySide = useMediaQuery(SIDE_BY_SIDE)
   const entrances = useMemo(() => streets.flatMap(street => street.entrances), [streets])
 
+  const noted = useMemo(() => entrancesWithNotes(entrances), [entrances])
+  const notes = useZoneNotes({ loanId: notesOfLoan, entrances: noted, wide: sideBySide, listShown })
+  // An entrance's card and the notes open in the same place: one at a time. Notes that open by themselves, because one
+  // has just changed, wait for the card being read to close.
+  const cardOpen = entrances.some(entrance => entrance.id === selectedId)
+  const notesOpen = notes.open && !cardOpen
+  const showNotes = () => {
+    setSelectedId(null)
+    notes.show()
+  }
+  const closeNotes = notes.close
+  const selectOnMap = useCallback(
+    (id: number) => {
+      setSelectedId(id)
+      if (notesOpen) closeNotes()
+    },
+    [notesOpen, closeNotes],
+  )
+
   // On a phone, picking an entrance in the list shows it on the map, as « Voir dans la liste » leads back.
   const selectFromList = useCallback(
     (id: number) => {
-      setSelectedId(id)
+      selectOnMap(id)
       if (sideBySide === false) onViewChange('map')
     },
-    [sideBySide, onViewChange],
+    [selectOnMap, sideBySide, onViewChange],
   )
   const showInList = useCallback(
     (id: number) => {
@@ -135,10 +159,11 @@ export function HolderTerritoryBody({
           hoveredId={hoveredId}
           selectedId={selectedId}
           onHover={setHoveredId}
-          onSelect={setSelectedId}
+          onSelect={selectOnMap}
           onClose={close}
           onShowInList={listShown ? showInList : undefined}
           fillScreen={sideBySide === false && view === 'map'}
+          notes={{ ...notes, open: notesOpen, show: showNotes }}
         />
       </div>
     </div>

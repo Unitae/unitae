@@ -123,6 +123,25 @@ export function entranceFacts(entrance: HolderEntrance, territoryType: string, s
   return facts
 }
 
+/**
+ * For a home whose row would otherwise be a number and a blank: nothing recorded yet, or only phone numbers this page
+ * does not show.
+ */
+export function NothingKnown({
+  entrance,
+  territoryType,
+  showPhone,
+}: {
+  entrance: HolderEntrance
+  territoryType: string
+  showPhone: boolean
+}) {
+  if (territoryType !== TerritoryKindKey.Classical && territoryType !== TerritoryKindKey.Phone) return null
+  if (entrance.access !== '' || entrance.notes !== '') return null
+  if (entranceFacts(entrance, territoryType, showPhone).length > 0) return null
+  return <span className="text-faint text-sm">{m.my_territories_nothing_known()}</span>
+}
+
 /** A shop's kind, as its tag reads. */
 export function shopKindLabel(entrance: HolderEntrance): string {
   return shopKindLabels()[entrance.shopKind as ShopKind] ?? m.territory_doc_shop_fallback()
@@ -168,6 +187,7 @@ function EntranceRow({
             )}
           </span>
         )}
+        <NothingKnown entrance={entrance} territoryType={territoryType} showPhone={showPhone} />
         {entrance.notes !== '' && <EntranceNote notes={entrance.notes} />}
       </span>
     </>
