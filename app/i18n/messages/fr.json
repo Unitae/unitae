@@ -3659,6 +3659,7 @@
     ],
     "stats_avg_duration": "Durée moyenne des attributions",
     "stats_avg_duration_help": "Nombre moyen de jours entre la sortie et le retour d’un territoire (attributions terminées uniquement).",
+    "stats_days_unit": "j",
     "stats_longest_shortest": "Plus longue / plus courte attribution",
     "stats_overdue_rate": "Taux de retard",
     "stats_overdue_rate_help": "Pourcentage d’attributions rendues en retard parmi les attributions terminées dans la période. À ne pas confondre avec « Territoires en retard » (état global) qui compte les territoires actuellement attribués au-delà de leur date de retour.",

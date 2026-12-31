@@ -3651,6 +3651,7 @@
     ],
     "stats_avg_duration": "Duração média da designação",
     "stats_avg_duration_help": "Número médio de dias entre a retirada e a devolução de um território (apenas designações concluídas).",
+    "stats_days_unit": "d",
     "stats_longest_shortest": "Designação mais longa / mais curta",
     "stats_overdue_rate": "Percentagem de devoluções atrasadas",
     "stats_overdue_rate_help": "Percentagem de designações devolvidas com atraso entre as que foram concluídas durante o período. Não confundir com “Territórios atrasados” (na secção geral), que conta os territórios atualmente atribuídos depois da data prevista de devolução.",
