@@ -30,16 +30,26 @@ function parsed(text: string): unknown {
  */
 export function auditDetails(
   metadata: string | null,
-  /** The current names of the people a row names by id (`member:<id>`, `externalSpeaker:<id>`), when the page read them. */
+  /**
+   * The current names of what a row names by id (`member:<id>`, `externalSpeaker:<id>`, `publisherGroup:<id>`), when
+   * the page read them.
+   */
   holders: ReadonlyMap<string, string> = new Map(),
+  /** The row's action: a change of group stores the two groups' ids as its `from` and `to`. */
+  action?: string,
 ): { key: string; value: string }[] {
   const values = metadata ? parsed(metadata) : null
   if (!isRecord(values)) return []
   return Object.entries(values).flatMap(([key, value]) => {
+    if (action === GROUP_CHANGE && (key === 'from' || key === 'to'))
+      return [{ key, value: holders.get(`publisherGroup:${String(value)}`) ?? written(value) }]
     const named = HOLDER_KEYS[key] != null ? holders.get(`${HOLDER_KEYS[key]}:${String(value)}`) : undefined
     return named != null ? [{ key: 'who', value: written(named) }] : [{ key, value: written(value) }]
   })
 }
+
+/** A publisher moved from a group to another, or put in one, or taken out of it. */
+const GROUP_CHANGE = 'publisher.group.membership_changed'
 
 /** The id keys whose person the page names by their current name, with the holder kind each one is. */
 const HOLDER_KEYS: Record<string, string> = { memberId: 'member', externalSpeakerId: 'externalSpeaker' }

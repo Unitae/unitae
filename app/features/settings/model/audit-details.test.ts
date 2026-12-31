@@ -54,6 +54,27 @@ describe('auditDetails', () => {
     expect(auditDetails(JSON.stringify({ externalSpeakerId: 3 }), holders)).toEqual([{ key: 'who', value: '—' }])
   })
 
+  it('names the groups of a change of group, and keeps the number of a group deleted since', () => {
+    const holders = new Map([['publisherGroup:1', 'NORTH']])
+    const moved = JSON.stringify({ from: 1, to: 5 })
+    expect(auditDetails(moved, holders, 'publisher.group.membership_changed')).toEqual([
+      { key: 'from', value: 'NORTH' },
+      { key: 'to', value: '5' },
+    ])
+    expect(auditDetails(JSON.stringify({ from: null, to: 1 }), holders, 'publisher.group.membership_changed')).toEqual([
+      { key: 'from', value: '—' },
+      { key: 'to', value: 'NORTH' },
+    ])
+  })
+
+  it('leaves the numbers of any other change alone, even when they match a group', () => {
+    const holders = new Map([['publisherGroup:1', 'NORTH']])
+    expect(auditDetails(JSON.stringify({ from: 1, to: 5 }), holders, 'attendance.recorded')).toEqual([
+      { key: 'from', value: '1' },
+      { key: 'to', value: '5' },
+    ])
+  })
+
   it('keeps the id of a member the page could not resolve', () => {
     expect(auditDetails(JSON.stringify({ memberId: 99 }), new Map())).toEqual([{ key: 'memberId', value: '99' }])
   })

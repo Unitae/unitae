@@ -7,9 +7,10 @@ vi.mock('~/i18n/paraglide/messages', () => ({
   stats_view_chart: () => 'Graphique',
   stats_view_table: () => 'Tableau',
   stats_view_group: () => 'Affichage',
+  stats_days_unit: () => 'j',
 }))
 
-const { currentMonthKey, formatDelta, formatPercent, statsViewLabels } = await import('./stats-format')
+const { currentMonthKey, formatDays, formatDelta, formatPercent, statsViewLabels } = await import('./stats-format')
 
 // Intl may print an ASCII hyphen or a true minus sign depending on the ICU build.
 const MINUS_FIVE = /^[-−]5$/
@@ -21,6 +22,14 @@ describe('formatPercent', () => {
 
   it('drops a trailing zero rather than printing « 100,0 »', () => {
     expect(formatPercent(100)).toBe('100 %')
+  })
+})
+
+describe('formatDays', () => {
+  it('writes the unit of the reader’s language after the number, and none when there is nothing to measure', () => {
+    expect(formatDays(76)).toBe('76 j')
+    expect(formatDays(0)).toBe('0 j')
+    expect(formatDays(null)).toBe('–')
   })
 })
 

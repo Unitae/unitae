@@ -7,7 +7,7 @@ const holderNames = vi.hoisted(() => ({ current: new Map<string, string>() }))
 
 vi.mock('~/features/settings/server/audit-log.server', () => ({
   findAuditLogsPaginated: vi.fn(async () => ({
-    count: 1,
+    count: 2,
     page: 1,
     pageSize: 25,
     pages: 1,
@@ -21,6 +21,17 @@ vi.mock('~/features/settings/server/audit-log.server', () => ({
         entityId: 5,
         metadata: JSON.stringify({ kind: 'part', eventId: 2, event: 'Midweek meeting', item: 'Talk', memberId: 12 }),
         createdAt: new Date('2026-12-01T10:00:00Z'),
+        actorName: 'Ada Admin',
+      },
+      {
+        id: 2,
+        action: 'publisher.group.membership_changed',
+        actorId: 7,
+        actorEmail: 'admin@example.com',
+        entityType: 'Member',
+        entityId: 12,
+        metadata: JSON.stringify({ from: 1, to: 5 }),
+        createdAt: new Date('2026-12-01T09:00:00Z'),
         actorName: 'Ada Admin',
       },
     ],
@@ -58,5 +69,17 @@ describe('audit-log loader: who an assignment entry is about', () => {
     const result = await load()
 
     expect(result.rows[0].details).toContainEqual({ key: 'who', value: 'Utilisateur supprime' })
+  })
+  it('shows the names of the groups a publisher moved between, not their numbers', async () => {
+    holderNames.current = new Map([
+      ['publisherGroup:1', 'NORTH'],
+      ['publisherGroup:5', 'SOUTH'],
+    ])
+    const result = await load()
+
+    expect(result.rows[1].details).toEqual([
+      { key: 'from', value: 'NORTH' },
+      { key: 'to', value: 'SOUTH' },
+    ])
   })
 })

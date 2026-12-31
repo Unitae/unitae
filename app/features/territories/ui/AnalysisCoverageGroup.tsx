@@ -5,6 +5,7 @@ import type { MonthlyCoverage } from '~/features/territories/server/compute-mont
 import type { RankedTerritoriesResult } from '~/features/territories/server/compute-ranked-territories.server'
 import type { NeverWorkedResult } from '~/features/territories/server/territories-never-worked.server'
 import {
+  formatDays,
   formatFigure,
   formatNumber,
   formatPercent,
@@ -109,10 +110,10 @@ export function NeverWorkedCard({
   const stays =
     durationStats.longestDays == null || durationStats.shortestDays == null ? null : (
       <>
-        {durationStats.longestDays} j{' '}
+        {formatDays(durationStats.longestDays)}{' '}
         {durationStats.longestTerritory && <Ranked territory={durationStats.longestTerritory} />}
         {' · '}
-        {durationStats.shortestDays} j{' '}
+        {formatDays(durationStats.shortestDays)}{' '}
         {durationStats.shortestTerritory && <Ranked territory={durationStats.shortestTerritory} />}
       </>
     )

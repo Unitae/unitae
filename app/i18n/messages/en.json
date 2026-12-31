@@ -3651,6 +3651,7 @@
     ],
     "stats_avg_duration": "Average assignment duration",
     "stats_avg_duration_help": "Average number of days between checkout and return of a territory (completed assignments only).",
+    "stats_days_unit": "d",
     "stats_longest_shortest": "Longest / shortest assignment",
     "stats_overdue_rate": "Overdue rate",
     "stats_overdue_rate_help": "Percentage of assignments returned late among assignments completed during the period. Not to be confused with “Overdue territories” (global section) which counts territories currently assigned past their expected return date.",

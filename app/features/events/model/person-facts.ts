@@ -30,7 +30,8 @@ export function formatFactDate(iso: string, timeZone: string, referenceYear: num
 /**
  * A declared absence: « du 10 au 16 novembre », « du 28 octobre au 3 novembre », « le 12 novembre ». Its days are
  * read in the congregation's zone, where an absence runs from the start of its first day to the end of its last;
- * absences saved earlier at midnight UTC read as the same days east of UTC.
+ * absences saved earlier at midnight UTC read as the same days east of UTC. Within one month, the month is written
+ * once, beside the day it comes next to in the language: "from January 5 to 10" in English.
  */
 export function formatAbsenceRange(startIso: string, endIso: string, timeZone: string, referenceYear: number): string {
   const first = dayOf(startIso, timeZone)
@@ -40,6 +41,11 @@ export function formatAbsenceRange(startIso: string, endIso: string, timeZone: s
   const endLabel = formatDay(new Date(endIso), timeZone, endYear !== referenceYear || startYear !== endYear)
   if (first === last) return m.person_facts_day({ day: endLabel })
   const sameMonth = startYear === endYear && startMonth === endMonth
+  if (sameMonth && getLocale() === 'en') {
+    const year = endYear === referenceYear ? '' : `, ${endYear}`
+    const start = formatDay(new Date(startIso), timeZone, false)
+    return m.person_facts_range({ start, end: `${Number(last.slice(8))}${year}` })
+  }
   const startLabel = sameMonth
     ? startDay === 1 && getLocale() === 'fr'
       ? '1er'

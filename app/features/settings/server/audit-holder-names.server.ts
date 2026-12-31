@@ -1,5 +1,6 @@
 import { AuditAction } from '~/shared/domain/audit.server'
 import { type TransactionClient, unscopedDb } from '~/shared/infra/db.server'
+import { formatGroupName } from '~/shared/utils/format-group-name'
 import { formatPersonName } from '~/shared/utils/format-person-name'
 
 /** The audit rows that name a person by id: a member or a visiting speaker given or taken off a part or a duty. */
@@ -11,41 +12,47 @@ export interface HolderLogRef {
   metadata: string | null
 }
 
-/** The ids of the people a row names, from its metadata; nothing for a row that names nobody by id. */
-function holderIdsOf(log: HolderLogRef): { memberIds: number[]; speakerIds: number[] } {
-  if (!HOLDER_ACTIONS.has(log.action) || log.metadata == null) return { memberIds: [], speakerIds: [] }
+interface HolderIds {
+  memberIds: number[]
+  speakerIds: number[]
+  groupIds: number[]
+}
+
+const NOBODY: HolderIds = { memberIds: [], speakerIds: [], groupIds: [] }
+
+const ids = (...values: unknown[]) => values.filter((value): value is number => Number.isInteger(value))
+
+/** The ids of the people or groups a row names, from its metadata; nothing for a row that names none by id. */
+function holderIdsOf(log: HolderLogRef): HolderIds {
+  const isGroupChange = log.action === AuditAction.PublisherGroupMembershipChanged
+  if (!(isGroupChange || HOLDER_ACTIONS.has(log.action)) || log.metadata == null) return NOBODY
   let values: unknown
   try {
     values = JSON.parse(log.metadata)
   } catch {
-    return { memberIds: [], speakerIds: [] }
+    return NOBODY
   }
-  if (values == null || typeof values !== 'object') return { memberIds: [], speakerIds: [] }
-  const { memberId, externalSpeakerId } = values as Record<string, unknown>
-  return {
-    memberIds: Number.isInteger(memberId) ? [memberId as number] : [],
-    speakerIds: Number.isInteger(externalSpeakerId) ? [externalSpeakerId as number] : [],
-  }
+  if (values == null || typeof values !== 'object') return NOBODY
+  const { memberId, externalSpeakerId, from, to } = values as Record<string, unknown>
+  if (isGroupChange) return { ...NOBODY, groupIds: ids(from, to) }
+  return { ...NOBODY, memberIds: ids(memberId), speakerIds: ids(externalSpeakerId) }
 }
 
 /**
- * The current names of the members and visiting speakers the rows of a page are about, keyed `member:<id>` and
- * `externalSpeaker:<id>`: one query per kind, within the congregation. A person whose record is anonymised shows
- * what the record now holds (an empty name for a speaker deleted since). A person gone altogether is left out, and
- * the row keeps its id.
+ * The current names of the members, visiting speakers and groups the details of a page's rows name by id, keyed
+ * `member:<id>`, `externalSpeaker:<id>` and `publisherGroup:<id>`: one query per kind, within the congregation. A
+ * person whose record is anonymised shows what the record now holds (an empty name for a speaker deleted since). A
+ * person or a group gone altogether is left out, and the row keeps its id.
  */
 export async function findAuditHolderNames(
   congregationId: number,
   logs: readonly HolderLogRef[],
   db: TransactionClient = unscopedDb,
 ): Promise<Map<string, string>> {
-  const memberIds = new Set<number>()
-  const speakerIds = new Set<number>()
-  for (const log of logs) {
-    const ids = holderIdsOf(log)
-    for (const id of ids.memberIds) memberIds.add(id)
-    for (const id of ids.speakerIds) speakerIds.add(id)
-  }
+  const named = logs.map(holderIdsOf)
+  const memberIds = new Set(named.flatMap(each => each.memberIds))
+  const speakerIds = new Set(named.flatMap(each => each.speakerIds))
+  const groupIds = new Set(named.flatMap(each => each.groupIds))
 
   const names = new Map<string, string>()
   if (memberIds.size > 0) {
@@ -61,6 +68,13 @@ export async function findAuditHolderNames(
       select: { id: true, name: true },
     })
     for (const speaker of speakers) names.set(`externalSpeaker:${speaker.id}`, speaker.name)
+  }
+  if (groupIds.size > 0) {
+    const groups = await db.publisherGroup.findMany({
+      where: { id: { in: [...groupIds] }, congregationId },
+      select: { id: true, name: true },
+    })
+    for (const group of groups) names.set(`publisherGroup:${group.id}`, formatGroupName(group.name))
   }
   return names
 }

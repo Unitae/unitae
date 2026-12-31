@@ -5,6 +5,7 @@ import type { FoyersReached } from '~/features/territories/server/compute-foyers
 import { StatLabel } from '~/features/territories/ui/StatLabel'
 import {
   currentMonthKey,
+  formatDays,
   formatFigure,
   formatNumber,
   formatPercent,
@@ -58,7 +59,7 @@ export function AnalysisTiles({
       <StatTile
         label={<StatLabel label={m.stats_avg_duration()} help={m.stats_avg_duration_help()} />}
         value={formatFigure(durationStats.averageDays)}
-        unit={durationStats.averageDays == null ? undefined : 'j'}
+        unit={durationStats.averageDays == null ? undefined : m.stats_days_unit()}
       />
       <StatTile
         label={<StatLabel label={m.stats_overdue_rate()} help={m.stats_overdue_rate_help()} />}
@@ -67,8 +68,8 @@ export function AnalysisTiles({
       <StatTile
         label={<StatLabel label={m.stats_availability_gap()} help={m.stats_availability_gap_help()} />}
         value={formatFigure(availabilityGap)}
-        unit={availabilityGap == null ? undefined : 'j'}
-        foot={m.stats_rest_utilization_foot({ days: restUtilization == null ? NO_FIGURE : `${restUtilization} j` })}
+        unit={availabilityGap == null ? undefined : m.stats_days_unit()}
+        foot={m.stats_rest_utilization_foot({ days: formatDays(restUtilization) })}
       />
     </MetricStrip>
   )
