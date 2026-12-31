@@ -235,15 +235,18 @@ describe('drawPositionMap', () => {
     ],
   }
 
-  it('needs every tile that shows a part of the territory, and only those', async () => {
+  /** The tiles the logs call missing when one is gone, the page being drawn all the same. */
+  const missingWithout = async (position: TerritoryPosition, gone: string) => {
+    vi.mocked(logger.warn).mockClear()
+    expect(await drawPositionMap(position, SIZE, 'fr', (await without([gone])).store)).not.toBeNull()
+    const said = vi.mocked(logger.warn).mock.calls as unknown as [string, { missing: string[] }][]
+    return said.map(([, { missing }]) => missing)
+  }
+
+  it('says in the logs which tiles showing a part of the territory are missing, and only those', async () => {
     const { store, asked } = await without([])
     await drawPositionMap(DIAMOND, SIZE, 'fr', store)
-    const outcomes = await Promise.all(
-      asked.map(async gone => {
-        const map = await drawPositionMap(DIAMOND, SIZE, 'fr', (await without([gone])).store)
-        return { gone, drawn: map != null }
-      }),
-    )
+    expect(logger.warn).not.toHaveBeenCalled()
     const shown = [...DIAMOND.areas[0].points, MIDDLE]
     const { tiles, zoom } = printFrame(shown, SIZE, 15, POSITION_FRAME)
     // The tile of each corner of the boundary, and the middle one, which no edge has to cross.
@@ -253,16 +256,18 @@ describe('drawPositionMap', () => {
       return `${x}/${y}`
     })
 
-    expect(outcomes).toHaveLength(tiles.length)
-    for (const gone of holding) expect(outcomes).toContainEqual({ gone, drawn: false })
-    expect(outcomes.some(({ drawn }) => drawn)).toBe(true)
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('does not cover'),
-      expect.objectContaining({ missing: [holding[0]] }),
-    )
+    expect(asked).toHaveLength(tiles.length)
+    const silent: string[] = []
+    for (const gone of asked) {
+      const said = await missingWithout(DIAMOND, gone)
+      if (said.length === 0) silent.push(gone)
+      else expect(said).toEqual([[gone]])
+    }
+    expect(silent.length).toBeGreaterThan(0)
+    for (const gone of holding) expect(silent).not.toContain(gone)
   })
 
-  it('needs a tile that lies whole inside the boundary, though no edge crosses it', async () => {
+  it('counts a tile that lies whole inside the boundary, though no edge crosses it', async () => {
     // A little more than one tile, so that the map is drawn at its zoom.
     const [x, y, zoom] = [2103, 1461, 12]
     const at = (column: number, row: number) => ({
@@ -271,21 +276,27 @@ describe('drawPositionMap', () => {
     })
     const square = [at(x - 0.1, y - 0.1), at(x + 1.1, y - 0.1), at(x + 1.1, y + 1.1), at(x - 0.1, y + 1.1)]
     const position = { marker: null, areas: [{ color: null, points: square }] }
-    const { store, asked } = await without([`${x}/${y}`])
 
-    expect(await drawPositionMap(position, SIZE, 'fr', store)).toBeNull()
-    expect(asked).toContain(`${x}/${y}`)
-    expect(await drawPositionMap(position, SIZE, 'fr', (await without([])).store)).not.toBeNull()
+    expect(await missingWithout(position, `${x}/${y}`)).toEqual([[`${x}/${y}`]])
   })
 
-  it('needs the tile the marker is on, when there is nothing else to show', async () => {
-    const alone = { marker: MIDDLE, areas: [] }
+  it('keeps the page, with every zone on it, when one lies beyond the map file', async () => {
+    const far = around(0.01).map(({ lat, lng }) => ({ lat, lng: lng + 0.2 }))
+    const position = { marker: MIDDLE, areas: [...TOWN.areas, { color: '#1B5EC2', points: far }] }
     const { store, asked } = await without([])
-    expect(await drawPositionMap(alone, SIZE, 'fr', store)).not.toBeNull()
-    const outcomes = await Promise.all(
-      asked.map(async gone => (await drawPositionMap(alone, SIZE, 'fr', (await without([gone])).store)) != null),
-    )
-    expect(outcomes.filter(drawn => !drawn)).toHaveLength(1)
+    await drawPositionMap(position, SIZE, 'fr', store)
+    const east = Math.max(...asked.map(tile => Number(tile.split('/')[0])))
+    const cut = await without(asked.filter(tile => tile.startsWith(`${east}/`)))
+    const map = await drawPositionMap(position, SIZE, 'fr', cut.store)
+
+    expect(map?.areas.map(({ color }) => color)).toEqual(['#C2175B', '#1B5EC2'])
+    for (const { path } of map?.areas ?? []) expect(path).toMatch(CLOSED)
+    expect(map?.marker).not.toBeNull()
+    expect(map?.shapes.motorway).not.toBe('')
+  })
+
+  it('has no page when the map file holds nothing of it', async () => {
+    expect(await drawPositionMap(TOWN, SIZE, 'fr', storeOf(null))).toBeNull()
   })
 
   it('has no page, and says so in the logs, when the base map cannot be read or shows nothing', async () => {
