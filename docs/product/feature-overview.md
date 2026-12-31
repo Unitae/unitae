@@ -138,7 +138,7 @@ Unitae manages religious affiliation data, which is special category data under 
 - **No third-party cookies** — Every map on screen comes from the instance itself, so nothing third-party loads in the browser and no cookie consent is asked
 - **Audit logging** — Audit trail for login, data export, anonymization, consent changes, user creation, and password operations
 - **Log PII obfuscation** — Email addresses and personal data fields are automatically obfuscated in application logs
-- **Data retention** — Automated cleanup of expired password reset tokens and old withdrawn consent records on a recurring schedule
+- **Data retention** — Records of people who left are anonymised automatically after six months. Expired password reset links, old withdrawn consents and old archives are cleaned up on a recurring schedule
 - **Anonymisation trail** — Each anonymisation is recorded in the audit log
 
 ## User Experience

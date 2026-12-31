@@ -212,11 +212,11 @@ The rules are in `features/events/server/schedule-rights.server.ts`. Permission 
 
 | Action | Who |
 |---|---|
-| See every event, drafts included, and prepare any schedule | `CanManagePrograms`, `CanAssignProgramParts`, `CanPublishPrograms` |
-| Fill a schedule (its items and their holders) | The above, or the responsible of the schedule's template, for its schedules only |
+| See every event, drafts included | `CanManagePrograms`, `CanAssignProgramParts`, `CanPublishPrograms` |
+| Fill a schedule (its items and their holders) | `CanManagePrograms`, `CanAssignProgramParts`, or the responsible of the schedule's template, for its schedules only. `CanPublishPrograms` alone does not fill |
 | Publish or withdraw a schedule | `CanPublishPrograms`, or the responsible of its template, for its schedules only |
 | Change a schedule's structure (“Edit the schedule”: parts or duties, rooms) | `CanManagePrograms`, or the responsible of its template |
-| Add a schedule of a template to an event | The above, or the template's responsible, who may add one to an event as well as fill and publish it |
+| Add a schedule of a template to an event | `CanManagePrograms`, or the template's responsible, who may add one to an event as well as fill and publish it |
 | Create, change (date, hours, fields, audience, type) or delete an event | `CanManagePrograms`, or the responsible of its type. Moving to another type needs both types |
 | Manage a type's repetitions (Meetings › Recurring events) | `CanManagePrograms`, or the responsible of its type. A schedule's responsible has no access |
 | Edit a type in Settings | `CanManageProgramTemplates`, or the type's responsible |

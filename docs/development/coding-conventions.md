@@ -155,15 +155,17 @@ Files in `app/features/X/` may only import from another feature `Y` through `app
 - **`unscopedDb`** — Same PrismaClient, no `SET LOCAL`. RLS permits all rows. Use for: login, password reset, setup, health check, audit logging, email sending.
 - **`db` and `unscopedDb`** are the same instance. The distinction is semantic only. Tenant isolation happens via `SET LOCAL` inside `withScope`, not via a different client.
 
-### Congregation ID Placeholder
+### Congregation ID on Creates
 
-When creating records on scoped models, TypeScript requires `congregationId` at compile time, but RLS handles isolation at runtime. Use:
+Pass the real `congregationId` when creating records on scoped models. The row-level security policy refuses a row
+whose `congregationId` is not the current congregation's, so a placeholder fails:
 
 ```typescript
 db.territory.create({
   data: {
-    name: 'Territory 1',
-    congregationId: 0 as number, // RLS handles actual scoping
+    number: 'T-12',
+    kindId,
+    congregationId,
   },
 })
 ```

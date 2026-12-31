@@ -56,8 +56,8 @@ vi.mock('~/shared/infra/db.server', () => ({
 }))
 
 vi.mock('~/shared/auth/crypto.server', () => ({
-  hashPassword: vi.fn(),
-  verifyPassword: vi.fn(),
+  hash: vi.fn(),
+  compare: vi.fn(),
 }))
 ```
 

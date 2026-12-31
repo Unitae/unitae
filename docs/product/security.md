@@ -94,9 +94,15 @@ The retention cleanup deletes, and clears, only the following:
 - **Document view tracking** — the list of who viewed a board document is emptied once the document has been expired for more than a year.
 - **Notification events** — sent or cancelled ones after 7 days, failed ones after 30 days.
 
-The background worker's daily job also deletes export archives 30 days after they were made, and uploaded import archives once imported or after a day.
+The background worker's daily job, at 03:00 UTC, takes care of the rest:
 
-Nothing else is removed by this cleanup: publisher records, activity and documents remain until someone deletes or anonymises them.
+- **People who left** — six months after a person is marked as having left, their record is anonymised: name, contact details, dates and emergency contacts are erased. Their activity reports stay, without a name, so that the congregation's totals remain right. Marking the person as returned before then stops it, and nothing is lost.
+- **Their login account** — closed and erased once the record is anonymised. The last administrator's account is kept until there is another administrator.
+- **Archives** — export archives are deleted 30 days after they were made, and uploaded import archives once imported or after a day.
+
+The anonymisation can't be undone. It skips a congregation that is suspended or inactive; archives are deleted there too.
+
+Nothing else is removed automatically: the records of people who are still in the congregation, activity and documents remain until someone deletes or anonymises them.
 
 ## For technical readers
 

@@ -87,15 +87,25 @@ Congregation, Permission, PasswordResetToken, EmailVerificationToken, CalendarFe
 The `withScope` function in `app/shared/infra/db.server.ts` opens a transaction and sets the congregation context:
 
 ```typescript
-function withScope<T>(congregationId: number, fn: (tx: TransactionClient) => Promise<T>): Promise<T> {
+// Shortened: the real function also runs what waits for the commit, and turns a lock timeout into LockTimeoutError.
+async function withScope<T>(
+  congregationId: number,
+  fn: (tx: TransactionClient, congregationId: number) => Promise<T>,
+  { lockTimeoutMs, ...options }: TransactionOptions = {},
+): Promise<T> {
   return db.$transaction(async tx => {
-    await tx.$executeRawUnsafe(`SET LOCAL app.congregation_id = '${String(congregationId)}'`)
-    return fn(tx)
-  })
+    await tx.$executeRawUnsafe('SELECT set_config($1, $2, true)', 'app.congregation_id', String(congregationId))
+    if (lockTimeoutMs != null) {
+      await tx.$executeRawUnsafe('SELECT set_config($1, $2, true)', 'lock_timeout', String(lockTimeoutMs))
+    }
+    return fn(tx, congregationId)
+  }, options)
 }
 ```
 
-`SET LOCAL` is transaction-scoped — it is automatically rolled back when the transaction ends. This prevents congregation context from leaking across requests through the connection pool.
+The congregation is a bound parameter, never written into the SQL text. `set_config(..., true)` does what `SET LOCAL` does, which takes no parameters.
+
+The setting is transaction-scoped — it is automatically rolled back when the transaction ends. This prevents congregation context from leaking across requests through the connection pool.
 
 ### In Route Loaders and Actions
 
@@ -103,7 +113,7 @@ Authenticated routes use `withScopeFromContext`, which reads the congregation fr
 
 ```typescript
 export async function loader({ context }: Route.LoaderArgs) {
-  return withScopeFromContext(context, async db => {
+  return withScopeFromContext(context, async (db, congregationId) => {
     // All queries here are automatically scoped by RLS
     return getPublishers(db, congregationId)
   })

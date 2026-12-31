@@ -134,7 +134,9 @@ repetition when the job creates the event, and can be changed on the event alone
 assignees are told. The new type's suggested schedules can be ticked to be added. Moving an event needs the person in
 charge of the new type, or the right to manage programmes.
 
-**Deleting an event** deletes its schedules and its attendance. Deleting a single **schedule** never deletes the event.
+**Deleting an event** deletes its schedules with it, unless attendance was recorded for it. An event with attendance is
+never deleted this way: its schedules go, and the event stays with its counts. A message says so. Deleting a single
+**schedule** never deletes the event.
 
 **An event has no status.** Only its schedules have one, as described below. An event shows to the people it is for,
 whatever the state of its schedules: a meeting whose programme is still a draft still takes place, and its date and hours
