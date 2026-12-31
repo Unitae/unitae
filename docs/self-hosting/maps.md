@@ -12,8 +12,9 @@ editor, an edge of a zone can follow a road read from that map, as long as the a
 base map, the editor and _Create in bulk_ find entrances by their address, and _Congregation map_ works through GeoJSON import and export.
 
 Every PDF territory card ends with the territory's position over the congregation's zones or boundary, drawn from the base
-map too. The page is left out, and the logs say so, when the map file misses a part of them: cut the file again after
-drawing them wider.
+map too. Where the map file misses a part of them, the page stays blank behind the zones, and the logs of the app say so
+(look for `map-tiles`): cut the file again after drawing them wider. The page is left out only when the file can't be
+read, takes more than eight seconds to answer, or holds nothing of the area.
 
 Only the server still calls Google Maps, for the address proximity search, when `GOOGLE_MAPS_API_KEY` is set (see [Environment Variables](environment-variables.md#maps)).
 

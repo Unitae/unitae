@@ -131,8 +131,9 @@ function createPainter(frame: PrintFrame, reach: MapReach, language: string) {
 
 /**
  * The last page of a card, drawn from the instance's own base map: the congregation's zones or boundary, and where the
- * territory is. Null when there is no base map, and, with a warning in the logs, when it can't be read or misses a part
- * of what the page shows: the card then ends without it. Reads tiles, maybe from afar: keep it out of a database scope.
+ * territory is. Where the map file ends, the paper stays plain, as the screen does, and the logs say what is missing.
+ * Null when there is no base map, and, with a warning in the logs, when it can't be read or holds nothing of the page:
+ * the card then ends without it. Reads tiles, maybe from afar: keep it out of a database scope.
  */
 export async function drawPositionMap(
   { marker, areas }: TerritoryPosition,
@@ -153,10 +154,9 @@ export async function drawPositionMap(
       .map(({ at }) => at.join('/'))
     if (missing.length > 0) {
       logger.warn(
-        "Map tiles: the base map does not cover a territory and its congregation's zones or boundary, the card ends without the page that shows them",
+        "Map tiles: the base map does not cover all of a congregation's zones or boundary, the last page of its cards is blank there",
         { tag: 'map-tiles', zoom: frame.zoom, missing },
       )
-      return null
     }
 
     const reach = reachOf(frame.zoom)
