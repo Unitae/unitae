@@ -258,27 +258,7 @@ When the Google key is not set, proximity search falls back to text matches.
     terra-draw takes points one click at a time, so `road-laying.ts` clicks for the person while a zone is drawn.
   - The form posts `zone`: the corners, or `unchanged`. The presence of the field says which editor posted;
     `lockGroundMode` refuses it when the type changed its mode since.
-- **Territory types** — `TerritoryKind`, one row per type and congregation, managed in *Settings › Territory types*.
-  - A `Territory` points at its type (`kindId`), and so does a `BuildingEntrance` surveyed for a custom type
-    (`territoryKindId`, null for homes and businesses). There is no separate table for the entrances' names: a building
-    has at most one entrance of a type, so `isSurveyed` and `entranceName` sit on the type.
-  - Code never asks which custom type it has. It asks what the type does: which entrances it takes, what it counts,
-    whether it is built in. Only `Classical`, `Phone` and `Commerces` are known by their key.
-  - A null `name` is a name from the message catalogue: the built-in types, and the hotels, universities and
-    laundromats a congregation had before types could be created, until someone renames them.
-  - Removing a type deletes its attributions, territories and entrances in one transaction, in that order, and writes
-    one audit entry with the counts. It is the only path that deletes an attributed territory: `deleteTerritory`
-    still refuses one.
-  - The survey saves only the entrances its form showed. An entrance missing from the posted form because its type is
-    unknown to the form is left alone, never deleted.
-- **By entrance or by zone** — `TerritoryKind.mode`, chosen in *Settings › Territory types*. Whatever the mode, a territory
-  holds its entrances through the same relation, so nothing downstream asks how it was made.
-  - `zone-membership.server.ts` places entrances. A write that can move one (survey, building, import, sync) first takes
-    `lockKindsMadeByZone`: a shared lock on the modes, then an exclusive one on the zones when a type is by zone.
-  - Creating, saving or removing a type takes `lockKinds`: the modes, then the zones, exclusively. An import takes it
-    too. When a saved type becomes by zone, `followZonesEverywhere` places its entrances.
-  - An import plans the zones it restores before writing any (`zone-restore.server.ts`, `planZoneRestore`). Its
-    validation runs the same plan, to name the zones that will be left out.
+- **Territory types, zones and their locks** are described in [Territories](territories.md).
 - **`app/features/territories/ui/map/maplibre-base.ts`** — what the territory maps share: MapLibre is told its worker's
   address (`setWorkerUrl`, since bundling moves it away from its module), the base style (`useBaseStyle`, light or dark
   with the page) and what counts as the base map failing (`tileFailed`).

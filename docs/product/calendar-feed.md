@@ -22,7 +22,7 @@ The feed contains all future events plus events from the last three months. Anyt
 The link is created and managed in **My account → Profile → Calendar**:
 
 1. Click _Create my link_ the first time. Unitae creates a private URL.
-2. Click _Copy_ to put the URL on your clipboard.
+2. Click _Copy_ to put the URL on your clipboard. For your privacy, the link is shown only when it is made: once you leave the page, it can't be read again.
 3. Paste it into your calendar app:
    - **Apple Calendar** — File → New Calendar Subscription → paste the URL
    - **Google Calendar** — Other calendars → From URL → paste the URL
@@ -41,7 +41,7 @@ The feed is read-only — nobody can use it to change your data or impersonate y
 From **My account → Profile → Calendar**, you can:
 
 - **Create** — Create the link the first time you want to use the feed.
-- **Copy** — Put the current URL on your clipboard. The block also says when a calendar app last read the feed.
+- **Copy** — Put the URL on your clipboard, right after creating or changing it. Later, only a change of link gives you one to copy. The block says when a calendar app last read the feed.
 - **Change link** (in the _More actions_ menu) — Replace the URL with a fresh one, after a confirmation. Any calendar app subscribed to the old link stops receiving updates and needs to be re-subscribed with the new URL. Use this if the link has been accidentally shared.
 - **Delete link** (in the _More actions_ menu) — Delete the link entirely, after a confirmation. Subscribed calendar apps stop receiving updates. You can create a new link later if you change your mind.
 

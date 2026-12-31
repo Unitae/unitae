@@ -212,6 +212,40 @@ Campaign membership is a separate, orthogonal layer: an assignment belongs to a 
 
 The assignment type is surfaced in three places so the publisher always knows how to approach the territory: as a watermark on the printed territory card, as a pill (with a phone or megaphone icon) on the publisher's `/me/territories` list cards, and again on the territory detail page. _Door to door_ is the default and shows no extra indicator in any of these places.
 
+### Assigning a territory
+
+**Territory assignments › Assign a territory** lists the **Available** territories. **All** adds the resting ones, which can be assigned too. The order is by last assignment, or by **Least worked**: the territories that went out the fewest times this service year first. Typing `@` and an address sorts them by distance.
+
+The panel asks for the publisher and the day the territory goes out. The due date follows the duration set for the type: 120 days for _Door to door_ and _Businesses_, 14 for _Phones_, unless the congregation changed them. Phone work on a door-to-door territory follows the duration of _Phones_.
+
+- Only a publisher can receive a territory and, when its type is kept for some roles, only a publisher who holds one of them.
+- The same publisher cannot hold the same territory twice over the same days.
+- While a campaign runs, every assignment is made for it (see [Campaign mode](#campaign-mode)).
+
+### Returning a territory
+
+**Return…**, on the row or in the assignment, asks for the day it came back: not before it went out, and not in the future. The assignment stays in the history and counts in the S-13.
+
+**Cancel the assignment…** is for a mistake: it erases the assignment from the history and from the S-13, as if the territory had never gone out.
+
+When a publisher leaves the congregation, their territories are listed under **No holder**, to be given to someone else or returned.
+
+### Rest
+
+A returned territory rests before it is offered again:
+
+| After | Rest |
+| --- | --- |
+| Door-to-door work | 90 days |
+| Phone work | 15 days |
+| Campaign work | The rest the campaign sets, 15 days when it sets none |
+
+A resting territory shows the day it is free. The rest is advice: the territory leaves the **Available** view but can still be assigned from **All**. While a campaign runs, only the rest that follows campaign work counts.
+
+### Deleting a territory
+
+A territory can be deleted only if it was never assigned. After that it stays, since the S-13 and the history need it. Removing its [custom type](#custom-types) is the one exception: it deletes the type's territories with their history.
+
 ## Publishing campaigns
 
 A **campaign** is a special preaching drive run over a defined period — a memorial invitation campaign, a convention invitation, a special-edition tract. Campaigns are run by the people who hold the _Can run territory campaigns_ permission (`CanManageTerritoryCampaigns`). They open the campaign list from the attributions page, through the **Campaigns** entry next to _Assign a territory_; the list shows each campaign's name, dates, scope, and state — _Planned_, _Running_, or _Ended_. Publishers never configure campaigns; they see the banner and work their campaign assignments like any other.
@@ -297,6 +331,21 @@ _Territories › Building survey_ lists the buildings, 50 per page, on the same 
 | **All**              | Every building                                                                                                                                                                                                                                                                                        |
 
 A building sits in at most one of the three work lists (_Missing_, then _New_, then _To check_). The order is by address — numbers as they are read, 2 before 10 — by oldest survey, or by most recently added.
+
+### What you can do with a building
+
+| Action | What happens | Permission |
+| --- | --- | --- |
+| **Survey** | Records what is there: homes, businesses, ways in, the entrances of the custom types. **Save and next** goes on to the next building of the list | `CanRecordProspection` |
+| **New building** | Adds an address by hand | `CanManageBuildings` |
+| **Edit the address** | Corrects the number, the street or the postcode | `CanManageBuildings` |
+| **Deactivate** | The building no longer counts among the active ones, and leaves the zones. Its survey and notes stay, and **Reactivate** brings it back. Works on a selection too | `CanManageBuildings` |
+| **Delete…** | Deletes the building, its survey and the entrances only it had. An entrance it shares with another building stays. Cannot be undone | `CanManageBuildings` |
+| **Sync…** | Reads the addresses of the open data again (France) | `CanManageBuildings` |
+
+Deactivate a building that no longer exists rather than deleting it: the sync would list a deleted address again if the open data still has it.
+
+There are two kinds of notes. **Information for publishers** is written per entrance and shown on the territory. **Internal notes** are for those who look after the territories, and never show there.
 
 ### Open Data Sync
 
