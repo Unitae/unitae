@@ -40,9 +40,9 @@ function holderIdsOf(log: HolderLogRef): HolderIds {
 
 /**
  * The current names of the members, visiting speakers and groups the details of a page's rows name by id, keyed
- * `member:<id>`, `externalSpeaker:<id>` and `publisherGroup:<id>`: one query per kind, within the congregation. A person whose record is anonymised shows
- * what the record now holds (an empty name for a speaker deleted since). A person or a group gone altogether is left
- * out, and the row keeps its id.
+ * `member:<id>`, `externalSpeaker:<id>` and `publisherGroup:<id>`: one query per kind, within the congregation. A
+ * person whose record is anonymised shows what the record now holds (an empty name for a speaker deleted since). A
+ * person or a group gone altogether is left out, and the row keeps its id.
  */
 export async function findAuditHolderNames(
   congregationId: number,
