@@ -1,4 +1,4 @@
-export const ARCHIVE_VERSION = '2.50'
+export const ARCHIVE_VERSION = '2.52'
 
 // Older archive versions an import will still accept. v1.0 archives miss every
 // post-shipping feature table (custom roles, allowed-roles, external speakers,
@@ -218,6 +218,8 @@ export const SUPPORTED_ARCHIVE_VERSIONS = [
   '2.48',
   '2.49',
   '2.50',
+  '2.51',
+  '2.52',
 ] as const
 
 export interface ManifestJson {

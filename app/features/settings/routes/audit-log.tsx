@@ -55,7 +55,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   })
 
   const names = await findAuditEntityNames(congregationId, result.logs)
-  // A person an entry is about is named as they are now, not as the entry was written.
+  // The people and groups an entry's details name are shown as they are called now, not as the entry was written.
   const holders = await findAuditHolderNames(congregationId, result.logs)
   const locale = getLocale()
   const time = { timeZone: timezone, hour: '2-digit', minute: '2-digit' } as const
@@ -73,7 +73,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     email: log.actorEmail,
     action: auditActionLabel(log.action),
     object: auditEntityLabel(log.entityType, log.entityId, names.get(`${log.entityType}:${log.entityId}`)),
-    details: auditDetails(log.metadata, holders),
+    details: auditDetails(log.metadata, holders, log.action),
   }))
 
   return {

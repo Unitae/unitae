@@ -5,14 +5,14 @@ import { Link } from 'react-router'
 import type { AttributionState } from '~/features/territories/model/attribution-list'
 import type { PmrStatus } from '~/features/territories/model/pmr-status'
 import type { Availability } from '~/features/territories/model/territory-availability'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindGround, kindNameOfOne, type TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import type { TerritoryQuantity } from '~/features/territories/model/territory-quantity.type'
 import type { TerritoryHistoryEntry } from '~/features/territories/server/territory-page.queries'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 
 import { availabilityLabel, dueText, holderName, STATE_TONE } from './attribution-labels'
-import { territoryExtentLabel, territoryKindLabel, territoryQuantityLabel } from './my-territory-labels'
+import { holdsZoneOnly, territoryExtentLabel, territoryQuantityLabel } from './my-territory-labels'
 
 /** « En retard depuis le 13 sept. · chez Valérie RICHARD », or whether it can go out. */
 export function TerritoryStandingStatus({
@@ -35,23 +35,28 @@ export function TerritoryStandingStatus({
 
 /** « Porte à porte · 139 foyers · 7 entrées · 3 rues · PMR partiel · attribué 6 fois ». */
 export function TerritoryFacts({
-  type,
+  kind,
   totals,
   pmr,
   attributed,
 }: {
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   totals: TerritoryQuantity & { streets: number }
   pmr: PmrStatus | null
   /** How many times it was attributed; 0 says nothing. */
   attributed: number
 }) {
+  // A type counted in entrances: they are said with the streets, or here beside the buildings of its zone.
+  const saidWithStreets = kindGround(kind.key) === 'own' && totals.buildings == null
+  const zoneOnly = totals.buildings != null && holdsZoneOnly(kind.key, totals.entrances)
   const facts = [
-    territoryKindLabel(type),
-    territoryQuantityLabel(type, totals),
-    totals.buildings != null
-      ? territoryExtentLabel(totals)
-      : `${m.territory_page_count_entrances({ count: totals.entrances })} · ${m.territory_page_count_streets({ count: totals.streets })}`,
+    kindNameOfOne(kind),
+    saidWithStreets || zoneOnly ? null : territoryQuantityLabel(kind.key, totals),
+    zoneOnly
+      ? m.territories_content_zone_only()
+      : totals.buildings != null
+        ? territoryExtentLabel(totals)
+        : `${m.territory_page_count_entrances({ count: totals.entrances })} · ${m.territory_page_count_streets({ count: totals.streets })}`,
     pmr === 'full' ? m.attributions_assign_pmr() : pmr === 'partial' ? m.attributions_assign_pmr_partial() : null,
     attributed > 0 ? m.territory_page_attributed_times({ count: attributed }) : null,
   ].filter((fact): fact is string => fact != null)

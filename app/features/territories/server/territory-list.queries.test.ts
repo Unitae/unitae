@@ -26,7 +26,7 @@ const attribution = (over: Record<string, unknown> = {}) => ({
 const territory = (over: Record<string, unknown> = {}) => ({
   id: 1,
   number: 'T01',
-  type: 'Classical',
+  kind: { key: 'Classical', name: null },
   entrances: [
     { homes: 100, phones: 4, kind: 'Residential', isPMR: false, latitude: null, longitude: null, buildings: [] },
     { homes: 50, phones: null, kind: 'Residential', isPMR: true, latitude: null, longitude: null, buildings: [] },
@@ -40,10 +40,10 @@ describe('listTerritoryRows', () => {
   it('lists the territories of the congregation with the filters asked, open attributions first', async () => {
     mockDb.territory.findMany.mockResolvedValue([])
 
-    await listTerritoryRows(mockDb as never, 10, { where: { type: 'Phone' }, today, campaignMode: false })
+    await listTerritoryRows(mockDb as never, 10, { where: { kind: { key: 'Phone' } }, today, campaignMode: false })
 
     const query = mockDb.territory.findMany.mock.calls[0]?.[0]
-    expect(query.where).toEqual({ type: 'Phone', congregationId: 10 })
+    expect(query.where).toEqual({ kind: { key: 'Phone' }, congregationId: 10 })
     expect(query.select.attributions.orderBy).toEqual([
       { endDate: { sort: 'desc', nulls: 'first' } },
       { startDate: 'desc' },
@@ -58,7 +58,7 @@ describe('listTerritoryRows', () => {
     expect(row).toEqual({
       id: 1,
       number: 'T01',
-      type: 'Classical',
+      kind: { key: 'Classical', name: null },
       quantity: { homes: 150, phones: 4, entrances: 2, buildings: null },
       pmr: 'partial',
       hasHistory: true,

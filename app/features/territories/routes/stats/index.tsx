@@ -1,5 +1,6 @@
 import { HelpEntryButton } from '~/features/help'
 import { getGroups } from '~/features/publishers/index.server'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import { countActiveWorkingTerritories } from '~/features/territories/server/active-working-territories.server'
 import { aggregateAttributionStatsForWindow } from '~/features/territories/server/aggregate-attribution-stats.server'
 import { countAvailableTerritories } from '~/features/territories/server/available-territories.server'
@@ -28,6 +29,7 @@ import { countRestingTerritories } from '~/features/territories/server/resting-t
 import { getTerritoriesNeverWorked } from '~/features/territories/server/territories-never-worked.server'
 import { computeTerritoryCoverage } from '~/features/territories/server/territory-coverage.server'
 import { computeTerritoryCoverageTotal } from '~/features/territories/server/territory-coverage-total.server'
+import { listKindRefs } from '~/features/territories/server/territory-kinds.queries'
 import {
   getBeginingDateOfTheocraticYear,
   getCurrentTheocraticYear,
@@ -65,7 +67,12 @@ export function loader({ request, context }: Route.LoaderArgs) {
 
   return withScopeFromContext(context, async db => {
     const url = new URL(request.url)
-    const params = url.searchParams
+    const kinds = await listKindRefs(db, congregationId)
+    const params = withKnownKinds(
+      url.searchParams,
+      kinds.map(({ key }) => key),
+      'kind',
+    )
 
     const theocraticYear = getCurrentTheocraticYear()
     const filterParams = parseStatsFilterParams(params, theocraticYear)
@@ -136,7 +143,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     // Filtered counts derived in JS to avoid a second SQL groupBy (R10).
     const territoryCounts =
       filterParams.territoryKind.length > 0
-        ? allTerritoryCounts.filter(c => filterParams.territoryKind.includes(c.type))
+        ? allTerritoryCounts.filter(({ kind }) => filterParams.territoryKind.includes(kind.key))
         : allTerritoryCounts
 
     const workingTerritoriesCount = activeWorkingTerritoriesCount + delayedWorkingTerritoriesCount
@@ -228,6 +235,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       attributionsByGroup,
       theocraticYear,
       groups,
+      kinds,
     }
   })
 }
@@ -257,6 +265,7 @@ export default function TerritoryStatsPage({ loaderData }: Route.ComponentProps)
         progression={progression}
         coverageOverTime={coverageOverTime}
         groups={groups}
+        kinds={loaderData.kinds}
         theocraticYear={theocraticYear}
       />
       <YearComparisonSection yearOverYear={yearOverYear} theocraticYear={theocraticYear} />

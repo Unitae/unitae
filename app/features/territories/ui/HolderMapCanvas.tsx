@@ -1,9 +1,10 @@
 import { MAP_ATTRIBUTION } from '@unitae/tokens/map-style'
 import { MapAttribution, MapControls, MapPin } from '@unitae/ui'
 import { Map as MapLibreMap, Marker, useMap } from '@vis.gl/react-maplibre'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
+import { offsetClearOfCard } from '~/features/territories/model/card-clearance'
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { baseMapFailed } from '~/features/territories/ui/map/map-state'
 import { useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
@@ -12,7 +13,7 @@ import * as m from '~/i18n/paraglide/messages'
 
 // The territory's map itself, on MapLibre: loaded only in the browser, as its own chunk. Our pins, our controls, our
 // quiet base, tiles and glyphs served by the instance (map/maplibre-base). The frame around it (caption, loading and
-// failure, the entrance card) is HolderTerritoryMap's.
+// failure, the entrance card, a zone's notes) is HolderTerritoryMap's.
 
 export interface HolderMapPin {
   key: string
@@ -26,6 +27,8 @@ export interface HolderMapPin {
 type LngLatBounds = [[number, number], [number, number]]
 
 const PADDING = 48
+// The notes' card (xl:w-85) and its margins, on the right.
+const PADDING_WITH_NOTES = { top: PADDING, bottom: PADDING, left: PADDING, right: 376 }
 const MAX_FIT_ZOOM = 17
 
 function boundsOf(points: ZonePoint[]): LngLatBounds {
@@ -46,6 +49,10 @@ interface HolderMapCanvasProps {
   hoveredId: number | null
   selectedId: number | null
   selectedPoint: { lat: number; lng: number } | null
+  /** Keeps the zone clear of the notes, which open in the map's corner on a wide screen. */
+  roomForNotes: boolean
+  /** Holds the picked entrance's card, which the map keeps its pin clear of; null to leave the map where it is. */
+  card: RefObject<HTMLElement | null> | null
   onHover: (id: number | null) => void
   onSelect: (id: number) => void
   onReady: () => void
@@ -60,6 +67,8 @@ export default function HolderMapCanvas({
   hoveredId,
   selectedId,
   selectedPoint,
+  roomForNotes,
+  card,
   onHover,
   onSelect,
   onReady,
@@ -67,6 +76,7 @@ export default function HolderMapCanvas({
 }: HolderMapCanvasProps) {
   const style = useBaseStyle(tiles)
   const bounds = useMemo(() => boundsOf([...(zone ?? []), ...pins]), [zone, pins])
+  const padding = roomForNotes ? PADDING_WITH_NOTES : PADDING
   const ready = useRef(false)
   // The pins arrive with the base map, as the board says, not over an empty frame.
   const [drawn, setDrawn] = useState(false)
@@ -75,7 +85,7 @@ export default function HolderMapCanvas({
     <>
       <MapLibreMap
         mapStyle={style}
-        initialViewState={{ bounds, fitBoundsOptions: { padding: PADDING, maxZoom: MAX_FIT_ZOOM } }}
+        initialViewState={{ bounds, fitBoundsOptions: { padding, maxZoom: MAX_FIT_ZOOM } }}
         maxBounds={[area.swLng, area.swLat, area.neLng, area.neLat]}
         dragRotate={false}
         pitchWithRotate={false}
@@ -116,8 +126,8 @@ export default function HolderMapCanvas({
             </Marker>
           )
         })}
-        <Controls bounds={bounds} />
-        <FollowSelection point={selectedPoint} />
+        <Controls bounds={bounds} padding={padding} />
+        <FollowSelection point={selectedPoint} card={card} />
       </MapLibreMap>
       <MapAttribution sources={MAP_ATTRIBUTION} />
     </>
@@ -125,7 +135,7 @@ export default function HolderMapCanvas({
 }
 
 /** Our zoom and « Recentrer », in place of the map's own controls. */
-function Controls({ bounds }: { bounds: LngLatBounds }) {
+function Controls({ bounds, padding }: { bounds: LngLatBounds; padding: typeof PADDING | typeof PADDING_WITH_NOTES }) {
   const { current: map } = useMap()
   return (
     <MapControls
@@ -136,19 +146,40 @@ function Controls({ bounds }: { bounds: LngLatBounds }) {
       }}
       onZoomIn={() => map?.zoomIn()}
       onZoomOut={() => map?.zoomOut()}
-      onRecenter={() => map?.fitBounds(bounds, { padding: PADDING, maxZoom: MAX_FIT_ZOOM })}
+      onRecenter={() => map?.fitBounds(bounds, { padding, maxZoom: MAX_FIT_ZOOM })}
     />
   )
 }
 
-/** Brings the entrance picked in the list into view when the map has been moved away from it. */
-function FollowSelection({ point }: { point: { lat: number; lng: number } | null }) {
+/**
+ * Brings the entrance picked in the list, or in the notes of a zone, into view when the map has been moved away from
+ * it, or when its own card covers it.
+ */
+function FollowSelection({
+  point,
+  card,
+}: {
+  point: { lat: number; lng: number } | null
+  card: RefObject<HTMLElement | null> | null
+}) {
   const { current: map } = useMap()
   const lat = point?.lat
   const lng = point?.lng
   useEffect(() => {
     if (map == null || lat == null || lng == null) return
-    if (!map.getBounds().contains([lng, lat])) map.panTo([lng, lat])
-  }, [map, lat, lng])
+    const frame = map.getContainer().getBoundingClientRect()
+    const box = card?.current?.firstElementChild?.getBoundingClientRect()
+    const offset =
+      box == null
+        ? null
+        : offsetClearOfCard(map.project([lng, lat]), frame, {
+            left: box.left - frame.left,
+            top: box.top - frame.top,
+            right: box.right - frame.left,
+            bottom: box.bottom - frame.top,
+          })
+    if (offset != null) map.panTo([lng, lat], { offset })
+    else if (!map.getBounds().contains([lng, lat])) map.panTo([lng, lat])
+  }, [map, lat, lng, card])
   return null
 }

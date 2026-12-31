@@ -56,8 +56,8 @@ vi.mock('~/shared/infra/db.server', () => ({
 }))
 
 vi.mock('~/shared/auth/crypto.server', () => ({
-  hashPassword: vi.fn(),
-  verifyPassword: vi.fn(),
+  hash: vi.fn(),
+  compare: vi.fn(),
 }))
 ```
 
@@ -194,9 +194,30 @@ test('should display dashboard', async ({ page }) => {
 })
 ```
 
-## Boundary Checks
+## Checks on every pull request
 
-`pnpm test:boundaries` runs ESLint with `eslint-plugin-boundaries` to enforce cross-feature import rules. Features must not import from each other's `server/` directories directly — shared code goes in `app/shared/`.
+Besides the tests, a pull request must pass these checks. All run locally with the same command.
+
+| Command | Refuses |
+| --- | --- |
+| `pnpm test:lint` | Formatting, lint and import order (`biome check`) |
+| `pnpm test:typecheck` | Type errors, after generating the route types |
+| `pnpm test:boundaries` | A feature importing another feature's internals instead of its `index` files (ESLint, `eslint-plugin-boundaries`) |
+| `pnpm test:aggregate-boundaries` | A write to an aggregate's model outside its `*.aggregate.ts` file, or a list read inside one |
+| `pnpm test:tenant-scoping` | A query that finds or changes a row by its `id` alone, without `congregationId` |
+| `pnpm test:permission-coverage` | A permission that nothing enforces, or that has no description |
+| `pnpm test:action-permissions` | A route action that enforces no permission. The actions open on purpose are listed in the script, with the reason |
+| `pnpm test:server-barrel-exports` | A feature's `index.ts` exporting server code |
+| `pnpm test:service-test-coverage` | A service file without a test beside it |
+| `pnpm test:file-sizes` | A file over its size limit |
+| `pnpm test:schema-drift` | Migrations that do not lead to `schema.prisma`. Needs `DB_URL`, on a database with every migration applied |
+| `pnpm audit --audit-level=high` | A dependency with a known high-severity vulnerability. A second step reviews the dependencies the pull request changes |
+
+The Git hooks run most of them earlier: linting and the tests of the changed files at commit, the type check and the code checks at push. `lefthook.yml` has the exact list.
+
+### What runs in CI
+
+`.github/workflows/continuous-integration.yml` runs the checks above, then the unit tests (3 shards, with the coverage thresholds checked on the merged report), the integration tests (4 shards), the build and the E2E tests. A pull request that only touches `docs/` and the Markdown files at the root skips the tests, the build and the E2E tests. The help articles in `app/` count as code.
 
 ## Related
 

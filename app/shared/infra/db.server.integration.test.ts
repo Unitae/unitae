@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 // Exercise the real production scope wrapper so this test covers the actual RLS setter.
+import { LockTimeoutError } from '~/shared/errors/app-error.server'
 import { afterCommit } from './after-commit.server'
 import { withScope } from './db.server'
 import { inSavepoint } from './savepoint.server'
@@ -146,5 +147,52 @@ describe('withScope, what waits for the commit', () => {
       }).catch(() => undefined)
     })
     expect(ran).toEqual(['kept'])
+  })
+})
+
+describe('withScope lockTimeoutMs', () => {
+  type Tx = Parameters<Parameters<typeof withScope>[1]>[0]
+  const LOCK = 1_999_999
+  const lock = (tx: Tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(${LOCK}::int, ${congregationIdA}::int)`
+  const rename = (tx: Tx, displayName: string) =>
+    tx.congregation.update({ where: { id: congregationIdA }, data: { displayName } })
+  const nameNow = async () =>
+    (await testDb.congregation.findUniqueOrThrow({ where: { id: congregationIdA } })).displayName
+
+  it.each([
+    ['an advisory lock', lock],
+    ['a row being written', (tx: Tx) => rename(tx, 'waited')],
+  ])('gives up on %s another transaction holds, and undoes what was written', async (_, wait) => {
+    const before = await nameNow()
+    const lastname = 'Undone'
+
+    await withScope(congregationIdA, async holder => {
+      await lock(holder)
+      await rename(holder, before ?? 'held')
+      const save = withScope(
+        congregationIdA,
+        async tx => {
+          await tx.userAccount.updateMany({ where: { congregationId: congregationIdA }, data: { lastname } })
+          await wait(tx)
+        },
+        { lockTimeoutMs: 50 },
+      )
+      await expect(save).rejects.toThrow(LockTimeoutError)
+    })
+
+    expect(await testDb.userAccount.count({ where: { lastname } })).toBe(0)
+    expect(await nameNow()).not.toBe('waited')
+  })
+
+  it('leaves every other error as it is', async () => {
+    const boom = new Error('boom')
+    await expect(withScope(congregationIdA, () => Promise.reject(boom), { lockTimeoutMs: 50 })).rejects.toBe(boom)
+  })
+
+  it('ends with its transaction, and waits without it', async () => {
+    const limit = (tx: Tx) => tx.$queryRaw<{ limit: string }[]>`SELECT current_setting('lock_timeout') AS "limit"`
+
+    expect(await withScope(congregationIdA, limit, { lockTimeoutMs: 50 })).toEqual([{ limit: '50ms' }])
+    expect(await withScope(congregationIdA, limit)).toEqual([{ limit: '0' }])
   })
 })

@@ -1,0 +1,10 @@
+/* The faces the board documents use on screen: regular, bold and italic, in every script each family has. */
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/atkinson-hyperlegible/400-italic.css";
+@import "@fontsource/fira-sans/400.css";
+@import "@fontsource/fira-sans/700.css";
+@import "@fontsource/fira-sans/400-italic.css";
+@import "@fontsource/source-serif-4/400.css";
+@import "@fontsource/source-serif-4/700.css";
+@import "@fontsource/source-serif-4/400-italic.css";

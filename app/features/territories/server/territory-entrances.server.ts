@@ -1,4 +1,4 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
 import { ConflictError, ValidationError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
@@ -30,7 +30,7 @@ export interface TerritoryEntrancesInput {
 
 interface Target {
   id: number
-  type: TerritoryKindKey
+  type: KindKey
 }
 
 /**
@@ -71,15 +71,15 @@ async function reassign(
 
   const source = await db.territory.findUnique({
     where: { id_congregationId: { id: fromTerritoryId, congregationId } },
-    select: { id: true, type: true },
+    select: { id: true, kind: { select: { key: true } } },
   })
   if (source == null) {
     throw new ValidationError('reassignments', `Source territory not found: ${fromTerritoryId}`)
   }
-  if (source.type !== target.type) {
+  if (source.kind.key !== target.type) {
     throw new ValidationError(
       'reassignments',
-      `Source territory type ${source.type} differs from target ${target.type}`,
+      `Source territory type ${source.kind.key} differs from target ${target.type}`,
     )
   }
 
@@ -109,7 +109,7 @@ async function reassign(
 async function assertNotTaken(db: TransactionClient, target: Target, entranceIds: number[], congregationId: number) {
   if (entranceIds.length === 0) return
 
-  const others = { type: target.type, id: { not: target.id } }
+  const others = { kind: { key: target.type }, id: { not: target.id } }
   const taken = await db.buildingEntrance.findMany({
     where: { id: { in: entranceIds }, congregationId, territories: { none: { id: target.id }, some: others } },
     select: {

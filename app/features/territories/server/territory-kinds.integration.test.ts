@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { TerritoryAttributionKind } from '~/features/territories/model/territory-attribution-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { createOwnKind, HOSTEL, kindIdOf } from '~/tests/helpers/territory-kinds'
 import { findAttributablePublishers } from './attributable-publishers.queries'
 import * as attributionAggregate from './attribution.aggregate'
 import { assertPublisherAllowedForKind } from './attribution-eligibility.policy'
@@ -54,6 +55,7 @@ beforeAll(async () => {
 
   await withScope(primaryCongId, async tx => {
     await seedBuiltInTerritoryKinds(tx, primaryCongId)
+    await createOwnKind(tx, primaryCongId)
 
     const elder = await tx.role.create({ data: { key: 'elder', isBuiltIn: true, congregationId: primaryCongId } })
     elderRoleId = elder.id
@@ -126,12 +128,12 @@ afterAll(async () => {
 })
 
 describe('seedBuiltInTerritoryKinds', () => {
-  it('creates the five built-in kinds and is safe to re-run', async () => {
+  it('creates the three built-in types and is safe to re-run', async () => {
     await withScope(primaryCongId, tx => seedBuiltInTerritoryKinds(tx, primaryCongId))
 
     const kinds = await withScope(primaryCongId, tx => listTerritoryKindsWithRoles(tx, primaryCongId))
-    expect(kinds.map(k => k.key).sort()).toEqual(['Classical', 'Commerces', 'Hotel', 'Phone', 'Univ'])
-    expect(kinds.every(k => k.isBuiltIn)).toBe(true)
+    expect(kinds.map(k => k.key).sort()).toEqual(['Classical', 'Commerces', 'Phone', HOSTEL.key].sort())
+    expect(kinds.filter(k => !k.isBuiltIn).map(k => k.key)).toEqual([HOSTEL.key])
   })
 })
 
@@ -172,13 +174,13 @@ describe('setKindAllowedRoles', () => {
       tx.role.create({ data: { key: `temp-${ts}`, name: 'Temp', congregationId: primaryCongId } }),
     )
     await withScope(primaryCongId, tx =>
-      setKindAllowedRoles(tx, TerritoryKindKey.Hotel, [doomed.id], primaryCongId, actorId),
+      setKindAllowedRoles(tx, TerritoryKindKey.Commerces, [doomed.id], primaryCongId, actorId),
     )
 
     await withScope(primaryCongId, tx => tx.role.delete({ where: { id: doomed.id } }))
 
     const roleIds = await withScope(primaryCongId, tx =>
-      getKindAllowedRoleIds(tx, TerritoryKindKey.Hotel, primaryCongId),
+      getKindAllowedRoleIds(tx, TerritoryKindKey.Commerces, primaryCongId),
     )
     expect(roleIds).toEqual([])
   })
@@ -206,20 +208,16 @@ describe('findAttributablePublishers', () => {
   })
 
   it('reaches the role through both the member and their account', async () => {
-    await withScope(primaryCongId, tx =>
-      setKindAllowedRoles(tx, TerritoryKindKey.Univ, [elderRoleId], primaryCongId, actorId),
-    )
+    await withScope(primaryCongId, tx => setKindAllowedRoles(tx, HOSTEL.key, [elderRoleId], primaryCongId, actorId))
 
-    const result = await withScope(primaryCongId, tx =>
-      findAttributablePublishers(tx, TerritoryKindKey.Univ, primaryCongId),
-    )
+    const result = await withScope(primaryCongId, tx => findAttributablePublishers(tx, HOSTEL.key, primaryCongId))
 
     expect(result.map(p => p.id).sort()).toEqual([elderMemberId, accountElderMemberId].sort())
   })
 
   it('keeps the already-attributed publisher listed even when they no longer qualify', async () => {
     const result = await withScope(primaryCongId, tx =>
-      findAttributablePublishers(tx, TerritoryKindKey.Univ, primaryCongId, { alwaysIncludeMemberId: plainMemberId }),
+      findAttributablePublishers(tx, HOSTEL.key, primaryCongId, { alwaysIncludeMemberId: plainMemberId }),
     )
 
     expect(result.map(p => p.id)).toContain(plainMemberId)
@@ -228,9 +226,14 @@ describe('findAttributablePublishers', () => {
 
 describe('role gating on the attribution paths', () => {
   it('blocks the human path but leaves the aggregate open for the campaign sweep', async () => {
-    const territory = await withScope(primaryCongId, tx =>
+    const territory = await withScope(primaryCongId, async tx =>
       tx.territory.create({
-        data: { number: `TK-${ts}`, type: TerritoryKindKey.Phone, notes: '', congregationId: primaryCongId },
+        data: {
+          number: `TK-${ts}`,
+          kindId: await kindIdOf(tx, primaryCongId, TerritoryKindKey.Phone),
+          notes: '',
+          congregationId: primaryCongId,
+        },
       }),
     )
     await withScope(primaryCongId, tx =>
@@ -268,9 +271,14 @@ describe('role gating on the attribution paths', () => {
 
 describe('editing an attribution after its kind is restricted', () => {
   it('saves an unchanged publisher but rejects a swap to another who does not qualify', async () => {
-    const territory = await withScope(primaryCongId, tx =>
+    const territory = await withScope(primaryCongId, async tx =>
       tx.territory.create({
-        data: { number: `TK-EDIT-${ts}`, type: TerritoryKindKey.Phone, notes: '', congregationId: primaryCongId },
+        data: {
+          number: `TK-EDIT-${ts}`,
+          kindId: await kindIdOf(tx, primaryCongId, TerritoryKindKey.Phone),
+          notes: '',
+          congregationId: primaryCongId,
+        },
       }),
     )
     const attribution = await withScope(primaryCongId, tx =>
@@ -334,26 +342,22 @@ describe('editing an attribution after its kind is restricted', () => {
 describe('assertPublisherAllowedForKind', () => {
   it('accepts a qualifying publisher and rejects one who is not', async () => {
     await withScope(primaryCongId, async tx => {
-      await expect(
-        assertPublisherAllowedForKind(tx, TerritoryKindKey.Univ, elderMemberId, primaryCongId),
-      ).resolves.toBeUndefined()
-      await expect(
-        assertPublisherAllowedForKind(tx, TerritoryKindKey.Univ, plainMemberId, primaryCongId),
-      ).rejects.toThrow('publisher_role_not_allowed')
+      await expect(assertPublisherAllowedForKind(tx, HOSTEL.key, elderMemberId, primaryCongId)).resolves.toBeUndefined()
+      await expect(assertPublisherAllowedForKind(tx, HOSTEL.key, plainMemberId, primaryCongId)).rejects.toThrow(
+        'publisher_role_not_allowed',
+      )
     })
   })
 
   it('accepts any publisher once the restriction is cleared, but no student', async () => {
-    await withScope(primaryCongId, tx => setKindAllowedRoles(tx, TerritoryKindKey.Univ, [], primaryCongId, actorId))
+    await withScope(primaryCongId, tx => setKindAllowedRoles(tx, HOSTEL.key, [], primaryCongId, actorId))
 
     await withScope(primaryCongId, async tx => {
-      await expect(
-        assertPublisherAllowedForKind(tx, TerritoryKindKey.Univ, plainMemberId, primaryCongId),
-      ).resolves.toBeUndefined()
+      await expect(assertPublisherAllowedForKind(tx, HOSTEL.key, plainMemberId, primaryCongId)).resolves.toBeUndefined()
       const student = await tx.member.create({
         data: { firstname: 'Zoé', lastname: 'Élève', isPublisher: false, congregationId: primaryCongId },
       })
-      await expect(assertPublisherAllowedForKind(tx, TerritoryKindKey.Univ, student.id, primaryCongId)).rejects.toThrow(
+      await expect(assertPublisherAllowedForKind(tx, HOSTEL.key, student.id, primaryCongId)).rejects.toThrow(
         'not_a_publisher',
       )
     })

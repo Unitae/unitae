@@ -53,7 +53,7 @@ Unitae processes religious affiliation data, classified as special category data
 - **Soft leave (reversible)** — Distinct from anonymisation, you can _Mark as left_ a publisher who has left the congregation. They disappear from publisher-facing lists immediately; their data stays, identity-role assignments are dropped, and any login the person had loses its custom roles. Use this when someone moves away or steps back. If they come back later, _Mark as returned_ clears the leave date and the identity roles are recomputed from their still-intact flags (management roles previously on the linked login are NOT auto-restored — re-grant them manually). Anonymise later if you decide to permanently erase identifying information.
 - **Consent gate** — Users must explicitly consent to data processing on their first login before accessing the application.
 - **Consent management** — Users can view and withdraw their consents at any time from their profile.
-- **No third-party cookies** — Every map on screen comes from the instance itself: nothing third-party loads in the browser, so there is no cookie consent to ask.
+- **No third-party cookies** — Maps and fonts come from the instance itself: nothing third-party loads in the browser, so there is no cookie consent to ask.
 - **Audit logging** — A trail of GDPR-sensitive operations: login, data export, anonymisation, consent changes, user creation, password operations.
 - **Log PII obfuscation** — Email addresses and other personal data are automatically obfuscated in application logs.
 - **Data retention** — Automated cleanup, described below.
@@ -94,9 +94,15 @@ The retention cleanup deletes, and clears, only the following:
 - **Document view tracking** — the list of who viewed a board document is emptied once the document has been expired for more than a year.
 - **Notification events** — sent or cancelled ones after 7 days, failed ones after 30 days.
 
-The background worker's daily job also deletes export archives 30 days after they were made, and uploaded import archives once imported or after a day.
+The background worker's daily job, at 03:00 UTC, takes care of the rest:
 
-Nothing else is removed by this cleanup: publisher records, activity and documents remain until someone deletes or anonymises them.
+- **People who left** — six months after a person is marked as having left, their record is anonymised: name, contact details, dates and emergency contacts are erased. Their activity reports stay, without a name, so that the congregation's totals remain right. Marking the person as returned before then stops it, and nothing is lost.
+- **Their login account** — closed and erased once the record is anonymised. The last administrator's account is kept until there is another administrator.
+- **Archives** — export archives are deleted 30 days after they were made, and uploaded import archives once imported or after a day.
+
+The anonymisation can't be undone. It skips a congregation that is suspended or inactive; archives are deleted there too.
+
+Nothing else is removed automatically: the records of people who are still in the congregation, activity and documents remain until someone deletes or anonymises them.
 
 ## For technical readers
 

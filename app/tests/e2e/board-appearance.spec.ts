@@ -36,6 +36,25 @@ async function choose(page: Page, choices: Record<string, string | null>) {
   await saved
 }
 
+const TYPEFACES = ['Fira Sans', 'Atkinson Hyperlegible', 'Source Serif 4']
+const FACES = ['normal 400', 'normal 700', 'italic 400']
+
+// The computed style names a typeface even when none was loaded, so ask the browser for each face. It answers with the
+// nearest one it has, hence the comparison; a page without the stylesheet has none.
+async function expectTypefacesToLoad(page: Page) {
+  const wanted = TYPEFACES.flatMap(family => FACES.map(face => ({ family, face })))
+  const loaded = await page.evaluate(async faces => {
+    const found: string[] = []
+    for (const { family, face } of faces) {
+      for (const { style, weight, status } of await document.fonts.load(`${face} 1em "${family}"`)) {
+        found.push(`${family} ${style} ${weight} ${status}`)
+      }
+    }
+    return found
+  }, wanted)
+  expect(loaded).toEqual(wanted.map(({ family, face }) => `${family} ${face} loaded`))
+}
+
 test.describe('board document appearance', () => {
   test.beforeEach(async ({ page }) => {
     const loggedIn = await login(page, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD)
@@ -50,6 +69,7 @@ test.describe('board document appearance', () => {
     const id = DOCUMENT_ID.exec(href)?.[1]
 
     await page.goto(href)
+    await expectTypefacesToLoad(page)
     const original = {
       typeface: await checkedValue(page, 'typeface'),
       accent: await checkedValue(page, 'accent'),
@@ -64,10 +84,16 @@ test.describe('board document appearance', () => {
       await page.goto(`/board/dynamic/${id}/viewer`)
       const sheet = page.locator('[data-board-sheet]')
       expect(await sheet.evaluate(element => getComputedStyle(element).fontFamily)).toContain('Source Serif 4')
+      await expectTypefacesToLoad(page)
       if (layout) await expect(sheet).toHaveAttribute('data-layout', layout)
     } finally {
       await page.goto(href)
       await choose(page, original)
     }
+  })
+
+  test('the page for a new document loads the typefaces it offers', async ({ page }) => {
+    await page.goto('/board/documents/new-dynamic')
+    await expectTypefacesToLoad(page)
   })
 })

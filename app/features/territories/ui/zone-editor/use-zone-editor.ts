@@ -3,7 +3,7 @@ import { useNavigation } from 'react-router'
 
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
 import { byStreet, contentOf, type DraftRow, EMPTY_DRAFT } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import { type ZonePoint, zoneProblem } from '~/features/territories/model/territory-zone'
 import { previewDraft, withoutCorner, zoneAround, zonesTouched } from '~/features/territories/model/zone-drawing'
 import type { Zoning } from '~/features/territories/model/zoning.type'
@@ -18,7 +18,7 @@ export type ZoneStage = 'rest' | 'drawing' | 'shaping'
 
 export interface ZoneEditorInput {
   mode: 'new' | 'edit'
-  territory: { id: number | null; number: string; type: TerritoryKindKey; notes: string }
+  territory: { id: number | null; number: string; kind: TerritoryKindRef; notes: string }
   saved: EditorEntrance[]
   zoning: Zoning
   /** Creating: the number offered, which is not a change of the person's. */
@@ -32,7 +32,9 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
   /** The zone drawn here; null while it is the saved one. */
   const [drawn, setDrawn] = useState<ZonePoint[] | null>(null)
   const [stage, setStage] = useState<ZoneStage>('rest')
-  const [laid, setLaid] = useState(0)
+  const [laid, setLaidCount] = useState(0)
+  /** Whether the last thing laid is a road, which can be made straight again. */
+  const [endsOnRoad, setEndsOnRoad] = useState(false)
   const [corner, setCorner] = useState<number | null>(null)
   // Bumped when the drawing must start afresh: the zone changed otherwise than by its handles, or is drawn again.
   const [revision, setRevision] = useState(0)
@@ -44,7 +46,7 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
   const zone = drawn ?? zoning.zone
   // Bumped to read again what others may have changed: the entrances on the map, and what the zone would change.
   const [version, setVersion] = useState(0)
-  const { status, answer } = useZonePreview(drawn, territory.id, territory.type, version)
+  const { status, answer } = useZonePreview(drawn, territory.id, territory.kind.key, version)
   const draft = useMemo(() => (answer == null ? EMPTY_DRAFT : previewDraft(answer.preview)), [answer])
   /** Whether the entrances listed are those of the zone shown: not before the server has said what a new one holds. */
   const known = drawn == null || answer != null
@@ -77,8 +79,13 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
     setStage(next)
     setSelected(null)
     setCorner(null)
-    setLaid(0)
+    setLaidCount(0)
+    setEndsOnRoad(false)
     if (next !== 'rest') setView('map')
+  }, [])
+  const setLaid = useCallback((count: number, onRoad: boolean) => {
+    setLaidCount(count)
+    setEndsOnRoad(onRoad)
   }, [])
   /** The map closed the zone, or moved, added or removed one of its points. */
   const reshaped = useCallback((points: ZonePoint[]) => {
@@ -114,6 +121,7 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
     stage,
     laid,
     setLaid,
+    endsOnRoad,
     corner,
     setCorner,
     revision,
@@ -143,6 +151,8 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
       replace(withoutCorner(zone, corner), 'shaping')
     },
     reshaped,
+    /** Puts another zone under the handles, or the saved one (null). */
+    reshapeTo: (points: ZonePoint[] | null) => replace(points, 'shaping'),
     selected,
     setSelected,
     close,
@@ -153,8 +163,8 @@ export function useZoneEditor({ mode, territory, saved, zoning, offered }: ZoneE
     setView,
     pick,
     content: {
-      before: contentOf(territory.type, saved),
-      after: contentOf(territory.type, inside),
+      before: contentOf(territory.kind.key, saved),
+      after: contentOf(territory.kind.key, inside),
     },
     /** How many surveyed buildings the zone holds; null while that is not known. */
     buildings: known ? new Set(inside.flatMap(entrance => entrance.surveyedBuildingIds ?? [])).size : null,

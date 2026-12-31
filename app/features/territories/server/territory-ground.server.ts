@@ -1,4 +1,4 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { getBoolSetting } from '~/shared/domain/settings.server'
 import { ConflictError, ValidationError } from '~/shared/errors/app-error.server'
@@ -19,7 +19,7 @@ export type TerritoryGround =
  */
 export async function lockGroundMode(
   db: TransactionClient,
-  target: { congregationId: number; type: TerritoryKindKey },
+  target: { congregationId: number; type: KindKey },
   ground: TerritoryGround,
 ): Promise<void> {
   const byZone = (await lockKindsMadeByZone(db, target.congregationId)).includes(target.type)
@@ -35,7 +35,7 @@ export function assertGroundGiven(ground: TerritoryGround): void {
 /** Gives a territory its entrances or its zone. Returns what the zone did, for the caller's audit entry. */
 export async function setTerritoryGround(
   db: TransactionClient,
-  target: { id: number; type: TerritoryKindKey; congregationId: number; actorId: number },
+  target: { id: number; type: KindKey; congregationId: number; actorId: number },
   ground: TerritoryGround,
 ): Promise<ZoneSummary | null> {
   const { id, congregationId, actorId } = target

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/shared/domain/audit.server', () => ({
-  // biome-ignore lint/style/useNamingConvention: mirrors the AuditAction const shape
-  AuditAction: { TerritoryKindAllowedRolesChanged: 'territory_kind.allowed_roles.changed' },
+  AuditAction: {
+    TerritoryKindAllowedRolesChanged: 'territory_kind.allowed_roles.changed',
+  },
   audit: vi.fn(),
 }))
 
@@ -29,17 +30,17 @@ describe('seedBuiltInTerritoryKinds', () => {
   it('upserts one built-in row per kind key', async () => {
     await seedBuiltInTerritoryKinds(db, 3)
 
-    expect(db.territoryKind.upsert).toHaveBeenCalledTimes(5)
+    expect(db.territoryKind.upsert).toHaveBeenCalledTimes(3)
     const keys = vi.mocked(db.territoryKind.upsert).mock.calls.map(([args]) => args.create.key)
-    expect(keys.sort()).toEqual(['Classical', 'Commerces', 'Hotel', 'Phone', 'Univ'])
+    expect(keys.sort()).toEqual(['Classical', 'Commerces', 'Phone'])
   })
 
-  it('marks seeded rows built-in and scopes them to the congregation', async () => {
+  it('marks seeded rows built-in, scopes them, and leaves those there are as they were set', async () => {
     await seedBuiltInTerritoryKinds(db, 7)
 
     for (const [args] of vi.mocked(db.territoryKind.upsert).mock.calls) {
       expect(args.create).toMatchObject({ isBuiltIn: true, congregationId: 7 })
-      expect(args.update).toEqual({ isBuiltIn: true })
+      expect(args.update).toEqual({})
     }
   })
 })

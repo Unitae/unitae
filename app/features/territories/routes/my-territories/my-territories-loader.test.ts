@@ -47,7 +47,13 @@ const attributionRow = {
   type: 'Default',
   notes: '',
   pausedAt: null,
-  territory: { id: TERRITORY_ID, number: 'T01', type: 'doors-to-doors', notes: 'Ask before visiting', entrances: [] },
+  territory: {
+    id: TERRITORY_ID,
+    number: 'T01',
+    kind: { key: 'Classical', name: null },
+    notes: 'Ask before visiting',
+    entrances: [],
+  },
 }
 
 const fakeDb = {

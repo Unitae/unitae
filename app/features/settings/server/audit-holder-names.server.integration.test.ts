@@ -114,6 +114,29 @@ describe('findAuditHolderNames', () => {
     })
   })
 
+  it('names the two groups of a change of group, within the congregation', async () => {
+    await withFixture(async ({ db, congregationId, luc }) => {
+      const marc = (await db.member.create({ data: { firstname: 'Marc', lastname: 'PETIT', congregationId } })).id
+      const north = await db.publisherGroup.create({
+        data: { name: 'North', adress: '', responsibleId: luc, congregationId },
+      })
+      const south = await db.publisherGroup.create({
+        data: { name: 'South', adress: '', responsibleId: marc, congregationId },
+      })
+      const moved = {
+        action: 'publisher.group.membership_changed',
+        metadata: JSON.stringify({ from: north.id, to: south.id }),
+      }
+      expect(await findAuditHolderNames(congregationId, [moved], db)).toEqual(
+        new Map([
+          [`publisherGroup:${north.id}`, 'NORTH'],
+          [`publisherGroup:${south.id}`, 'SOUTH'],
+        ]),
+      )
+      expect((await findAuditHolderNames(congregationId + 999_999, [moved], db)).size).toBe(0)
+    })
+  })
+
   it('leaves out an entry naming nobody by id, and a member of another congregation', async () => {
     await withFixture(async ({ db, congregationId, luc }) => {
       const names = await findAuditHolderNames(

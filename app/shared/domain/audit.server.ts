@@ -89,7 +89,12 @@ export const AuditAction = {
   TerritoryCreated: 'territory.created',
   TerritoryUpdated: 'territory.updated',
   TerritoryDeleted: 'territory.deleted',
+  TerritoryKindCreated: 'territory_kind.created',
+  TerritoryKindUpdated: 'territory_kind.updated',
+  // A type removed with its territories, their attributions and its surveyed entrances, each counted.
+  TerritoryKindRemoved: 'territory_kind.removed',
   TerritoryKindAllowedRolesChanged: 'territory_kind.allowed_roles.changed',
+  TerritoryKindModeChanged: 'territory_kind.mode.changed',
   EntranceReassigned: 'entrance.reassigned',
   TerritoryZoneEntrancesChanged: 'territory.zone_entrances.changed',
   // Buildings joined or left a shared residential entrance.

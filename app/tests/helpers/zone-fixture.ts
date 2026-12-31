@@ -2,9 +2,10 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { saveTerritoryZone } from '~/features/territories/server/territory-zone.server'
 import { flushPendingAuditWrites } from '~/shared/domain/audit.server'
+import { HOSTEL, kindIdOf, MARKET } from './territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -39,6 +40,8 @@ export const EAST = rectangle(100, 0, 200, 100)
 
 interface EntranceOptions {
   kind?: EntranceKind
+  /** The entrance of a type of the congregation, by the type's key, rather than homes or businesses. */
+  own?: KindKey
   territoryIds?: number[]
   surveyed?: boolean
   active?: boolean
@@ -49,8 +52,8 @@ interface EntranceOptions {
 }
 
 /**
- * A congregation where every type of territory is made by zone, with helpers to put entrances and territories on its
- * map. `clear` empties the map, clears the settings and makes every type by zone again.
+ * A congregation where every type of territory is made by zone, two of its own included (`HOSTEL`, `MARKET`), with
+ * helpers to put entrances and territories on its map. `clear` empties the map, clears the settings and makes every type by zone again.
  */
 export async function zoneFixture(name: string) {
   const stamp = `${name}-${Date.now()}`
@@ -59,7 +62,13 @@ export async function zoneFixture(name: string) {
   })
   await withScope(congregationId, tx =>
     tx.territoryKind.createMany({
-      data: Object.values(TerritoryKindKey).map(key => ({ key, mode: 'Zone' as const, congregationId })),
+      data: [
+        { key: TerritoryKindKey.Classical, letter: 'D', isBuiltIn: true },
+        { key: TerritoryKindKey.Phone, letter: 'P', isBuiltIn: true, durationDays: 14 },
+        { key: TerritoryKindKey.Commerces, letter: 'C', isBuiltIn: true },
+        HOSTEL,
+        MARKET,
+      ].map(kind => ({ ...kind, mode: 'Zone' as const, congregationId })),
     }),
   )
   let count = 0
@@ -82,7 +91,9 @@ export async function zoneFixture(name: string) {
       })
       const entrance = await tx.buildingEntrance.create({
         data: {
-          kind: options.kind ?? EntranceKind.Residential,
+          ...(options.own != null
+            ? { territoryKindId: await kindIdOf(tx, congregationId, options.own) }
+            : { kind: options.kind ?? EntranceKind.Residential }),
           access: options.access === undefined ? TerritoryAccess.Intercom : options.access,
           isOpenEarly: options.isOpenEarly,
           homes: 5,
@@ -103,10 +114,11 @@ export async function zoneFixture(name: string) {
     })
   }
 
-  async function territoryOf(type: TerritoryKindKey = Classical) {
+  async function territoryOf(key: KindKey = Classical) {
     count += 1
-    const territory = await withScope(congregationId, tx =>
-      tx.territory.create({ data: { number: `Z${count}`, type, congregationId } }),
+    const number = `Z${count}`
+    const territory = await withScope(congregationId, async tx =>
+      tx.territory.create({ data: { number, kindId: await kindIdOf(tx, congregationId, key), congregationId } }),
     )
     return territory
   }
@@ -134,7 +146,7 @@ export async function zoneFixture(name: string) {
   const storedZone = async (id: number) =>
     (await withScope(congregationId, tx => tx.territory.findUniqueOrThrow({ where: { id } }))).zone
 
-  const setMode = (key: TerritoryKindKey, mode: 'Entrance' | 'Zone') =>
+  const setMode = (key: KindKey, mode: 'Entrance' | 'Zone') =>
     withScope(congregationId, tx => tx.territoryKind.updateMany({ where: { key, congregationId }, data: { mode } }))
 
   /** The buildings of an entrance, the oldest first. */
@@ -184,6 +196,7 @@ export async function zoneFixture(name: string) {
       await tx.territory.deleteMany({ where: { congregationId } })
       await tx.setting.deleteMany({ where: { congregationId } })
       await tx.territoryKind.updateMany({ where: { congregationId }, data: { mode: 'Zone' } })
+      await tx.territoryKind.updateMany({ where: { congregationId, key: MARKET.key }, data: { isSurveyed: false } })
     })
   }
 

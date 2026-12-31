@@ -38,14 +38,9 @@ describe('computeFilters', () => {
     expect(result).toMatchObject({ entrances: { some: { kind: EntranceKind.Commerce } } })
   })
 
-  it('applies type filter for Hotel → hotel entrances', () => {
-    const result = computeFilters(new URLSearchParams({ type: TerritoryKindKey.Hotel }))
-    expect(result).toMatchObject({ entrances: { some: { kind: EntranceKind.Hotel } } })
-  })
-
-  it('applies type filter for Univ → campus entrances', () => {
-    const result = computeFilters(new URLSearchParams({ type: TerritoryKindKey.Univ }))
-    expect(result).toMatchObject({ entrances: { some: { kind: EntranceKind.Campus } } })
+  it('applies type filter for a type of the congregation → the entrances surveyed for it', () => {
+    const result = computeFilters(new URLSearchParams({ type: '6f1d2a34-hostel' }))
+    expect(result).toMatchObject({ entrances: { some: { territoryKind: { key: '6f1d2a34-hostel' } } } })
   })
 
   it('ignores type filter when type is "none"', () => {

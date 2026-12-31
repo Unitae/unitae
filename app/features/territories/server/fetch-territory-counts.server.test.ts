@@ -3,7 +3,8 @@ import { TerritoryKindKey } from '~/features/territories/model/territory-kind.ty
 
 vi.mock('~/shared/infra/db.server', () => ({
   unscopedDb: {
-    territory: { groupBy: vi.fn(), count: vi.fn() },
+    territory: { count: vi.fn() },
+    territoryKind: { findMany: vi.fn() },
   },
 }))
 
@@ -17,27 +18,38 @@ beforeEach(() => {
 
 describe('fetchTerritoryCounts', () => {
   it('retourne les compteurs par type', async () => {
-    vi.mocked(db.territory.groupBy).mockResolvedValue([
-      { type: TerritoryKindKey.Classical, _count: { id: 30 } },
-      { type: TerritoryKindKey.Commerces, _count: { id: 5 } },
+    vi.mocked(db.territoryKind.findMany).mockResolvedValue([
+      { id: 3, key: TerritoryKindKey.Commerces, name: null, _count: { territories: 5 } },
+      { id: 9, key: '6f1d2a34-hostel', name: 'Foyers', _count: { territories: 2 } },
+      { id: 1, key: TerritoryKindKey.Classical, name: null, _count: { territories: 30 } },
     ] as never)
 
-    const result = await fetchTerritoryCounts(db, 1, [TerritoryKindKey.Classical, TerritoryKindKey.Commerces])
+    const result = await fetchTerritoryCounts(db, 1, [
+      TerritoryKindKey.Classical,
+      TerritoryKindKey.Commerces,
+      '6f1d2a34-hostel',
+    ])
 
     expect(result).toEqual([
-      { type: TerritoryKindKey.Classical, count: 30 },
-      { type: TerritoryKindKey.Commerces, count: 5 },
+      { kind: { key: TerritoryKindKey.Classical, name: null }, count: 30 },
+      { kind: { key: TerritoryKindKey.Commerces, name: null }, count: 5 },
+      { kind: { key: '6f1d2a34-hostel', name: 'Foyers' }, count: 2 },
     ])
+    expect(vi.mocked(db.territoryKind.findMany).mock.calls[0][0]?.where).toEqual({
+      congregationId: 1,
+      key: { in: [TerritoryKindKey.Classical, TerritoryKindKey.Commerces, '6f1d2a34-hostel'] },
+      territories: { some: { congregationId: 1 } },
+    })
   })
 
   it('fonctionne sans filtre de types', async () => {
-    vi.mocked(db.territory.groupBy).mockResolvedValue([
-      { type: TerritoryKindKey.Classical, _count: { id: 20 } },
+    vi.mocked(db.territoryKind.findMany).mockResolvedValue([
+      { id: 1, key: TerritoryKindKey.Classical, name: null, _count: { territories: 20 } },
     ] as never)
 
     const result = await fetchTerritoryCounts(db, 1)
 
-    expect(result).toEqual([{ type: TerritoryKindKey.Classical, count: 20 }])
+    expect(result).toEqual([{ kind: { key: TerritoryKindKey.Classical, name: null }, count: 20 }])
   })
 })
 
@@ -59,7 +71,7 @@ describe('countTerritoriesExistingBefore', () => {
     await countTerritoriesExistingBefore(db, 1, new Date(2025, 7, 31), [TerritoryKindKey.Classical])
 
     const where = vi.mocked(db.territory.count).mock.calls[0][0]?.where
-    expect(where?.type).toEqual({ in: [TerritoryKindKey.Classical] })
+    expect(where?.kind).toEqual({ key: { in: [TerritoryKindKey.Classical] } })
   })
 
   it('omits the kind filter when the array is empty', async () => {
@@ -68,15 +80,15 @@ describe('countTerritoriesExistingBefore', () => {
     await countTerritoriesExistingBefore(db, 1, new Date(2025, 7, 31), [])
 
     const where = vi.mocked(db.territory.count).mock.calls[0][0]?.where
-    expect(where).not.toHaveProperty('type')
+    expect(where).not.toHaveProperty('kind')
   })
 })
 
 describe('getTotalTerritoryCount', () => {
   it('retourne la somme des compteurs', () => {
     const counts = [
-      { type: TerritoryKindKey.Classical, count: 30 },
-      { type: TerritoryKindKey.Commerces, count: 5 },
+      { kind: { key: TerritoryKindKey.Classical, name: null }, count: 30 },
+      { kind: { key: TerritoryKindKey.Commerces, name: null }, count: 5 },
     ]
     expect(getTotalTerritoryCount(counts)).toBe(35)
   })

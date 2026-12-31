@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import type { TerritoryContent } from '~/features/territories/server/territory-content.queries'
 
 const territoryContentSchema = z.object({
   id: z.number(),
   number: z.string(),
-  kind: z.enum([
-    TerritoryKindKey.Classical,
-    TerritoryKindKey.Phone,
-    TerritoryKindKey.Commerces,
-    TerritoryKindKey.Hotel,
-    TerritoryKindKey.Univ,
-  ]),
+  kind: z.string(),
   entranceCount: z.number().nonnegative(),
   quantity: z.number().nonnegative(),
   homes: z.number().nonnegative(),

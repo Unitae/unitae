@@ -27,5 +27,6 @@ order: 4
 
 - The street search and the **Filters** button (postcode, access) narrow the entrances shown, to work one neighbourhood at a time.
 - Entrances whose building has no position do not show on the map. The **without a position** link, beside the number of free entrances, lists them so you can add them from there.
+- **Create in bulk** makes territories from a list of entrances. Types made by zone are not offered there: draw them one by one with **New territory**.
 - **Create in bulk** only takes free entrances. To take some from an existing territory, see splitting by hand.
 - When every entrance of the type is on a territory, new buildings are needed: they are added in the building survey.

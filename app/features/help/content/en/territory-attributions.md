@@ -17,13 +17,13 @@ A territory assignment hands a territory to a publisher until it is due back. Wh
 1. In the sidebar, open **Territory assignments**, then click **Assign a territory**.
 2. The list shows the **Available** territories, the least recently assigned first. **All** adds the resting ones, which can be assigned too. Type `@` followed by an address to sort them by distance; that needs the instance’s Google Maps key, without which the search stays text-only.
 3. On the territory’s row, click **Assign**.
-4. Choose the **Publisher** and the day the territory was **Assigned on**. The due date follows the period set for the congregation.
+4. Choose the **Publisher** and the day the territory was **Assigned on**. The due date follows the duration set for this type of territory.
 
    ![The Assign panel: the publisher, the day it went out and the due date](capture:territory-assign-panel)
 
 5. Click **Assign**, followed by the number.
 
-If territory types are kept for some roles, only publishers who have one of them can receive that type. During a campaign, every assignment is made for it, door to door, and a territory still out outside it cannot be assigned.
+If a territory type is kept for some roles, only publishers who have one of them can receive it. A **Door to door** territory can also be assigned by **Phone**, unless your congregation makes separate territories for the phone. During a campaign, every assignment is made for it, door to door, and a territory still out outside it cannot be assigned.
 
 ## Return a territory
 

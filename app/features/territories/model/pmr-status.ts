@@ -1,6 +1,6 @@
 import * as m from '~/i18n/paraglide/messages'
 import { EntranceKind } from './entrance-kind.type'
-import { TerritoryKindKey } from './territory-kind.type'
+import { type KindKey, TerritoryKindKey } from './territory-kind.type'
 
 /**
  * PMR status of a territory, also the `pmr` filter's URL values. The third is
@@ -28,8 +28,8 @@ export function pmrStatusLabels(): Record<PmrStatus, string> {
  * or no residential entrance.
  */
 export function getTerritoryPmrStatus(
-  type: TerritoryKindKey,
-  entrances: { kind: EntranceKind; isPMR: boolean | null }[],
+  type: KindKey,
+  entrances: { kind: string; isPMR: boolean | null }[],
 ): PmrStatus | null {
   if (type !== TerritoryKindKey.Classical) return null
 

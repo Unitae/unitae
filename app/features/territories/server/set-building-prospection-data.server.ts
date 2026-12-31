@@ -2,9 +2,13 @@ import type { Building } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import type { BuildingProspectionInput } from '~/features/territories/schemas/building-prospection.schema'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
+import { ConflictError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { followZones } from './follow-zones.server'
 import { recalculateEntranceAggregates, recalculateEntranceCentroid } from './update-buildings-in-entrance.server'
+
+/** The survey ticks a type that was removed, or stopped being surveyed, while the page was open. */
+export const SURVEYED_KIND_GONE = 'surveyed_kind_gone'
 
 export async function setBuildingProspectionData(
   db: TransactionClient,
@@ -86,10 +90,10 @@ async function saveProspection(
     shops.map(shop => shop.notes),
   )
 
-  // Manage unique typed entrances (hotel, campus, laundromat)
-  await syncUniqueEntrance(db, buildingId, congregationId, EntranceKind.Hotel, Boolean(input.hotel))
-  await syncUniqueEntrance(db, buildingId, congregationId, EntranceKind.Campus, Boolean(input.campus))
-  await syncUniqueEntrance(db, buildingId, congregationId, EntranceKind.Laundromat, Boolean(input.landromat))
+  await syncOwnEntrances(db, buildingId, congregationId, {
+    ticked: input['own-kinds'],
+    shown: input['own-kinds-shown'],
+  })
 
   // Entrances just created, or saved before without a position: the maps and the zones would miss them.
   const unplaced = await db.buildingEntrance.findMany({
@@ -217,26 +221,40 @@ async function syncCommerceEntrances(
   }
 }
 
-async function syncUniqueEntrance(
+/**
+ * Gives the building the entrances of the congregation's types that were ticked, and takes back those unticked. A type
+ * ticked but no longer surveyed is refused: saving the rest would look as if it had been kept.
+ */
+async function syncOwnEntrances(
   db: TransactionClient,
   buildingId: number,
   congregationId: number,
-  kind: EntranceKind,
-  shouldExist: boolean,
+  { ticked, shown }: { ticked: string[]; shown: string[] },
 ) {
-  const existing = await db.buildingEntrance.findFirst({
-    where: { kind, congregationId, buildings: { some: { id: buildingId } } },
+  const kinds = await db.territoryKind.findMany({
+    where: { congregationId, isSurveyed: true, key: { in: [...ticked, ...shown] } },
+    select: {
+      id: true,
+      key: true,
+      entrances: { where: { buildings: { some: { id: buildingId } } }, select: { id: true } },
+    },
+    orderBy: { id: 'asc' },
   })
-
-  if (shouldExist && existing == null) {
-    await db.buildingEntrance.create({
-      data: {
-        kind,
-        buildings: { connect: { id: buildingId } },
-        congregation: { connect: { id: congregationId } },
-      },
-    })
-  } else if (!shouldExist && existing != null) {
-    await db.buildingEntrance.delete({ where: { id_congregationId: { id: existing.id, congregationId } } })
+  const known = new Set(kinds.map(({ key }) => key))
+  if (ticked.some(key => !known.has(key))) throw new ConflictError(SURVEYED_KIND_GONE)
+  for (const kind of kinds) {
+    if (!ticked.includes(kind.key)) {
+      for (const { id } of kind.entrances) {
+        await db.buildingEntrance.delete({ where: { id_congregationId: { id, congregationId } } })
+      }
+    } else if (kind.entrances.length === 0) {
+      await db.buildingEntrance.create({
+        data: {
+          territoryKind: { connect: { id_congregationId: { id: kind.id, congregationId } } },
+          buildings: { connect: { id: buildingId } },
+          congregation: { connect: { id: congregationId } },
+        },
+      })
+    }
   }
 }

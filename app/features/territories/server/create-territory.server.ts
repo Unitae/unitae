@@ -1,5 +1,6 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { AuditAction, audit } from '~/shared/domain/audit.server'
+import { NotFoundError } from '~/shared/errors/app-error.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
 import { assertGroundGiven, lockGroundMode, setTerritoryGround, type TerritoryGround } from './territory-ground.server'
@@ -7,7 +8,7 @@ import { assertTerritoryNumberFree } from './territory-number.server'
 
 export type CreateTerritoryParams = {
   number: string
-  type: TerritoryKindKey
+  type: KindKey
   congregationId: number
   actorId: number
 } & TerritoryGround
@@ -24,7 +25,9 @@ export async function createTerritory(db: TransactionClient, params: CreateTerri
   const number = params.number.trim()
   await assertTerritoryNumberFree(db, congregationId, number)
 
-  const territory = await db.territory.create({ data: { number, type, congregationId } })
+  const kind = await db.territoryKind.findFirst({ where: { key: type, congregationId }, select: { id: true } })
+  if (kind == null) throw new NotFoundError('TerritoryKind')
+  const territory = await db.territory.create({ data: { number, kindId: kind.id, congregationId } })
   const zone = await setTerritoryGround(db, { id: territory.id, type, congregationId, actorId }, params)
 
   audit({

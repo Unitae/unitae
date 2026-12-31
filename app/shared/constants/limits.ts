@@ -15,6 +15,14 @@ export const SESSION_MAX_AGE_SECONDS_DEV = 60 * 60 * 8
 export const IMPORT_TX_TIMEOUT_MS = 10 * 60 * 1000
 export const IMPORT_TX_MAX_WAIT_MS = 30 * 1000
 
+// Saving a territory type may place every entrance again: a type switched to zones it already had, or the
+// telephone type turned on or off.
+export const TERRITORY_SETTINGS_TX_TIMEOUT_MS = 60 * 1000
+
+// How long a save on a territory page waits for another one, such as an import, before it is refused with the work kept.
+// Below Prisma's 5 s for the whole transaction, which ends on an error page.
+export const TERRITORY_SAVE_LOCK_TIMEOUT_MS = 3 * 1000
+
 // Geocoded addresses are stable — 90-day cache TTL.
 export const GEOCODER_CACHE_TTL_SECONDS = 60 * 60 * 24 * 90
 

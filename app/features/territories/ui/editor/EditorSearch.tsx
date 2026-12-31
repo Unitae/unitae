@@ -4,7 +4,7 @@ import { useFetcher } from 'react-router'
 
 import type { EditorSearchResult } from '~/features/territories/model/editor-entrance.type'
 import type { Draft } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { useDebouncedValue } from '~/shared/ui/hooks/use-debounced-value'
@@ -13,7 +13,7 @@ import { Input } from '~/shared/ui/input'
 import { rowCount } from './editor-labels'
 
 interface EditorSearchProps {
-  kind: TerritoryKindKey
+  kind: KindKey
   territoryId: number | null
   draft: Draft
   onAdd: (entrance: EditorSearchResult) => void

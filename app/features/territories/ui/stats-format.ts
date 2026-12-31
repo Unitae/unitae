@@ -34,6 +34,11 @@ export function formatFigure(value: number | null, format: (value: number) => st
   return value == null ? NO_FIGURE : format(value)
 }
 
+/** A number of days with its short unit (« 76 j » in French, "76 d" in English), or « – » when there is nothing to measure. */
+export function formatDays(days: number | null): string {
+  return days == null ? NO_FIGURE : `${days} ${m.stats_days_unit()}`
+}
+
 /**
  * Attributions per territory, from the server's overlap figure (attributions that touched the period over the number
  * of territories, as a percentage): « 1,9 », never a coverage above 100 %.

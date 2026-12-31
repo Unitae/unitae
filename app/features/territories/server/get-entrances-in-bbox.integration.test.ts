@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -52,12 +53,12 @@ beforeAll(async () => {
 
   await withScope(primaryCongId, async tx => {
     const primaryTerritory = await tx.territory.create({
-      data: { number: `T-PRIM-${ts}`, type: TerritoryKindKey.Classical, congregationId: primaryCongId },
+      data: { number: `T-PRIM-${ts}`, kindId: await kindIdOf(tx, primaryCongId), congregationId: primaryCongId },
     })
     primaryTerritoryId = primaryTerritory.id
 
     const otherTerritory = await tx.territory.create({
-      data: { number: `T-OTHR-${ts}`, type: TerritoryKindKey.Classical, congregationId: primaryCongId },
+      data: { number: `T-OTHR-${ts}`, kindId: await kindIdOf(tx, primaryCongId), congregationId: primaryCongId },
     })
     otherTerritoryId = otherTerritory.id
 
@@ -154,7 +155,11 @@ beforeAll(async () => {
     entranceWrongKindId = entranceShop.id
 
     const commerceTerritory = await tx.territory.create({
-      data: { number: `T-COM-${ts}`, type: TerritoryKindKey.Commerces, congregationId: primaryCongId },
+      data: {
+        number: `T-COM-${ts}`,
+        kindId: await kindIdOf(tx, primaryCongId, TerritoryKindKey.Commerces),
+        congregationId: primaryCongId,
+      },
     })
     commerceTerritoryId = commerceTerritory.id
 
@@ -224,7 +229,7 @@ beforeAll(async () => {
 
   await withScope(otherCongId, async tx => {
     const crossCongTerritory = await tx.territory.create({
-      data: { number: `T-XC-${ts}`, type: TerritoryKindKey.Classical, congregationId: otherCongId },
+      data: { number: `T-XC-${ts}`, kindId: await kindIdOf(tx, otherCongId), congregationId: otherCongId },
     })
     crossCongTerritoryId = crossCongTerritory.id
 

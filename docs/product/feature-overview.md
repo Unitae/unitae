@@ -39,16 +39,16 @@ Manage the congregation's geographic territories and track assignments to publis
 
 - **Personal territory view** — Every member can view their assigned territories at `/me/territories` with HTML entrance cards, PDF download, and interactive map — no special role required
 - **Unified search** — A single search input across every territory list handles publisher names, territory numbers, building addresses, postal codes, and neighbourhoods. Case- and accent-insensitive. Type an address (or `@Bastille`) and, with a Google Maps API key configured, the list is sorted by _Distance_ from that point. See [Search and Filtering](territories.md#search-and-filtering)
-- **Territory types** — Door to door, Universities, Businesses, Phones, Hotels
+- **Territory types** — Door to door, Phones and Businesses are built in, and each congregation [creates its own](territories.md#custom-types) (hotels, markets, senior residences…); each made from a list of entrances or from zones drawn on the map, whose surveyed entrances join automatically. See [By entrance or by zone](territories.md#by-entrance-or-by-zone)
 - **Map-driven territory editing** — When the instance serves a base map, managers edit a territory by clicking its entrances on the map (free, on the territory, on another one, added, removed — told apart by shape, not colour alone) with an in-place address search, grouping while zoomed out, and an atomic Save that audits each cross-territory reassignment
 - **Attributions** — Assign territories to publishers with start, end, and late dates
 - **Publishing campaigns** — Plan special drives (memorial invitations, convention campaigns) with dates, a territory scope, and configurable start/end behavior for ongoing assignments; while a campaign runs, assignments go into the campaign and a banner announces it. See [Publishing campaigns](territories.md#publishing-campaigns)
 - **Building survey** — Maintain a database of individual buildings with address, entrance type, and survey data
 - **Open data sync** — Automatically import building addresses from the French national address database — see [Open Data Sync](../self-hosting/open-data-sync.md)
-- **Maps** — Territory maps, the territory editor and _Create in bulk_ on a base map served by the instance itself (no third-party service), light and dark; Google Maps only for PDF map pages and the address proximity search (optional, server side)
-- **Congregation map** — Draw colored zones and the congregation's boundary, printed on every territory card; useful for orienting publishers in unfamiliar areas
+- **Maps** — Territory maps, the territory editor and _Create in bulk_ on a base map served by the instance itself (no third-party service), light and dark; the maps of the PDF cards come from it too; Google Maps only for the address proximity search (optional, server side)
+- **Congregation map** — Draw colored zones and the congregation's boundary, printed on every territory card when the instance has a base map; useful for orienting publishers in unfamiliar areas
 - **Statistics** — Coverage metrics, attribution frequency, overdue rates, monthly evolution
-- **Exports** — S-13 report as PDF or Excel, PDF territory cards (with optional map page)
+- **Exports** — S-13 report as PDF or Excel, PDF territory cards (the list, or the map of the zone with the addresses that have a note, then an optional map page)
 
 See [Territories](territories.md) for details.
 
@@ -117,7 +117,8 @@ Configure the congregation and manage users.
 - **General** — The congregation's name, default language, time zone and custom domain
 - **Publishers** — Pioneer goals per service year, and the continuous auxiliary pioneer option
 - **Event types, schedule templates and part types** — What each kind of event is, the schedules it starts with, the parts and duties those schedules hold, and the kinds of part
-- **Territory settings** — Allowed postal codes for open data sync, assignment durations, who may take each territory kind, phone territory toggle
+- **Territory settings** — Allowed postal codes for open data sync, building survey validity, what publishers see and print
+- **Territory types** — Built-in and custom types: letter, by entrance or by zone, entrance to survey, assignment duration, and who may take each one
 - **Users** — Create, edit, and deactivate user accounts, give them roles, and see each account's state
 - **Roles and permissions** — What each role allows; roles themselves are created and given from the organigram
 - **Import and export, audit log** — A full backup of the congregation and its restoration, and the log of sensitive actions
@@ -134,10 +135,10 @@ Unitae manages religious affiliation data, which is special category data under 
 - **Consent gate** — Users must explicitly consent to data processing on their first login before accessing the application
 - **Consent management** — Users can view and withdraw their consents at any time from My account → Privacy; a dialog first explains that the app cannot be used without the data-processing consent
 - **Privacy policy** — Built-in `/privacy` page explaining data collection, purposes, legal basis, retention periods, sub-processors, and data subject rights
-- **No third-party cookies** — Every map on screen comes from the instance itself, so nothing third-party loads in the browser and no cookie consent is asked
+- **No third-party cookies** — Maps and fonts come from the instance itself, so nothing third-party loads in the browser and no cookie consent is asked
 - **Audit logging** — Audit trail for login, data export, anonymization, consent changes, user creation, and password operations
 - **Log PII obfuscation** — Email addresses and personal data fields are automatically obfuscated in application logs
-- **Data retention** — Automated cleanup of expired password reset tokens and old withdrawn consent records on a recurring schedule
+- **Data retention** — Records of people who left are anonymised automatically after six months. Expired password reset links, old withdrawn consents and old archives are cleaned up on a recurring schedule
 - **Anonymisation trail** — Each anonymisation is recorded in the audit log
 
 ## User Experience

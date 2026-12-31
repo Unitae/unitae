@@ -18,7 +18,7 @@ export interface AttributionStatsAggregate {
 function buildBaseWhere(params: StatsFilterParams, congregationId: number): Prisma.AttributionWhereInput {
   return {
     congregationId,
-    ...(params.territoryKind.length > 0 ? { territory: { type: { in: params.territoryKind } } } : {}),
+    ...(params.territoryKind.length > 0 ? { territory: { kind: { key: { in: params.territoryKind } } } } : {}),
     ...buildAttributionCategoryWhere(params.attributionKind),
     ...buildAttributionDateOverlapWhere(params.startDate, params.endDate),
     ...(params.groupId != null ? { publisher: { publisherGroupId: params.groupId } } : {}),

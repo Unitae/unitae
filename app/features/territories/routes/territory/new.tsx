@@ -10,6 +10,7 @@ import { computeNextTerritoryNumber } from '~/features/territories/server/comput
 import { createTerritory } from '~/features/territories/server/create-territory.server'
 import { getEditorCenter } from '~/features/territories/server/territory-editor.queries'
 import { editorRefusal } from '~/features/territories/server/territory-editor-refusal.server'
+import { listKindRefs } from '~/features/territories/server/territory-kinds.queries'
 import { getZoning } from '~/features/territories/server/territory-zoning.queries'
 import type { EditorActionData } from '~/features/territories/ui/editor/TerritoryEditor'
 import { NewTerritoryEditor } from '~/features/territories/ui/zone-editor/NewTerritoryEditor'
@@ -21,21 +22,13 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { TERRITORY_SAVE_LOCK_TIMEOUT_MS } from '~/shared/constants/limits'
 import { LimitService } from '~/shared/domain/limits.server'
 import { Permission } from '~/shared/types/permission'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
 import { handleAppError } from '~/shared/utils/handle-app-error.server'
 
 import type { Route } from './+types/new'
-
-/** The types a territory can take, in the order the menu offers them. */
-const KINDS = [
-  TerritoryKindKey.Classical,
-  TerritoryKindKey.Commerces,
-  TerritoryKindKey.Hotel,
-  TerritoryKindKey.Phone,
-  TerritoryKindKey.Univ,
-]
 
 export { skipRevalidationForHelpPanel as shouldRevalidate } from '~/features/help'
 
@@ -49,12 +42,17 @@ export function loader({ context }: Route.LoaderArgs) {
     const phone = await getPhoneTerritoryActive(db, congregationId)
     const map = await getBaseMap(db, congregationId)
     const center = map == null ? null : await getEditorCenter(db, congregationId)
-    const kinds = KINDS.filter(kind => phone || kind !== TerritoryKindKey.Phone)
+    const kinds = (await listKindRefs(db, congregationId)).filter(kind => phone || kind.key !== TerritoryKindKey.Phone)
     // The next free number of each type, as « Créer en lot » offers it.
     const numbers: string[] = []
-    for (const kind of kinds) numbers.push(await computeNextTerritoryNumber(db, congregationId, kind))
-    const suggestions = Object.fromEntries(kinds.map((kind, index) => [kind, numbers[index]]))
-    const zoning = await getZoning(db, congregationId, kinds, null)
+    for (const { key } of kinds) numbers.push(await computeNextTerritoryNumber(db, congregationId, key))
+    const suggestions = Object.fromEntries(kinds.map(({ key }, index) => [key, numbers[index]]))
+    const zoning = await getZoning(
+      db,
+      congregationId,
+      kinds.map(({ key }) => key),
+      null,
+    )
     return { kinds, map, center, suggestions, zoning }
   })
 }
@@ -98,16 +96,20 @@ export async function action({ request, context }: Route.ActionArgs) {
   let territory: { id: number; number: string }
   try {
     // Outside the transaction: a refused creation leaves no half-made territory behind.
-    territory = await withScopeFromContext(context, async db => {
-      await new LimitService(db, congregation).errorIfWouldGoOverLimit('territories')
-      return createTerritory(db, {
-        number,
-        type,
-        ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
-        congregationId: congregation.id,
-        actorId,
-      })
-    })
+    territory = await withScopeFromContext(
+      context,
+      async db => {
+        await new LimitService(db, congregation).errorIfWouldGoOverLimit('territories')
+        return createTerritory(db, {
+          number,
+          type,
+          ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
+          congregationId: congregation.id,
+          actorId,
+        })
+      },
+      { lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS },
+    )
   } catch (error) {
     // Answered as data, not a redirect: the editor keeps the entrances chosen and says what to fix.
     const refusal = editorRefusal(error, number)
@@ -118,6 +120,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     }
     if (refusal?.kind === 'zone') {
       return data<EditorActionData>({ formError: refusal.message, overlap: refusal.overlap }, { status: 409 })
+    }
+    if (refusal?.kind === 'busy' || refusal?.kind === 'kind-gone') {
+      return data<EditorActionData>({ formError: refusal.message }, { status: 409 })
     }
     return handleAppError(error, session, '/territories/territory/new')
   }

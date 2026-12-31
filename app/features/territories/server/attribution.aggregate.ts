@@ -86,6 +86,7 @@ export async function assign(db: TransactionClient, params: CreateAttributionPar
   const territory = await db.territory.findUniqueOrThrow({
     // biome-ignore lint/style/useNamingConvention: Prisma compound-key naming
     where: { id_congregationId: { id: params.territoryId, congregationId: params.congregationId } },
+    select: { kind: { select: { key: true } } },
   })
 
   // A territory being actively worked stays out of the campaign: only a
@@ -108,7 +109,7 @@ export async function assign(db: TransactionClient, params: CreateAttributionPar
   } else {
     // Regular work — or a campaign whose attributions are closed manually
     // (endCloseCampaign off): the standard method/territory duration applies.
-    const durationDays = await resolveDurationDays(db, params.type, territory.type, params.congregationId)
+    const durationDays = await resolveDurationDays(db, params.type, territory.kind.key, params.congregationId)
     lateDate = new Date(startDate)
     lateDate.setDate(lateDate.getDate() + durationDays)
   }
@@ -274,6 +275,15 @@ export async function markReturnedForPublisher(
   }
 
   return open.length
+}
+
+/**
+ * Deletes every attribution the territories of a type ever had, when the type itself is removed: nothing is left for them
+ * to be the history of. Returns how many went, for the audit entry of the type.
+ */
+export async function deleteAllOfKind(db: TransactionClient, kindId: number, congregationId: number): Promise<number> {
+  const { count } = await db.attribution.deleteMany({ where: { congregationId, territory: { kindId } } })
+  return count
 }
 
 export async function archive(db: TransactionClient, id: number, congregationId: number, actorId: number) {

@@ -4,6 +4,7 @@ import { PrismaClient } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { ConflictError } from '~/shared/errors/app-error.server'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -53,10 +54,18 @@ beforeAll(async () => {
 
   await withScope(congregationId, async tx => {
     doorsTerritoryId = (
-      await tx.territory.create({ data: { number: `CT-${ts}`, type: TerritoryKindKey.Classical, congregationId } })
+      await tx.territory.create({
+        data: { number: `CT-${ts}`, kindId: await kindIdOf(tx, congregationId), congregationId },
+      })
     ).id
     phoneTerritoryId = (
-      await tx.territory.create({ data: { number: `CT-P-${ts}`, type: TerritoryKindKey.Phone, congregationId } })
+      await tx.territory.create({
+        data: {
+          number: `CT-P-${ts}`,
+          kindId: await kindIdOf(tx, congregationId, TerritoryKindKey.Phone),
+          congregationId,
+        },
+      })
     ).id
     entranceFree = await entranceOn(tx, '1')
     entranceOnDoors = await entranceOn(tx, '3', doorsTerritoryId)

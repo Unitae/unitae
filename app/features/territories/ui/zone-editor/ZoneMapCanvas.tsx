@@ -20,7 +20,7 @@ import {
 import { OutlineLayer } from '../editor/editor-map-layers'
 import { useZoneDrawing } from './use-zone-drawing'
 import type { ZoneMapLayerProps } from './ZoneMap'
-import { NeighbourLayer, ZoneLayer } from './zone-map-layers'
+import { NeighbourLayer, RoadLayer, ZoneLayer } from './zone-map-layers'
 
 // The zone editor's map itself, on MapLibre with terra-draw: loaded only in the browser, as its own chunk.
 
@@ -78,6 +78,7 @@ function ZoneEditorLayer({ opening, loaded, ...props }: ZoneMapLayerProps & { op
       <NeighbourLayer neighbours={props.neighbours} touched={props.touched} />
       {zone == null && <OutlineLayer points={outline} />}
       {zone != null && !working && <ZoneLayer zone={zone} />}
+      {working && <RoadLayer side={props.side} road={props.road} />}
       <EntrancePins
         entrances={entrances}
         draft={draft}

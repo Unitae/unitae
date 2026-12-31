@@ -4,14 +4,10 @@ import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
 const TERRITORY_SETTING_KEYS = [
   TerritorySettingKey.BanoUrl,
   TerritorySettingKey.ProspectionValidity,
-  TerritorySettingKey.TerritoryTypePhoneActive,
   TerritorySettingKey.MapTabActive,
   TerritorySettingKey.ZoneListActive,
   TerritorySettingKey.ZoneCardListActive,
   TerritorySettingKey.PmrActive,
-  TerritorySettingKey.AttributionDefaultDurationDays,
-  TerritorySettingKey.AttributionPhoneDurationDays,
-  TerritorySettingKey.AttributionCommerceDurationDays,
 ] as const
 
 type TerritorySettingMap = Partial<Record<(typeof TERRITORY_SETTING_KEYS)[number], string>>

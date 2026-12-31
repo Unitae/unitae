@@ -55,7 +55,6 @@ export const EXEMPT_FILES = new Set<string>([
 
   // Background-job dispatch — thin worker glue, delegates to service functions.
   'app/features/display-board/jobs/handle-thumbnail-work.server.ts',
-  'app/features/settings/jobs/handle-data-transfer-work.server.ts',
   'app/features/settings/jobs/handle-retention-work.server.ts',
 
   // 1-line trivial constant.

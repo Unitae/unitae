@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 
 import type { EditorEntrance } from '~/features/territories/model/editor-entrance.type'
 import { contentOf, type Draft, type DraftChange, pinState } from '~/features/territories/model/territory-draft'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { SubmitButton } from '~/shared/ui/SubmitButton'
@@ -24,7 +24,7 @@ export function SelectedCard({
 }: {
   entrance: MapEntrance
   draft: Draft
-  kind: TerritoryKindKey
+  kind: KindKey
   change: (next: DraftChange) => void
   undo: (id: number) => void
   close: () => void
@@ -146,7 +146,7 @@ function changesLabel(changes: number): string | undefined {
   return m.territory_editor_changes_count({ count: changes })
 }
 
-export function contentLabel(kind: TerritoryKindKey, kept: EditorEntrance[]): string {
+export function contentLabel(kind: KindKey, kept: EditorEntrance[]): string {
   if (kept.length === 0) return m.territory_editor_no_entrance()
   return m.territory_editor_new_summary({
     entrances: entrancesCount(kept.length),
@@ -166,7 +166,7 @@ export const PHONE_MAP = 'h-[calc(100dvh-var(--map-top,16rem)-4.5rem-env(safe-ar
 export function bboxUrl(
   bbox: { swLat: number; swLng: number; neLat: number; neLng: number },
   territoryId: number | null,
-  kind: TerritoryKindKey,
+  kind: KindKey,
 ): string {
   const params = new URLSearchParams({ bbox: `${bbox.swLat},${bbox.swLng},${bbox.neLat},${bbox.neLng}` })
   if (territoryId != null) params.set('territoryId', String(territoryId))

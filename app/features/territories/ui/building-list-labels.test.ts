@@ -3,7 +3,7 @@ import * as m from '~/i18n/paraglide/messages'
 import { TerritoryAccess } from '../model/territory-access.type'
 import { buildingContentLabel, buildingReasonLabel, buildingStateLabel, monthsBetween } from './building-list-labels'
 
-const NONE = { homes: 0, phones: 0, access: null, commerces: 0, hotels: 0, campuses: 0 }
+const NONE = { homes: 0, phones: 0, access: null, commerces: 0, own: [] }
 
 describe('buildingContentLabel', () => {
   it('says what the building holds and how to get in', () => {
@@ -12,7 +12,12 @@ describe('buildingContentLabel', () => {
     )
     expect(buildingContentLabel({ ...NONE, homes: 1 })).toBe(m.prospection_content_home())
     expect(buildingContentLabel({ ...NONE, commerces: 3 })).toBe(m.prospection_content_shops({ count: 3 }))
-    expect(buildingContentLabel({ ...NONE, hotels: 1 })).toBe(m.prospection_content_hotel())
+    expect(buildingContentLabel({ ...NONE, own: [{ key: '6f1d2a34', name: 'Foyers', entranceName: 'Foyer' }] })).toBe(
+      'Foyer',
+    )
+    expect(buildingContentLabel({ ...NONE, own: [{ key: 'Hotel', name: null, entranceName: null }] })).toBe(
+      m.entrance_kind_hotel(),
+    )
   })
 
   it('says nothing until something is known', () => {

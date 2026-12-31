@@ -11,15 +11,20 @@ function fakeDb({
   min,
   max,
   zones = [],
+  overlays = [],
 }: {
   perimeter: { lat: number; lng: number }[] | null
   min: Extremes
   max: Extremes
   zones?: { lat: number; lng: number }[][]
+  overlays?: { lat: number; lng: number }[][]
 }) {
   return {
     territoryPerimeter: { findFirst: async () => (perimeter == null ? null : { id: 1, paths: perimeter }) },
     buildingEntrance: { aggregate: async () => ({ _min: min, _max: max }) },
+    territoryCardOverlay: {
+      findMany: async () => overlays.map((paths, id) => ({ id, name: null, color: '#C2175B', paths })),
+    },
     territoryKind: { findMany: async () => (zones.length > 0 ? [{ key: 'Classical' }] : []) },
     territory: { findMany: async () => zones.map((zone, id) => ({ id, zone })) },
   } as never
@@ -105,5 +110,22 @@ describe('getMapArea', () => {
     expect(result?.area.neLat).toBeCloseTo(49.2)
     expect(result?.area.neLng).toBeCloseTo(3.8)
     expect(result?.perimeter).toBeNull()
+  })
+
+  // Every printed card shows them: a file cut to the perimeter could miss a part of them.
+  it('reaches the zones of the congregation map, and cuts to the rectangle as soon as there is one', async () => {
+    const perimeter = [
+      { lat: 48.0, lng: 2.0 },
+      { lat: 48.0, lng: 3.0 },
+      { lat: 48.5, lng: 3.0 },
+    ]
+    const area = (overlay: { lat: number; lng: number }[]) =>
+      getMapArea(fakeDb({ perimeter, min: NOTHING, max: NOTHING, overlays: [overlay] }), CONGREGATION)
+
+    const beyond = await area([...perimeter, { lat: 49.0, lng: 3.5 }])
+    expect(beyond?.area.neLat).toBeCloseTo(49.2)
+    expect(beyond?.area.neLng).toBeCloseTo(3.8)
+    expect(beyond?.perimeter).toBeNull()
+    expect((await area(perimeter))?.perimeter).toBeNull()
   })
 })

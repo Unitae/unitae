@@ -1,6 +1,7 @@
 import type { Prisma } from '~/database/generated/client'
+import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { type KindKey, kindGround, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 
 /**
@@ -10,8 +11,8 @@ import { stripDiacritics } from '~/shared/utils/strip-diacritics'
  *   1. the entrance already belongs to this territory (own bypass), or
  *   2. at least one of its buildings has a prospection date **and**, for
  *      residential territories only (Classical / Phone), the content-present
- *      clause holds. Commerces / Hotel / Univ have no content clause —
- *      prospection alone is sufficient.
+ *      clause holds. Businesses and the congregation's own types have
+ *      no content clause: prospection alone is sufficient.
  *
  * Content-present matrix (residential only):
  *   Phone     ON  → phones > 0
@@ -29,30 +30,35 @@ const digicodeUnknown: Prisma.BuildingEntranceWhereInput = {
   AND: [{ homes: null }, { accesses: { some: { type: TerritoryAccess.Code } } }],
 }
 
-export function contentPresentClause(
-  territoryType: TerritoryKindKey,
-  { phoneTypeActive }: MapVisibilityContext,
-): Prisma.BuildingEntranceWhereInput | null {
-  switch (territoryType) {
-    case TerritoryKindKey.Commerces:
-    case TerritoryKindKey.Hotel:
-    case TerritoryKindKey.Univ:
-      return null
-    case TerritoryKindKey.Phone:
-      return { OR: [{ phones: { gt: 0 } }, digicodeUnknown] }
-    case TerritoryKindKey.Classical:
-      return phoneTypeActive
-        ? { OR: [{ homes: { gt: 0 } }, digicodeUnknown] }
-        : { OR: [{ homes: { gt: 0 } }, { phones: { gt: 0 } }, digicodeUnknown] }
-    default: {
-      const exhaustiveCheck: never = territoryType
-      throw new Error(`Unhandled TerritoryKindKey in contentPresentClause: ${String(exhaustiveCheck)}`)
-    }
+/**
+ * The entrances the territories of a type are made from, whatever their state: homes, businesses, or the entrance the
+ * survey keeps for the type. None for a type made by zone that has no entrance to survey.
+ */
+export function entrancesOfKind(kind: KindKey): Prisma.BuildingEntranceWhereInput {
+  switch (kindGround(kind)) {
+    case 'homes':
+    case 'phones':
+      return { kind: EntranceKind.Residential }
+    case 'businesses':
+      return { kind: EntranceKind.Commerce }
+    case 'own':
+      return { territoryKind: { key: kind } }
   }
 }
 
+export function contentPresentClause(
+  kind: KindKey,
+  { phoneTypeActive }: MapVisibilityContext,
+): Prisma.BuildingEntranceWhereInput | null {
+  if (kind === TerritoryKindKey.Phone) return { OR: [{ phones: { gt: 0 } }, digicodeUnknown] }
+  if (kind !== TerritoryKindKey.Classical) return null
+  return phoneTypeActive
+    ? { OR: [{ homes: { gt: 0 } }, digicodeUnknown] }
+    : { OR: [{ homes: { gt: 0 } }, { phones: { gt: 0 } }, digicodeUnknown] }
+}
+
 export function mapVisibleWhere(
-  territoryType: TerritoryKindKey,
+  territoryType: KindKey,
   /** The territory being edited, whose own entrances always show; `null` while it is being created. */
   territoryId: number | null,
   ctx: MapVisibilityContext,
@@ -76,7 +82,7 @@ export function mapVisibleWhere(
  * other would look free and never enter.
  */
 export function zoneMapWhere(
-  kind: TerritoryKindKey,
+  kind: KindKey,
   territoryId: number | null,
   ctx: MapVisibilityContext,
 ): Prisma.BuildingEntranceWhereInput {
@@ -95,26 +101,18 @@ export function zoneMapWhere(
  *        Classical  → intercom, doorbell, or code
  *                     (with phoneTypeActive: code entrances must be open early)
  *        Phone      → phones > 0, or a code-locked entrance still locked in the morning
- *        Commerces  → no access filter
- *        Hotel      → no access filter
- *        Univ       → no access filter
+ *        any other  → no access filter
  */
-export function availableForCreateWhere(
-  kind: TerritoryKindKey,
-  ctx: MapVisibilityContext,
-): Prisma.BuildingEntranceWhereInput {
-  return { AND: [{ territories: { none: { type: kind } } }, ...fitsKindClauses(kind, ctx)] }
+export function availableForCreateWhere(kind: KindKey, ctx: MapVisibilityContext): Prisma.BuildingEntranceWhereInput {
+  return { AND: [{ territories: { none: { kind: { key: kind } } } }, ...fitsKindClauses(kind, ctx)] }
 }
 
 /**
  * What an entrance needs to belong to a territory of a kind, on one already or not: conditions 2 and 3 of
- * `availableForCreateWhere`. The caller also filters on the entrance's own kind (`entranceKindForTerritoryType`). A zone
+ * `availableForCreateWhere`. The caller also filters on what the type is made from (`entrancesOfKind`). A zone
  * takes every entrance inside it that passes both.
  */
-export function fitsKindClauses(
-  kind: TerritoryKindKey,
-  ctx: MapVisibilityContext,
-): Prisma.BuildingEntranceWhereInput[] {
+export function fitsKindClauses(kind: KindKey, ctx: MapVisibilityContext): Prisma.BuildingEntranceWhereInput[] {
   const prospectedAndActive: Prisma.BuildingEntranceWhereInput = {
     buildings: { some: { active: true, prospectionDate: { not: null } } },
   }
@@ -124,30 +122,19 @@ export function fitsKindClauses(
 }
 
 function accessClauseForCreate(
-  kind: TerritoryKindKey,
+  kind: KindKey,
   { phoneTypeActive }: MapVisibilityContext,
 ): Prisma.BuildingEntranceWhereInput | null {
-  switch (kind) {
-    case TerritoryKindKey.Classical:
-      return {
-        OR: [
-          { access: TerritoryAccess.Intercom },
-          { access: TerritoryAccess.Doorbell },
-          phoneTypeActive ? { access: TerritoryAccess.Code, isOpenEarly: true } : { access: TerritoryAccess.Code },
-        ],
-      }
-    case TerritoryKindKey.Phone:
-      return {
-        OR: [{ phones: { gt: 0 } }, { access: TerritoryAccess.Code, isOpenEarly: false }],
-      }
-    case TerritoryKindKey.Commerces:
-    case TerritoryKindKey.Hotel:
-    case TerritoryKindKey.Univ:
-      return null
-    default: {
-      const exhaustiveCheck: never = kind
-      throw new Error(`Unhandled TerritoryKindKey in accessClauseForCreate: ${String(exhaustiveCheck)}`)
-    }
+  if (kind === TerritoryKindKey.Phone) {
+    return { OR: [{ phones: { gt: 0 } }, { access: TerritoryAccess.Code, isOpenEarly: false }] }
+  }
+  if (kind !== TerritoryKindKey.Classical) return null
+  return {
+    OR: [
+      { access: TerritoryAccess.Intercom },
+      { access: TerritoryAccess.Doorbell },
+      phoneTypeActive ? { access: TerritoryAccess.Code, isOpenEarly: true } : { access: TerritoryAccess.Code },
+    ],
   }
 }
 

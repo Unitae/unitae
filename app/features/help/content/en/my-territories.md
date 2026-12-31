@@ -15,7 +15,7 @@ The territories assigned to you are listed under **My territories**. Each row gi
 ## See a territory
 
 1. In the sidebar, open **My territories**.
-2. Click a row to open the territory. Its page gives the date it was assigned and, if your congregation has turned the map on, the map of the entrances.
+2. Click a row to open the territory. Its page gives the date it was assigned, and its addresses. If your congregation has turned the map on, you also see them on a map. A territory based on a zone opens on the map of its zone. When there is something to know about some addresses, the notes show over that map, or an orange button opens them.
 3. On the row, the **PDF** button downloads the territory card. On its page, use **Download PDF**.
 
    ![A row of My territories: the number, the streets, the due date and the PDF button](capture:my-territories-row)

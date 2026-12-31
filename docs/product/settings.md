@@ -21,7 +21,7 @@ Permission required: _Can edit congregation settings_, or _Can set annual pionee
 
 ## Event types
 
-What each kind of event is: the midweek meeting, a cleaning week, the Memorial. One list of every type, each opening beside the list (or on its own page on a phone). A type holds:
+What each kind of event is: the midweek meeting, a cleaning week, the Memorial. One list of every type, each opening in a panel beside the list (over it on a phone). A type holds:
 
 - **Information**: name, colour, and its length, a time of day or whole days. Its days and hours are not kept here: they are the type's [repetitions](events.md#repetitions), set on **Meetings › Recurring events**.
 - **Default times**, prefilled on new events.
@@ -52,17 +52,22 @@ Permission required: _Can create, edit and delete events_ to edit; _Can create a
 How the territory module behaves:
 
 - **Allowed postal codes** for the open-data sync (which addresses get imported).
-- **Durations**: how long an assignment lasts by default, for the commerce and phone kinds, and how long a building survey stays valid.
-- **Territory kinds**: which roles may take each kind.
-- **Phone territories** toggle: show or hide the _Phones_ kind.
+- **Building survey validity**: how long a survey stays valid.
+- **Display**: whether _My territories_ shows the map or the list of addresses, whether the printed card of a zone lists its addresses, and whether accessible entrances are marked.
 
-Permission required: _Can configure territory kinds and card overlays_.
+Permission required: _Can configure territory types and card overlays_.
+
+## Territory types
+
+The list of the congregation's territory types, each opening in a panel beside the list (over it on a phone): the three built-in ones, then those the congregation created. A type holds its name and letter, whether its territories are made by entrance or by zone, its entrance in the building survey, how long an assignment lasts, and the roles that may receive it. The _Phones_ type has a switch; a custom type can be removed, with everything that belongs to it. See [Territories › Custom types](territories.md#custom-types).
+
+Permission required: _Can configure territory types and card overlays_.
 
 ## Congregation map
 
 Draw the congregation's preaching perimeter and its named, coloured zones, or import them from a GeoJSON file (see [Territories](territories.md) for what they print on). The perimeter decides which addresses are inside the congregation's territory. Importing a file warns before it replaces a perimeter already drawn.
 
-Permission required: _Can configure territory kinds and card overlays_.
+Permission required: _Can configure territory types and card overlays_.
 
 ## Visiting speakers
 
@@ -77,13 +82,34 @@ The accounts that sign in. The list shows each person with the roles their accou
 An account opens as a page:
 
 - **Sign-in**: name and email address. An account linked to a publisher record takes its name from the record.
-- **Roles**: roles held by the account itself, ticked on or off and saved right away. Roles that come from the organigram or the record are shown with where they come from.
+- **Roles**: roles held by the account itself, ticked on or off, then kept with **Save**, like the rest of the page. Roles that come from the organigram or the record are shown with where they come from.
 - **Security**: two-step verification, with its reset; the password, with a link to set a new one (or the invitation sent again, for an account never used); and the person's data to download.
 - **Actions**: deactivate, anonymise, or delete the account.
 
 A new user is created with a name and an email address only; roles are given afterwards. An administrator's account can only be changed by an administrator. Nobody can deactivate, demote, anonymise or delete their own account. The last administrator can never be removed.
 
 Permission required: _Can create, edit and remove user accounts_ to change; _Can view user accounts and their roles_ to read them.
+
+### Deactivate, anonymise or delete
+
+Three actions close an account. They do not erase the same things:
+
+| | **Deactivate** | **Anonymise…** | **Delete the account…** |
+| --- | --- | --- | --- |
+| Signing in | Refused until the account is active again | Refused for good | Refused for good |
+| The account | Kept as it is | Name, e-mail, password, roles, links and devices erased | Removed |
+| The linked publisher record | Unchanged | Anonymised too: name and contact details erased, open territories returned that day | Unchanged |
+| Activity reports | Unchanged | Kept, without a name | Unchanged |
+| Can be undone | Yes, with **Active account** | No | No |
+| Use it when | Someone should not sign in for now | Someone asks for their data to be erased | Someone no longer needs to sign in, but stays in the congregation |
+
+- Anonymising is refused while the person is the overseer of a group: choose another overseer first.
+- The consents of an anonymised person are kept for two years, withdrawn, as proof.
+- An account without a publisher record loses its absences when it is deleted.
+- **Remove the login…**, in the menu of a publisher's record, deletes the account the same way and keeps the record.
+- Someone who leaves the congregation is **marked as left** on their record rather than anonymised by hand. Their record and their account are then anonymised automatically after six months, unless they come back (see [Lifecycle](publishers.md#lifecycle-present-inactive-left-anonymized)).
+
+Anonymising needs _Can anonymise a person’s account and record_, and deleting needs _Can permanently delete a user account_.
 
 ## Roles and permissions
 

@@ -200,7 +200,7 @@ async function executeMigrationOverFixture(): Promise<Captured> {
         // An eligibility rule naming that auto-role. Deleting the role cascades to it;
         // the migration counts it into the audit row so the loss is visible.
         const kind = await tx.territoryKind.create({
-          data: { key: `${stamp}-kind`, isBuiltIn: false, congregationId: congA.id },
+          data: { key: `${stamp}-kind`, isBuiltIn: false, isSurveyed: true, congregationId: congA.id },
         })
         await tx.territoryKindAllowedRole.create({
           data: { kindId: kind.id, roleId: aTerritoriesRole.id, congregationId: congA.id },

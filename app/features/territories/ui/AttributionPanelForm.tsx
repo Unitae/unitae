@@ -35,7 +35,7 @@ interface FormBase {
   formId: string
   formRef?: Ref<HTMLFormElement>
   today: string
-  /** Phone work is a method of attribution, not a kind of territory. */
+  /** Whether this territory can go out by phone: a door-to-door one, while the Phone type is off. */
   phoneMethod: boolean
 }
 

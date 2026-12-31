@@ -173,12 +173,20 @@ export const AUDIT_ACTIONS: readonly { action: string; group: AuditGroup; label:
   { action: 'territory.created', group: 'territories', label: m.audit_log_action_territory_created },
   { action: 'territory.updated', group: 'territories', label: m.audit_log_action_territory_updated },
   { action: 'territory.deleted', group: 'territories', label: m.audit_log_action_territory_deleted },
+  { action: 'territory_kind.created', group: 'territories', label: m.audit_log_action_territory_kind_created },
+  { action: 'territory_kind.updated', group: 'territories', label: m.audit_log_action_territory_kind_updated },
+  { action: 'territory_kind.removed', group: 'territories', label: m.audit_log_action_territory_kind_removed },
   {
     action: 'territory_kind.allowed_roles.changed',
     group: 'territories',
     label: m.audit_log_action_territory_kind_allowed_roles_changed,
   },
   { action: 'entrance.reassigned', group: 'territories', label: m.audit_log_action_entrance_reassigned },
+  {
+    action: 'territory_kind.mode.changed',
+    group: 'territories',
+    label: m.audit_log_action_territory_kind_mode_changed,
+  },
   {
     action: 'territory.zone_entrances.changed',
     group: 'territories',

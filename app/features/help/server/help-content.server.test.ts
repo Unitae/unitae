@@ -56,6 +56,7 @@ const SHIPPED_SLUGS = [
   'territory-attributions',
   'territory-card',
   'territory-stats',
+  'territory-types',
   'two-step-verification',
   'workbook',
 ].sort()

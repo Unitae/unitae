@@ -60,7 +60,7 @@ export async function getCampaignProgress(
   const scopeIds = campaign.scope.map(row => row.territoryId)
   const territories = await db.territory.findMany({
     where: { congregationId, ...(scopeIds.length > 0 ? { id: { in: scopeIds } } : {}) },
-    select: { id: true, number: true, type: true },
+    select: { id: true, number: true },
   })
   const attributions = await db.attribution.findMany({
     where: { campaignId: campaign.id, congregationId },
@@ -68,7 +68,7 @@ export async function getCampaignProgress(
       id: true,
       startDate: true,
       endDate: true,
-      territory: { select: { id: true, number: true, type: true } },
+      territory: { select: { id: true, number: true } },
       publisher: { select: { id: true, firstname: true, lastname: true } },
     },
     orderBy: [{ startDate: 'desc' }, { id: 'desc' }],

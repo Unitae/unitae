@@ -66,13 +66,23 @@ describe('getTerritoriesNeverWorked', () => {
     expect(none?.startDate).toEqual({ lt: new Date(2026, 8, 1) })
   })
 
-  it("n'applique pas de filtre `type` quand territoryKind est vide", async () => {
+  it('only asks for the types chosen, those of the congregation included', async () => {
+    vi.mocked(db.territory.findMany).mockResolvedValue([])
+    const territoryKind = [TerritoryKindKey.Classical, '6f1d2a34-hostel']
+
+    await getTerritoriesNeverWorked(db, { ...baseParams, territoryKind }, 1)
+
+    const where = vi.mocked(db.territory.findMany).mock.calls[0][0]?.where
+    expect(where?.kind).toEqual({ key: { in: territoryKind } })
+  })
+
+  it("n'applique pas de filtre `kind` quand territoryKind est vide", async () => {
     vi.mocked(db.territory.findMany).mockResolvedValue([])
 
     await getTerritoriesNeverWorked(db, { ...baseParams, territoryKind: [] }, 1)
 
     const where = vi.mocked(db.territory.findMany).mock.calls[0][0]?.where
-    expect(where).not.toHaveProperty('type')
+    expect(where).not.toHaveProperty('kind')
   })
 
   it('limite la requête à NEVER_WORKED_MAX + 1 lignes', async () => {

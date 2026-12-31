@@ -1,4 +1,4 @@
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { findMembersWithAnyRole } from '~/shared/auth/permissions.server'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import { getKindAllowedRoleIds } from './territory-kinds.queries'
@@ -24,7 +24,7 @@ interface Options {
  */
 export async function findAttributablePublishers(
   db: TransactionClient,
-  kindKey: TerritoryKindKey,
+  kindKey: KindKey,
   congregationId: number,
   options?: Options,
 ) {

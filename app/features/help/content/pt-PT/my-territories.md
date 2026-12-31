@@ -15,7 +15,7 @@ Os territórios que lhe foram atribuídos aparecem em **Os meus territórios**. 
 ## Ver um território
 
 1. Na barra lateral, abra **Os meus territórios**.
-2. Clique numa linha para abrir o território. A página indica a data em que lhe foi atribuído e, se a congregação tiver ativado o mapa, mostra as entradas.
+2. Clique numa linha para abrir o território. A página indica a data em que lhe foi atribuído e os seus endereços. Se a congregação tiver ativado o mapa, também os vê num mapa. Um território baseado numa zona abre no mapa da sua zona. Quando há algo a saber sobre alguns endereços, as notas aparecem sobre esse mapa, ou um botão laranja permite abri-las.
 3. O botão **PDF** da linha transfere o cartão de território. Na página do território, use **Transferir PDF**.
 
    ![Uma linha em Os meus territórios: número, ruas, data de devolução e botão PDF](capture:my-territories-row)

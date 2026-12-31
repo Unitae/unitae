@@ -39,8 +39,9 @@ const CLOSE_KEY = 'close-shape'
 // How near a point or a side a click acts on it, in pixels. terra-draw's own 40 closes a zone drawn at street scale when
 // a point is laid near the last one. A finger needs more room than a mouse.
 const POINTER_REACH = { fine: 12, coarse: 24 }
+export const pointerReach = () => POINTER_REACH[window.matchMedia('(pointer: coarse)').matches ? 'coarse' : 'fine']
 
-function roundedPosition({ lat, lng }: { lat: number; lng: number }): [number, number] {
+export function roundedPosition({ lat, lng }: { lat: number; lng: number }): [number, number] {
   const scale = 10 ** COORDINATE_PRECISION
   return [Math.round(lng * scale) / scale, Math.round(lat * scale) / scale]
 }
@@ -58,9 +59,7 @@ export function startDraw(map: MapLibreMap, look: DrawLook, { snap, pageDriven =
             return point == null ? undefined : roundedPosition(point)
           },
         }
-  const reach = pageDriven
-    ? { pointerDistance: POINTER_REACH[window.matchMedia('(pointer: coarse)').matches ? 'coarse' : 'fine'] }
-    : {}
+  const reach = pageDriven ? { pointerDistance: pointerReach() } : {}
   const polygon = new TerraDrawPolygonMode({
     editable: true,
     ...reach,

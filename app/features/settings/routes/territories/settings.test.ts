@@ -16,17 +16,16 @@ vi.mock('~/shared/auth/route-context.server', () => {
 vi.mock('~/features/settings/server/load-territory-settings.server', () => ({
   loadTerritorySettings: async () => stored.settings,
 }))
-vi.mock('~/features/settings/server/territory-settings.server', () => ({ updateTerritorySettings: vi.fn() }))
+vi.mock('~/features/settings/server/territory-settings.server', () => ({
+  updateTerritorySettings: vi.fn(),
+}))
 vi.mock('~/features/territories/index.server', () => ({
   banoUrlWriteError: () => null,
   getAllowedZips: async () => [],
   getMapArea: async () => null,
-  listTerritoryKindsWithRoles: async () => [],
   parseZips: () => [],
   serializeZips: () => '',
 }))
-vi.mock('~/shared/domain/roles.server', () => ({ listRoles: async () => [] }))
-vi.mock('~/shared/domain/settings.server', () => ({ getSetting: async () => null }))
 vi.mock('~/shared/infra/map-tiles.server', () => ({ getMapTiles: () => null }))
 vi.mock('../_toast.server', () => ({ redirectWithToast: () => new Response() }))
 
@@ -39,12 +38,7 @@ const context = {
     key === permissionsContext ? new Set([Permission.CanConfigureTerritorySettings]) : { id: 1, congregationId: 42 },
 }
 const load = async () => (await loader({ context } as never)) as Awaited<ReturnType<typeof loader>>
-const DURATIONS = {
-  'prospection-validity': '24',
-  'attribution-default-duration': '120',
-  'attribution-phone-duration': '14',
-  'attribution-commerce-duration': '120',
-}
+const REQUIRED = { 'prospection-validity': '24' }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -69,7 +63,7 @@ describe('the switches for territories made by zone', () => {
     ['zone-list-active', { zoneListActive: true, zoneCardListActive: false }],
     ['zone-card-list-active', { zoneListActive: false, zoneCardListActive: true }],
   ])('saves %s on its own', async (field, expected) => {
-    const body = new URLSearchParams({ ...DURATIONS, [field]: 'on' })
+    const body = new URLSearchParams({ ...REQUIRED, [field]: 'on' })
     await action({ context, request: new Request('http://test/', { method: 'POST', body }) } as never)
 
     expect(vi.mocked(updateTerritorySettings).mock.calls[0][3]).toMatchObject(expected)

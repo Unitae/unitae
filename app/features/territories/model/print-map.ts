@@ -1,7 +1,7 @@
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 
-// The map printed on the card of a territory made by zone: where the zone sits on the paper, which tiles that takes,
-// and where the street names go. Lengths are in points. Free of server code.
+// The maps printed on a territory's card: where what they show sits on the paper, and which tiles that takes; for the
+// map of a zone, where the street names go too. Lengths are in points. Free of server code.
 
 export type PagePoint = [x: number, y: number]
 
@@ -59,8 +59,20 @@ const mercatorY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 18
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
+export interface FrameOptions {
+  /** How far a small zone, or a single place, may be enlarged. */
+  closestZoom?: number
+  /** Whether the map writes the names of the small streets, which only deep tiles hold. */
+  namesStreets?: boolean
+}
+
 /** Centres the zone on the paper, as large as it fits. `maxZoom` is the deepest one the base map holds. */
-export function printFrame(zone: ZonePoint[], { width, height }: PrintSize, maxZoom: number): PrintFrame {
+export function printFrame(
+  zone: ZonePoint[],
+  { width, height }: PrintSize,
+  maxZoom: number,
+  { closestZoom = CLOSEST_ZOOM, namesStreets = true }: FrameOptions = {},
+): PrintFrame {
   const xs = zone.map(point => mercatorX(point.lng))
   const ys = zone.map(point => mercatorY(point.lat))
   const [west, east] = [Math.min(...xs), Math.max(...xs)]
@@ -69,7 +81,7 @@ export function printFrame(zone: ZonePoint[], { width, height }: PrintSize, maxZ
   const scale = Math.min(
     (width * ZONE_SHARE) / (east - west),
     (height * ZONE_SHARE) / (south - north),
-    TILE_POINTS * 2 ** CLOSEST_ZOOM,
+    TILE_POINTS * 2 ** closestZoom,
   )
 
   /** The first and last tiles between two places, at a zoom. */
@@ -82,7 +94,7 @@ export function printFrame(zone: ZonePoint[], { width, height }: PrintSize, maxZ
 
   const fitting = clamp(Math.round(Math.log2(scale / TILE_POINTS)), 0, maxZoom)
   const naming = Math.min(STREET_NAMES_ZOOM, maxZoom)
-  const zoom = fitting < naming && countAt(naming) <= MOST_TILES ? naming : fitting
+  const zoom = namesStreets && fitting < naming && countAt(naming) <= MOST_TILES ? naming : fitting
   const side = 2 ** zoom
 
   const [firstColumn, lastColumn] = columnsAt(zoom)
@@ -141,10 +153,11 @@ export interface PrintStreet {
 }
 
 export const LABEL_SIZE = 6.2
-/** The bottom of the map belongs to its credits. */
+/** The credits are in the bottom right corner; the names of the streets keep off the whole strip. */
 export const CREDITS_HEIGHT = 11
+export const CREDITS_WIDTH = 104
 /** A letter's average width, as a share of the text's size. */
-const LETTER_WIDTH = 0.56
+export const LETTER_WIDTH = 0.56
 /** A name may be a little longer than the straight stretch it sits on. */
 const MIN_STRETCH_SHARE = 0.75
 /** How far a stretch may bend, in radians, and still be read as straight. */
@@ -173,7 +186,7 @@ function bend(one: number, other: number): number {
 }
 
 /** The part of a segment that is on the paper; null when there is none, or when its ends are no numbers. */
-function segmentOnPage([x, y]: PagePoint, [toX, toY]: PagePoint, { width, height }: PrintSize) {
+export function segmentOnPage([x, y]: PagePoint, [toX, toY]: PagePoint, { width, height }: PrintSize) {
   let [start, end] = [0, 1]
   for (const [from, move, max] of [
     [x, toX - x, width],

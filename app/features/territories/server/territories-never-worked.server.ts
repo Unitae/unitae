@@ -25,7 +25,7 @@ export async function getTerritoriesNeverWorked(
   const rows = await db.territory.findMany({
     where: {
       congregationId,
-      ...(params.territoryKind.length > 0 ? { type: { in: params.territoryKind } } : {}),
+      ...(params.territoryKind.length > 0 ? { kind: { key: { in: params.territoryKind } } } : {}),
       attributions: {
         none: {
           ...buildAttributionCategoryWhere(params.attributionKind),

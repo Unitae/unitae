@@ -1,16 +1,16 @@
 import type { Prisma } from '~/database/generated/client'
 import type { EditorEntrance, EditorSearchResult } from '~/features/territories/model/editor-entrance.type'
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey, TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import { getLocale } from '~/i18n/paraglide/runtime'
 import type { TransactionClient } from '~/shared/infra/db.server'
 
-import { entranceKindForTerritoryType } from './buildings.server'
-import { availableForCreateWhere, mapVisibleWhere } from './map-visibility'
+import { availableForCreateWhere, entrancesOfKind, mapVisibleWhere } from './map-visibility'
+import { kindRefSelect } from './territory-kinds.queries'
 
 export interface EditorTerritory {
   id: number
   number: string
-  type: TerritoryKindKey
+  kind: TerritoryKindRef
   notes: string
   /** Attributed at least once: it keeps its history and cannot be deleted. */
   hasHistory: boolean
@@ -84,7 +84,7 @@ export async function getTerritoryEditor(
     select: {
       id: true,
       number: true,
-      type: true,
+      kind: { select: kindRefSelect },
       notes: true,
       // biome-ignore lint/style/useNamingConvention: Prisma's relation count key
       _count: { select: { attributions: true } },
@@ -96,7 +96,7 @@ export async function getTerritoryEditor(
   return {
     id: territory.id,
     number: territory.number,
-    type: territory.type,
+    kind: territory.kind,
     notes: territory.notes,
     hasHistory: territory._count.attributions > 0,
     entrances: territory.entrances.map(editorEntrance).filter(entrance => entrance != null),
@@ -104,7 +104,7 @@ export async function getTerritoryEditor(
 }
 
 export interface EditorSearchInput {
-  kind: TerritoryKindKey
+  kind: KindKey
   /** The territory being edited (its entrances are already in its list), or `null` while creating one. */
   territoryId: number | null
   query: string
@@ -128,8 +128,8 @@ export async function searchEditorEntrances(
   const rows = await db.buildingEntrance.findMany({
     where: {
       congregationId,
-      kind: entranceKindForTerritoryType[kind],
       AND: [
+        entrancesOfKind(kind),
         freeOnly
           ? availableForCreateWhere(kind, { phoneTypeActive })
           : mapVisibleWhere(kind, null, { phoneTypeActive }),
@@ -148,7 +148,10 @@ export async function searchEditorEntrances(
         })),
       ],
     },
-    select: { ...entranceSelect, territories: { where: { type: kind }, select: { id: true, number: true }, take: 1 } },
+    select: {
+      ...entranceSelect,
+      territories: { where: { kind: { key: kind } }, select: { id: true, number: true }, take: 1 },
+    },
     take: SEARCH_LIMIT * 2,
   })
 

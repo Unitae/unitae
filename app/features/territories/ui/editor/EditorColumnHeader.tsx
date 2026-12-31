@@ -1,8 +1,7 @@
 import { Tag } from '@unitae/ui'
 import { type ReactNode, useId } from 'react'
 
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
-import { territoryKindLabel } from '~/features/territories/ui/my-territory-labels'
+import { type KindKey, kindNameOfOne, type TerritoryKindRef } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Input } from '~/shared/ui/input'
 import { Label } from '~/shared/ui/label'
@@ -17,14 +16,16 @@ interface EditorColumnHeaderProps {
   number: string
   onNumber: (number: string) => void
   numberError: string | null
-  kind: TerritoryKindKey
-  kinds: TerritoryKindKey[]
+  kind: KindKey
+  /** The types to choose from; editing, the territory's own. */
+  kinds: TerritoryKindRef[]
   /** Creating: those of them made by zone, said in the menu. */
-  kindsByZone?: TerritoryKindKey[]
-  onKind: (kind: TerritoryKindKey) => void
+  kindsByZone?: KindKey[]
+  onKind: (kind: KindKey) => void
   notes: string
   onNotes: (notes: string) => void
-  content: { before: number; after: number }
+  /** Null for a type that holds no entrance: nothing is counted. */
+  content: { before: number; after: number } | null
   /** How much it covers, after what it holds: "13 entrances", "4 streets". */
   extent: string[]
   /** The page's « ? », at the end of the title row on a phone; the top bar carries it from md. */
@@ -70,16 +71,16 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${numberId}-kind`}>{m.territory_editor_type_field()}</Label>
-            <Select name="type" value={kind} onValueChange={value => props.onKind(value as TerritoryKindKey)}>
+            <Select name="type" value={kind} onValueChange={value => props.onKind(value)}>
               <SelectTrigger id={`${numberId}-kind`} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {props.kinds.map(option => (
-                  <SelectItem key={option} value={option}>
-                    {props.kindsByZone?.includes(option)
-                      ? m.territory_zone_kind_by_zone({ kind: territoryKindLabel(option) })
-                      : territoryKindLabel(option)}
+                  <SelectItem key={option.key} value={option.key}>
+                    {props.kindsByZone?.includes(option.key)
+                      ? m.territory_zone_kind_by_zone({ kind: kindNameOfOne(option) })
+                      : kindNameOfOne(option)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -98,7 +99,7 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
     )
   }
 
-  const delta = content.after - content.before
+  const type = props.kinds.find(option => option.key === kind)
   return (
     <section className="flex flex-col gap-3 border-border border-b px-5 py-4.5">
       <div className="flex items-center gap-2">
@@ -122,7 +123,7 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
           )}
         />
         <span className="flex-1" />
-        <Tag>{territoryKindLabel(kind)}</Tag>
+        {type != null && <Tag>{kindNameOfOne(type)}</Tag>}
         <PhoneHelp help={props.help} />
       </div>
       {invalid && (
@@ -130,26 +131,7 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
           {numberError}
         </p>
       )}
-      <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-faint text-sm tabular-nums">
-        <span>
-          <span className="font-medium text-foreground">{contentText(kind, content.after)}</span>
-          {delta !== 0 && (
-            <>
-              {' ('}
-              <span className="font-medium text-brand-text">
-                {m.territory_editor_delta({
-                  delta: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
-                  before: String(content.before),
-                })}
-              </span>
-              {')'}
-            </>
-          )}
-        </span>
-        {props.extent.map(text => (
-          <span key={text}>{text}</span>
-        ))}
-      </div>
+      {content != null && <Content kind={kind} content={content} extent={props.extent} />}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${numberId}-notes`}>
           {m.territory_editor_notes_label()}
@@ -164,5 +146,33 @@ export function EditorColumnHeader(props: EditorColumnHeaderProps) {
         />
       </div>
     </section>
+  )
+}
+
+/** What the territory holds, how much the draft changes it, and how much it covers. */
+function Content(props: { kind: KindKey; content: { before: number; after: number }; extent: string[] }) {
+  const { before, after } = props.content
+  const delta = after - before
+  return (
+    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-faint text-sm tabular-nums">
+      <span>
+        <span className="font-medium text-foreground">{contentText(props.kind, after)}</span>
+        {delta !== 0 && (
+          <>
+            {' ('}
+            <span className="font-medium text-brand-text">
+              {m.territory_editor_delta({
+                delta: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
+                before: String(before),
+              })}
+            </span>
+            {')'}
+          </>
+        )}
+      </span>
+      {props.extent.map(text => (
+        <span key={text}>{text}</span>
+      ))}
+    </div>
   )
 }

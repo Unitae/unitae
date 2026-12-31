@@ -12,7 +12,10 @@ export class NotFoundError extends AppError {
   readonly code = 'NOT_FOUND'
   readonly statusCode = 404
 
-  constructor(entity: string, id?: number) {
+  constructor(
+    readonly entity: string,
+    id?: number,
+  ) {
     super(`${entity} not found${id ? `: ${id}` : ''}`)
   }
 }
@@ -32,6 +35,13 @@ export class ValidationError extends AppError {
 export class ConflictError extends AppError {
   readonly code = 'CONFLICT'
   readonly statusCode = 409
+}
+
+/** The save waited too long for another one, an import for instance, and nothing was written. See `lockTimeoutMs`. */
+export class LockTimeoutError extends ConflictError {
+  constructor(options?: ErrorOptions) {
+    super('lock_timeout', options)
+  }
 }
 
 export class ForbiddenError extends AppError {

@@ -35,7 +35,7 @@ const asked = (over: object = {}) =>
 
 beforeEach(() => {
   granted = new Set([Permission.CanManageTerritories])
-  findFirst.mockReset().mockResolvedValue({ type: TerritoryKindKey.Commerces })
+  findFirst.mockReset().mockResolvedValue({ kind: { key: TerritoryKindKey.Commerces } })
   previewTerritoryZone.mockReset().mockResolvedValue({ entrances: [], entering: [], leaving: [] })
 })
 

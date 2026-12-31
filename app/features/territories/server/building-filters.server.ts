@@ -1,9 +1,10 @@
 import type { Prisma } from '~/database/generated/client'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import type { ShopKind } from '~/features/territories/model/shop-kind.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { type KindKey, TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 import { addressRegex, proximityPrefix } from './address-regex'
+import { entrancesOfKind } from './map-visibility'
 
 /**
  * The prospection filters from the address (`zip`, `type`, `access`, `shops`, `position`, `search`). Each one is its
@@ -40,18 +41,16 @@ function shopFilter(params: URLSearchParams): Condition {
   return shop == null ? null : { entrances: { some: { kind: EntranceKind.Commerce, shopKind: shop } } }
 }
 
-const ENTRANCES_BY_TYPE: Record<TerritoryKindKey, Prisma.BuildingEntranceWhereInput> = {
-  [TerritoryKindKey.Classical]: { kind: EntranceKind.Residential, homes: { gt: 0 } },
-  [TerritoryKindKey.Phone]: { kind: EntranceKind.Residential, phones: { gt: 0 } },
-  [TerritoryKindKey.Commerces]: { kind: EntranceKind.Commerce },
-  [TerritoryKindKey.Hotel]: { kind: EntranceKind.Hotel },
-  [TerritoryKindKey.Univ]: { kind: EntranceKind.Campus },
+/** The buildings that contain what a type is made from: homes count only when there are some. */
+function containedOf(kind: KindKey): Prisma.BuildingEntranceWhereInput {
+  if (kind === TerritoryKindKey.Classical) return { ...entrancesOfKind(kind), homes: { gt: 0 } }
+  if (kind === TerritoryKindKey.Phone) return { ...entrancesOfKind(kind), phones: { gt: 0 } }
+  return entrancesOfKind(kind)
 }
 
 function typeFilter(params: URLSearchParams): Condition {
   const type = chosen(params, 'type')
-  const entrances = type == null ? undefined : ENTRANCES_BY_TYPE[type as TerritoryKindKey]
-  return entrances == null ? null : { entrances: { some: entrances } }
+  return type == null ? null : { entrances: { some: containedOf(type) } }
 }
 
 function accessFilter(params: URLSearchParams): Condition {

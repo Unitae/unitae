@@ -3,7 +3,7 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { FormSection } from '@unitae/ui'
 import { data, redirect } from 'react-router'
 import { HelpEntryButton } from '~/features/help'
-import { KIND_ROLES_FIELD_PREFIX, territorySettingsSchema } from '~/features/settings/schemas/territory-settings.schema'
+import { territorySettingsSchema } from '~/features/settings/schemas/territory-settings.schema'
 import { loadTerritorySettings } from '~/features/settings/server/load-territory-settings.server'
 import { updateTerritorySettings } from '~/features/settings/server/territory-settings.server'
 import { DurationInput } from '~/features/settings/ui/DurationInput'
@@ -11,21 +11,17 @@ import { SettingsField } from '~/features/settings/ui/SettingsField'
 import { SettingsForm } from '~/features/settings/ui/SettingsForm'
 import { SettingsHeader } from '~/features/settings/ui/SettingsHeader'
 import { TerritoryDisplaySection } from '~/features/settings/ui/TerritoryDisplaySection'
-import { TerritoryKindSettingsList } from '~/features/settings/ui/TerritoryKindSettingsList'
 import { ZipChips } from '~/features/settings/ui/ZipChips'
-import { TerritoryKindKey } from '~/features/territories'
 import {
   banoUrlWriteError,
   getAllowedZips,
   getMapArea,
-  listTerritoryKindsWithRoles,
   parseZips,
   serializeZips,
 } from '~/features/territories/index.server'
 import * as m from '~/i18n/paraglide/messages'
 import { currentAccountContext, permissionsContext, withScopeFromContext } from '~/shared/auth/route-context.server'
-import { listRoles } from '~/shared/domain/roles.server'
-import { getSetting } from '~/shared/domain/settings.server'
+import type { TransactionClient } from '~/shared/infra/db.server'
 import { getMapTiles } from '~/shared/infra/map-tiles.server'
 import { Permission } from '~/shared/types/permission'
 import { TerritorySettingKey } from '~/shared/types/territory-setting-key'
@@ -61,71 +57,31 @@ export function loader({ context }: Route.LoaderArgs) {
     // One query at a time: the transaction client runs one query at a time.
     const zips = await getAllowedZips(db)
     const settings = await loadTerritorySettings(db, currentUser.congregationId)
-    const kinds = await listTerritoryKindsWithRoles(db, currentUser.congregationId)
-    const roles = await listRoles(db, currentUser.congregationId)
     // Only an instance without a base map offers the area to cut one to.
     const mapArea = hasMapTiles ? null : await getMapArea(db, currentUser.congregationId)
 
-    // Attribution default duration — fall back to legacy months×30 for pre-v2 congregations
-    let attributionDefaultDuration: number
-    const defaultDaysSetting = settings[TerritorySettingKey.AttributionDefaultDurationDays]
-    if (defaultDaysSetting && Number(defaultDaysSetting) > 0) {
-      attributionDefaultDuration = Number(defaultDaysSetting)
-    } else {
-      const legacyMonths = await getSetting(
-        db,
-        TerritorySettingKey.AttributionDefaultDurationMonths,
-        currentUser.congregationId,
-      )
-      attributionDefaultDuration = legacyMonths && Number(legacyMonths) > 0 ? Number(legacyMonths) * 30 : 120
-    }
-
     return {
-      kinds,
-      // Same ordering as the board-section pickers: built-ins first, then custom.
-      roles: roles.map(({ id, key, name, isBuiltIn }) => ({ id, key, name, isBuiltIn })),
       zips: serializeZips(zips),
       banoUrl: settings[TerritorySettingKey.BanoUrl] ?? '',
       prospectionValidity: positiveOr(settings[TerritorySettingKey.ProspectionValidity], 24),
-      phoneTypeActivated: settings[TerritorySettingKey.TerritoryTypePhoneActive] === 'true',
       mapTabActivated: settings[TerritorySettingKey.MapTabActive] === 'true',
       zoneListActivated: settings[TerritorySettingKey.ZoneListActive] !== 'false',
       zoneCardListActivated: settings[TerritorySettingKey.ZoneCardListActive] === 'true',
       hasMapTiles,
       hasMapArea: mapArea != null,
       pmrActivated: settings[TerritorySettingKey.PmrActive] === 'true',
-      attributionDefaultDuration,
-      attributionPhoneDuration: positiveOr(settings[TerritorySettingKey.AttributionPhoneDurationDays], 14),
-      attributionCommerceDuration: positiveOr(settings[TerritorySettingKey.AttributionCommerceDurationDays], 120),
     }
   })
 }
 
 export default function TerritorySettingsPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { zips, banoUrl, prospectionValidity, phoneTypeActivated, kinds, roles } = loaderData
+  const { zips, banoUrl, prospectionValidity } = loaderData
   const [form, fields] = useForm({
     lastResult: actionData,
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: territorySettingsSchema })
     },
   })
-  const durations = [
-    {
-      field: fields['attribution-default-duration'],
-      label: m.settings_territories_attribution_default_duration_label(),
-      value: loaderData.attributionDefaultDuration,
-    },
-    {
-      field: fields['attribution-commerce-duration'],
-      label: m.settings_territories_attribution_commerce_duration_label(),
-      value: loaderData.attributionCommerceDuration,
-    },
-    {
-      field: fields['attribution-phone-duration'],
-      label: m.settings_territories_attribution_phone_duration_label(),
-      value: loaderData.attributionPhoneDuration,
-    },
-  ]
 
   return (
     <div className="flex max-w-4xl flex-col">
@@ -180,43 +136,6 @@ export default function TerritorySettingsPage({ loaderData, actionData }: Route.
           </SettingsField>
         </FormSection>
 
-        <FormSection
-          title={m.settings_territories_attributions_title()}
-          description={m.settings_territories_attributions_hint()}
-        >
-          <div className="col-span-full overflow-hidden rounded-lg border bg-card">
-            {durations.map(({ field, label, value }) => (
-              <div
-                key={field.name}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 first:border-t-0"
-              >
-                <label htmlFor={field.id} className="flex min-w-0 flex-1 flex-col gap-0.5 font-medium text-sm">
-                  {label}
-                  {field.errors?.[0] && (
-                    <span id={`${field.id}-error`} className="font-normal text-destructive text-xs">
-                      {field.errors[0]}
-                    </span>
-                  )}
-                </label>
-                <DurationInput
-                  id={field.id}
-                  name={field.name}
-                  label={label}
-                  defaultValue={value}
-                  unit="days"
-                  max={365}
-                  error={field.errors?.[0]}
-                  unitClassName="w-32"
-                />
-              </div>
-            ))}
-          </div>
-        </FormSection>
-
-        <FormSection title={m.settings_territories_types_title()} description={m.settings_territories_kinds_hint()}>
-          <TerritoryKindSettingsList kinds={kinds} roles={roles} phoneTypeActivated={phoneTypeActivated} />
-        </FormSection>
-
         <TerritoryDisplaySection {...loaderData} />
       </SettingsForm>
     </div>
@@ -239,26 +158,17 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data(submission.reply({ fieldErrors: { 'bano-url': [banoUrlError] } }), { status: 400 })
   }
 
-  await withScopeFromContext(context, (db, congregationId) =>
+  const save = (db: TransactionClient, congregationId: number) =>
     updateTerritorySettings(db, congregationId, currentUser.id, {
       zips: parseZips(value.zips),
       banoUrl: value['bano-url'],
       prospectionValidity: value['prospection-validity'],
-      phoneActive: value['phone-territory-active'],
       mapTabActive: value['map-tab-active'],
       zoneListActive: value['zone-list-active'],
       zoneCardListActive: value['zone-card-list-active'],
       pmrActive: value['pmr-active'],
-      durations: {
-        default: value['attribution-default-duration'],
-        commerce: value['attribution-commerce-duration'],
-        phone: value['attribution-phone-duration'],
-      },
-      kindRoles: Object.fromEntries(
-        Object.values(TerritoryKindKey).map(key => [key, value[`${KIND_ROLES_FIELD_PREFIX}${key}`]]),
-      ) as Record<TerritoryKindKey, number[]>,
-    }),
-  )
+    })
+  await withScopeFromContext(context, save)
 
   return redirectWithToast(request, '/settings/territories', m.settings_saved())
 }

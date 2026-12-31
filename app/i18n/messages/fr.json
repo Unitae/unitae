@@ -1094,7 +1094,7 @@
     "privacy_s7_stripe_service": "Traitement des paiements",
     "privacy_s7_google": "Google Maps Platform",
     "privacy_s7_google_location": "États-Unis",
-    "privacy_s7_google_service": "Recherche par adresse et cartes des territoires en PDF",
+    "privacy_s7_google_service": "Recherche par adresse",
     "privacy_s7_transfers": "Les transferts vers les États-Unis sont encadrés par le Data Privacy Framework (DPF) UE-États-Unis ou des clauses contractuelles types.",
     "privacy_s7_instance": "L’exploitant de cette instance choisit son hébergement et ses prestataires (envoi des e-mails, cartes).",
     "privacy_s7_instance_ask_contact": "Il vous en donne la liste sur demande :",
@@ -1238,7 +1238,7 @@
     "settings_territories_card_overlays_perimeter_delete_confirm_description": "Sans périmètre, les nouvelles adresses ne seront plus automatiquement classées comme « dans le territoire ». Les adresses existantes restent inchangées.",
     "settings_territories_meta_title": "Territoires - Réglages - Unitae",
     "settings_territories_title": "Territoires",
-    "settings_territories_subtitle": "D’où viennent les adresses, combien de temps durent les attributions, qui reçoit quel type de territoire.",
+    "settings_territories_subtitle": "D’où viennent les adresses, et ce que montrent les pages et les cartes de territoire.",
     "settings_territories_prospection_title": "Prospection",
     "settings_territories_bano_url_label": "Fichier de la BANO",
     "settings_territories_bano_url_placeholder": "https://…/bano-75.csv",
@@ -1247,14 +1247,38 @@
     "settings_territories_zips_placeholder": "Code postal",
     "settings_territories_zips_hint": "Les adresses de ces codes postaux seulement.",
     "settings_territories_prospection_validity_label": "Validité d’une prospection",
-    "settings_territories_attributions_title": "Durée des attributions",
-    "settings_territories_attribution_default_duration_label": "Porte à porte, campus et hôtels",
-    "settings_territories_attribution_phone_duration_label": "Téléphone",
-    "settings_territories_attribution_commerce_duration_label": "Commerces",
     "settings_territories_attribution_duration_days_unit": "jours",
-    "settings_territories_types_title": "Types de territoires",
-    "settings_territories_kinds_hint": "Qui peut recevoir chaque type. Sans rôle choisi, tout proclamateur.",
     "settings_territories_kind_roles_default": "Tout proclamateur",
+    "settings_territories_kind_mode_entrance": "Par entrées",
+    "settings_territories_kind_mode_zone": "Par zone",
+    "settings_territories_kind_mode_no_map": "Pour dessiner des zones, il faut un fond de carte, et votre installation n’en a pas.",
+    "settings_territories_kind_zones_missing": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Un territoire n’a pas encore de zone. En attendant que vous la dessiniez, il garde sa liste d’entrées.",
+                "countPlural=*": "{count} territoires n’ont pas encore de zone. En attendant que vous la dessiniez, ils gardent leur liste d’entrées."
+            }
+        }
+    ],
+    "settings_territories_kind_zones_back": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Un territoire de ce type a déjà une zone. En enregistrant, sa liste d’entrées sera remplacée par les entrées qui se trouvent dans sa zone.",
+                "countPlural=*": "{count} territoires de ce type ont déjà une zone. En enregistrant, leur liste d’entrées sera remplacée par les entrées qui se trouvent dans leur zone."
+            }
+        }
+    ],
+    "settings_territories_kind_zones_off": "Chaque territoire garde les entrées qu’il a aujourd’hui, et vous pourrez de nouveau les choisir une par une. Les zones dessinées sont conservées, au cas où vous reviendriez à ce choix.",
     "settings_users_meta_title": "Utilisateurs - Réglages - Unitae",
     "settings_users_subtitle": "Les comptes qui se connectent à l’application, et ce que chacun peut y faire.",
     "settings_users_search_placeholder": "Nom ou e-mail…",
@@ -1467,11 +1491,6 @@
     "publishers_emergency_roster_all_groups": "Toute l’assemblée",
     "publishers_emergency_roster_link": "Registre des urgences (PDF)",
     "publishers_view_no_attributions": "Aucune attribution en cours",
-    "publishers_view_territory_classical": "Porte à porte",
-    "publishers_view_territory_commerces": "Commerces",
-    "publishers_view_territory_phone": "Téléphones",
-    "publishers_view_territory_hotel": "Hôtels",
-    "publishers_view_territory_univ": "Universités",
     "publishers_form_firstname": "Prénom",
     "publishers_form_lastname": "Nom",
     "publishers_form_birth_date": "Date de naissance",
@@ -2884,9 +2903,10 @@
     "territories_type_phone_singular": "Téléphone",
     "territories_type_hotel": "Hôtels",
     "territories_type_hotel_singular": "Hôtel",
+    "territories_type_laundromat": "Laveries",
+    "territories_type_laundromat_singular": "Laverie",
     "territories_type_university": "Universités",
     "territories_type_university_singular": "Université",
-    "territories_type_classical_capitalized": "Porte à porte",
     "territories_content_phones": [
         {
             "declarations": [
@@ -2923,19 +2943,6 @@
             "match": {
                 "countPlural=one": "{count} commerce",
                 "countPlural=*": "{count} commerces"
-            }
-        }
-    ],
-    "territories_content_hotels": [
-        {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "{count} hôtel",
-                "countPlural=*": "{count} hôtels"
             }
         }
     ],
@@ -3141,8 +3148,6 @@
     "prospection_filter_type_homes": "Des foyers",
     "prospection_filter_type_phones": "Des téléphones",
     "prospection_filter_type_shops": "Des commerces",
-    "prospection_filter_type_hotel": "Un hôtel",
-    "prospection_filter_type_campus": "Un campus",
     "prospection_filter_access": "Accès",
     "prospection_filter_access_all": "Tous les accès",
     "prospection_filter_position": "Position",
@@ -3208,8 +3213,6 @@
             }
         }
     ],
-    "prospection_content_hotel": "Hôtel",
-    "prospection_content_campus": "Campus",
     "prospection_reason_never": "Jamais prospecté",
     "prospection_reason_stale": [
         {
@@ -3376,6 +3379,7 @@
     "prospection_edit_prospection_add_entrance": "Ajouter une entrée…",
     "prospection_edit_prospection_submit": "Mettre à jour la prospection",
     "prospection_edit_prospection_success": "Les données de prospection ont été correctement mise à jour",
+    "prospection_entrance_gone": "L’une des entrées de cette page n’existe plus dans la prospection, car son type de territoire a été modifié ou supprimé. Rien n’a été enregistré : retirez-la de cette page, puis enregistrez à nouveau.",
     "prospection_edit_prospection_error": "Erreur lors de la mise à jour des données de prospection du bâtiment",
     "prospection_delete_building_title": "Supprimer le bâtiment ?",
     "prospection_delete_building_description": "Le bâtiment au {address} sera supprimé, avec ses données de prospection. Ce n’est pas réversible.",
@@ -3412,10 +3416,7 @@
             }
         }
     ],
-    "prospection_info_hotel": "Un hôtel est présent dans ce bâtiment.",
-    "prospection_info_campus": "Une résidence universitaire est présente dans ce bâtiment.",
-    "prospection_info_laundromat": "Une laverie automatique est présente dans ce bâtiment.",
-    "prospection_info_other_entrance": "Une entrée de type {type} est présente dans ce bâtiment.",
+    "prospection_info_other_entrance": "Une entrée « {type} » est présente dans ce bâtiment.",
     "prospection_info_access_intercom": "accessible par interphone",
     "prospection_info_access_digicode": "accessible par digicode",
     "prospection_info_access_doorbell": "accessible par sonnette extérieure",
@@ -3430,6 +3431,7 @@
     "prospection_entrance_residential_title": "Entrée résidentielle",
     "prospection_entrance_door_to_door_badge": "Porte à porte",
     "prospection_entrance_delete_title": "Supprimer cette entrée",
+    "prospection_entrance_own_description": "On pourra mettre ce bâtiment dans un territoire « {type} ».",
     "prospection_entrance_access_type_label": "Type d’accès",
     "prospection_entrance_access_intercom": "Interphone",
     "prospection_entrance_access_digicode": "Digicode",
@@ -3443,7 +3445,6 @@
     "prospection_entrance_notes_visibility": "visibles sur le territoire",
     "prospection_entrance_commerce_category": "Catégorie de commerce principale",
     "prospection_entrance_commerce_select": "Choisir une catégorie",
-    "prospection_entrance_simple_description": "Cette entrée indique la présence d’un(e) {kind} dans ce bâtiment.",
     "prospection_shared_entrance_checkbox": "Ce bâtiment partage son accès avec d’autres bâtiments",
     "building_header_description": "Ces informations servent à organiser le territoire. Les notes pour les proclamateurs sont imprimées sur la carte du territoire.",
     "building_header_territory": "Territoire",
@@ -3502,7 +3503,7 @@
     "building_shared_unlink": "Retirer {address}",
     "building_commerce_notes_placeholder": "Horaires, meilleur moment pour passer…",
     "building_section_add_title": "Ajouter une entrée",
-    "building_section_add_description": "Un commerce peut apparaître plusieurs fois ; les autres types une seule.",
+    "building_section_add_description": "Vous pouvez ajouter plusieurs commerces, mais une seule entrée de chaque autre type.",
     "building_section_address_title": "Adresse",
     "building_section_address_description": "L’adresse telle qu’elle apparaît dans les listes et sur le territoire.",
     "building_section_position_title": "Position",
@@ -3658,6 +3659,7 @@
     ],
     "stats_avg_duration": "Durée moyenne des attributions",
     "stats_avg_duration_help": "Nombre moyen de jours entre la sortie et le retour d’un territoire (attributions terminées uniquement).",
+    "stats_days_unit": "j",
     "stats_longest_shortest": "Plus longue / plus courte attribution",
     "stats_overdue_rate": "Taux de retard",
     "stats_overdue_rate_help": "Pourcentage d’attributions rendues en retard parmi les attributions terminées dans la période. À ne pas confondre avec « Territoires en retard » (état global) qui compte les territoires actuellement attribués au-delà de leur date de retour.",
@@ -3802,6 +3804,7 @@
     "territory_doc_unit_phones": "numéros",
     "territory_doc_unit_homes": "foyers",
     "territory_doc_type_commerce": "Commerce",
+    "territory_doc_notes_intro": "À savoir pour ces adresses de la zone :",
     "territory_doc_map_position": "Position du territoire attribué",
     "territory_doc_access_intercom": "Interphone",
     "territory_doc_access_digicode": "Digicode",
@@ -3859,11 +3862,6 @@
     "entrance_kind_hotel": "Hôtel",
     "entrance_kind_laundromat": "Laverie",
     "entrance_kind_campus": "Résidence universitaire",
-    "territory_kind_label_classical": "Porte à porte",
-    "territory_kind_label_univ": "Université",
-    "territory_kind_label_commerces": "Commerces",
-    "territory_kind_label_phone": "Téléphone",
-    "territory_kind_label_hotel": "Hôtel",
     "board_sections_edit_meta_title": "Modification d’une section du Tableau d’affichage - Unitae",
     "board_documents_edit_meta_title": "Modification d’un document du Tableau d’affichage - Unitae",
     "territory_doc_phone_abbr": "{count} tél.",
@@ -3920,6 +3918,21 @@
     "my_territories_card_close": "Fermer la fiche",
     "my_territories_show_in_list": "Voir dans la liste",
     "my_territories_entrance_note": "À savoir :",
+    "my_territories_notes_title": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "À savoir pour une adresse",
+                "countPlural=*": "À savoir pour {count} adresses"
+            }
+        }
+    ],
+    "my_territories_notes_close": "Fermer les informations",
+    "my_territories_nothing_known": "Il n’y a pas encore d’informations sur cette adresse.",
     "my_territories_entrances_label": "Entrées du territoire",
     "my_territories_open_morning": "Ouvert le matin",
     "my_territories_mailbox_open": "Boîte aux lettres accessible",
@@ -5381,6 +5394,7 @@
         }
     ],
     "attributions_territory_occupied_error": "Ce territoire est déjà en cours de travail — il reste hors campagne.",
+    "attributions_phone_method_error": "Seuls les territoires « Porte à porte » peuvent sortir en mode téléphone.",
     "attributions_assign_column_content": "Contenu",
     "attributions_assign_column_last": "Dernière attribution",
     "attributions_assign_column_returned": "Rentré le",
@@ -5474,8 +5488,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "À rentrer le {date} : {count} jour, le délai réglé pour l’assemblée. Il se change ensuite dans l’attribution.",
-                "countPlural=*": "À rentrer le {date} : {count} jours, le délai réglé pour l’assemblée. Il se change ensuite dans l’attribution."
+                "countPlural=one": "À rentrer le {date} : {count} jour, le délai choisi dans les réglages. Il se change ensuite dans l’attribution.",
+                "countPlural=*": "À rentrer le {date} : {count} jours, le délai choisi dans les réglages. Il se change ensuite dans l’attribution."
             }
         }
     ],
@@ -6094,6 +6108,172 @@
     "settings_entry_schedule_templates": "Modèles de planning",
     "settings_entry_part_types": "Types de parties",
     "settings_entry_territories": "Territoires",
+    "settings_territory_types_meta_title": "Types de territoires - Réglages - Unitae",
+    "settings_territory_types_subtitle": "Choisissez les types de territoires que votre assemblée utilise, et à qui on peut les donner.",
+    "settings_territory_types_new": "Nouveau type",
+    "settings_territory_types_new_title": "Nouveau type de territoire",
+    "settings_territory_types_new_subtitle": "Par exemple les hôtels, les marchés ou les résidences étudiantes.",
+    "settings_territory_types_group_base": "Types de base",
+    "settings_territory_types_group_base_hint": "Ce sont les types par défaut qu’utilise Unitae.",
+    "settings_territory_types_group_own": "Types de votre assemblée",
+    "settings_territory_types_group_own_hint": "Pour gérer de nouveaux types de territoires dans Unitae, créez-les ici.",
+    "settings_territory_types_group_own_empty": "Vous avez un hôtel, un marché ou une résidence étudiante sur votre secteur ? Créez un type pour en faire des territoires.",
+    "settings_territory_types_col_type": "Type",
+    "settings_territory_types_col_letter": "Lettre",
+    "settings_territory_types_col_mode": "Mode",
+    "settings_territory_types_col_duration": "Durée",
+    "settings_territory_types_col_roles": "Pour qui",
+    "settings_territory_types_off": "désactivé",
+    "settings_territory_types_days": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} jour",
+                "countPlural=*": "{count} jours"
+            }
+        }
+    ],
+    "settings_territory_types_built_in": "C’est un type par défaut d’Unitae, on ne peut pas le renommer.",
+    "settings_territory_types_territories": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} territoire",
+                "countPlural=*": "{count} territoires"
+            }
+        }
+    ],
+    "settings_territory_types_name_label": "Nom du type",
+    "settings_territory_types_name_placeholder": "Résidences seniors",
+    "settings_territory_types_name_required": "Donnez un nom à ce type pour pouvoir enregistrer.",
+    "settings_territory_types_name_too_long": "{max} caractères au maximum.",
+    "settings_territory_types_name_taken": "Il y a déjà un type qui s’appelle « {name} ».",
+    "settings_territory_types_letter_label": "Lettre",
+    "settings_territory_types_letter_hint": "On la verra devant chaque numéro, comme D001 pour le porte à porte.",
+    "settings_territory_types_letter_invalid": "Une ou deux lettres, sans accent ni chiffre.",
+    "settings_territory_types_letter_taken": "{letter} est déjà pris par le type « {name} ». Essayez une autre lettre, ou deux, comme {suggestion}.",
+    "settings_territory_types_letter_locked": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Un territoire utilise déjà la lettre {letter}, on ne peut plus la changer.",
+                "countPlural=*": "{count} territoires utilisent déjà la lettre {letter}, on ne peut plus la changer."
+            }
+        }
+    ],
+    "settings_territory_types_numbers_new": "Les territoires s’appelleront {first}, {second}, {third}…",
+    "settings_territory_types_numbers": "Les territoires s’appellent {first}, {second}, {third}…",
+    "settings_territory_types_mode_label": "Comment voulez-vous faire ces territoires ?",
+    "settings_territory_types_mode_entrance": "Vous choisissez les adresses une par une.",
+    "settings_territory_types_mode_zone": "Vous dessinez simplement la zone sur la carte.",
+    "settings_territory_types_mode_zone_surveyed": "Vous dessinez la zone sur la carte, et les bâtiments prospectés qui sont dedans s’ajoutent tout seuls.",
+    "settings_territory_types_no_addresses": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Votre territoire n’en a pas encore : il faudra d’abord prospecter les bâtiments. La zone dessinée est conservée.",
+                "countPlural=*": "Vos {count} territoires n’en ont pas encore : il faudra d’abord prospecter les bâtiments. Les zones dessinées sont conservées."
+            }
+        }
+    ],
+    "settings_territory_types_survey_label": "Prospecter les bâtiments pour ce type de territoire ?",
+    "settings_territory_types_survey_on": "On pourra indiquer qu’un bâtiment en contient un.",
+    "settings_territory_types_survey_off": "Pas la peine pour un marché ou une gare : il n’y a pas d’adresse à noter.",
+    "settings_territory_types_survey_kept": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Vous avez déjà noté une entrée « {entrance} », donc cette option reste activée.",
+                "countPlural=*": "Vous avez déjà noté {count} entrées « {entrance} », donc cette option reste activée."
+            }
+        }
+    ],
+    "settings_territory_types_entrance_label": "Comment appeler l’entrée de bâtiment liée à ce type ?",
+    "settings_territory_types_entrance_hint": "C’est le nom qu’on verra dans « Ajouter une entrée » pendant la prospection.",
+    "settings_territory_types_entrance_placeholder": "Résidence seniors",
+    "settings_territory_types_entrance_name_required": "Donnez un nom à cette entrée pour pouvoir enregistrer.",
+    "settings_territory_types_source_title": "Prospection",
+    "settings_territory_types_source_homes": "Ce type de territoire utilise les données « Résidentiel » qui viennent de la prospection.",
+    "settings_territory_types_source_phones": "Ce type de territoire utilise les données « Résidentiel » qui viennent de la prospection, quand il y a des numéros de téléphone.",
+    "settings_territory_types_source_businesses": "Ce type de territoire utilise les données « Commerce » qui viennent de la prospection.",
+    "settings_territory_types_phone_label": "Utiliser des territoires différents pour le téléphone",
+    "settings_territory_types_phone_description": "Si vous arrêtez, les territoires Téléphone ne seront plus disponibles, mais les préposés aux territoires pourront sortir les territoires Porte à porte en mode téléphone.",
+    "settings_territory_types_duration_label": "Durée d’attribution",
+    "settings_territory_types_roles_label": "Qui peut recevoir ces territoires ?",
+    "settings_territory_types_create": "Créer le type",
+    "settings_territory_types_created": "Le type de territoire a été créé.",
+    "settings_territory_types_saved": "Le type de territoire a été enregistré.",
+    "settings_territory_types_removed": "Le type de territoire a été supprimé.",
+    "settings_territory_types_gone": "Ce type de territoire n’existe plus.",
+    "settings_territory_types_changed": "Ce type a changé pendant que cette page était ouverte. Rien n’a été enregistré : rechargez la page, puis réessayez.",
+    "settings_territory_types_remove": "Supprimer ce type",
+    "settings_territory_types_remove_title": "Supprimer « {name} » ?",
+    "settings_territory_types_remove_unused": "Vous n’avez aucun territoire de ce type. Une fois supprimé, il faudra le recréer si vous en avez besoin.",
+    "settings_territory_types_remove_out": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Un territoire est encore sorti. Le proclamateur qui l’a ne le verra plus dans « Mes territoires ».",
+                "countPlural=*": "{count} territoires sont encore sortis. Les proclamateurs qui les ont ne les verront plus dans « Mes territoires »."
+            }
+        }
+    ],
+    "settings_territory_types_remove_territories": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Votre territoire sera supprimé avec toutes ses attributions, et le S-13 ne le comptera plus, même pour les années passées.",
+                "countPlural=*": "Vos {count} territoires seront supprimés avec toutes leurs attributions, et le S-13 ne les comptera plus, même pour les années passées."
+            }
+        }
+    ],
+    "settings_territory_types_remove_entrances": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "L’entrée « {entrance} » notée pendant la prospection sera supprimée aussi. Le bâtiment, lui, reste.",
+                "countPlural=*": "Les {count} entrées « {entrance} » notées pendant la prospection seront supprimées aussi. Les bâtiments, eux, restent."
+            }
+        }
+    ],
+    "settings_territory_types_remove_final": "Vous ne pourrez pas revenir en arrière.",
+    "settings_territory_types_remove_campaign": "La campagne « {campaign} » ne porte que sur ces territoires. Changez ses territoires, ou supprimez-la, avant de supprimer ce type.",
+    "settings_entry_territory_types": "Types de territoires",
+    "settings_territory_types_roles_hint_none": "Sans rôle, on peut les donner à tous les proclamateurs.",
+    "settings_territory_types_roles_hint_one": "Il faut avoir ce rôle pour qu’un territoire de ce type puisse nous être attribué.",
+    "settings_territory_types_roles_hint_many": "Un seul de ces rôles suffit pour qu’un territoire de ce type puisse nous être attribué.",
     "settings_entry_map": "Carte de l’assemblée",
     "settings_entry_users": "Utilisateurs",
     "settings_entry_roles": "Rôles et autorisations",
@@ -6144,8 +6324,6 @@
     "settings_territories_zips_add": "Ajouter",
     "settings_territories_zips_remove": "Retirer {zip}",
     "settings_territories_months_unit": "mois",
-    "settings_territories_attributions_hint": "Après ce délai, une attribution est en retard. Une campagne a ses propres dates.",
-    "settings_territories_phone_active_label": "Territoires téléphone",
     "settings_territories_display_title": "Affichage",
     "settings_territories_display_hint": "Ce que montrent les pages des territoires et les cartes de territoire imprimées.",
     "settings_territories_map_tab_label": "Afficher la carte dans Mes territoires pour les territoires basés sur les adresses",
@@ -6153,7 +6331,7 @@
     "settings_territories_zone_list_label": "Afficher la liste des adresses dans Mes territoires pour les territoires basés sur les zones",
     "settings_territories_zone_list_description": "En plus de la carte, le proclamateur peut consulter la liste des adresses de sa zone. Si la carte n’est pas disponible, la liste s’affiche toujours.",
     "settings_territories_zone_card_list_label": "Imprimer la liste des adresses sur la carte de territoire pour les territoires basés sur les zones",
-    "settings_territories_zone_card_list_description": "La carte de territoire à imprimer montre le plan de la zone. Avec cette option, une seconde page donne la liste des adresses. Si le plan n’est pas disponible, la liste est toujours imprimée.",
+    "settings_territories_zone_card_list_description": "La carte de territoire à imprimer montre le plan de la zone, puis les adresses qui ont des informations pour les proclamateurs. Avec cette option, elle donne à la place la liste de toutes les adresses. Si le plan n’est pas disponible, la liste est toujours imprimée.",
     "settings_territories_pmr_label": "Accessibilité (PMR)",
     "settings_territories_pmr_description": "Montrer, dans les listes et sur la page d’un territoire porte-à-porte, les entrées accessibles aux personnes à mobilité réduite.",
     "settings_duration_weeks": [
@@ -6546,6 +6724,45 @@
     "import_warning_v1_0": "L’archive précède la version 1.1 : les rôles de l’assemblée, les orateurs extérieurs, la carte de l’assemblée, son périmètre et les restrictions par rôle ne seront pas importés.",
     "import_warning_permission_rename": "L’archive précède le renommage des droits : ils seront convertis automatiquement.",
     "import_warning_account_elsewhere": "L’adresse {email} ne peut pas recevoir de compte ici : ce compte sera ignoré.",
+    "import_warning_types": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Le territoire {list} existe déjà ici avec un autre type. Il prendra le type qu’il a dans l’archive. Il gardera ses attributions, mais sa liste d’entrées sera remplacée par celle de l’archive.",
+                "countPlural=*": "{count} territoires existent déjà ici avec un autre type. Ils prendront le type qu’ils ont dans l’archive. Ils garderont leurs attributions, mais leur liste d’entrées sera remplacée par celle de l’archive. Territoires concernés : {list}."
+            }
+        }
+    ],
+    "import_warning_zones": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "La zone du territoire {list} ne sera pas importée : elle est inutilisable, ou elle empiète sur la zone d’un autre territoire.",
+                "countPlural=*": "Les zones de {count} territoires ne seront pas importées : elles sont inutilisables, ou elles empiètent sur la zone d’un autre territoire. Territoires concernés : {list}."
+            }
+        }
+    ],
+    "import_warning_zones_erased": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "La zone actuelle du territoire {list} sera supprimée : l’archive change le type du territoire, ou donne ce terrain à un autre territoire.",
+                "countPlural=*": "Les zones actuelles de {count} territoires seront supprimées : l’archive change le type de ces territoires, ou donne leur terrain à un autre territoire. Territoires concernés : {list}."
+            }
+        }
+    ],
     "import_warning_preset_eligibility": "Cette archive place l’éligibilité (qui peut assurer une partie) sur le type de partie. Ce réglage n’existe plus et ne sera pas importé : l’éligibilité définie sur chaque partie, elle, est conservée.",
     "import_warning_preset_merge": "Les types « Joyaux spirituels », « Perles spirituelles » et « Discours VCM » sont fusionnés en un seul type « Sujet VCM ». Les parties concernées restent liées, mais un nom ou un message personnalisé enregistré sur ces trois types sera perdu au profit des textes par défaut.",
     "import_warning_legacy_users": "Archive {version} : {rows} en {members} et {accounts}.",
@@ -6615,6 +6832,10 @@
     "audit_log_action_board_section_visibility_changed": "Visibilité d’une section modifiée",
     "audit_log_action_board_section_deleted": "Section du tableau supprimée",
     "audit_log_action_territory_kind_allowed_roles_changed": "Rôles d’un type de territoire modifiés",
+    "audit_log_action_territory_kind_mode_changed": "Façon de faire un type de territoire modifiée",
+    "audit_log_action_territory_kind_created": "Type de territoire créé",
+    "audit_log_action_territory_kind_updated": "Type de territoire modifié",
+    "audit_log_action_territory_kind_removed": "Type de territoire supprimé avec ses territoires",
     "audit_log_action_territory_zone_entrances_changed": "Entrées d’un territoire mises à jour selon les zones",
     "audit_log_action_entrance_reassigned": "Entrée déplacée vers un autre territoire",
     "audit_log_action_building_entrance_sharing_changed": "Entrées partagées d’un bâtiment modifiées",
@@ -7565,9 +7786,9 @@
     "external_speakers_ours_row_changed": "Pas à jour · {date}",
     "my_territories_map_unavailable": "Le fond de carte ne répond pas.",
     "my_territories_map_retry": "Réessayer",
-    "settings_map_tiles_title": "Carte à l’écran",
+    "settings_map_tiles_title": "Fond de carte",
     "settings_map_tiles_missing": "Pas de fond de carte sur cette instance",
-    "settings_map_tiles_missing_description": "Les cartes à l’écran sont masquées. Votre hébergeur peut en ajouter une, découpée sur la zone de l’assemblée : donnez-lui ce fichier.",
+    "settings_map_tiles_missing_description": "Les cartes sont masquées dans l’application, et les cartes de territoire s’impriment sans leurs plans. Votre hébergeur peut ajouter un fond de carte, découpé sur la région de l’assemblée : donnez-lui ce fichier.",
     "settings_map_tiles_download_area": "Télécharger la zone à couvrir",
     "settings_map_tiles_no_area": "Pas encore de zone : placez des bâtiments, ou importez le périmètre de l’assemblée dans Carte de l’assemblée.",
     "settings_map_tiles_docs": "Comment ajouter un fond de carte",
@@ -9074,6 +9295,7 @@
     "email_territory_campaign_returned_body": "La campagne « {campaign} » est terminée. Ces territoires, sortis pour elle, ont été rentrés automatiquement : vous n’avez rien à rendre.",
     "territory_zone_refused": "Rien n’a été enregistré. {reason}",
     "territory_zone_overlaps": "La zone empiète sur {list}. Modifiez sa forme pour les séparer.",
+    "territory_save_busy": "Une autre opération, comme un import, est en cours sur les territoires. Rien n’a été enregistré : réessayez dans quelques minutes.",
     "territory_zone_mode_changed": "Le réglage de ce type de territoire vient de changer. Rechargez la page pour continuer.",
     "territory_zone_missing": "Dessinez d’abord la zone du territoire.",
     "territory_zone_problem_crosses": "Les bords de la zone se croisent. Déplacez un point pour les démêler.",
@@ -9098,6 +9320,7 @@
     ],
     "territory_zone_intro_list": "Ce type de territoire se dessine maintenant par zone. Tant que la zone de {number} n’est pas dessinée, sa liste d’entrées ne change pas.",
     "territory_zone_intro_new": "Dessinez la zone sur la carte : les bâtiments prospectés qui s’y trouvent feront partie du territoire.",
+    "territory_zone_intro_plain": "Dessinez la zone sur la carte.",
     "territory_zone_from_entrances": "Entourer ses entrées",
     "territory_zone_draw": "Dessiner",
     "territory_zone_reshape": "Modifier la forme",
@@ -9107,10 +9330,18 @@
     "territory_zone_abandon": "Abandonner",
     "territory_zone_undo_point": "Annuler le dernier point",
     "territory_zone_remove_point": "Retirer ce point",
+    "territory_zone_road_follow": "Suivre la rue",
+    "territory_zone_road_apply": "Appliquer",
+    "territory_zone_road_straighten": "Revenir au trait droit",
+    "territory_zone_road_loading": "Recherche de la rue…",
+    "territory_zone_road_found": "Le trait suivra la ligne en pointillés.",
+    "territory_zone_road_none": "Aucune rue ne relie ces deux points. Le trait reste droit.",
+    "territory_zone_road_too_far": "Ces deux points sont trop loin l’un de l’autre pour suivre une rue. Posez un point entre les deux.",
+    "territory_zone_road_failed": "Impossible de chercher la rue pour le moment. Le trait reste droit.",
     "territory_zone_hint_draw": "Cliquez sur la carte pour poser les points. Pour fermer la zone, cliquez sur le premier ou appuyez sur Entrée. Échap pour abandonner.",
-    "territory_zone_hint_shape": "Faites glisser un point pour le déplacer, un petit point pour en ajouter un. Clic droit pour le retirer. Près d’une zone voisine, il se colle à son bord.",
+    "territory_zone_hint_shape": "Faites glisser un point pour le déplacer, un petit point pour en ajouter un. Clic droit pour le retirer. Près d’une zone voisine, il se colle à son bord. Cliquez sur un trait pour lui faire suivre la rue.",
     "territory_zone_hint_draw_touch": "Touchez la carte pour poser un point.",
-    "territory_zone_hint_shape_touch": "Faites glisser un point pour le déplacer, un petit point pour en ajouter un.",
+    "territory_zone_hint_shape_touch": "Faites glisser un point pour le déplacer, un petit point pour en ajouter un. Touchez un trait pour lui faire suivre la rue.",
     "territory_zone_inside": "Dans la zone",
     "territory_zone_inside_empty": "Cette zone ne contient pas encore de bâtiments prospectés pour ce type de territoire. Les prochains seront ajoutés automatiquement.",
     "territory_zone_surveyed_count": [
@@ -9205,6 +9436,7 @@
     ],
     "territory_zone_preview_failed": "Impossible de vérifier quelles entrées changent.",
     "territory_zone_drawn": "Zone dessinée",
+    "territories_content_zone_only": "Zone sur la carte",
     "territory_zone_not_drawn": "Zone à dessiner",
     "territory_zone_state_enters": "Sera ajoutée au territoire quand vous enregistrerez",
     "territory_zone_state_leaves": "Sera retirée du territoire quand vous enregistrerez",

@@ -1,5 +1,5 @@
 import type { EditorEntrance } from './editor-entrance.type'
-import { TerritoryKindKey } from './territory-kind.type'
+import { type KindKey, kindGround } from './territory-kind.type'
 
 /** One change the editor holds until « Enregistrer »: an entrance added, removed, or taken from another territory. */
 export type DraftChange =
@@ -57,18 +57,19 @@ export function draftSubmission(saved: readonly EditorEntrance[], draft: Draft) 
 
 /**
  * How much a territory holds, the way its type counts it: phone numbers for a phone territory, homes for a
- * door-to-door one or a campus (phones where homes are unknown), entrances for the others.
+ * door-to-door one (phones where homes are unknown), entrances for the others.
  */
-export function contentOf(kind: TerritoryKindKey, entrances: readonly { homes: number; phones: number }[]): number {
-  if (kind === TerritoryKindKey.Phone) return entrances.reduce((sum, entrance) => sum + entrance.phones, 0)
-  if (kind === TerritoryKindKey.Classical || kind === TerritoryKindKey.Univ) {
+export function contentOf(kind: KindKey, entrances: readonly { homes: number; phones: number }[]): number {
+  const ground = kindGround(kind)
+  if (ground === 'phones') return entrances.reduce((sum, entrance) => sum + entrance.phones, 0)
+  if (ground === 'homes') {
     return entrances.reduce((sum, entrance) => sum + (entrance.homes || entrance.phones), 0)
   }
   return entrances.length
 }
 
 /** The territory's content before the changes and after them. */
-export function draftContent(kind: TerritoryKindKey, saved: readonly EditorEntrance[], draft: Draft) {
+export function draftContent(kind: KindKey, saved: readonly EditorEntrance[], draft: Draft) {
   return { before: contentOf(kind, saved), after: contentOf(kind, draftEntrances(saved, draft)) }
 }
 

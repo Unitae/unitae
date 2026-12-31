@@ -79,7 +79,8 @@ Both draw the same document data, but they are separate components:
 Differences to keep in mind when changing a sheet:
 
 - react-pdf does not run CSS. Styles are `StyleSheet.create` objects, and fonts come from `board-pdf.tsx` and the
-  server font registration, not from the web font stack in `ui/dynamic/board-web-fonts.ts`.
+  server font registration, not from the web fonts in `ui/dynamic/board-web-fonts.css` (`@fontsource` packages, served
+  by the instance).
 - The PDF is the reference sheet: the screen view follows it, and the Tailwind print rules (`app/tailwind.css`) make
   the screen print like paper. Printed sheets have no dark mode.
 - A document is printable only when it has something to print (`isPrintableDynamicDocument`). An empty document would

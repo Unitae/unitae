@@ -45,7 +45,6 @@ export async function getUserTerritories(
         select: {
           id: true,
           number: true,
-          type: true,
         },
       },
     },

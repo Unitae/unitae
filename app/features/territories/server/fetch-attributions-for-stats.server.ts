@@ -12,7 +12,7 @@ export async function fetchAttributionsForStats(
   const attributions = await db.attribution.findMany({
     where: {
       congregationId,
-      ...(params.territoryKind.length > 0 ? { territory: { type: { in: params.territoryKind } } } : {}),
+      ...(params.territoryKind.length > 0 ? { territory: { kind: { key: { in: params.territoryKind } } } } : {}),
       ...buildAttributionCategoryWhere(params.attributionKind),
       ...buildAttributionDateOverlapWhere(params.startDate, params.endDate),
       ...(params.groupId != null ? { publisher: { publisherGroupId: params.groupId } } : {}),
@@ -23,7 +23,7 @@ export async function fetchAttributionsForStats(
       territory: {
         select: {
           number: true,
-          type: true,
+          kind: { select: { key: true } },
         },
       },
       type: true,
@@ -40,7 +40,7 @@ export async function fetchAttributionsForStats(
     id: a.id,
     territoryId: a.territoryId,
     territoryNumber: a.territory.number,
-    territoryType: a.territory.type,
+    territoryKind: a.territory.kind.key,
     type: a.type,
     campaignId: a.campaignId,
     campaignRestPeriodDays: a.campaign?.restPeriodDays ?? null,

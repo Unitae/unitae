@@ -5,6 +5,7 @@ import type { TransactionClient } from '~/shared/infra/db.server'
 import { pointInPolygon } from '~/shared/utils/point-in-polygon.server'
 import { stripDiacritics } from '~/shared/utils/strip-diacritics'
 import { getPerimeterPaths } from './perimeter.server'
+import { surveyedKindSelect } from './territory-kinds.queries'
 
 export async function createBuilding(
   db: TransactionClient,
@@ -55,6 +56,7 @@ export async function createBuilding(
         include: {
           buildings: true,
           territories: true,
+          territoryKind: { select: surveyedKindSelect },
           accesses: { orderBy: { position: 'asc' } },
           residentialData: true,
         },

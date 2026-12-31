@@ -13,7 +13,7 @@ function makeAttribution(
     id: overrides.id ?? 1,
     territoryId: overrides.territoryId ?? 1,
     territoryNumber: overrides.territoryNumber ?? 'T-1',
-    territoryType: TerritoryKindKey.Classical,
+    territoryKind: TerritoryKindKey.Classical,
     type: TerritoryAttributionKind.Default,
     campaignId: null,
     campaignRestPeriodDays: null,

@@ -1,16 +1,33 @@
 import { describe, expect, it } from 'vitest'
+import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryAccess } from '~/features/territories/model/territory-access.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import {
   availableForCreateWhere,
   contentPresentClause,
+  entrancesOfKind,
   freeEntranceFilterWhere,
   mapVisibleWhere,
 } from './map-visibility'
 
+// Keys the code knows nothing about.
+const HOSTEL = '6f1d2a34-hostel'
+const MARKET = '9b7c5e10-market'
+
 const digicodeUnknown = {
   AND: [{ homes: null }, { accesses: { some: { type: TerritoryAccess.Code } } }],
 }
+
+describe('entrancesOfKind', () => {
+  it.each([
+    [TerritoryKindKey.Classical, { kind: EntranceKind.Residential }],
+    [TerritoryKindKey.Phone, { kind: EntranceKind.Residential }],
+    [TerritoryKindKey.Commerces, { kind: EntranceKind.Commerce }],
+    [HOSTEL, { territoryKind: { key: HOSTEL } }],
+  ])('gives what the territories of %s are made from', (kind, where) => {
+    expect(entrancesOfKind(kind)).toEqual(where)
+  })
+})
 
 describe('contentPresentClause', () => {
   it('returns null for Commerces territories (prospection alone is enough)', () => {
@@ -18,12 +35,12 @@ describe('contentPresentClause', () => {
     expect(contentPresentClause(TerritoryKindKey.Commerces, { phoneTypeActive: false })).toBeNull()
   })
 
-  it('returns null for Hotel territories', () => {
-    expect(contentPresentClause(TerritoryKindKey.Hotel, { phoneTypeActive: true })).toBeNull()
+  it('returns null for a type of the congregation', () => {
+    expect(contentPresentClause(HOSTEL, { phoneTypeActive: true })).toBeNull()
   })
 
-  it('returns null for Univ territories', () => {
-    expect(contentPresentClause(TerritoryKindKey.Univ, { phoneTypeActive: false })).toBeNull()
+  it('returns null for one that has only zones', () => {
+    expect(contentPresentClause(MARKET, { phoneTypeActive: false })).toBeNull()
   })
 
   it('Classical with phone toggle ON requires homes > 0 or digicode-unknown', () => {
@@ -102,7 +119,7 @@ describe('availableForCreateWhere', () => {
 
   it('excludes entrances already attached to a territory of the same kind', () => {
     const result = availableForCreateWhere(TerritoryKindKey.Commerces, { phoneTypeActive: true })
-    expect(result.AND).toContainEqual({ territories: { none: { type: TerritoryKindKey.Commerces } } })
+    expect(result.AND).toContainEqual({ territories: { none: { kind: { key: TerritoryKindKey.Commerces } } } })
   })
 
   it('always requires at least one active building with a prospection date', () => {
@@ -110,8 +127,8 @@ describe('availableForCreateWhere', () => {
       TerritoryKindKey.Classical,
       TerritoryKindKey.Phone,
       TerritoryKindKey.Commerces,
-      TerritoryKindKey.Hotel,
-      TerritoryKindKey.Univ,
+      HOSTEL,
+      MARKET,
     ]) {
       const result = availableForCreateWhere(kind, { phoneTypeActive: false })
       expect(result.AND).toContainEqual(prospectedAndActive)
@@ -122,7 +139,7 @@ describe('availableForCreateWhere', () => {
     const result = availableForCreateWhere(TerritoryKindKey.Classical, { phoneTypeActive: true })
     expect(result).toEqual({
       AND: [
-        { territories: { none: { type: TerritoryKindKey.Classical } } },
+        { territories: { none: { kind: { key: TerritoryKindKey.Classical } } } },
         prospectedAndActive,
         {
           OR: [
@@ -150,7 +167,7 @@ describe('availableForCreateWhere', () => {
     const result = availableForCreateWhere(TerritoryKindKey.Phone, { phoneTypeActive: true })
     expect(result).toEqual({
       AND: [
-        { territories: { none: { type: TerritoryKindKey.Phone } } },
+        { territories: { none: { kind: { key: TerritoryKindKey.Phone } } } },
         prospectedAndActive,
         {
           OR: [{ phones: { gt: 0 } }, { access: TerritoryAccess.Code, isOpenEarly: false }],
@@ -168,21 +185,21 @@ describe('availableForCreateWhere', () => {
   it('Commerces has no access clause — prospection + not-already-typed is enough', () => {
     const result = availableForCreateWhere(TerritoryKindKey.Commerces, { phoneTypeActive: false })
     expect(result).toEqual({
-      AND: [{ territories: { none: { type: TerritoryKindKey.Commerces } } }, prospectedAndActive],
+      AND: [{ territories: { none: { kind: { key: TerritoryKindKey.Commerces } } } }, prospectedAndActive],
     })
   })
 
-  it('Hotel has no access clause', () => {
-    const result = availableForCreateWhere(TerritoryKindKey.Hotel, { phoneTypeActive: true })
+  it('A type of the congregation has no access clause', () => {
+    const result = availableForCreateWhere(HOSTEL, { phoneTypeActive: true })
     expect(result).toEqual({
-      AND: [{ territories: { none: { type: TerritoryKindKey.Hotel } } }, prospectedAndActive],
+      AND: [{ territories: { none: { kind: { key: HOSTEL } } } }, prospectedAndActive],
     })
   })
 
-  it('Univ has no access clause', () => {
-    const result = availableForCreateWhere(TerritoryKindKey.Univ, { phoneTypeActive: false })
+  it('nor has one that has only zones', () => {
+    const result = availableForCreateWhere(MARKET, { phoneTypeActive: false })
     expect(result).toEqual({
-      AND: [{ territories: { none: { type: TerritoryKindKey.Univ } } }, prospectedAndActive],
+      AND: [{ territories: { none: { kind: { key: MARKET } } } }, prospectedAndActive],
     })
   })
 })

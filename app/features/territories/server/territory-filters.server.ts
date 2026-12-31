@@ -50,10 +50,7 @@ function applyTypeFilter(filters: Prisma.TerritoryWhereInput, params: URLSearchP
   if (params.has('type') && params.get('type') !== 'none') {
     return {
       ...filters,
-      type: {
-        ...(typeof filters.type !== 'string' ? filters.type : {}),
-        equals: params.get('type') as TerritoryKindKey,
-      },
+      kind: { key: params.get('type') ?? '' },
     }
   }
 
@@ -97,15 +94,15 @@ const pmrClauses: Record<PmrStatus, Prisma.TerritoryWhereInput[]> = {
 }
 
 // Separate `AND` entries. Merged into the zip/access `entrances.some`, the PMR
-// condition would have to hold on that same entrance; written to `type`, it
-// would replace the user's type choice. `type: Classical` because only
+// condition would have to hold on that same entrance; written to `kind`, it
+// would replace the user's type choice. `Classical` because only
 // door-to-door territories have a PMR status.
 function applyPmrFilter(filters: Prisma.TerritoryWhereInput, params: URLSearchParams): Prisma.TerritoryWhereInput {
   const status = params.get('pmr')
   if (!isPmrStatus(status)) return filters
 
   // No earlier step sets `AND`.
-  return { ...filters, AND: [{ type: TerritoryKindKey.Classical }, ...pmrClauses[status]] }
+  return { ...filters, AND: [{ kind: { key: TerritoryKindKey.Classical } }, ...pmrClauses[status]] }
 }
 
 function applySearchFilter(

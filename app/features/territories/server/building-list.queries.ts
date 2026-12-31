@@ -1,4 +1,6 @@
 import type { Prisma } from '~/database/generated/client'
+import { buildingFilterKinds } from '~/features/territories/model/building-list'
+import { withKnownKinds } from '~/features/territories/model/known-kind-params'
 import type { TransactionClient } from '~/shared/infra/db.server'
 import {
   BUILDING_VIEWS,
@@ -13,9 +15,10 @@ import {
   parseBuildingSort,
   parseBuildingView,
 } from '../model/building-list'
-import { EntranceKind } from '../model/entrance-kind.type'
+import { EntranceKind, type SurveyedKind } from '../model/entrance-kind.type'
 import { TerritoryAccess } from '../model/territory-access.type'
 import { computeFilters } from './building-filters.server'
+import { listSurveyedKinds, surveyedKindSelect } from './territory-kinds.queries'
 
 // The database side of `isMissing` / `isNew` / `buildingCheckReasons` in model/building-list.ts. The two must agree:
 // building-list.queries.integration.test.ts checks one building of every kind against both.
@@ -72,6 +75,7 @@ const ROW_SELECT = {
   entrances: {
     select: {
       kind: true,
+      territoryKind: { select: surveyedKindSelect },
       access: true,
       homes: true,
       phones: true,
@@ -90,8 +94,8 @@ export interface BuildingContent {
   /** The first residential entrance's way in; null when none is known. */
   access: number | null
   commerces: number
-  hotels: number
-  campuses: number
+  /** The types of the congregation it has the entrance of. */
+  own: SurveyedKind[]
 }
 
 export interface BuildingListRow {
@@ -231,8 +235,7 @@ function toRow(building: SelectedBuilding, dates: CheckDates): BuildingListRow {
       phones: sum(residential.map(e => e.phones)),
       access: residential.find(e => e.access != null)?.access ?? null,
       commerces: entrances.filter(e => e.kind === EntranceKind.Commerce).length,
-      hotels: entrances.filter(e => e.kind === EntranceKind.Hotel).length,
-      campuses: entrances.filter(e => e.kind === EntranceKind.Campus).length,
+      own: entrances.flatMap(e => e.territoryKind ?? []),
     },
     territory: territory ? { id: territory.id, number: territory.number } : null,
     reasons: buildingCheckReasons(building, dates),
@@ -255,7 +258,9 @@ interface SurveyWalkOptions {
  */
 export async function findSurveyWalk(db: TransactionClient, congregationId: number, options: SurveyWalkOptions) {
   if (options.from == null) return null
-  const params = new URLSearchParams(options.from)
+  // As the list read it.
+  const known = buildingFilterKinds(await listSurveyedKinds(db, congregationId))
+  const params = withKnownKinds(new URLSearchParams(options.from), known, 'type')
   const view = parseBuildingView(params)
   if (view !== 'check' && view !== 'new') return null
   const neighbours = await findBuildingNeighbours(db, congregationId, {

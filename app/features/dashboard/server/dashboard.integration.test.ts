@@ -3,10 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '~/database/generated/client'
 import { ensureKindScheduleTemplate } from '~/features/events/index.server'
 import { ScheduleKind } from '~/features/events/model/schedule.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 import { writeFixtureEvent } from '~/tests/helpers/fixture-schedules'
 import { setItemPeople } from '~/tests/helpers/part-people'
 import { setScheduleResponsible } from '~/tests/helpers/schedule-responsible'
+import { kindIdOf } from '~/tests/helpers/territory-kinds'
 
 const adapter = new PrismaPg({
   connectionString: process.env.DB_RUNTIME_URL ?? process.env.DB_URL,
@@ -81,7 +81,7 @@ beforeAll(async () => {
 
     // Territory with attribution to Alice
     const territory = await tx.territory.create({
-      data: { number: `T-DASH-${ts}`, type: TerritoryKindKey.Classical, congregationId },
+      data: { number: `T-DASH-${ts}`, kindId: await kindIdOf(tx, congregationId), congregationId },
     })
 
     await tx.attribution.create({

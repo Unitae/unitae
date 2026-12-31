@@ -1,9 +1,9 @@
 import type { Prisma } from '~/database/generated/client'
 import type { Bbox } from '~/features/territories/model/bbox.type'
-import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import {
   availableForCreateWhere,
+  entrancesOfKind,
   type FreeEntranceFilters,
   freeEntranceFilterWhere,
   type MapVisibilityContext,
@@ -13,21 +13,12 @@ import {
 import type { TransactionClient } from '~/shared/infra/db.server'
 import type { AggregatedEntrance, Entrance } from '~/shared/types/entrance'
 
-export const entranceKindForTerritoryType: Record<TerritoryKindKey, EntranceKind> = {
-  [TerritoryKindKey.Classical]: EntranceKind.Residential,
-  [TerritoryKindKey.Phone]: EntranceKind.Residential,
-  [TerritoryKindKey.Commerces]: EntranceKind.Commerce,
-  [TerritoryKindKey.Hotel]: EntranceKind.Hotel,
-  [TerritoryKindKey.Univ]: EntranceKind.Campus,
-}
-
 export type BboxEntranceStatus = 'in-this-territory' | 'available' | 'on-other-territory'
 
 export type BboxEntrance = {
   id: number
   latitude: number
   longitude: number
-  kind: EntranceKind
   shopKind: string
   homes: number
   phones: number
@@ -62,7 +53,7 @@ export function aggregateEntrance(entrance: Entrance): AggregatedEntrance {
   }
 }
 
-export async function getZips(db: TransactionClient, congregationId: number, territoryType?: TerritoryKindKey) {
+export async function getZips(db: TransactionClient, congregationId: number, territoryType?: KindKey) {
   const selectors: Prisma.BuildingWhereInput = { active: true, congregationId }
 
   if (territoryType != null) {
@@ -70,7 +61,7 @@ export async function getZips(db: TransactionClient, congregationId: number, ter
       some: {
         territories: {
           every: {
-            type: territoryType,
+            kind: { key: territoryType },
           },
         },
       },
@@ -83,7 +74,7 @@ export async function getZips(db: TransactionClient, congregationId: number, ter
 async function queryEntrancesInBbox(
   db: TransactionClient,
   where: Prisma.BuildingEntranceWhereInput,
-  territoryType: TerritoryKindKey,
+  territoryType: KindKey,
   matchesThisTerritory: (row: { territories: { id: number; number: string }[] }) => {
     inThisTerritory: boolean
     otherTerritory: { id: number; number: string } | null
@@ -93,7 +84,7 @@ async function queryEntrancesInBbox(
   const rows = await db.buildingEntrance.findMany({
     where,
     include: {
-      territories: { where: { type: territoryType }, select: { id: true, number: true } },
+      territories: { where: { kind: { key: territoryType } }, select: { id: true, number: true } },
       buildings: { take: 1, select: { id: true, number: true, street: true, zip: true, prospectionDate: true } },
       accesses: { orderBy: { position: 'asc' as const }, select: { type: true } },
     },
@@ -120,7 +111,6 @@ async function queryEntrancesInBbox(
         latitude: row.latitude!,
         // biome-ignore lint/style/noNonNullAssertion: filtered above
         longitude: row.longitude!,
-        kind: row.kind,
         shopKind: row.shopKind,
         homes: row.homes ?? 0,
         phones: row.phones ?? 0,
@@ -146,14 +136,14 @@ export function getEntrancesInBbox(
   congregationId: number,
   /** The territory being edited; `null` while the editor creates one. */
   territoryId: number | null,
-  territoryType: TerritoryKindKey,
+  territoryType: KindKey,
   bbox: Bbox,
   { byZone, ...ctx }: MapVisibilityContext & { byZone: boolean },
   limit = 1500,
 ): Promise<{ entrances: BboxEntrance[]; truncated: boolean; total: number | null }> {
   const where = {
     congregationId,
-    kind: entranceKindForTerritoryType[territoryType],
+    ...entrancesOfKind(territoryType),
     latitude: { gte: bbox.swLat, lte: bbox.neLat },
     longitude: { gte: bbox.swLng, lte: bbox.neLng },
     ...(byZone ? zoneMapWhere : mapVisibleWhere)(territoryType, territoryId, ctx),
@@ -180,13 +170,13 @@ export function getEntrancesInBbox(
 export async function countAvailableEntrances(
   db: TransactionClient,
   congregationId: number,
-  kind: TerritoryKindKey,
+  kind: KindKey,
   ctx: MapVisibilityContext,
   filters: FreeEntranceFilters = {},
 ): Promise<{ total: number; withoutCoordinates: number }> {
   const baseWhere = {
     congregationId,
-    kind: entranceKindForTerritoryType[kind],
+    ...entrancesOfKind(kind),
     AND: [availableForCreateWhere(kind, ctx), freeEntranceFilterWhere(filters)],
   } satisfies Prisma.BuildingEntranceWhereInput
 
@@ -201,7 +191,7 @@ export async function countAvailableEntrances(
 export function getAvailableEntrancesInBbox(
   db: TransactionClient,
   congregationId: number,
-  kind: TerritoryKindKey,
+  kind: KindKey,
   bbox: Bbox,
   ctx: MapVisibilityContext,
   filters: FreeEntranceFilters = {},
@@ -209,7 +199,7 @@ export function getAvailableEntrancesInBbox(
 ): Promise<{ entrances: BboxEntrance[]; truncated: boolean; total: number | null }> {
   const where = {
     congregationId,
-    kind: entranceKindForTerritoryType[kind],
+    ...entrancesOfKind(kind),
     latitude: { gte: bbox.swLat, lte: bbox.neLat },
     longitude: { gte: bbox.swLng, lte: bbox.neLng },
     AND: [availableForCreateWhere(kind, ctx), freeEntranceFilterWhere(filters)],

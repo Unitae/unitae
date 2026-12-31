@@ -17,7 +17,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   pausedAt: null,
   campaign: null,
   pausedByCampaign: null,
-  territory: { id: 3, number: 'T03', type: 'Classical' },
+  territory: { id: 3, number: 'T03', kind: { key: 'Classical', name: null } },
   publisher: { id: 11, firstname: 'Pascal', lastname: 'DURAND', leftAt: null, anonymizedAt: null },
   ...over,
 })
@@ -46,7 +46,7 @@ describe('listOpenAttributions', () => {
       startDay: '2026-04-25',
       lateDay: '2026-08-25',
       state: 'overdue',
-      territory: { id: 3, number: 'T03', type: 'Classical' },
+      territory: { id: 3, number: 'T03', kind: { key: 'Classical', name: null } },
       publisher: { id: 11, firstname: 'Pascal', lastname: 'DURAND', leftDay: null, anonymized: false },
       campaign: null,
       pausedBy: null,
@@ -99,11 +99,11 @@ describe('listOpenAttributions', () => {
         territory: {
           id: 3,
           number: 'T03',
-          type: 'Classical',
+          kind: { key: 'Classical', name: null },
           entrances: [{ latitude: 45.7601, longitude: 4.8357, buildings: [] }],
         },
       }),
-      row({ id: 8, territory: { id: 4, number: 'T04', type: 'Classical', entrances: [] } }),
+      row({ id: 8, territory: { id: 4, number: 'T04', kind: { key: 'Classical', name: null }, entrances: [] } }),
     ])
 
     const [near, unplaced] = await listOpenAttributions(mockDb as never, 10, {

@@ -5,7 +5,6 @@ const RESIDENTIAL_FIELDS = ['access', 'homes', 'phones', 'liberals', 'pmr', 'res
 // Shown only with a digicode: they count as changes only while the digicode stays.
 const DIGICODE_FIELDS = ['doors', 'mailboxes'] as const
 const DIGICODE = String(TerritoryAccess.Code)
-const UNIQUE_ENTRANCE_FIELDS = ['hotel', 'campus', 'landromat'] as const
 
 function sharedBuildings(data: FormData): string {
   return (valuesOf(data, 'shared-entrance-buildings')[0] ?? '').split(',').filter(Boolean).sort().join(',')
@@ -37,7 +36,10 @@ export function countProspectionChanges(before: FormData, after: FormData): numb
     if (sharedBuildings(before) !== sharedBuildings(after)) count += 1
   }
 
-  count += UNIQUE_ENTRANCE_FIELDS.filter(name => before.has(name) !== after.has(name)).length
+  const ownBefore = new Set(valuesOf(before, 'own-kinds'))
+  const ownAfter = new Set(valuesOf(after, 'own-kinds'))
+  count +=
+    [...ownAfter].filter(key => !ownBefore.has(key)).length + [...ownBefore].filter(key => !ownAfter.has(key)).length
 
   const beforeShops = shops(before)
   const afterShops = shops(after)

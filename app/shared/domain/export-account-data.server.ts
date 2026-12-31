@@ -159,7 +159,7 @@ export async function exportAccountData(
         await db.attribution.findMany({
           where: { publisherId: memberId },
           select: {
-            territory: { select: { number: true, type: true } },
+            territory: { select: { number: true, kind: { select: { key: true, name: true } } } },
             type: true,
             startDate: true,
             endDate: true,
@@ -189,7 +189,8 @@ export async function exportAccountData(
     permissions: [...new Set(permissions.map(p => p.permission.key))].map(key => ({ key })),
     publisherActivities: activities,
     attributions: attributions.map(a => ({
-      territory: a.territory,
+      // The type by the name its congregation gave it; one without a name goes by its key.
+      territory: { number: a.territory.number, type: a.territory.kind.name ?? a.territory.kind.key },
       type: a.type,
       startDate: a.startDate,
       endDate: a.endDate,

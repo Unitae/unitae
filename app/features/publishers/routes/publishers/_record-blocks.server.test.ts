@@ -30,7 +30,7 @@ vi.mock('~/features/territories/index.server', () => ({
         startDate: parseLocalDate('2027-01-03'),
         lateDate: parseLocalDate('2027-05-03'),
         pausedAt: null,
-        territory: { number: '14', type: 'classical', notes: 'Chien méchant au 12' },
+        territory: { number: '14', kind: { key: 'Classical', name: null }, notes: 'Chien méchant au 12' },
       },
     ]),
   ),
@@ -121,7 +121,11 @@ describe('loadRecordBlocks', () => {
 
     expect(reads.sort()).toEqual(['activity', 'attributions', 'emergency', 'enrolments', 'reports'])
     expect(blocks.territories).toEqual([
-      expect.objectContaining({ number: '14', type: 'classical', lateDate: startOfDay('2027-05-03', 'Europe/Paris') }),
+      expect.objectContaining({
+        number: '14',
+        kind: { key: 'Classical', name: null },
+        lateDate: startOfDay('2027-05-03', 'Europe/Paris'),
+      }),
     ])
     expect(JSON.stringify(blocks.territories)).not.toContain('Chien')
     expect(blocks.emergency).toEqual({ dpaCardUpToDate: true, survivalBackpackReady: false, emergencyContacts: [] })

@@ -39,6 +39,8 @@ function residential(overrides: Partial<BuildingProspectionInput> = {}): Buildin
     liberals: '',
     access: '',
     'residential-notes': '',
+    'own-kinds': [],
+    'own-kinds-shown': [],
     'shared-entrance-buildings': '',
     ...overrides,
   }

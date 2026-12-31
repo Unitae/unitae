@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import type { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { type ZonePoint, zoneProblem } from '~/features/territories/model/territory-zone'
 import type { ZonePreview } from '~/features/territories/model/zone-preview'
 
@@ -24,12 +24,7 @@ const IDLE: ZonePreviewState = { status: 'idle', answer: null }
  * What saving this zone would do, asked again each time it changes, or when `version` does. Null, or not a zone:
  * nothing to say.
  */
-export function useZonePreview(
-  zone: ZonePoint[] | null,
-  territoryId: number | null,
-  kind: TerritoryKindKey,
-  version: number,
-) {
+export function useZonePreview(zone: ZonePoint[] | null, territoryId: number | null, kind: KindKey, version: number) {
   const [state, setState] = useState<ZonePreviewState>(IDLE)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new version asks the same question again

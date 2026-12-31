@@ -12,7 +12,7 @@ beforeEach(() => vi.resetAllMocks())
 const territory = (over: Record<string, unknown> = {}) => ({
   id: 7,
   number: 'T07',
-  type: 'Classical',
+  kind: { key: 'Classical', name: null },
   entrances: [
     { homes: 80, phones: 2, kind: 'Residential', isPMR: true },
     { homes: 46, phones: null, kind: 'Residential', isPMR: true },
@@ -90,7 +90,7 @@ describe('listAssignableTerritories', () => {
     expect(row).toEqual({
       id: 7,
       number: 'T07',
-      type: 'Classical',
+      kind: { key: 'Classical', name: null },
       quantity: { homes: 126, phones: 2, entrances: 2, buildings: null },
       pmr: 'full',
       last: { firstname: 'Damien', lastname: 'BLANCHARD', startDay: '2025-11-03', endDay: '2026-03-03' },

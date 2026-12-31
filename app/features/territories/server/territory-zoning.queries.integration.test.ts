@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { EntranceKind } from '~/features/territories/model/entrance-kind.type'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import { HOSTEL, MARKET } from '~/tests/helpers/territory-kinds'
 import { EAST, PHONE_OFF, WEST, withScope, zoneFixture } from '~/tests/helpers/zone-fixture'
 import { getEntrancesInBbox } from './buildings.server'
 import { getZoning } from './territory-zoning.queries'
@@ -30,8 +31,17 @@ describe('getZoning', () => {
     expect(zoning[Classical]).toEqual({
       zone: WEST,
       neighbours: [{ id: east.id, number: east.number, zone: EAST }],
+      surveyed: true,
     })
-    expect(zoning[Commerces]).toEqual({ zone: null, neighbours: [] })
+    expect(zoning[Commerces]).toEqual({ zone: null, neighbours: [], surveyed: true })
+  })
+
+  it('tells a type whose buildings are never surveyed from one whose are', async () => {
+    await own.setMode(HOSTEL.key, 'Zone')
+    const zoning = await withScope(own.congregationId, tx =>
+      getZoning(tx, own.congregationId, [HOSTEL.key, MARKET.key], null),
+    )
+    expect(zoning).toMatchObject({ [HOSTEL.key]: { surveyed: true }, [MARKET.key]: { surveyed: false } })
   })
 
   it('leaves out a type made by entrance, even one that has zones from before', async () => {

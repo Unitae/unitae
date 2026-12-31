@@ -20,19 +20,19 @@ export async function updateTerritory(
 ) {
   const target = await db.territory.findUnique({
     where: { id_congregationId: { id, congregationId } },
-    select: { id: true, type: true, number: true },
+    select: { id: true, kind: { select: { key: true } }, number: true },
   })
   if (target == null) {
     throw new ValidationError('territoryId', `Territory not found: ${id}`)
   }
-  await lockGroundMode(db, { congregationId, type: target.type }, params)
+  await lockGroundMode(db, { congregationId, type: target.kind.key }, params)
 
   // Only a change is checked: a number older data shares with another territory can still be saved as it is.
   const number = params.number?.trim()
   const renamed = number != null && number !== target.number
   if (renamed) await assertTerritoryNumberFree(db, congregationId, number, id)
 
-  const zone = await setTerritoryGround(db, { ...target, congregationId, actorId }, params)
+  const zone = await setTerritoryGround(db, { id, type: target.kind.key, congregationId, actorId }, params)
 
   const territory = await db.territory.update({
     where: { id_congregationId: { id, congregationId } },

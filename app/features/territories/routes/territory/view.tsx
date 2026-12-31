@@ -65,7 +65,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     const standing = territoryStanding(history, { today, campaignMode: campaign != null })
     const pmr = pmrActive
       ? getTerritoryPmrStatus(
-          page.territory.type,
+          page.territory.kind.key,
           page.entrances.map(entrance => ({ kind: entrance.kind, isPMR: entrance.isPMR })),
         )
       : null
@@ -83,6 +83,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
       pmr,
       map: holderMap,
       zone,
+      surveyed: page.surveyed,
       zoneToDraw: page.made.by === 'zone' && zone == null,
       showPhone: phoneTypeActive ?? false,
       adjacent,
@@ -136,7 +137,7 @@ export default function TerritoryView({ loaderData }: Route.ComponentProps) {
         }
         meta={
           <TerritoryFacts
-            type={territory.type}
+            kind={territory.kind}
             totals={loaderData.totals}
             pmr={loaderData.pmr}
             attributed={loaderData.history.length}
@@ -197,15 +198,16 @@ export default function TerritoryView({ loaderData }: Route.ComponentProps) {
       )}
       <HolderTerritoryBody
         streets={loaderData.streets}
-        territoryType={territory.type}
+        territoryType={territory.kind.key}
         showPhone={loaderData.showPhone}
         map={loaderData.map == null ? null : { ...loaderData.map, number: territory.number, zone }}
         view={view}
         onViewChange={setView}
-        whenEmpty={zone != null ? m.territory_zone_inside_empty() : undefined}
+        whenEmpty={zone != null && loaderData.surveyed ? m.territory_zone_inside_empty() : undefined}
         before={
           canViewAttributions && (
             <TerritoryAttribution
+              kind={territory.kind.key}
               current={current}
               last={loaderData.last}
               availability={loaderData.availability}

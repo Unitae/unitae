@@ -1,9 +1,8 @@
 import { Prisma } from '~/database/generated/client'
-import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
+import type { KindKey } from '~/features/territories/model/territory-kind.type'
 import { type ZonePoint, zoneBounds, zoneContains } from '~/features/territories/model/territory-zone'
 import type { TransactionClient } from '~/shared/infra/db.server'
-import { entranceKindForTerritoryType } from './buildings.server'
-import { fitsKindClauses, type MapVisibilityContext } from './map-visibility'
+import { entrancesOfKind, fitsKindClauses, type MapVisibilityContext } from './map-visibility'
 
 // Each kind of advisory lock has its own number: 1_000_009 is the territory reminders.
 const ZONE_LOCK = 1_000_010
@@ -23,18 +22,30 @@ export async function lockZones(db: TransactionClient, congregationId: number): 
  * The kinds made by zone. Locks the zones when there is one, so a congregation that has none never waits. No mode
  * changes until the transaction ends: whatever changes one takes ZONE_MODE_LOCK for itself alone, then the zones.
  */
-export async function lockKindsMadeByZone(db: TransactionClient, congregationId: number): Promise<TerritoryKindKey[]> {
+export async function lockKindsMadeByZone(db: TransactionClient, congregationId: number): Promise<KindKey[]> {
   await db.$executeRaw`SELECT pg_advisory_xact_lock_shared(${ZONE_MODE_LOCK}::int, ${congregationId}::int)`
   const kinds = await listKindsMadeByZone(db, congregationId)
   if (kinds.length > 0) await lockZones(db, congregationId)
   return kinds
 }
 
+/**
+ * To call before the first write, instead of `lockKindsMadeByZone`, by whatever creates, changes or removes a type:
+ * nobody else changes one, or saves a territory or a building, until the transaction ends.
+ */
+export async function lockKinds(db: TransactionClient, congregationId: number): Promise<void> {
+  await db.$executeRaw`SELECT pg_advisory_xact_lock(${ZONE_MODE_LOCK}::int, ${congregationId}::int)`
+  await lockZones(db, congregationId)
+}
+
 /** The kinds made by zone now, for a page to show: what writes goes through `lockKindsMadeByZone`. */
-export async function listKindsMadeByZone(db: TransactionClient, congregationId: number): Promise<TerritoryKindKey[]> {
-  const rows = await db.territoryKind.findMany({ where: { congregationId, mode: 'Zone' }, select: { key: true } })
-  const keys = new Set(rows.map(row => row.key))
-  return Object.values(TerritoryKindKey).filter(kind => keys.has(kind))
+export async function listKindsMadeByZone(db: TransactionClient, congregationId: number): Promise<KindKey[]> {
+  const rows = await db.territoryKind.findMany({
+    where: { congregationId, mode: 'Zone' },
+    select: { key: true },
+    orderBy: { id: 'asc' },
+  })
+  return rows.map(row => row.key)
 }
 
 export interface EntranceMove {
@@ -55,22 +66,17 @@ export interface DrawnTerritory {
 export async function listDrawnTerritories(
   db: TransactionClient,
   congregationId: number,
-  type: TerritoryKindKey,
+  type: KindKey,
 ): Promise<DrawnTerritory[]> {
   const rows = await db.territory.findMany({
-    where: { congregationId, type, zone: { not: Prisma.DbNull } },
+    where: { congregationId, kind: { key: type }, zone: { not: Prisma.DbNull } },
     select: { id: true, number: true, zone: true },
     orderBy: { id: 'asc' },
   })
   return rows.map(row => ({ ...row, zone: row.zone as ZonePoint[] }))
 }
 
-/** A kind with no row of its own is made by entrance, like a new one. */
-export async function isMadeByZone(
-  db: TransactionClient,
-  congregationId: number,
-  type: TerritoryKindKey,
-): Promise<boolean> {
+export async function isMadeByZone(db: TransactionClient, congregationId: number, type: KindKey): Promise<boolean> {
   const kind = await db.territoryKind.findFirst({ where: { key: type, congregationId }, select: { mode: true } })
   return kind?.mode === 'Zone'
 }
@@ -88,7 +94,7 @@ export async function isMadeByZone(
  */
 export async function placeEntrancesInZones(
   db: TransactionClient,
-  target: { congregationId: number; type: TerritoryKindKey; entranceIds: number[] },
+  target: { congregationId: number; type: KindKey; entranceIds: number[] },
   ctx: MapVisibilityContext,
 ): Promise<EntranceMove[]> {
   const { congregationId, type } = target
@@ -109,7 +115,7 @@ export async function placeEntrancesInZones(
  */
 export async function findEntranceMoves(
   db: TransactionClient,
-  target: { congregationId: number; type: TerritoryKindKey; entranceIds: number[] },
+  target: { congregationId: number; type: KindKey; entranceIds: number[] },
   zones: Pick<DrawnTerritory, 'id' | 'zone'>[],
   ctx: MapVisibilityContext,
 ): Promise<EntranceMove[]> {
@@ -122,7 +128,7 @@ export async function findEntranceMoves(
       id: true,
       latitude: true,
       longitude: true,
-      territories: { where: { type, congregationId }, select: { id: true }, orderBy: { id: 'asc' } },
+      territories: { where: { kind: { key: type }, congregationId }, select: { id: true }, orderBy: { id: 'asc' } },
     },
     orderBy: { id: 'asc' },
   })
@@ -130,8 +136,7 @@ export async function findEntranceMoves(
     where: {
       id: { in: ids },
       congregationId,
-      kind: entranceKindForTerritoryType[type],
-      AND: fitsKindClauses(type, ctx),
+      AND: [entrancesOfKind(type), ...fitsKindClauses(type, ctx)],
     },
     select: { id: true },
   })

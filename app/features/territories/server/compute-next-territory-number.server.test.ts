@@ -2,14 +2,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TerritoryKindKey } from '~/features/territories/model/territory-kind.type'
 
 vi.mock('~/shared/infra/db.server', () => ({
-  unscopedDb: { territory: { count: vi.fn() } },
+  unscopedDb: { territory: { count: vi.fn(), findMany: vi.fn() }, territoryKind: { findFirst: vi.fn() } },
 }))
 
 const { computeNextTerritoryNumber } = await import('./compute-next-territory-number.server')
 const { unscopedDb: db } = await import('~/shared/infra/db.server')
 
+const LETTERS: Record<string, string> = {
+  Classical: 'D',
+  Phone: 'P',
+  Commerces: 'C',
+  '6f1d2a34-hostel': 'F',
+  market: 'MA',
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(db.territory.findMany).mockResolvedValue([] as never)
+  vi.mocked(db.territoryKind.findFirst).mockImplementation((async (args: { where: { key: string } }) => {
+    const letter = LETTERS[args.where.key]
+    return letter == null ? null : { id: 9, letter }
+  }) as never)
 })
 
 describe('computeNextTerritoryNumber', () => {
@@ -21,20 +34,20 @@ describe('computeNextTerritoryNumber', () => {
     expect(result).toBe('D005')
   })
 
-  it('returns H-prefixed number for hotel territories', async () => {
+  it('starts the number with the letter of a type of the congregation', async () => {
     vi.mocked(db.territory.count).mockResolvedValue(0 as never)
 
-    const result = await computeNextTerritoryNumber(db as never, 1, TerritoryKindKey.Hotel)
+    const result = await computeNextTerritoryNumber(db as never, 1, '6f1d2a34-hostel')
 
-    expect(result).toBe('H001')
+    expect(result).toBe('F001')
   })
 
-  it('returns U-prefixed number for campus territories', async () => {
+  it('starts it with both when the type has two', async () => {
     vi.mocked(db.territory.count).mockResolvedValue(9 as never)
 
-    const result = await computeNextTerritoryNumber(db as never, 1, TerritoryKindKey.Univ)
+    const result = await computeNextTerritoryNumber(db as never, 1, 'market')
 
-    expect(result).toBe('U010')
+    expect(result).toBe('MA010')
   })
 
   it('returns C-prefixed number for commerces territories', async () => {
@@ -74,8 +87,21 @@ describe('computeNextTerritoryNumber', () => {
 
     await computeNextTerritoryNumber(db as never, 42, TerritoryKindKey.Commerces)
 
-    expect(db.territory.count).toHaveBeenCalledWith({
-      where: { type: TerritoryKindKey.Commerces, congregationId: 42 },
+    expect(vi.mocked(db.territoryKind.findFirst).mock.calls[0][0]?.where).toEqual({
+      key: TerritoryKindKey.Commerces,
+      congregationId: 42,
     })
+    expect(db.territory.count).toHaveBeenCalledWith({ where: { kindId: 9, congregationId: 42 } })
+  })
+
+  it('moves on past the numbers already taken, however they are written', async () => {
+    vi.mocked(db.territory.count).mockResolvedValue(1 as never)
+    vi.mocked(db.territory.findMany).mockResolvedValue([{ number: 'D002' }, { number: 'd003' }] as never)
+
+    expect(await computeNextTerritoryNumber(db as never, 1, TerritoryKindKey.Classical)).toBe('D004')
+  })
+
+  it('refuses a type the congregation does not have', async () => {
+    await expect(computeNextTerritoryNumber(db as never, 1, 'castle')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })

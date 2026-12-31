@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { getLocale, overwriteGetLocale } from '~/i18n/paraglide/runtime'
 import {
   describeCandidate,
   describeExternalCandidate,
@@ -58,6 +59,27 @@ describe('formatAbsenceRange', () => {
 
   it('says « le » for a single day', () => {
     expect(formatAbsenceRange('2026-11-12T00:00:00Z', '2026-11-12T00:00:00Z', PARIS, 2026)).toBe('le 12 novembre')
+  })
+})
+
+describe('formatAbsenceRange in the other languages', () => {
+  const inTests = getLocale
+  afterEach(() => overwriteGetLocale(inTests))
+
+  it('puts the month beside the first day in English, where the month comes first', () => {
+    overwriteGetLocale(() => 'en')
+    expect(formatAbsenceRange('2026-01-05T00:00:00Z', '2026-01-10T00:00:00Z', PARIS, 2026)).toBe('from January 5 to 10')
+    expect(formatAbsenceRange('2027-01-01T00:00:00Z', '2027-01-10T00:00:00Z', PARIS, 2026)).toBe(
+      'from January 1 to 10, 2027',
+    )
+    expect(formatAbsenceRange('2026-10-28T00:00:00Z', '2026-11-03T00:00:00Z', PARIS, 2026)).toBe(
+      'from October 28 to November 3',
+    )
+  })
+
+  it('puts it beside the last day in Portuguese', () => {
+    overwriteGetLocale(() => 'pt-PT')
+    expect(formatAbsenceRange('2026-01-05T00:00:00Z', '2026-01-10T00:00:00Z', PARIS, 2026)).toBe('de 5 a 10 de janeiro')
   })
 })
 

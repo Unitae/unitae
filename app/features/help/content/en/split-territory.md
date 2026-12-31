@@ -34,6 +34,7 @@ To remove entrances without giving them away yet, open the territory, click **Ed
 
 ## Good to know
 
+- This article is about territories made of a list of entrances. For a type made by zone, you redraw the zones instead: see how to create a territory.
 - An entrance can be on one territory of each type, never on two territories of the same type.
 - A territory that is out can lose entrances: the entrance’s card names the publisher who has it. A card already printed still shows them: download it again.
 - A territory left with no entrances stays in the list. Delete it if it was never assigned: a territory that was assigned is kept, its history counts for the S-13.

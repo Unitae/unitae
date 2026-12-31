@@ -3,6 +3,7 @@ import { gunzip } from 'node:zlib'
 import { VectorTile, type VectorTileFeature } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
 import {
+  type FrameOptions,
   type PagePoint,
   type PrintFrame,
   type PrintMap,
@@ -27,10 +28,17 @@ const GREEN =
 const NAMED_ROADS: ReadonlySet<PrintShape> = new Set(['minorRoad', 'majorRoad'])
 /** The scripts and signs the card's font covers, give or take rare letters; others print as wrong ones. */
 const PRINTABLE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Inherited}\p{P}\p{Z}\d°№+´`ʼ]+$/u
-/** A base map kept far away may never answer: the card doesn't wait longer for its map. */
+/**
+ * A base map kept far away may never answer: neither the printed card nor the search for a road waits longer. The zone
+ * editor's own limit (use-road-edge.ts) stays above this one.
+ */
 const READING_TIME_MS = 8000
 
-function roadShape({ kind, kind_detail: detail, is_tunnel }: VectorTileFeature['properties']): PrintShape | null {
+export function roadShape({
+  kind,
+  kind_detail: detail,
+  is_tunnel,
+}: VectorTileFeature['properties']): PrintShape | null {
   // People live on these, though the base map files them with the footpaths.
   if (detail === 'living_street' || detail === 'pedestrian') return 'minorRoad'
   if (kind === 'highway' || kind === 'major_road' || kind === 'medium_road') {
@@ -49,6 +57,12 @@ function shapeOf(layer: string, feature: VectorTileFeature): PrintShape | null {
   return layer === 'water' ? 'water' : 'building'
 }
 
+/** What a place or a street is called in a language, or there; null when the card's font can't write it. */
+export function printableName(properties: VectorTileFeature['properties'], language: string): string | null {
+  const name = properties[`name:${language}`] ?? properties.name
+  return typeof name === 'string' && PRINTABLE.test(name) ? name : null
+}
+
 /** Paints the tiles of a frame, one at a time, and collects their street names. */
 function createPainter(frame: PrintFrame, language: string) {
   const shapes: Record<PrintShape, string> = {
@@ -65,8 +79,8 @@ function createPainter(frame: PrintFrame, language: string) {
   const side = 2 ** frame.zoom
 
   const collectName = (properties: VectorTileFeature['properties'], shape: PrintShape, lines: PagePoint[][]) => {
-    const name = properties[`name:${language}`] ?? properties.name
-    if (typeof name !== 'string' || !PRINTABLE.test(name)) return
+    const name = printableName(properties, language)
+    if (name == null) return
     const street = streets.get(name) ?? { name, major: false, lines: [] }
     street.major ||= shape === 'majorRoad'
     street.lines.push(...lines)
@@ -96,17 +110,24 @@ function createPainter(frame: PrintFrame, language: string) {
   return { paint, shapes, streets }
 }
 
-type Tiles = Pick<TileStore, 'tile' | 'maxZoom'>
+export type Tiles = Pick<TileStore, 'tile' | 'maxZoom'>
+type TilesRead = Awaited<ReturnType<typeof readTiles>>['tiles']
 
-async function readTiles(store: Tiles, zone: ZonePoint[], size: PrintSize) {
-  const frame = printFrame(zone, size, await store.maxZoom())
+export async function readTiles(store: Tiles, zone: ZonePoint[], size: PrintSize, options?: FrameOptions) {
+  const frame = printFrame(zone, size, await store.maxZoom(), options)
   const tiles = await Promise.all(
     frame.tiles.map(async ({ at, underZone }) => ({ at, underZone, tile: await store.tile(frame.zoom, ...at) })),
   )
   return { frame, tiles }
 }
 
-async function inTime<T>(reading: Promise<T>): Promise<T> {
+export async function* openTiles(tiles: TilesRead) {
+  for (const { at, tile } of tiles) {
+    if (tile != null) yield { at, tile: new VectorTile(new PbfReader(await unzip(tile.data))) }
+  }
+}
+
+export async function inTime<T>(reading: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined
   const tooLate = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('The base map did not answer in time')), READING_TIME_MS)
@@ -146,9 +167,7 @@ export async function drawZoneMap(
     }
 
     const { paint, shapes, streets } = createPainter(frame, locale.split('-')[0])
-    for (const { at, tile } of tiles) {
-      if (tile != null) paint(new VectorTile(new PbfReader(await unzip(tile.data))), ...at)
-    }
+    for await (const { at, tile } of openTiles(tiles)) paint(tile, ...at)
     if (Object.values(shapes).every(path => path === '')) throw new Error('The base map shows nothing here')
     return {
       ...size,

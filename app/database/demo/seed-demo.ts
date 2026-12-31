@@ -45,7 +45,7 @@ import {
 } from './meetings'
 import { type Congregation, generateCongregation } from './people'
 import { generateArea } from './places'
-import { CUSTOM_ROLES, MEETINGS, SEED, SERVICE_ROLES, SETTINGS } from './profile'
+import { CUSTOM_ROLES, LOAN_DAYS, MEETINGS, SEED, SERVICE_ROLES, SETTINGS } from './profile'
 import { Random } from './random'
 import { assignRoleHolders, demoRolePersons } from './roles'
 import { giveStudentPart } from './student-part'
@@ -666,6 +666,12 @@ export async function seedDemoCongregation(
   await ensureAdminRole(prisma, congregationId)
   await placeDefaultOrganigram(prisma, congregationId)
   await seedBuiltInTerritoryKinds(prisma, congregationId)
+  for (const [key, durationDays] of Object.entries(LOAN_DAYS)) {
+    await prisma.territoryKind.update({
+      where: { key_congregationId: { key, congregationId } },
+      data: { durationDays },
+    })
+  }
 
   const area = generateArea(random, now)
   const people = generateCongregation(random, now, area.addresses)

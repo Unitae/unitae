@@ -112,7 +112,7 @@ Unitae processes religious affiliation data (special category data under GDPR Ar
 - **Right to erasure**: admins can anonymize user records while preserving historical reports (Article 17)
 - **Consent management**: a consent gate on first sign-in, and a page where users review their consent
 - **Privacy policy**: a built-in `/privacy` page, which the instance operator can customize
-- **No third-party cookies**: the maps come from the instance itself, so nothing third-party loads in the browser and no cookie consent is needed
+- **No third-party cookies**: the maps and the fonts come from the instance itself, so nothing third-party loads in the browser and no cookie consent is needed
 - **Audit logging**: a structured audit trail of sensitive operations, such as sign-in, data export, anonymization, consent and password changes
 - **Log PII redaction**: personal data is replaced by a short hash in application logs
 - **Data retention**: scheduled sweeps remove expired tokens, old consent records and settled notifications, and members who left more than six months ago are anonymized automatically

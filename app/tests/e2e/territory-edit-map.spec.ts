@@ -26,7 +26,6 @@ type StubEntranceOverrides = Partial<{
   id: number
   latitude: number
   longitude: number
-  kind: 'Residential' | 'Commerce' | 'Hotel' | 'Campus'
   shopKind: string
   homes: number
   phones: number
@@ -48,7 +47,6 @@ function makeStubEntrance(over: StubEntranceOverrides = {}) {
     id: 10_000_001,
     latitude: 45.75,
     longitude: 4.83,
-    kind: 'Residential' as const,
     shopKind: '',
     homes: 4,
     phones: 0,
@@ -242,7 +240,6 @@ test.describe('Territory edit page', () => {
         id: 10_000_000 + i,
         latitude: 45.74 + (i % 40) * 0.0005,
         longitude: 4.83 + Math.floor(i / 40) * 0.0005,
-        kind: 'Residential',
         shopKind: '',
         homes: 1,
         phones: 0,
@@ -383,7 +380,6 @@ test.describe('Territory edit page', () => {
 
     await stubBboxWith(page, [
       makeStubEntrance({
-        kind: 'Commerce',
         shopKind: 'alimentaire',
         homes: 0,
         phones: 0,

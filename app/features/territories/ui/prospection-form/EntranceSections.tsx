@@ -1,29 +1,15 @@
 import { FormSection } from '@unitae/ui'
-import { BedDouble, GraduationCap, Home, type LucideIcon, Plus, Store, Trash2, WashingMachine } from 'lucide-react'
+import { DoorOpen, Plus, Store, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { BuildingEntrance } from '~/database/generated/client'
-import { EntranceKind, entranceKindLabels } from '~/features/territories/model/entrance-kind.type'
+import { type SurveyedKind, surveyedEntranceName } from '~/features/territories/model/entrance-kind.type'
 import { ShopKind, shopKindLabels } from '~/features/territories/model/shop-kind.type'
+import { kindName } from '~/features/territories/model/territory-kind.type'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { Label } from '~/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select'
 import { Textarea } from '~/shared/ui/textarea'
-
-const KIND_ICONS: Record<EntranceKind, LucideIcon> = {
-  [EntranceKind.Residential]: Home,
-  [EntranceKind.Commerce]: Store,
-  [EntranceKind.Hotel]: BedDouble,
-  [EntranceKind.Campus]: GraduationCap,
-  [EntranceKind.Laundromat]: WashingMachine,
-}
-
-/** The form field each single-occurrence entrance posts (the laundromat's name is misspelt in the schema). */
-export const UNIQUE_ENTRANCE_FIELDS: Partial<Record<EntranceKind, string>> = {
-  [EntranceKind.Hotel]: 'hotel',
-  [EntranceKind.Campus]: 'campus',
-  [EntranceKind.Laundromat]: 'landromat',
-}
 
 export function DeleteEntranceButton({ onClick }: { onClick: () => void }) {
   return (
@@ -49,16 +35,6 @@ export function NotesLabel({ htmlFor }: { htmlFor: string }) {
   )
 }
 
-function Kicker({ kind }: { kind: EntranceKind }) {
-  const Icon = KIND_ICONS[kind]
-  return (
-    <>
-      <Icon aria-hidden="true" />
-      {entranceKindLabels()[kind]}
-    </>
-  )
-}
-
 interface CommerceSectionProps {
   /** Pairs this shop's fields with the loaded ones when counting changes. */
   entryKey: string
@@ -74,8 +50,13 @@ export function CommerceSection({ entryKey, entrance, onDelete }: CommerceSectio
 
   return (
     <FormSection
-      kicker={<Kicker kind={EntranceKind.Commerce} />}
-      title={labels[kind as ShopKind] ?? entranceKindLabels()[EntranceKind.Commerce]}
+      kicker={
+        <>
+          <Store aria-hidden="true" />
+          {m.entrance_kind_commerce()}
+        </>
+      }
+      title={labels[kind as ShopKind] ?? m.entrance_kind_commerce()}
       actions={<DeleteEntranceButton onClick={onDelete} />}
     >
       <input type="hidden" name="commerce-key" value={entryKey} />
@@ -108,23 +89,38 @@ export function CommerceSection({ entryKey, entrance, onDelete }: CommerceSectio
   )
 }
 
-/** A hotel, campus or laundromat: its presence is the whole record. */
-export function SimpleEntranceSection({ kind, onDelete }: { kind: EntranceKind; onDelete: () => void }) {
-  const label = entranceKindLabels()[kind]
+/** The entrance of a type of the congregation: its presence is the whole record. */
+export function OwnEntranceSection({ kind, onDelete }: { kind: SurveyedKind; onDelete: () => void }) {
   return (
-    <FormSection kicker={<Kicker kind={kind} />} title={label} actions={<DeleteEntranceButton onClick={onDelete} />}>
-      <input type="hidden" name={UNIQUE_ENTRANCE_FIELDS[kind]} value="on" />
+    <FormSection
+      kicker={
+        <>
+          <DoorOpen aria-hidden="true" />
+          {kindName(kind)}
+        </>
+      }
+      title={surveyedEntranceName(kind)}
+      actions={<DeleteEntranceButton onClick={onDelete} />}
+    >
+      <input type="hidden" name="own-kinds" value={kind.key} />
       <p className="col-span-full text-muted-foreground text-sm">
-        {m.prospection_entrance_simple_description({ kind: label.toLowerCase() })}
+        {m.prospection_entrance_own_description({ type: kindName(kind) })}
       </p>
     </FormSection>
   )
 }
 
-export function AddEntranceSection({ kinds, onAdd }: { kinds: EntranceKind[]; onAdd: (kind: EntranceKind) => void }) {
+/** What can be added: homes, a business, or the entrance of a type of the congregation. */
+export interface AddableEntrance {
+  value: string
+  label: string
+  add: () => void
+}
+
+export function AddEntranceSection({ options }: { options: AddableEntrance[] }) {
   return (
     <FormSection title={m.building_section_add_title()} description={m.building_section_add_description()}>
-      <Select value="" onValueChange={value => value && onAdd(value as EntranceKind)}>
+      <Select value="" onValueChange={value => options.find(option => option.value === value)?.add()}>
         <SelectTrigger className="w-full" aria-label={m.building_section_add_title()}>
           <span className="inline-flex items-center gap-2 text-muted-foreground">
             <Plus className="size-4" aria-hidden="true" />
@@ -132,9 +128,9 @@ export function AddEntranceSection({ kinds, onAdd }: { kinds: EntranceKind[]; on
           </span>
         </SelectTrigger>
         <SelectContent>
-          {kinds.map(kind => (
-            <SelectItem key={kind} value={kind}>
-              {entranceKindLabels()[kind]}
+          {options.map(option => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>

@@ -289,12 +289,11 @@ export const CUSTOM_ROLES: CustomRole[] = [
   },
 ]
 
+/** How long each type's territories are out, as the real congregation has it. */
+export const LOAN_DAYS: Record<string, number> = { Classical: 120, Phone: 90, Commerces: 180 }
+
 /** The congregation's settings, as the real one keeps them. */
 export const SETTINGS: Record<string, string> = {
-  'attribution-default-duration-months': '4',
-  'attribution-default-duration-days': '120',
-  'attribution-phone-duration-days': '90',
-  'attribution-commerce-duration-days': '180',
   'prospection-validity': '24',
   'phone-territory-active': 'false',
   'map-tab-active': 'true',

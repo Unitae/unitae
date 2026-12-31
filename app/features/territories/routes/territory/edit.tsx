@@ -20,6 +20,7 @@ import {
   requirePermission,
   withScopeFromContext,
 } from '~/shared/auth/route-context.server'
+import { TERRITORY_SAVE_LOCK_TIMEOUT_MS } from '~/shared/constants/limits'
 import { Permission } from '~/shared/types/permission'
 import { Button } from '~/shared/ui/button'
 import { PageTopbar } from '~/shared/ui/PageTopbar'
@@ -46,8 +47,8 @@ export function loader({ params, context }: Route.LoaderArgs) {
     // Where the map opens when none of the territory's entrances has a position.
     const placed = territory.entrances.some(entrance => entrance.latitude != null)
     const center = placed || map == null ? null : await getEditorCenter(db, congregationId)
-    const zoning = await getZoning(db, congregationId, [territory.type], id)
-    return { territory, map, center, zoning: zoning[territory.type] ?? null }
+    const zoning = await getZoning(db, congregationId, [territory.kind.key], id)
+    return { territory, map, center, zoning: zoning[territory.kind.key] ?? null }
   })
 }
 
@@ -67,7 +68,7 @@ export default function EditTerritoryPage({ loaderData, actionData }: Route.Comp
     mode: 'edit' as const,
     territory,
     saved: territory.entrances,
-    kinds: [territory.type],
+    kinds: [territory.kind],
     map,
     center,
     cancelTo: view,
@@ -99,7 +100,7 @@ export default function EditTerritoryPage({ loaderData, actionData }: Route.Comp
       {zoning == null ? (
         <TerritoryEditor {...editor} />
       ) : (
-        <ZoneEditor {...editor} zoning={zoning} kindsByZone={[territory.type]} />
+        <ZoneEditor {...editor} zoning={zoning} kindsByZone={[territory.kind.key]} />
       )}
       <DeleteTerritoryDialog
         territory={deleting}
@@ -128,12 +129,15 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   let saved: { number: string }
   try {
     // Outside the transaction: a refused save (an entrance taken meanwhile, a number in use) leaves nothing behind.
-    saved = await withScopeFromContext(context, db =>
-      updateTerritory(db, id, congregationId, actorId, {
-        number,
-        notes,
-        ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
-      }),
+    saved = await withScopeFromContext(
+      context,
+      db =>
+        updateTerritory(db, id, congregationId, actorId, {
+          number,
+          notes,
+          ...(zone === undefined ? { entranceIds: entrances, reassignments } : { zone }),
+        }),
+      { lockTimeoutMs: TERRITORY_SAVE_LOCK_TIMEOUT_MS },
     )
   } catch (error) {
     // Answered as data, not a redirect: the editor keeps its changes and says what to fix.
@@ -146,6 +150,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     if (refusal?.kind === 'zone') {
       return data<EditorActionData>({ formError: refusal.message, overlap: refusal.overlap }, { status: 409 })
     }
+    if (refusal?.kind === 'busy') return data<EditorActionData>({ formError: refusal.message }, { status: 409 })
     return handleAppError(error, session, `/territories/territory/${id}/edit`)
   }
   session.flash('success', m.territory_editor_saved_flash({ number: saved.number }))

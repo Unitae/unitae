@@ -11,7 +11,7 @@ import { getUserTerritoryDetail } from '~/features/territories/server/my-territo
 import { readZoneState } from '~/features/territories/server/zones-in-use.queries'
 import { HolderTerritoryFacts, LoanStatus } from '~/features/territories/ui/HolderLoan'
 import { HolderTerritoryBody, type HolderView } from '~/features/territories/ui/HolderTerritoryBody'
-import { territoryKindLabel, territoryQuantityLabel } from '~/features/territories/ui/my-territory-labels'
+import { territoryHoldings } from '~/features/territories/ui/my-territory-labels'
 import { ZoneMapMissing } from '~/features/territories/ui/TerritoryPageParts'
 import * as m from '~/i18n/paraglide/messages'
 import { getLocale } from '~/i18n/paraglide/runtime'
@@ -68,7 +68,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
       territory: {
         id: attribution.territory.id,
         number: attribution.territory.number,
-        type: attribution.territory.type,
+        kind: { key: attribution.territory.kind.key, name: attribution.territory.kind.name },
       },
       streets: groupByStreet(entrances, locale),
       totals: {
@@ -78,6 +78,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
         phones: entrances.reduce((sum, entrance) => sum + entrance.phones, 0),
       },
       attribution: {
+        id: attribution.id,
         startDate: dayStartIn(attribution.startDate, timezone),
         lateDate: dayStartIn(attribution.lateDate, timezone),
         pausedAt: attribution.pausedAt,
@@ -117,17 +118,11 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
           // on the map, one line says what is in it.
           <>
             {zone != null && view === 'map' && (
-              <span className="tabular-nums xl:hidden">
-                {[
-                  territoryKindLabel(territory.type),
-                  territoryQuantityLabel(territory.type, totals),
-                  m.territories_content_entrances({ count: totals.entrances }),
-                ].join(' · ')}
-              </span>
+              <span className="tabular-nums xl:hidden">{territoryHoldings(territory.kind, totals).join(' · ')}</span>
             )}
             <div className={cn('contents', view === 'map' && 'max-xl:hidden')}>
               <HolderTerritoryFacts
-                type={territory.type}
+                kind={territory.kind}
                 totals={totals}
                 loan={attribution}
                 campaignName={attribution.campaignName}
@@ -173,12 +168,13 @@ export default function MyTerritoryView({ loaderData }: Route.ComponentProps) {
       {zone != null && map == null && <ZoneMapMissing withList={streets.length > 0} />}
       <HolderTerritoryBody
         streets={streets}
-        territoryType={territory.type}
+        territoryType={territory.kind.key}
         showPhone={showPhone}
         map={map == null ? null : { ...map, number: territory.number, zone }}
         view={view}
         onViewChange={setView}
         listShown={listShown}
+        notesOfLoan={zone == null ? undefined : attribution.id}
       />
     </div>
   )

@@ -281,7 +281,7 @@ return withScopeFromContext(context, async db => {
 export const middleware = [requireAuth()]
 
 // Route loader/action
-const user = context.get(userContext)
+const user = context.get(currentAccountContext)
 const permissions = context.get(permissionsContext)
 requirePermission(permissions, Permission.CanManageTerritories) // throws a redirect to '/' when missing
 ```
@@ -395,8 +395,7 @@ Optional:
 
 ```ini
 UNITAE_MAP_TILES=""                    # Base map of the territory maps: PMTiles path, s3://bucket/key or https URL (docs/self-hosting/maps.md)
-GOOGLE_MAPS_API_KEY=""                 # Server only: PDF map page, proximity search
-GOOGLE_MAPS_MAP_ID=""                  # Style of the PDF map page
+GOOGLE_MAPS_API_KEY=""                 # Server only: proximity search
 S3_ENDPOINT=""                         # S3-compatible storage (fallback: local ./content/uploads/)
 S3_BUCKET=""
 S3_ACCESS_KEY=""
@@ -451,6 +450,7 @@ A “?” goes in the header's `help` slot (`<PageHeader help={<HelpEntryButton 
 | Campaigns                                                                                              | `/territories/attributions/campaigns`                                              | `campaign-create`                                                 | `CanManageTerritoryCampaigns`                                             |
 | Building survey                                                                                            | `/territories/buildings`                                                           | `prospection`                                                     | `CanViewProspection`                                                          |
 | Settings › Territories                                                                                 | `/settings/territories`                                                            | `territories-settings`                                            | `CanConfigureTerritorySettings`                                           |
+| Settings › Territory types | `/settings/territory-types` | `territory-types` | `CanConfigureTerritorySettings` |
 | Settings › Users                                                                                | `/settings/users`                                                                  | `invite-user`                                                     | `CanManageUsers, CanManagePublishers`                                     |
 | An account, Settings › Roles and permissions                                                          | `/settings/users/:id`, `/settings/roles`                                           | `give-rights`                                                     | `CanManageUsers, CanConfigurePermissions`                                 |
 | Settings › Import and export                                                                            | `/settings/data`                                                                   | `congregation-data`                                               | `CanExportCongregationData, CanImportCongregationData`                    |

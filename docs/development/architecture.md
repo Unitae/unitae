@@ -196,23 +196,23 @@ Key structure: `{congregationId}/{feature}/{uuid}.pdf`
 
 ## Maps
 
-Every map on screen is MapLibre on the instance's base map; Google Maps is left to the server:
+Every map, on screen and printed, is drawn from the instance's base map; Google is left to the address search:
 
 - **The base map (MapLibre)** — *My territories*, a territory's page, the territory editor, *Create in bulk* and the
   *Congregation map* drawing. Protomaps vector tiles from one PMTiles
   archive named by `UNITAE_MAP_TILES` (a path or an `https://` URL), painted with `mapStyle()` from
   `@unitae/tokens/map-style`. The browser never reaches the archive: see [The base map](#the-base-map).
-- **Google Maps, server side** — the PDF map page (Static Maps) and the proximity search (Geocoding), behind
-  `GOOGLE_MAPS_API_KEY`. Nothing of Google loads in the browser: the CSP lists none of its map hosts and there is no
-  consent banner.
+- **The base map (print)** — the zone of a territory made by zone (`print-map.server.ts`) and the last page of every
+  card (`position-map.server.ts`), drawn by the server as vector shapes. Without a base map the card has neither.
+- **Google, server side** — the proximity search (Geocoding), behind `GOOGLE_MAPS_API_KEY`. Nothing of Google
+  Maps loads in the browser: the CSP lists none of its hosts and there is no consent banner.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `UNITAE_MAP_TILES` | No | The base map's PMTiles archive. Without it the maps are hidden: the editor finds entrances by address, *Congregation map* goes through GeoJSON |
-| `GOOGLE_MAPS_API_KEY` | No | Enables static maps in PDF exports and proximity search |
-| `GOOGLE_MAPS_MAP_ID` | No | Styles the PDF map page (requires API key) |
+| `UNITAE_MAP_TILES` | No | The base map's PMTiles archive. Without it the maps are hidden and the cards print without theirs: the editor finds entrances by address, *Congregation map* goes through GeoJSON |
+| `GOOGLE_MAPS_API_KEY` | No | Enables the proximity search |
 
-When the Google key is not set, the PDF map page is skipped and proximity search falls back to text matches.
+When the Google key is not set, proximity search falls back to text matches.
 
 ### The base map
 
@@ -234,7 +234,7 @@ When the Google key is not set, the PDF map page is skipped and proximity search
 - **Glyphs** — `public/map-fonts/` ships the label glyphs ("Unitae Map", IBM Plex renamed under its licence; see
   `scripts/map-fonts/README.md`); `app/shell/map-fonts.tsx` answers the other ranges with Noto Sans.
 - **`app/features/territories/ui/HolderTerritoryMap.tsx`** — the frame (caption, loading and failure, the entrance
-  card), server-rendered; **`HolderMapCanvas.tsx`** — the map itself on `@vis.gl/react-maplibre`, loaded in the
+  card, the notes of a zone), server-rendered; **`HolderMapCanvas.tsx`** — the map itself on `@vis.gl/react-maplibre`, loaded in the
   browser only, as its own chunk (`holder-map-chunk.ts`; the *My territories* list prefetches it while idle).
 - **`app/features/territories/ui/editor/EditorMap.tsx`** — the editor's frame (status, the picked entrance's card);
   **`EditorMapCanvas.tsx`** — its map, as its own chunk: the zone's entrances (`map/use-bbox-entrances.ts`, fetched on
@@ -251,17 +251,23 @@ When the Google key is not set, the PDF map page is skipped and proximity search
   - What the zone would change comes from `POST /territories/api/zone-preview`, which writes nothing. It finds the moves
     with `findEntranceMoves`, the function the save applies, so the page announces what the save does.
     An answer is kept with the zone it is about, and the page claims nothing about a zone it has no answer for.
+  - An edge that follows a road (`use-road-edge.ts`) comes from `POST /territories/api/road-path`.
+    `road-path.server.ts` reads the roads in the base map's zoom 15 tiles, `model/road-route.ts` finds the way.
+    The way is simplified to 0.25 m, under the overlap allowed between two zones, so two that follow one street from
+    different corners can share it. `model/road-joint.ts` cuts what two roads overshoot at their junction.
+    terra-draw takes points one click at a time, so `road-laying.ts` clicks for the person while a zone is drawn.
   - The form posts `zone`: the corners, or `unchanged`. The presence of the field says which editor posted;
     `lockGroundMode` refuses it when the type changed its mode since.
+- **Territory types, zones and their locks** are described in [Territories](territories.md).
 - **`app/features/territories/ui/map/maplibre-base.ts`** — what the territory maps share: MapLibre is told its worker's
-  address (`setWorkerUrl`, since bundling moves it away from its module), the base style (`useBaseStyle`, light or dark
-  with the page) and what counts as the base map failing (`tileFailed`).
+  address (`setWorkerUrl`, since bundling moves it away from its module) and the base style (`useBaseStyle`, light or
+  dark with the page). What counts as the base map failing is `baseMapFailed` (`app/features/territories/ui/map/map-state.ts`).
 - `server.js` compresses `/map-fonts/` responses (protobuf is not compressible by default).
 
-### Google Maps (server) and the zones map
+### The printed card and the zones map
 
-- **`app/features/territories/ui/TerritoryDocument.tsx`** — uses Google's Static Maps API for the printable territory card. Marker stays yellow on print intentionally. The map page renders the congregation's `TerritoryCardOverlay` zones (each a colored Polygon path) and falls back to the `TerritoryPerimeter` (drawn as a thin gray outline) when no zone is configured. The Static Maps URL is built by the pure `app/features/territories/model/static-map-url.ts` helper — there are zero hardcoded coordinates anywhere in the file (a snapshot test enforces this).
-- **`app/features/territories/ui/CardOverlayMap.tsx`** — no longer Google: the *Congregation map* (`/settings/map`) is the frame, **`CardOverlayMapCanvas.tsx`** the MapLibre map (zones and perimeter as GeoJSON layers, the others faded while one shape is worked on), and **`card-overlay-draw.ts`** starts [Terra Draw](https://terradraw.io/) on it through `terra-draw-maplibre-gl-adapter`. One `TerraDraw` instance drives both "draw new" (`TerraDrawPolygonMode`, whose `undo()` backs *Annuler le dernier point*) and "edit existing" (`TerraDrawSelectMode`); GeoJSON↔`CardOverlayPath` conversion stays in `card-overlay-map-bridge.ts`. The map turns style diffing off so a theme switch fires `style.load`, on which terra-draw is started again (its layers are not in our style). Its bounds are `reachAround(area)` (about 10 km beyond the area), and the tile route serves that reach to `CanConfigureTerritorySettings` holders.
+- **The last page of a territory's card** — where the territory is in the congregation's. `model/position-map.ts` decides what it shows: the marker (the first entrance's building, or the middle of the zone for a territory made by zone) over the congregation's `TerritoryCardOverlay` zones, or its `TerritoryPerimeter` when there are none. `server/position-map.server.ts` reads the tiles and `ui/PrintedPositionMap.tsx` draws them in greys, so that the zones are the colour of the page and the yellow marker stands out. It shares its framing and tile reading with the map of a zone (`print-map.ts`, `print-map.server.ts`), but names places instead of streets, drops from a region its streets and the limits of its villages, and thins its lines so that the file stays light. When the base map misses a tile that shows part of the zones, the boundary or the marker, or doesn't answer within eight seconds, the card ends without the page and the logs say why.
+- **`app/features/territories/ui/CardOverlayMap.tsx`** — the *Congregation map* (`/settings/map`) is the frame, **`CardOverlayMapCanvas.tsx`** the MapLibre map (zones and perimeter as GeoJSON layers, the others faded while one shape is worked on), and **`card-overlay-draw.ts`** starts [Terra Draw](https://terradraw.io/) on it through `terra-draw-maplibre-gl-adapter`. One `TerraDraw` instance drives both "draw new" (`TerraDrawPolygonMode`, whose `undo()` backs *Annuler le dernier point*) and "edit existing" (`TerraDrawSelectMode`); GeoJSON↔`CardOverlayPath` conversion stays in `card-overlay-map-bridge.ts`. The map turns style diffing off so a theme switch fires `style.load`, on which terra-draw is started again (its layers are not in our style). Its bounds are `reachAround(area)` (about 10 km beyond the area), and the tile route serves that reach to `CanConfigureTerritorySettings` holders.
 - **`app/features/territories/ui/ColorPicker.tsx`** — small Popover with a curated 8-swatch palette + a custom-color tile. Used in the new-zone draft form and the per-zone metadata edit dialog.
 
 ### Bbox endpoint
@@ -337,7 +343,7 @@ The three list routes (`territory/list.tsx`, `attributions/list.tsx`, `attributi
 
 ### Test coverage
 
-- Unit: `stripDiacritics`, `haversineMeters`, `formatDistance`, `classifySearch` (incl. adversarial cases — `@@`, leading whitespace, single-token street words), `paginateByProximity`, `closestTerritoryPoint` (incl. NaN/Infinity), all three filter compute functions, `paginationFromUrl` (incl. clamp), `build-filter-chips`, `geocoder.server` (mocked Redis + Google client — cache hit/miss/malformed, `ZERO_RESULTS`, non-OK status no-cache, API throw, API key forwarding, unknown `location_type` → `OTHER`).
+- Unit: `stripDiacritics`, `haversineMeters`, `formatDistance`, `classifySearch` (incl. adversarial cases — `@@`, leading whitespace, single-token street words), `closestTerritoryPoint` (incl. NaN/Infinity), all three filter compute functions, `paginationFromUrl` (incl. clamp), `build-filter-chips`, `geocoder.server` (mocked Redis + Google client — cache hit/miss/malformed, `ZERO_RESULTS`, non-OK status no-cache, API throw, API key forwarding, unknown `location_type` → `OTHER`).
 - Integration (require live DB): `backfill-parity` (SQL ↔ JS map equivalence), `normalized-columns` (write-through for Member create/update/anonymize), `building-normalized-columns` (Building create/edit + import-update path), `proximity-loader` (full Prisma path for both service functions).
 - E2E (Playwright): `territories-search.spec.ts` — search → URL → chip → *Clear all*.
 
@@ -426,7 +432,7 @@ The full list lives in the `AuditAction` map in `app/shared/domain/audit.server.
 |---|---|
 | Authentication | Login, logout, failed login |
 | User management | User created/updated/anonymized, role assignments synced and changed |
-| Roles | Role created/updated/deleted, role-permission set changed, allowed-roles changed (event parts, service parts, territory kinds) |
+| Roles | Role created/updated/deleted, role-permission set changed, allowed-roles changed (event parts, service parts, territory types) |
 | Calendar feed | Personal token created and revoked |
 | Consent | Granted, withdrawn |
 | Passwords | Reset requested, changed |

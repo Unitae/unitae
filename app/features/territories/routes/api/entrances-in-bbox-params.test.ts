@@ -77,8 +77,10 @@ describe('parseEntrancesInBboxParams — create mode', () => {
     expect(parseEntrancesInBboxParams(params)).toBeNull()
   })
 
-  it('rejects an unknown kind', () => {
-    const params = new URLSearchParams({ bbox: wideBbox, mode: 'create', kind: 'BOGUS' })
+  it('takes any type by its key, and rejects a missing one', () => {
+    const keyed = new URLSearchParams({ bbox: wideBbox, mode: 'create', kind: '6f1d2a34-hostel' })
+    expect(parseEntrancesInBboxParams(keyed)).toMatchObject({ mode: 'create', kind: '6f1d2a34-hostel' })
+    const params = new URLSearchParams({ bbox: wideBbox, mode: 'create', kind: '' })
     expect(parseEntrancesInBboxParams(params)).toBeNull()
   })
 
@@ -96,14 +98,14 @@ describe('parseEntrancesInBboxParams — create mode', () => {
     const params = new URLSearchParams({
       bbox: wideBbox,
       mode: 'create',
-      kind: TerritoryKindKey.Hotel,
+      kind: '6f1d2a34-hostel',
       territoryId: '999',
     })
     const result = parseEntrancesInBboxParams(params)
     expect(result).toEqual({
       mode: 'create',
       bbox: { swLat: 48, swLng: 2, neLat: 49, neLng: 3 },
-      kind: TerritoryKindKey.Hotel,
+      kind: '6f1d2a34-hostel',
       filters: {},
     })
   })
@@ -119,8 +121,10 @@ describe('parseEntrancesInBboxParams — new mode (the editor creating a territo
     })
   })
 
-  it('rejects an unknown kind', () => {
-    const params = new URLSearchParams({ bbox: wideBbox, mode: 'new', kind: 'castle' })
+  it('takes any type by its key, and rejects a missing one', () => {
+    const keyed = new URLSearchParams({ bbox: wideBbox, mode: 'new', kind: '6f1d2a34-hostel' })
+    expect(parseEntrancesInBboxParams(keyed)).toMatchObject({ mode: 'new', kind: '6f1d2a34-hostel' })
+    const params = new URLSearchParams({ bbox: wideBbox, mode: 'new', kind: '' })
     expect(parseEntrancesInBboxParams(params)).toBeNull()
   })
 })
