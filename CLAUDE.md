@@ -281,7 +281,7 @@ return withScopeFromContext(context, async db => {
 export const middleware = [requireAuth()]
 
 // Route loader/action
-const user = context.get(userContext)
+const user = context.get(currentAccountContext)
 const permissions = context.get(permissionsContext)
 requirePermission(permissions, Permission.CanManageTerritories) // throws a redirect to '/' when missing
 ```

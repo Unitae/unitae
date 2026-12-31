@@ -66,7 +66,7 @@ Do not introduce aggregates speculatively. Most CRUD entities (Board documents, 
 
 When the rules are duplicated across multiple writers but extracting an aggregate would prematurely lock the design, extract a **policy** instead.
 
-- An **aggregate** owns the mutation: callers invoke `member.aggregate.updateFlags(...)`; the aggregate writes, asserts, audits.
+- An **aggregate** owns the mutation: callers invoke `memberAggregate.updateIdentity(...)`; the aggregate writes, asserts, audits.
 - A **policy** owns the rule: callers still write directly (or via existing service functions) but call the `check*` functions of `event-part.policy.ts` (for example `checkParticipantsDistinct`) before the write.
 
 > **Naming note — Programme vs Event:** the Prisma models were renamed from `ProgrammeXxx` to `EventXxx` / `TemplateXxx` (see migration `20260720350000_rename_programme_to_event`) and the code files were renamed to match (`event-parts.server.ts`, `event-templates.server.ts`, `event-part.policy.ts`, etc.). A follow-up migration `20260720500000_rename_service_role_to_service_part` then renamed `EventServiceRole` → `EventServicePart` and `TemplateServiceRole` → `TemplateServicePart` so `Role` unambiguously refers to a permission role. Callouts:
@@ -103,16 +103,14 @@ Aggregate files (`*.aggregate.ts`) follow this contract:
 
 ### Cross-aggregate workflows
 
-When a single user action mutates more than one aggregate (e.g., marking a member as left also archives their open attributions), the orchestration lives in a `*.workflow.ts` file in the calling feature:
+When a single user action mutates more than one aggregate (e.g., anonymising a member also returns their open territories), the orchestration lives in a `*.workflow.ts` file in the calling feature:
 
 ```typescript
-// app/features/publishers/server/leave-publisher.workflow.ts
-export async function leavePublisher(db, memberId, congregationId, actorId) {
-  const member = await memberAggregate.markLeft(db, memberId, congregationId, actorId)
-  if (member) {
-    await attributionAggregate.archiveAllForPublisher(db, memberId, actorId)
-  }
-  return member
+// app/features/settings/server/anonymize-member.workflow.ts
+export async function anonymizeMemberWorkflow(db, memberId, congregationId, actorId) {
+  await attributionAggregate.markReturnedForPublisher(db, memberId, new Date(), congregationId, actorId)
+  await memberAggregate.anonymize(db, memberId, congregationId, actorId)
+  await removeOurSpeakerEntry(db, congregationId, memberId)
 }
 ```
 
@@ -140,28 +138,27 @@ Workflows:
 
 ### Aggregate testing
 
-Aggregates get both unit and integration tests:
+Pure rules (overlaps, paired bounds) get unit tests; anything that writes gets an integration test:
 
 ```typescript
-// member.aggregate.test.ts  (unit, fast — covers invariant logic)
-vi.mock('~/shared/infra/db.server')
-
-test('updateFlags throws when isMale is null but a male-only role is being assigned', () => {
-  vi.mocked(db.member.findFirst).mockResolvedValue({ id: 1, isMale: null /* ... */ })
-
-  expect(memberAggregate.updateFlags(db, 1, congregationId, actorId, { roleId: ELDER_ROLE_ID })).rejects.toThrow(
-    InvariantError,
-  )
+// attribution.aggregate.test.ts  (unit, fast — covers invariant logic)
+it('treats intervals that share exactly one day as overlapping', () => {
+  expect(
+    attributionsOverlap(
+      { startDate: d('2026-01-01'), endDate: d('2026-06-01') },
+      { startDate: d('2026-06-01'), endDate: d('2026-09-01') },
+    ),
+  ).toBe(true)
 })
 
-// member.aggregate.integration.test.ts  (slow — covers sync side-effect)
-test('updateFlags triggers syncBuiltInRoleAssignments', async () => {
-  const { member } = await seedMember({ isPublisher: false })
+// member.aggregate.integration.test.ts  (slow — covers the role sync, shortened)
+it('setLifecycle(left) stamps leftAt and drops built-in role assignments', async () => {
+  // `member` was created as a servant, so it holds built-in roles.
+  await withScope(congId, tx => memberAggregate.setLifecycle(tx, member.id, congId, 1, 'left'))
 
-  await memberAggregate.updateFlags(testDb, member.id, congregationId, actorId, { isPublisher: true })
-
-  const roles = await testDb.memberRoleAssignment.findMany({ where: { memberId: member.id } })
-  expect(roles.map(r => r.roleKey)).toContain('publisher')
+  const after = await testDb.member.findUniqueOrThrow({ where: { id: member.id } })
+  expect(after.leftAt).not.toBeNull()
+  expect(await testDb.memberRoleAssignment.count({ where: { memberId: member.id } })).toBe(0)
 })
 ```
 
@@ -400,9 +397,9 @@ Single-use, self-evident numbers (`take(10)`, `splice(0, 1)`) stay inline.
 
 ```
 app/shared/constants/
-├── queue-delays.ts      # THUMBNAIL_DELAY_MS = 5_000, TERRITORY_SYNC_DELAY_MS = 10_000
-├── pagination.ts        # DEFAULT_PAGE_SIZE = 50, MAX_BUILDINGS_PER_PAGE = 1_500
-└── limits.ts            # MAX_IMPORT_SIZE_BYTES = 500 * 1024 * 1024
+├── queue-delays.ts      # EMAIL_QUEUE_ATTEMPTS = 3, THUMBNAIL_QUEUE_BACKOFF_MS = 5_000
+├── pagination.ts        # DASHBOARD_RECENT_ITEMS_LIMIT = 5, RECENT_ATTRIBUTIONS_LIMIT = 5
+└── limits.ts            # DEFAULT_RETENTION_MONTHS = 6, RETENTION_CRON_HOUR_UTC = 3, IMPORT_TX_TIMEOUT_MS
 ```
 
 ### Not constants

@@ -10,7 +10,7 @@ related: create-territory
 order: 1
 ---
 
-Uma campanha de pregação define um período e os territórios que abrange. Durante a campanha, não são feitas designações regulares nesses territórios.
+Uma campanha de pregação define um período e os territórios que abrange. Durante a campanha, não é possível fazer designações regulares em nenhum território, mesmo nos que a campanha não abrange.
 
 ## Criar a campanha
 

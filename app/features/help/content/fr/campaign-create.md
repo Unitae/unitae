@@ -10,7 +10,7 @@ related: create-territory
 order: 1
 ---
 
-Une campagne de prédication fixe une période et les territoires qu’elle couvre. Pendant la campagne, aucune attribution habituelle ne se fait sur ces territoires.
+Une campagne de prédication fixe une période et les territoires qu’elle couvre. Pendant la campagne, aucune attribution habituelle n’est possible, sur aucun territoire, même ceux que la campagne ne couvre pas.
 
 ## Créer la campagne
 

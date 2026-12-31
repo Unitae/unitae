@@ -82,7 +82,7 @@ The accounts that sign in. The list shows each person with the roles their accou
 An account opens as a page:
 
 - **Sign-in**: name and email address. An account linked to a publisher record takes its name from the record.
-- **Roles**: roles held by the account itself, ticked on or off and saved right away. Roles that come from the organigram or the record are shown with where they come from.
+- **Roles**: roles held by the account itself, ticked on or off, then kept with **Save**, like the rest of the page. Roles that come from the organigram or the record are shown with where they come from.
 - **Security**: two-step verification, with its reset; the password, with a link to set a new one (or the invitation sent again, for an account never used); and the person's data to download.
 - **Actions**: deactivate, anonymise, or delete the account.
 

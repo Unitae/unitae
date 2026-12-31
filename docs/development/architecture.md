@@ -260,8 +260,8 @@ When the Google key is not set, proximity search falls back to text matches.
     `lockGroundMode` refuses it when the type changed its mode since.
 - **Territory types, zones and their locks** are described in [Territories](territories.md).
 - **`app/features/territories/ui/map/maplibre-base.ts`** — what the territory maps share: MapLibre is told its worker's
-  address (`setWorkerUrl`, since bundling moves it away from its module), the base style (`useBaseStyle`, light or dark
-  with the page) and what counts as the base map failing (`tileFailed`).
+  address (`setWorkerUrl`, since bundling moves it away from its module) and the base style (`useBaseStyle`, light or
+  dark with the page). What counts as the base map failing is `baseMapFailed` (`app/features/territories/ui/map/map-state.ts`).
 - `server.js` compresses `/map-fonts/` responses (protobuf is not compressible by default).
 
 ### The printed card and the zones map
@@ -343,7 +343,7 @@ The three list routes (`territory/list.tsx`, `attributions/list.tsx`, `attributi
 
 ### Test coverage
 
-- Unit: `stripDiacritics`, `haversineMeters`, `formatDistance`, `classifySearch` (incl. adversarial cases — `@@`, leading whitespace, single-token street words), `paginateByProximity`, `closestTerritoryPoint` (incl. NaN/Infinity), all three filter compute functions, `paginationFromUrl` (incl. clamp), `build-filter-chips`, `geocoder.server` (mocked Redis + Google client — cache hit/miss/malformed, `ZERO_RESULTS`, non-OK status no-cache, API throw, API key forwarding, unknown `location_type` → `OTHER`).
+- Unit: `stripDiacritics`, `haversineMeters`, `formatDistance`, `classifySearch` (incl. adversarial cases — `@@`, leading whitespace, single-token street words), `closestTerritoryPoint` (incl. NaN/Infinity), all three filter compute functions, `paginationFromUrl` (incl. clamp), `build-filter-chips`, `geocoder.server` (mocked Redis + Google client — cache hit/miss/malformed, `ZERO_RESULTS`, non-OK status no-cache, API throw, API key forwarding, unknown `location_type` → `OTHER`).
 - Integration (require live DB): `backfill-parity` (SQL ↔ JS map equivalence), `normalized-columns` (write-through for Member create/update/anonymize), `building-normalized-columns` (Building create/edit + import-update path), `proximity-loader` (full Prisma path for both service functions).
 - E2E (Playwright): `territories-search.spec.ts` — search → URL → chip → *Clear all*.
 

@@ -10,7 +10,7 @@ related: create-territory
 order: 1
 ---
 
-A preaching campaign sets a period and the territories it covers. During the campaign, no regular territory assignment is made on those territories.
+A preaching campaign sets a period and the territories it covers. During the campaign, no regular assignment can be made on any territory, even one the campaign does not cover.
 
 ## Create the campaign
 
