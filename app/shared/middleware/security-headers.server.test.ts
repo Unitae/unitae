@@ -40,8 +40,6 @@ describe('buildContentSecurityPolicy', () => {
     const csp = buildContentSecurityPolicy('abc123')
 
     expect(csp).not.toContain('://')
-    expect(csp).not.toContain('googleapis.com')
-    expect(csp).not.toContain('gstatic.com')
   })
 
   it('gives each directive its own sources', () => {

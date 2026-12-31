@@ -135,7 +135,7 @@ Unitae manages religious affiliation data, which is special category data under 
 - **Consent gate** — Users must explicitly consent to data processing on their first login before accessing the application
 - **Consent management** — Users can view and withdraw their consents at any time from My account → Privacy; a dialog first explains that the app cannot be used without the data-processing consent
 - **Privacy policy** — Built-in `/privacy` page explaining data collection, purposes, legal basis, retention periods, sub-processors, and data subject rights
-- **No third-party cookies** — Every map on screen comes from the instance itself, so nothing third-party loads in the browser and no cookie consent is asked
+- **No third-party cookies** — Maps and fonts come from the instance itself, so nothing third-party loads in the browser and no cookie consent is asked
 - **Audit logging** — Audit trail for login, data export, anonymization, consent changes, user creation, and password operations
 - **Log PII obfuscation** — Email addresses and personal data fields are automatically obfuscated in application logs
 - **Data retention** — Automated cleanup of expired password reset tokens and old withdrawn consent records on a recurring schedule

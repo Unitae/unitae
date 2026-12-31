@@ -49,8 +49,9 @@ export const CSP_REPORT_PATH = '/csp-report'
 
 /**
  * Builds the Content-Security-Policy value. No external origin is allowed: fonts and maps come
- * from the instance itself. It also locks down framing, base-uri, and objects. Browsers enforce it: what it does not list is blocked, and reported to
- * `CSP_REPORT_PATH`. A feature that needs a new source adds it here.
+ * from the instance itself. It also locks down framing, base-uri, and objects. Browsers enforce
+ * it: what it does not list is blocked, and reported to `CSP_REPORT_PATH`. A feature that needs a
+ * new source adds it here.
  */
 export function buildContentSecurityPolicy(nonce: string): string {
   return [
