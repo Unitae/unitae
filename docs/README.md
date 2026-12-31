@@ -19,9 +19,11 @@ Feature deep dives:
 - [Display Board](product/display-board.md) — Digital notice board for PDF documents and live views
 - [Territories](product/territories.md) — Geographic areas, attributions, prospection, and statistics
 - [Publishers](product/publishers.md) — Profiles, groups, and activity tracking
+- [Organization chart](product/organization-chart.md) — Teams, personal roles, and who holds them
 - [Events](product/events.md) — Meeting programmes, assignments, and days off
 - [Calendar Feed](product/calendar-feed.md) — Subscribe your personal assignments and absences from any calendar app
 - [Notifications](product/notifications.md) — Email notifications with debouncing and preferences
+- [My account](product/my-account.md) — Each person's profile, preferences, security, notifications and data
 - [Settings](product/settings.md) — Users, roles, congregation preferences, data transfer, audit log
 - [Data Transfer](product/data-transfer.md) — Export and import congregation data
 
@@ -71,6 +73,7 @@ Architecture and systems:
 
 Feature internals:
 
+- [Territories](development/territories.md) — Types, zones, the locks they need, and assignment rules
 - [Meeting Attendance](development/meeting-attendance.md) — Attendance counts, their rights, meetings created ahead, and empty meetings
 - [Display Board Documents](development/display-board.md) — Dynamic board documents: layouts, page fitting, screen and PDF views, accent colour
 - [Command Palette](development/command-palette.md) — The ⌘K page switcher and how it is built

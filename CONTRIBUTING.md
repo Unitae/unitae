@@ -20,6 +20,7 @@ Set up your development environment by following the [Development Setup](docs/de
    pnpm test:unit
    pnpm build
    ```
+   CI runs more checks than these: see [Checks on every pull request](docs/development/testing.md#checks-on-every-pull-request).
 5. **Open a pull request** with a clear description of your changes
 
 ## Language

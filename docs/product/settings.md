@@ -90,6 +90,27 @@ A new user is created with a name and an email address only; roles are given aft
 
 Permission required: _Can create, edit and remove user accounts_ to change; _Can view user accounts and their roles_ to read them.
 
+### Deactivate, anonymise or delete
+
+Three actions close an account. They do not erase the same things:
+
+| | **Deactivate** | **Anonymise…** | **Delete the account…** |
+| --- | --- | --- | --- |
+| Signing in | Refused until the account is active again | Refused for good | Refused for good |
+| The account | Kept as it is | Name, e-mail, password, roles, links and devices erased | Removed |
+| The linked publisher record | Unchanged | Anonymised too: name and contact details erased, open territories returned that day | Unchanged |
+| Activity reports | Unchanged | Kept, without a name | Unchanged |
+| Can be undone | Yes, with **Active account** | No | No |
+| Use it when | Someone should not sign in for now | Someone asks for their data to be erased | Someone no longer needs to sign in, but stays in the congregation |
+
+- Anonymising is refused while the person is the overseer of a group: choose another overseer first.
+- The consents of an anonymised person are kept for two years, withdrawn, as proof.
+- An account without a publisher record loses its absences when it is deleted.
+- **Remove the login…**, in the menu of a publisher's record, deletes the account the same way and keeps the record.
+- Someone who leaves the congregation is **marked as left** on their record rather than anonymised by hand. Their record and their account are then anonymised automatically after six months, unless they come back (see [Lifecycle](publishers.md#lifecycle-present-inactive-left-anonymized)).
+
+Anonymising needs _Can anonymise a person’s account and record_, and deleting needs _Can permanently delete a user account_.
+
 ## Roles and permissions
 
 What each role allows. Pick a role in the list to tick its permissions, grouped by area. Built-in roles are shown with their built-in grants, and the administrator role cannot be narrowed. Roles are created, renamed and given to people from the organization chart, a person's record or their account. This page is for what roles allow.
