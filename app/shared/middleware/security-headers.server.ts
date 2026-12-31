@@ -48,9 +48,8 @@ export function getStrictTransportSecurity(): string {
 export const CSP_REPORT_PATH = '/csp-report'
 
 /**
- * Builds the Content-Security-Policy value. Allow-lists the external origins the app
- * depends on (Google Fonts; the maps come from the instance itself) and locks down framing,
- * base-uri, and objects. Browsers enforce it: what it does not list is blocked, and reported to
+ * Builds the Content-Security-Policy value. No external origin is allowed: fonts and maps come
+ * from the instance itself. It also locks down framing, base-uri, and objects. Browsers enforce it: what it does not list is blocked, and reported to
  * `CSP_REPORT_PATH`. A feature that needs a new source adds it here.
  */
 export function buildContentSecurityPolicy(nonce: string): string {
@@ -58,11 +57,11 @@ export function buildContentSecurityPolicy(nonce: string): string {
     "default-src 'self'",
     // 'report-sample' puts the first characters of blocked inline code in the report.
     `script-src 'self' 'nonce-${nonce}' 'report-sample'`,
-    // Tailwind and MapLibre set inline styles; fonts.googleapis.com serves the font CSS.
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    // Tailwind and MapLibre set inline styles.
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    // The UI typeface is self-hosted ('self'); Google Fonts still serves the board documents' typefaces.
-    "font-src 'self' https://fonts.gstatic.com",
+    // Every typeface is a file of the app. No `data:`: the build never inlines one (vite.config.ts).
+    "font-src 'self'",
     // Map tiles and glyphs are served by the instance.
     "connect-src 'self'",
     // The PDF shown beside an imported speaker list is the person's own file, opened from memory.

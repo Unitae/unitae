@@ -1,6 +1,7 @@
 # Fonts
 
-The fonts the server embeds in the PDFs it generates. All three families are under the SIL Open
+The fonts the server embeds in the PDFs it generates. The board documents on screen use lighter files of the same
+families, from the `@fontsource` packages (`board-web-fonts.css`). All three families are under the SIL Open
 Font License 1.1; each licence sits next to its files.
 
 | Family                      | Files                        | Source                                                                                                                  | Licence                        |

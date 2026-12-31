@@ -1,10 +1,10 @@
 import type { BoardTypeface } from '~/features/display-board/model/board-appearance'
+import boardWebFonts from './board-web-fonts.css?url'
 
-// The board documents' typefaces on screen, from Google Fonts like the rest of the app's type:
-// the content security policy already allows it, and a browser only downloads a face it uses.
+// The board documents' typefaces on screen, served by the instance like the rest of the app's type. Only the pages that
+// show a document load the stylesheet, and a browser only downloads a face it uses.
 
-export const BOARD_WEB_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fira+Sans:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&display=swap'
+export const BOARD_WEB_FONTS_HREF = boardWebFonts
 
 export const BOARD_WEB_FONT_STACK: Record<BoardTypeface, string> = {
   fira: '"Fira Sans", ui-sans-serif, sans-serif',
