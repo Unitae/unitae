@@ -36,19 +36,13 @@ describe('buildContentSecurityPolicy', () => {
     expect(csp).toContain("base-uri 'self'")
   })
 
-  it('allows the external origins the app depends on, and no map service', () => {
+  it('allows no external origin: fonts and maps come from the instance itself', () => {
     const csp = buildContentSecurityPolicy('abc123')
 
-    // Google Fonts, for the board documents' typefaces.
-    expect(csp).toContain('https://fonts.googleapis.com')
-    expect(csp).toContain('https://fonts.gstatic.com')
-    // The maps come from the instance itself: nothing of Google Maps loads in the browser.
-    expect(csp).not.toContain('maps.googleapis.com')
-    expect(csp).not.toContain('maps.gstatic.com')
-    expect(csp).not.toContain('ggpht.com')
+    expect(csp).not.toContain('://')
   })
 
-  it('scopes each external origin to the correct directive', () => {
+  it('gives each directive its own sources', () => {
     const directives = new Map(
       buildContentSecurityPolicy('abc123')
         .split('; ')
@@ -60,15 +54,15 @@ describe('buildContentSecurityPolicy', () => {
 
     expect(directives.get('default-src')).toBe("'self'")
     expect(directives.get('script-src')).toBe("'self' 'nonce-abc123' 'report-sample'")
-    expect(directives.get('style-src')).toBe("'self' 'unsafe-inline' https://fonts.googleapis.com")
+    expect(directives.get('style-src')).toBe("'self' 'unsafe-inline'")
     expect(directives.get('frame-src')).toBe("'self' blob:")
     expect(directives.get('connect-src')).toBe("'self'")
     expect(directives.get('img-src')).toBe("'self' data: blob:")
     expect(directives.get('form-action')).toBe("'self'")
     // MapLibre and pdf.js run their workers from the app's own files.
     expect(directives.get('worker-src')).toBe("'self'")
-    // The UI typeface is self-hosted; Google Fonts still serves the board documents' typefaces.
-    expect(directives.get('font-src')).toBe("'self' https://fonts.gstatic.com")
+    // No `data:`: the build never inlines a font (vite.config.ts).
+    expect(directives.get('font-src')).toBe("'self'")
   })
 
   it("asks for a sample of the blocked inline code with 'report-sample'", () => {

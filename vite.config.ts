@@ -7,6 +7,9 @@ import { defineConfig } from 'vite'
 // folder named after its content so a new version is never served from a stale cache.
 const KEEPS_ITS_NAME = /\.traineddata\.gz$/
 
+// The content security policy refuses a font written into the CSS (`data:`), which is what Vite does with small files.
+const IS_FONT = /\.woff2?$/
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -23,6 +26,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   build: {
+    assetsInlineLimit: file => (IS_FONT.test(file) ? false : undefined),
     rolldownOptions: {
       output: {
         assetFileNames: asset =>
